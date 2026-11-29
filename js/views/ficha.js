@@ -361,7 +361,9 @@ export function openFicha({ initial = {}, onDone, onClose, required = true } = {
       const k = el.dataset.f;
       // corrigiu o campo: some o aviso de erro
       if (err) { err = ''; const e = wrap.querySelector('.ficha__err'); if (e) e.hidden = true; }
-      else if (k === 'phone') { el.value = maskPhone(el.value); f.phone = el.value; }
+      // (e guarda o que foi digitado: antes, a 1ª correção depois de um erro se perdia — colar ou o preenchimento
+      // automático do celular voltavam o valor antigo e a pessoa ficava presa no mesmo aviso)
+      if (k === 'phone') { el.value = maskPhone(el.value); f.phone = el.value; }
       else if (k === 'cpf') { el.value = maskCpf(el.value); f.cpf = el.value; }
       else if (k === 'forget') { f.forget = +el.value; wrap.querySelector('.ficha__rangev b').textContent = FORGET[f.forget]; }
       else if (k === 'perDay') { f.perDay = +el.value; wrap.querySelector('[data-perday]').textContent = `${f.perDay} por dia`; }
