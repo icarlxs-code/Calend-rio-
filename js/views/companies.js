@@ -1,4 +1,6 @@
 /* Empresas: lista, página da empresa, cadastro e link do cliente */
+import { avisaApagado, listaHtml } from '../lixeira.js';
+import { novoLote } from '../lixeira-core.js';
 import { nicheOf } from '../coach.js';
 import { store } from '../store.js';
 import { TYPES, PALETTE, isPost, WORK, ent, isMarketing, novo, nenhum, entFem } from '../constants.js';
@@ -28,21 +30,15 @@ export function renderCompanies() {
     <div class="colist">
       ${list.map((c) => {
         const week = store.eventsBetween(ws, we, { companyId: c.id });
-        const posts = week.filter((e) => isPost(e.type)).length;
-        const shoots = week.filter((e) => e.type === 'captacao').length;
         const next = store.state.events
           .filter((e) => e.companyId === c.id && e.date >= t && e.status !== 'feito')
           .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
         return `<button class="cocard" style="--cc:${c.color};--cc-soft:${rgba(c.color, 0.1)}" data-action="open-company" data-id="${c.id}">
           <div class="cocard__top">
             ${logo(c, 48)}
-            <div class="cocard__name"><strong>${esc(c.name)}</strong>${c.instagram ? `<small>${icon('insta', 12)} @${esc(c.instagram)}</small>` : ''}</div>
+            <div class="cocard__name"><strong>${esc(c.name)}</strong><small>${next ? `<b>${esc(relDay(next.date))}${next.time ? ' ' + next.time : ''}</b> · ${esc(next.title || TYPES[next.type].label)}` : 'Nada agendado'}</small></div>${week.length ? `<em class="cocard__n" title="nesta semana">${week.length}</em>` : ''}
             ${icon('right', 18, 'muted')}
           </div>
-          <div class="cocard__stats">
-            ${isMarketing() ? `<span><b>${posts}</b> posts</span><span><b>${shoots}</b> captaç${shoots === 1 ? 'ão' : 'ões'}</span>` : `<span><b>${week.length}</b> compromisso${week.length === 1 ? '' : 's'}</span>`}<span class="muted">nesta semana</span>
-          </div>
-          ${next ? `<div class="cocard__next">${icon(TYPES[next.type].icon, 14)} <b>${esc(relDay(next.date))}${next.time ? ' ' + next.time : ''}</b> · ${esc(TYPES[next.type].label)} — ${esc(next.title || '')}</div>` : `<div class="cocard__next muted">Nada agendado</div>`}
         </button>`;
       }).join('')}
     </div>
@@ -113,6 +109,7 @@ function companyHtml(id) {
       <h2 class="block__title">Últimas 2 semanas</h2>
       ${past.map((e) => eventCard(e, { showDate: true, compact: true })).join('')}
     </section>` : ''}
+    ${store.canEdit('companies', c) ? `<button type="button" class="btn btn--danger-soft btn--block" data-act="delete">${icon('trash', 18)} Excluir ${ent(false, true)}</button>` : ''}
   </div>`;
 }
 
@@ -123,8 +120,36 @@ function mountCompany(api, id) {
     const { openEventEditor } = await import('./event.js');
     openEventEditor({ companyId: id });
   };
-  el.querySelector('[data-act="share"]').onclick = () => openShare(id);
-  el.querySelector('[data-act="clientview"]').onclick = () => openClientPreview(id);
+  // "Página do cliente" só existe nas profissões de atendimento a cliente: sem ele, nada quebra
+  const on = (act, fn) => { const b = el.querySelector(`[data-act="${act}"]`); if (b) b.onclick = fn; };
+  on('share', () => openShare(id));
+  on('clientview', () => openClientPreview(id));
+  on('delete', () => excluirEmpresa(id, { onDone: () => api.close() }));
+}
+
+/* Excluir empresa: a MESMA rotina na página da empresa e no editor
+   (confirma mostrando o que vai junto, confere a permissão, lixeira por 24 h e "Desfazer") */
+export async function excluirEmpresa(id, { onDone } = {}) {
+  const c = store.company(id);
+  if (!c) return false;
+  const evs = store.state.events.filter((e) => e.companyId === id);
+  const ok = await confirmDialog({
+    title: `Excluir ${c.name}?`,
+    text: evs.length ? `${evs.length === 1 ? 'O compromisso daqui vai' : `Os ${evs.length} compromissos daqui vão`} junto para a lixeira por 24 horas. O link do cliente deixa de funcionar.` : 'Vai para a lixeira por 24 horas. O link do cliente deixa de funcionar.',
+    html: evs.length ? listaHtml([...evs].sort((a, b) => (a.date < b.date ? -1 : 1))) : '',
+    ok: 'Excluir',
+    danger: true,
+  });
+  if (!ok) return false;
+  const atual = store.company(id);
+  if (!atual) return false;
+  if (!store.canEdit('companies', atual)) { store._denied('companies', atual); return false; }
+  const lote = novoLote();
+  if (evs.length) await store.removeMany('events', evs.map((e) => e.id), { via: 'empresa', lote });
+  await store.remove('companies', id, { via: 'empresa', lote });
+  onDone && onDone();
+  avisaApagado(lote, `${c.name} excluída${evs.length ? ` com ${evs.length} ${evs.length === 1 ? 'compromisso' : 'compromissos'}` : ''}`);
+  return true;
 }
 
 /* ======================== CADASTRO ======================== */
@@ -231,20 +256,7 @@ export function openCompanyEditor(id = null, onSaved = null) {
       api.set(html());
     };
     const del = el.querySelector('[data-delete]');
-    if (del) del.onclick = async () => {
-      const evs = store.state.events.filter((e) => e.companyId === d.id);
-      const ok = await confirmDialog({
-        title: `Excluir ${d.name}?`,
-        text: evs.length ? `Os ${evs.length} compromissos daqui também serão apagados e o link do cliente deixará de funcionar.` : 'O link do cliente deixará de funcionar.',
-        ok: 'Excluir',
-        danger: true,
-      });
-      if (!ok) return;
-      await store.removeMany('events', evs.map((e) => e.id));
-      await store.remove('companies', d.id);
-      api.close();
-      toast('Excluído');
-    };
+    if (del) del.onclick = () => excluirEmpresa(d.id, { onDone: () => api.close() });
     el.querySelector('[data-save]').onclick = async () => {
       read();
       if (!d.name) {

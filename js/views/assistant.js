@@ -4,22 +4,42 @@ import { ui } from '../ui.js';
 import { TYPES, TYPE_ORDER, isPost, isMarketing } from '../constants.js';
 import { esc, todayKey, addDays, fromKey, fmtTime, fmtDuration, dayLabel, WD_SHORT, toMin, nowMin } from '../utils.js';
 import { icon } from '../icons.js';
-import { openSheet, sheetHead, avatar, toast } from '../components.js';
+import { openSheet, sheetHead, avatar, toast, confirmDialog } from '../components.js';
 import { dayBrief, freeTime, bestSlots, routine, evLabel } from '../planner.js';
 import { personConflicts } from '../insights.js';
 import { askClaude, presets } from '../claude-link.js';
-import { planAction } from '../agent.js';
+import { planAction, congela, mudou, executa, desfaz, quantosApaga, pedeSegunda } from '../agent.js';
+import { avisaApagado, listaHtml } from '../lixeira.js';
+import { novoLote } from '../lixeira-core.js';
+import { entende } from '../destino.js';
+import { ehConsulta, jaTem, limpaResposta } from '../intencao.js';
+import { entendeConta, respostaConta } from '../contas.js';
+import { personal, savePersonal, removePersonal, addMemo, guessCat, REPEATS } from '../personal.js';
+import { reaisTxt, proximoDiaDoMes } from '../frase-conta.js';
+import { ehConta, novaConta, proximo as proximoPasso, responde as respondeConta } from '../conta-conversa.js';
+import { hasPro } from '../billing.js';
+import { okFx } from '../okfx.js';
 
 /* ---------- conversa ---------- */
-const LS_CHAT = 'cal.chat';
-let chat = (() => {
+/* a conversa é de CADA conta: a chave leva o id da pessoa (trocar de conta nunca mostra a conversa da outra) */
+const dono = () => (store.user && store.user.uid) || (store.mode === 'cloud' ? '' : 'local');
+const chaveChat = (u) => `cal.chat.${u}`;
+try { localStorage.removeItem('cal.chat'); } catch { /* conversa antiga sem dono: apagada */ }
+function leChat(u) {
+  if (!u) return [];
   try {
     // mensagens de erro antigas não ficam na conversa
-    return JSON.parse(localStorage.getItem(LS_CHAT) || '[]').filter((m) => !m.error && !/chave do Claude/.test(m.text || '')).slice(-30);
+    const L = JSON.parse(localStorage.getItem(chaveChat(u)) || '[]');
+    // passadas as 24 h da lixeira, a conversa também não guarda o conteúdo do que foi apagado
+    for (const m of L) if (m.undo && Date.now() - (m.undo.at || 0) > 864e5) { delete m.undo; if (m.plan?.some((x) => x.apaga)) { m.plan = m.plan.map((x) => (x.apaga ? { ...x, text: 'Itens apagados', apaga: null, a: { acao: 'excluir' } } : x)); } }
+    return L.filter((m) => !m.error && !/chave do Claude/.test(m.text || '')).slice(-30);
   } catch {
     return [];
   }
-})();
+}
+let chatDono = null, chat = [];
+/** garante que a conversa carregada é a da conta que está usando o app agora */
+function garanteChat() { const u = dono(); if (u !== chatDono) { chatDono = u; chat = leChat(u); } }
 let thinking = false;
 /* Resposta dentro do app só se o servidor tiver chave da Anthropic; senão, abre o Claude com o login normal */
 let inAppChat = false;
@@ -30,8 +50,9 @@ let inAppChat = false;
   } catch { /* fica no modo "abrir no Claude" */ }
 })();
 const saveChat = () => {
+  if (!chatDono || chatDono !== dono()) return; // trocou de conta no meio: não grava na conta errada
   try {
-    localStorage.setItem(LS_CHAT, JSON.stringify(chat.slice(-30)));
+    localStorage.setItem(chaveChat(chatDono), JSON.stringify(chat.slice(-30)));
   } catch { /* ok */ }
 };
 /* texto simples com **negrito**, listas e quebras de linha (sempre escapado antes) */
@@ -44,15 +65,64 @@ const md = (t) => esc(t)
   .replace(/\n/g, '<br>');
 /* Cartão com o que o assistente vai fazer na agenda */
 function actionsCard(m, i) {
-  const plans = m.actions.map((a) => { try { return planAction(a); } catch (e) { return { ok: false, text: 'Não entendi uma das ações.' }; } });
+  if (!m.plan) m.plan = congela(m.actions); // congelado: o cartão e o Confirmar usam a mesma lista
+  const plans = m.plan;
   const okCount = plans.filter((p) => p.ok).length;
   const st = m.actStatus || 'pending';
-  return `<div class="acard acard--${st}">
-    <div class="acard__head">${icon(st === 'done' ? 'check' : 'sparkle', 15)} ${st === 'done' ? 'Feito na agenda' : st === 'cancelled' ? 'Cancelado' : 'Vou fazer na agenda:'}</div>
-    ${plans.map((p) => `<div class="acard__row${p.ok ? '' : ' is-bad'}">${icon(p.ok ? 'calendar' : 'alert', 14)}<span>${esc(p.text)}${p.warn && st === 'pending' ? `<small>${esc(p.warn)}</small>` : ''}</span></div>`).join('')}
-    ${st === 'pending' && okCount ? `<div class="acard__btns"><button class="btn btn--primary btn--sm" data-act-ok="${i}">Confirmar</button><button class="btn btn--soft btn--sm" data-act-no="${i}">Cancelar</button></div>` : ''}
-    ${st === 'done' && m.actResult ? `<small class="acard__res">${esc(m.actResult)}</small>` : ''}
+  const apaga = quantosApaga(plans), novos = plans.filter((p) => p.ok && !p.apaga).length;
+  if (st === 'done' || st === 'undone' || st === 'cancelled') {
+    const L = plans.filter((p) => p.ok);
+    return `<details class="acard is-fim acard--${st}"><summary><span class="acard__ok">${icon(st === 'done' ? 'check' : 'x', 17)}</span><b>${st === 'done' ? esc(m.actResult || 'Pronto') : st === 'undone' ? esc(m.actResult || 'Desfeito') : 'Nada foi alterado'}</b>${st === 'done' && m.undo ? `<button class="acard__undo" data-act-undo="${i}">Desfazer</button>` : ''}</summary>${st === 'cancelled' ? '' : L.map((p) => `<div class="acard__row">${icon(p.apaga ? 'trash' : 'check', 15)}<span>${esc(p.text)}</span></div>`).join('')}${(m.result || []).filter((r) => !r.ok).map((r) => `<div class="acard__row"><span>${esc(r.title)}: ficou de fora</span></div>`).join('')}</details>`;
+  }
+  return `<div class="acard">
+    <div class="acard__head"><b>${apaga && !novos ? 'Apagar estes?' : plans.some((p) => /^(Mover|Alterar)/.test(p.text)) ? 'Posso mudar?' : 'Quer que eu crie?'}</b><small>${okCount} ${okCount === 1 ? 'item' : 'itens'}</small></div>
+    ${plans.map((p) => `<div class="acard__row${p.ok ? '' : ' is-bad'}">${p.ok ? `<span class="acard__ic">${icon(p.apaga ? 'trash' : 'calendar', 17)}</span>` : icon('alert', 16)}<span><b>${esc(p.titulo || p.text)}</b>${p.quando ? `<small class="is-q">${esc(p.quando)}</small>` : ''}${p.warn ? `<small>${esc(p.warn)}</small>` : ''}</span>${p.apaga ? '<em class="apaga">APAGA</em>' : p.novo ? '<em class="novo">Novo</em>' : ''}</div>${p.apaga ? listaHtml(p.apaga) : ''}`).join('')}
+    ${okCount ? `<div class="acard__btns"><button class="btn btn--primary" data-act-ok="${i}">Confirmar</button><button class="btn btn--soft" data-act-no="${i}">Agora não</button></div>` : ''}
   </div>`;
+}
+/* Agenda ou nota? A pessoa escolhe antes de qualquer coisa ser guardada */
+const quandoTxt = (x) => `${x.repetir === 'monthly' ? `Todo dia ${x.diaMes || +String(x.data).slice(8)} · 1º ${dayLabel(x.data).toLowerCase()}` : x.repetir && x.repetir !== 'none' ? `${REPEATS[x.repetir] || 'Repete'} · desde ${dayLabel(x.data).toLowerCase()}` : dayLabel(x.data)}${x.hora ? ' às ' + fmtTime(x.hora) : ''}${Number(x.valor) > 0 ? ` · ${reaisTxt(x.valor)}` : ''}`;
+function escolhaCard(m, i) {
+  const x = m.escolha, st = m.escStatus || 'pergunta';
+  if (st === 'feito') return `<div class="esco is-feito"><span class="esco__ok">${icon('check', 18)}</span><span class="esco__r"><b>${esc(m.escResult)}</b><small>${esc(x.titulo)}</small></span>${m.desfaz ? `<button class="btn-text btn-text--sm" data-esc-undo="${i}">Desfazer</button>` : ''}</div>`;
+  if (st === 'cancelado') return '<div class="esco is-feito"><span class="esco__r"><small>Desfeito. Nada ficou guardado.</small></span></div>';
+  return `<div class="esco">
+    <div class="esco__q"><b>${esc(x.titulo)}</b><small>${x.data ? icon('clock', 14) + ' ' + esc(quandoTxt(x)) : 'Sem dia definido'}</small></div>
+    ${st === 'dia' ? `<p class="esco__p">Para que dia?</p><div class="esco__dias"><button data-esc-dia="${i}" data-d="${todayKey()}">Hoje</button><button data-esc-dia="${i}" data-d="${addDays(todayKey(), 1)}">Amanhã</button><label>Outro dia<input type="date" data-esc-data="${i}" min="${todayKey()}" aria-label="Escolher o dia"></label></div>`
+    : `<div class="esco__onde" role="group" aria-label="Em qual agenda"><button data-esc-esp="${i}" data-v="personal" aria-pressed="${x.espaco === 'personal'}">${icon('heart', 15)} Pessoal</button><button data-esc-esp="${i}" data-v="work" aria-pressed="${x.espaco === 'work'}">${icon('briefcase', 15)} Trabalho</button></div>
+    <div class="esco__b"><button class="esco__op esco__op--ag" data-esc-ag="${i}">${icon('calendar', 26)}<b>Agenda ${x.espaco === 'work' ? 'de trabalho' : 'pessoal'}</b><small>Aparece no dia e eu te aviso</small></button>${x.nota ? '' : `<button class="esco__op" data-esc-nota="${i}">${icon('note', 26)}<b>Só nota</b><small>Guarda o texto, sem aviso</small></button>`}</div>`}
+  </div>`;
+}
+async function guarda(m, onde) {
+  const x = m.escolha;
+  if (onde === 'nota') {
+    const it = addMemo(x.texto); if (!it) return false;
+    m.escStatus = 'feito'; m.escResult = 'Guardado nas Notas'; m.desfaz = { pessoal: it.id };
+    okFx({ title: 'Nota guardada!', sub: 'Sem aviso', item: { title: x.texto, date: it.date } });
+    return true;
+  }
+  if (!x.data) { m.escStatus = 'dia'; return true; }
+  if (x.espaco === 'work') {
+    const antes = new Set(store.state.events.map((e) => e.id));
+    const co = store.companiesSorted().find((c) => c.name && x.texto.toLowerCase().includes(c.name.toLowerCase()));
+    const p = planAction({ acao: 'criar', titulo: x.titulo, data: x.data, inicio: x.hora, empresa: co ? co.name : '' });
+    if (!p.ok) { // falta algo (ex.: a empresa): abre o cadastro já preenchido
+      const { openEventEditor } = await import('./event.js'); openEventEditor({ title: x.titulo, date: x.data, time: x.hora });
+      m.escStatus = 'feito'; m.escResult = 'Abri o cadastro do trabalho: complete e salve'; m.desfaz = null;
+      return true;
+    }
+    if (!(await p.run())) return false;
+    const novo = store.state.events.find((e) => !antes.has(e.id)); if (!novo) return false;
+    m.desfaz = { trab: novo.id };
+  } else {
+    const rep = x.repetir || 'none';
+    const it = savePersonal({ title: x.titulo, date: x.data, time: x.hora, cat: x.cat || guessCat(x.texto), repeat: rep, ...(rep === 'monthly' && x.diaMes ? { diaMes: x.diaMes } : {}), ...(Number(x.valor) > 0 ? { valor: Number(x.valor) } : {}), remind: 'auto' }); if (!it) return false;
+    m.desfaz = { pessoal: it.id };
+  }
+  if (x.nota && personal.item(x.nota)) { const lt = removePersonal(x.nota, { via: 'assistente' }); m.notaLote = lt; } // a nota virou compromisso (fica na lixeira por 24 h)
+  m.escStatus = 'feito'; m.escResult = `Na agenda ${x.espaco === 'work' ? 'de trabalho' : 'pessoal'}: ${quandoTxt(x)}`;
+  okFx({ title: 'Na agenda!', sub: quandoTxt(x), item: { title: x.titulo, date: x.data, time: x.hora } });
+  return true;
 }
 const ERR = {
   'functions/failed-precondition': null, // usa a mensagem do servidor
@@ -63,11 +133,11 @@ const ERR = {
 };
 function errText(e) {
   if (e?.code === 'local') return 'O assistente precisa da sincronização na nuvem ligada.';
-  if (e?.code === 'no-server') return 'O assistente ainda não foi ligado no servidor. Falta publicar o servidor gratuito (veja o README).';
+  if (e?.code === 'no-server') return 'O assistente está fora do ar agora. Sua agenda continua aqui.';
   if (e?.status) return e.message;
   if (e?.code in ERR) return ERR[e.code] || e.message;
   if (e?.code === 'functions/not-found' || e?.code === 'functions/internal' && !/assistente|Claude/.test(e.message || '')) {
-    return 'O assistente ainda não foi ligado no servidor. Falta publicar o servidor com a chave do Claude (veja o README, seção 5).';
+    return 'O assistente está fora do ar agora. Sua agenda continua aqui.';
   }
   return e?.message || 'Não consegui falar com o assistente.';
 }
@@ -76,7 +146,7 @@ const ORDER = /\b(marc|coloc|agend|cri[ae]|lan[cç]|cadastr|inclu|adicion|bota|p
 function pendingOrders() {
   const out = [];
   chat.forEach((m, i) => {
-    if (m.role !== 'user' || m.redone || !ORDER.test(m.text || '')) return;
+    if (m.role !== 'user' || m.redone || chat[i + 1]?.escolha || !ORDER.test(m.text || '')) return;
     const next = chat[i + 1];
     if (next && next.role === 'assistant' && !next.error && Array.isArray(next.actions)) return; // já veio com ações
     out.push(i);
@@ -86,25 +156,20 @@ function pendingOrders() {
 function chatHtml() {
   const pend = inAppChat && !thinking ? pendingOrders() : [];
   return `<section class="block" data-chat>
-    <h2 class="block__title">${icon('sparkle', 16)} Pergunte ao assistente</h2>
     ${pend.length ? `<div class="acard"><div class="acard__head">${icon('alert', 15)} Pedidos que ficaram sem fazer</div>
       ${pend.map((i) => `<div class="acard__row">${icon('calendar', 14)}<span>${esc(chat[i].text.slice(0, 160))}</span></div>`).join('')}
       <div class="acard__btns"><button class="btn btn--primary btn--sm" data-redo>Fazer agora</button><button class="btn btn--soft btn--sm" data-redo-skip>Ignorar</button></div></div>` : ''}
-    <div class="chat">
-      ${chat.length ? `<p class="ia__aviso">Respostas geradas por inteligência artificial: podem errar, confira antes de confirmar.</p>` : ''}${chat.length ? chat.map((m, i) => `<div class="msg msg--${m.role}${m.error ? ' msg--err' : ''}">${md(m.text)}${m.role === 'assistant' && !m.error ? `<button class="msg__rep" data-rep="${i}" aria-label="Denunciar esta resposta">${icon('flag', 12)} Denunciar</button>` : ''}</div>${m.actions && m.actions.length ? actionsCard(m, i) : ''}`).join('')
-        : isMarketing() ? `<div class="msg msg--assistant">Oi! Eu vejo e <b>mexo</b> na agenda de vocês. Peça o que quiser, por exemplo: “coloca captação na JG Garcia de segunda a sábado, das 7h ao meio-dia, até o fim do mês”, “passa o reels da Pura Vida para sexta 18h”, “marca cortar cabelo sábado 15h no meu pessoal”. Eu mostro o que vou fazer e você confirma.</div>`
-        : `<div class="msg msg--assistant">Oi! Eu vejo e <b>mexo</b> na sua agenda. Peça o que quiser, por exemplo: “marca ${esc((TYPES[TYPE_ORDER[0]]?.label || 'reunião').toLowerCase())} amanhã às 14h”, “coloca ${esc((TYPES[TYPE_ORDER[1]]?.label || 'tarefa').toLowerCase())} toda segunda às 8h até o fim do mês”, “marca cortar cabelo sábado 15h no meu pessoal”. Eu mostro o que vou fazer e você confirma.</div>`}
+    <div class="chat" aria-live="polite">
+      ${true ? `<p class="ia__aviso">IA pode errar · nada muda sem você confirmar</p>` : ''}${chat.length ? chat.map((m, i) => `<div class="msg msg--${m.role}${m.error ? ' msg--err' : ''}" data-i="${i}">${md(m.text)}${m.chips ? `<span class="msg__chips">${m.chips.map((c) => `<i>${esc(c)}</i>`).join('')}</span>` : ''}</div>${m.escolha ? escolhaCard(m, i) : ''}${m.actions && m.actions.length ? actionsCard(m, i) : ''}`).join('')
+        : `<div class="assist-oi"><img src="assets/mascot/3d/acena.webp" alt="" width="132" height="132"><b>Oi! Como posso ajudar?</b><p>Peça do seu jeito: “dentista amanhã às 15h”, “o que tenho sexta?”, “apaga a reunião de segunda”.</p></div>`}
       ${thinking ? `<div class="msg msg--assistant msg--typing"><i></i><i></i><i></i></div>` : ''}
     </div>
-    <div class="presets">${presets().map((p, i) => `<button class="preset" data-preset="${i}">${esc(p.label)}</button>`).join('')}</div>
+    <div class="assist-pe"><div class="presets">${presets().map((p, i) => `<button class="preset" data-preset="${i}">${esc(p.label)}</button>`).join('')}</div>
     <form class="chat__form" data-chatform onsubmit="return false">
-      <textarea class="input" rows="1" name="q" placeholder="Peça ou pergunte algo…" ${thinking ? 'disabled' : ''}></textarea>
-      <button class="iconbtn iconbtn--accent" type="submit" aria-label="Enviar" ${thinking ? 'disabled' : ''}>${icon('right', 20)}</button>
+      <textarea class="input" rows="1" name="q" placeholder="Pergunte ou peça…" aria-label="Mensagem para o assistente" ${thinking ? 'disabled' : ''}></textarea>
+      <button class="iconbtn iconbtn--accent" type="submit" aria-label="Enviar" ${thinking ? 'disabled' : ''}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
     </form>
-    <div class="chat__foot">
-      ${chat.length ? `<button class="btn-text btn-text--sm" data-clearchat>Limpar conversa</button>` : '<span></span>'}
-      <button class="btn-text btn-text--sm" data-extclaude>Abrir no app do Claude</button>
-    </div>
+    ${inAppChat ? '' : '<button class="btn-text btn-text--sm" data-extclaude>Abrir no app do Claude</button>'}</div>
   </section>`;
 }
 
@@ -137,7 +202,10 @@ export function weekProblems(person = 'all') {
   return out;
 }
 
-export function openAssistant() {
+export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {}) {
+  garanteChat();
+  const pro = hasPro();
+  let modo = '';
   const st = { type: 'feed', date: ui.date >= todayKey() ? ui.date : todayKey(), q: '' };
   const html = () => {
     const t = todayKey();
@@ -145,16 +213,7 @@ export function openAssistant() {
     const r = routine();
     const week = Array.from({ length: 7 }, (_, i) => addDays(t, i));
     const slotDraft = { id: '__probe', type: st.type, date: st.date, assignees: [] };
-    return `
-    ${sheetHead('Assistente')}
-    <div class="page page--sheet">
-      <div class="assist-hero">
-        <span class="assist-hero__ic">${icon('sparkle', 22)}</span>
-        <div><strong>Analisando ${store.team.length > 1 ? 'a agenda de vocês' : 'a sua agenda'}</strong><p>Funciona sozinho, sem internet. Confere conflitos, tempo livre e os melhores horários sempre que algo muda.</p></div>
-      </div>
-
-      ${chatHtml()}
-
+    return modo === 'analise' ? `${sheetHead('Análise da agenda', { left: '<button class="btn-text" data-voltachat>Voltar</button>' })}<div class="page page--sheet">      ${!pro ? '<p class="fhelp">A análise faz parte do plano Profissional.</p>' : `
       <section class="block">
         <h2 class="block__title">${icon('today', 16)} Hoje</h2>
         <div class="card">${dayBrief(t).map((l) => `<p>${esc(l)}</p>`).join('')}</div>
@@ -205,23 +264,19 @@ export function openAssistant() {
           }).join('')}
           <p class="fhelp">Toque num horário para já criar o evento com a pessoa certa.</p>
         </div>
-      </section>
+      </section>`}
 
-    </div>`;
+</div>` : `<header class="assist-top"><button class="iconbtn" data-close aria-label="Voltar">${icon('left', 22)}</button><img src="assets/mascot/3d/joia.webp" alt="" width="46" height="46"><span><b>Lembra</b><small>Seu assistente da agenda</small></span><button class="iconbtn" data-opc aria-label="Opções">${icon('dots', 22)}</button></header>${chatHtml()}`;
   };
 
   const api = openSheet({
-    className: 'sheet--tall',
+    className: 'sheet--tall sheet--assist',
     html: html(),
     onMount: (a) => {
-      a.el.querySelectorAll('[data-rep]').forEach((b) => (b.onclick = async () => {
-        const m = chat[+b.dataset.rep]; if (!m) return;
-        try { const { api } = await import('../avisos.js'); await api('/friends/report', { ws: '', owner: 'ia', id: '', motivo: `Resposta da IA: ${String(m.text).slice(0, 150)}` }); } catch { /* ok */ }
-        b.textContent = 'Denunciado ✓'; b.disabled = true; toast('Obrigado! Vamos revisar essa resposta.');
-      }));
+      a.el.querySelector('[data-opc]')?.addEventListener('click', () => opcoes(a)); a.el.querySelector('[data-voltachat]')?.addEventListener('click', () => { modo = ''; a.set(html()); });
       const el = a.el;
-      el.querySelector('[data-f="type"]').onchange = (e) => { st.type = e.target.value; a.set(html()); };
-      el.querySelector('[data-f="date"]').onchange = (e) => { if (e.target.value) { st.date = e.target.value; a.set(html()); } };
+      if (modo === 'analise' && pro) el.querySelector('[data-f="type"]').onchange = (e) => { st.type = e.target.value; a.set(html()); };
+      if (modo === 'analise' && pro) el.querySelector('[data-f="date"]').onchange = (e) => { if (e.target.value) { st.date = e.target.value; a.set(html()); } };
       el.querySelectorAll('[data-new]').forEach((b) => (b.onclick = async () => {
         const [who, time] = b.dataset.new.split('|');
         const { openEventEditor } = await import('./event.js');
@@ -230,6 +285,59 @@ export function openAssistant() {
       const send = async (q) => {
         q = (q || '').trim();
         if (!q || thinking) return;
+        // "desfaz" / "volta como estava": o último que o assistente fez nesta conversa
+        const x0 = entende(q, ui.space === 'personal' ? 'personal' : 'work');
+        if (x0 && x0.intencao === 'desfazer') {
+          const u = [...chat].reverse().find((m) => m.undo || (m.escStatus === 'feito' && m.desfaz)); chat.push({ role: 'user', text: q });
+          if (u && u.undo) await desfazMsg(u, null); else if (u) await desfazEscolha(u);
+          chat.push({ role: 'assistant', text: u ? u.actResult || 'Desfeito. Nada ficou guardado.' : 'Não tem nada pra desfazer agora.' }); saveChat(); redrawChat(a); return;
+        }
+        if (x0 && x0.intencao === 'qual') { chat.push({ role: 'user', text: q }, { role: 'assistant', text: `O que você quer ${/^desmarc/.test(x0.verbo) ? 'desmarcar' : /^cancel/.test(x0.verbo) ? 'cancelar' : 'tirar'}?` }); saveChat(); redrawChat(a); return; }
+        // conta de empréstimo ou parcela: quem faz é o app, nunca a IA
+        const conta = entendeConta(q, todayKey());
+        if (conta) { const r = respostaConta(conta); chat.push({ role: 'user', text: q }, { role: 'assistant', text: r.texto, chips: r.chips, actions: r.acoes, actStatus: 'pending' }); saveChat(); redrawChat(a); return; }
+        // conta que se repete (aluguel, boleto…): conversa de verdade, uma pergunta por vez
+        // com a IA ligada (plano Profissional), a conversa é toda com ela: entende, pergunta o que falta e lembra do que já foi dito
+        const ia = pro && inAppChat;
+        const ativa = [...chat].reverse().find((m) => m.role === 'assistant' && m.coleta && !m.coleta.fim);
+        if (ativa) {
+          chat.push({ role: 'user', text: q });
+          const r = respondeConta(ativa.coleta, q);
+          ativa.coleta = null;
+          const msg = { role: 'assistant', text: r.fala };
+          chat.push(msg);
+          if (r.salvar) {
+            const c = r.c, diaMes = c.diaMes || 0;
+            const x = { texto: c.titulo, titulo: c.titulo, data: diaMes ? proximoDiaDoMes(diaMes, todayKey()) : todayKey(), hora: null, cat: guessCat(c.titulo), espaco: c.espaco || 'personal', repetir: diaMes ? 'monthly' : 'none', ...(diaMes ? { diaMes } : {}), ...(c.valor > 0 ? { valor: c.valor } : {}) };
+            msg.escolha = x;
+            const ok = c.destino === 'nota' ? await guarda(msg, 'nota') : await guarda(msg, 'agenda');
+            msg.text = ok ? `${r.fala}\n\n${msg.escResult || 'Guardado.'}${diaMes ? ` Vai repetir todo dia ${diaMes}.` : ''}` : 'Não consegui guardar agora. Tenta de novo?';
+          } else if (!r.fim) {
+            msg.coleta = r.c;
+          }
+          saveChat(); redrawChat(a);
+          return;
+        }
+        if (!ia && x0 && ehConta(x0, q)) {
+          const c = novaConta(x0, q), p = proximoPasso(c);
+          chat.push({ role: 'user', text: q }, { role: 'assistant', text: p.fala, coleta: c });
+          saveChat(); redrawChat(a);
+          return;
+        }
+        // coisa para guardar: pergunta o lugar (ou vai direto quando a pessoa já disse)
+        const x = ia ? null : x0;
+        if (x) {
+          const m = { role: 'assistant', text: x.dito ? 'Certo!' : 'Onde eu guardo isso?', escolha: x };
+          chat.push({ role: 'user', text: q }, m);
+          if (x.dito && !(await guarda(m, x.dito))) m.text = 'Não consegui guardar. Escolha de novo:';
+          saveChat(); redrawChat(a);
+          return;
+        }
+        if (!pro) {
+          toast('Perguntar à IA faz parte do plano Profissional. Marcar e anotar é livre.', { ms: 4500 });
+          const p = document.createElement('button'); p.dataset.action = 'plans'; p.hidden = true; document.body.appendChild(p); p.click(); p.remove();
+          return;
+        }
         // sem chave no servidor: abre o Claude com o login normal (precisa ser no mesmo toque)
         if (!inAppChat) {
           askClaude(q);
@@ -239,14 +347,36 @@ export function openAssistant() {
           redrawChat(a);
           return;
         }
-        const history = chat.filter((m) => !m.error).map((m) => ({ role: m.role, text: m.text + (m.actions?.length ? (m.actStatus === 'done' ? ' (ações confirmadas e feitas na agenda)' : m.actStatus === 'cancelled' ? ' (a pessoa cancelou essas ações)' : ' (ações aguardando confirmação)') : '') }));
+        const history = chat.filter((m) => !m.error).map((m) => ({ role: m.role, text: m.text + (m.escolha ? ` (${m.escolha.titulo}: ${m.escStatus === 'feito' ? m.escResult : 'ainda não guardado'})` : '') + (m.actions?.length ? (m.actStatus === 'done' ? ' [ações confirmadas e feitas na agenda]' : m.actStatus === 'cancelled' ? ' [a pessoa cancelou essas ações]' : ' [ações aguardando confirmação]') : '') }));
         chat.push({ role: 'user', text: q });
         thinking = true;
         redrawChat(a);
         try {
           const r = await store.askAssistant(q, history);
-          const text = typeof r === 'string' ? r : r.text;
-          const actions = typeof r === 'string' ? [] : r.actions || [];
+          const text = limpaResposta(typeof r === 'string' ? r : r.text);
+          let actions = typeof r === 'string' ? [] : r.actions || [];
+          // pergunta é pergunta: só responde, nada de cartão para agendar
+          if (ehConsulta(q)) actions = [];
+          // nunca propõe criar o que já está na agenda
+          const existentes = [...personal.events.map((e) => ({ title: e.title || e.text, date: e.date })), ...(store.state.events || []).map((e) => ({ title: e.title, date: e.date }))];
+          actions = actions.filter((x) => !(/^(criar|pessoal|anota[cç][aã]o|bilhete)$/i.test(x.acao || '') && jaTem(x, existentes)));
+          // e não mostra cartão só com erro ("Faltou a data"): a resposta em texto já pergunta o que falta
+          actions = actions.filter((x) => { try { return planAction(x).ok !== false; } catch { return false; } });
+          // conta que se repete sem valor: a IA não age sozinha; o app pergunta o valor, o dia e o lugar, uma coisa por vez
+          const conta = actions.find((a) => (a.repetir === 'monthly' || /pagar/i.test(a.categoria || '')) && !(Number(a.valor) > 0));
+          if (conta && ehConta({ texto: q, titulo: conta.titulo, repetir: 'monthly' }, q)) {
+            const c = novaConta({ texto: q, titulo: conta.titulo || q, repetir: 'monthly', diaMes: conta.dia_mes || conta.diaMes || null }, q);
+            chat.push({ role: 'assistant', text: proximoPasso(c).fala, coleta: c });
+            thinking = false; saveChat(); redrawChat(a);
+            return;
+          }
+          const so = actions.length === 1 ? actions[0] : null;
+          if (so && /^(pessoal|anota[cç][aã]o|bilhete)$/i.test(so.acao || '') && (!so.repetir || so.repetir === 'none') && !so.datas && !so.data) { // sem dia: pergunta se é agenda ou nota; com dia, é agenda
+            const e2 = entende(q.slice(0, 160).replace(/\?+$/, ''), 'personal') || {};
+            chat.push({ role: 'assistant', text: text || 'Onde eu guardo isso?', escolha: { texto: so.texto || so.titulo || q, titulo: so.titulo || e2.titulo || so.texto || q, data: so.data || e2.data || null, hora: so.inicio || so.hora || e2.hora || null, cat: so.categoria, espaco: 'personal' } });
+            thinking = false; saveChat(); redrawChat(a);
+            return;
+          }
           chat.push({ role: 'assistant', text: text || 'Certo.', actions, actStatus: actions.length ? 'pending' : undefined });
         } catch (e) {
           chat.push({ role: 'assistant', text: errText(e), error: true });
@@ -255,35 +385,62 @@ export function openAssistant() {
         saveChat();
         redrawChat(a);
       };
-      bindChat(a, send);
+      if (modo !== 'analise') bindChat(a, send); else a.send = send;
     },
   });
+  /* ⋯ do cabeçalho */
+  function opcoes(a) {
+    const o = openSheet({ className: 'sheet--solid', html: `${sheetHead('Assistente', { left: '<button class="btn-text" data-close>Fechar</button>' })}<div class="page page--sheet"><div class="agroup"><button class="frow" data-o="an">${icon('today', 18)}<span class="frow__id"><b>Análise da agenda</b><small>Conflitos, tempo livre e melhores horários</small></span></button><button class="frow" data-o="ia">${icon('sparkle', 18)}<span class="frow__id"><b>Ajustes de IA</b></span></button>${chat.length ? `<button class="frow is-danger" data-o="li">${icon('trash', 18)}<span class="frow__id"><b>Limpar conversa</b><small>Sua agenda não muda</small></span></button>` : ''}</div></div>`, onMount: (x) => x.el.querySelectorAll('[data-o]').forEach((b) => (b.onclick = async () => { o.close(); const k = b.dataset.o; if (k === 'an') { modo = 'analise'; a.set(html()); } if (k === 'ia') (await import('../ia-consent.js')).pedeIa({ motivo: 'usar o assistente' }); if (k === 'li' && (await confirmDialog({ title: 'Limpar a conversa?', text: 'Só as mensagens daqui. Sua agenda não muda.', ok: 'Limpar' }))) { chat = []; saveChat(); redrawChat(a); } })) });
+  }
+  async function denuncia(i) {
+    const m = chat[i]; if (!m || m.role !== 'assistant' || m.error) return;
+    if (!(await confirmDialog({ title: 'Denunciar esta resposta?', text: 'O começo do texto vai para a nossa revisão.', ok: 'Denunciar' }))) return;
+    try { const { api } = await import('../avisos.js'); await api('/friends/report', { ws: '', owner: 'ia', id: '', motivo: `Resposta da IA: ${String(m.text).slice(0, 150)}` }); } catch { /* ok */ }
+    toast('Obrigado! Vamos revisar essa resposta.');
+  }
   function redrawChat(a) {
     const box = a.el.querySelector('[data-chat]');
     if (!box) return;
     box.outerHTML = chatHtml();
     bindChat(a, a.send);
     const c = a.el.querySelector('.chat');
-    if (c) c.lastElementChild?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (c) c.scrollTo({ top: c.scrollHeight, behavior: 'smooth' });
+  }
+  async function desfazEscolha(m) { const d = m.desfaz || {}; if (d.pessoal) removePersonal(d.pessoal, { via: 'assistente' }); if (d.trab) await store.removeMany('events', [d.trab], { via: 'assistente' }); if (m.notaLote) { const { restauraLote } = await import('../lixeira.js'); await restauraLote(m.notaLote); m.notaLote = null; } m.escStatus = 'cancelado'; m.desfaz = null; }
+  async function desfazMsg(m, a) {
+    if (!m || !m.undo) return;
+    const n = await desfaz(m.undo); m.undo = null; m.actStatus = 'undone'; m.actResult = n ? 'Desfeito: voltou como estava.' : 'Não deu para desfazer: já saiu da lixeira.';
+    saveChat(); toast(n ? 'Voltou como estava ✓' : 'Já saiu da lixeira.'); if (a && !a.closed) redrawChat(a);
   }
   function bindChat(a, send) {
     a.send = send;
     const el = a.el;
-    el.querySelectorAll('[data-preset]').forEach((b) => (b.onclick = () => send(presets()[+b.dataset.preset].q)));
+    el.querySelectorAll('[data-preset]').forEach((b) => (b.onclick = () => { const p = presets()[+b.dataset.preset]; if (!p.escreve) return send(p.q); const t = el.querySelector('[data-chatform]').q; t.value = p.escreve; t.focus(); t.setSelectionRange(t.value.length, t.value.length); }));
+    el.querySelectorAll('.msg--assistant[data-i]').forEach((n) => { let t = 0; n.addEventListener('pointerdown', () => { t = setTimeout(() => denuncia(+n.dataset.i), 650); }); ['pointerup', 'pointermove', 'pointercancel', 'pointerleave'].forEach((e) => n.addEventListener(e, () => clearTimeout(t))); });
     el.querySelectorAll('[data-act-ok]').forEach((b) => (b.onclick = async () => {
       const m = chat[+b.dataset.actOk];
       if (!m || m.actStatus !== 'pending') return;
       b.disabled = true;
-      let n = 0, fails = 0;
-      for (const a of m.actions) {
-        try { const p = planAction(a); if (p.ok) n += (await p.run()) || 0; else fails++; } catch (e) { console.error(e); fails++; }
-      }
-      m.actStatus = 'done';
-      m.actResult = `${n} alteraç${n === 1 ? 'ão feita' : 'ões feitas'}${fails ? ` · ${fails} não deu para fazer` : ''}.`;
+      m.plan = m.plan || congela(m.actions);
+      if (mudou(m.plan)) { m.plan = congela(m.actions); saveChat(); toast('A agenda mudou. Confira a lista de novo.'); redrawChat(a); return; }
+      const q = quantosApaga(m.plan);
+      if (pedeSegunda(m.plan) && !(await confirmDialog({ title: `Apagar ${q} ${q === 1 ? 'item' : 'itens'}?`, text: 'Vão para a lixeira por 24 horas.', html: listaHtml(m.plan.filter((x) => x.ok && x.apaga).flatMap((x) => x.apaga)), ok: `Apagar ${q}`, danger: true }))) { b.disabled = false; return; }
+      if (mudou(m.plan)) { m.plan = congela(m.actions); saveChat(); toast('A agenda mudou. Confira a lista de novo.'); redrawChat(a); return; }
+      const lote = novoLote(), r = await executa(m.plan, { lote });
+      m.undo = r.undo; m.actStatus = 'done';
+      m.actResult = `${r.apagou ? `${r.apagou} ${r.apagou === 1 ? 'item' : 'itens'} na lixeira` : ''}${r.apagou && r.n > r.apagou ? ' · ' : ''}${r.n > r.apagou || !r.apagou ? `${r.n - r.apagou} alteraç${r.n - r.apagou === 1 ? 'ão feita' : 'ões feitas'}` : ''}${r.fails ? ` · ${r.fails} não deu para fazer` : ''}.`;
       saveChat();
-      toast(n ? 'Pronto! Agenda atualizada ✓' : 'Nada foi alterado');
+      toast(r.n ? (r.apagou ? `✓ ${r.apagou} ${r.apagou === 1 ? 'item' : 'itens'} na lixeira` : 'Pronto! Agenda atualizada ✓') : 'Nada foi alterado', r.n ? { action: 'Desfazer', ms: 10000, onAction: () => desfazMsg(m, a) } : {});
       redrawChat(a);
     }));
+    const esco = (attr, fn) => el.querySelectorAll(`[data-esc-${attr}]`).forEach((b) => { const k = 'esc' + attr[0].toUpperCase() + attr.slice(1); b[b.tagName === 'INPUT' ? 'onchange' : 'onclick'] = async () => { const m = chat[+b.dataset[k]]; if (!m || !m.escolha || m._b) return; m._b = 1; try { await fn(m, b); } finally { delete m._b; } saveChat(); redrawChat(a); }; });
+    esco('esp', (m, b) => { m.escolha.espaco = b.dataset.v; });
+    esco('ag', (m) => guarda(m, 'agenda'));
+    esco('nota', (m) => guarda(m, 'nota'));
+    esco('dia', (m, b) => { m.escolha.data = b.dataset.d; return guarda(m, 'agenda'); });
+    esco('data', (m, b) => { if (!b.value) return null; m.escolha.data = b.value; return guarda(m, 'agenda'); });
+    esco('undo', (m) => desfazEscolha(m));
+    el.querySelectorAll('[data-act-undo]').forEach((b) => (b.onclick = () => { b.disabled = true; desfazMsg(chat[+b.dataset.actUndo], a); }));
     const redo = el.querySelector('[data-redo]');
     if (redo) redo.onclick = () => {
       const pend = pendingOrders();
@@ -317,14 +474,13 @@ export function openAssistant() {
       e.preventDefault();
       send(ta.value);
     };
-    const clr = el.querySelector('[data-clearchat]');
-    if (clr) clr.onclick = () => {
-      chat = [];
-      saveChat();
-      redrawChat(a);
-    };
-    el.querySelector('[data-extclaude]').onclick = () => askClaude(ta.value.trim() || 'Analise a agenda e me diga o que é mais importante agora.');
+    const ext = el.querySelector('[data-extclaude]'); if (ext) ext.onclick = () => askClaude(ta.value.trim() || 'Analise a agenda e me diga o que é mais importante agora.');
   }
+  if (pergunta) setTimeout(() => {
+    if (!agenda) return api.send(pergunta);
+    const e0 = entende(pergunta, 'personal'), x = (e0 && !e0.intencao && e0) || { texto: pergunta, titulo: pergunta.slice(0, 120), data: null, hora: null, espaco: 'personal' };
+    chat.push({ role: 'user', text: pergunta }, { role: 'assistant', text: 'Vamos colocar na agenda:', escolha: { ...x, nota } }); saveChat(); redrawChat(api);
+  }, 380);
   api.refresh = () => {
     const a = document.activeElement;
     if (a && api.el.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; // não atrapalha quem está digitando

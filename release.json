@@ -1,7 +1,7 @@
 {
-  "version": "2.24.4",
+  "version": "2.34.1",
   "date": "2026-11-29",
-  "min": "2.22.0",
+  "min": "2.34.0",
   "title": "Mais segurança e privacidade",
   "notes": [
     "Mais segurança e privacidade nos amigos, no perfil e na busca por e-mail e celular.",
@@ -16,19 +16,10 @@
     "Nos últimos 15 dias do grátis, o app avisa com contagem regressiva para ninguém ser pego de surpresa.",
     "O Lembra gasta bem menos bateria: parado, ele descansa entre um gesto e outro.",
     "Horário escolhido ao criar lembrete agora fica legível no claro e no noturno.",
-    "Arrastar o Lembra ficou liso: ele cola no seu dedo, sem atraso.",
-    "O Lembra não some mais da tela quando você arrasta ele.",
-    "Modo noturno preto de verdade, com o laranja do Lembra.",
-    "A tela Hoje ficou mais simples: stories no topo, semana compacta e o próximo lembrete em destaque.",
-    "O Lembra se mexe com mais jeito e gasta menos bateria.",
-    "App com a cara nova do Lembra: creme, laranja e fonte Nunito.",
-    "Ranking liberado pra todo mundo durante o grátis (até 31/12/2026).",
-    "Quem chega pelo convite já cai em “Criar conta”.",
-    "“Perto de você” agora é opcional: você liga se quiser.",
-    "Painel da equipe: cargos (Suporte, Moderação, Marketing, Dados, Financeiro, RH, Produto, Administração), cada um vê só o que precisa.",
-    "Tudo grátis até 31 de dezembro de 2026, inclusive o assistente com IA.",
-    "Tocou na notificação da frase? Ela abre no app e fica até você fechar, com 6 modelos de imagem pra compartilhar.",
-    "Ache amigos pelo número de celular ou importando seus contatos (.vcf), também no iPhone.",
-    "Sair da conta funciona em qualquer tela."
+    "Quem olha o seu perfil agora aparece no Hoje, e cada visita vira um aviso com frases diferentes.",
+    "Aviso de atualização de 5 em 5 minutos até você atualizar.",
+    "Bolinha verde mostra quem está online nos stories.",
+    "Atalho direto para a conversa com quem você mais fala.",
+    "Tela \"Conta um pouco de você\" com o mascote, mais organizada, com sons suaves."
   ]
 }

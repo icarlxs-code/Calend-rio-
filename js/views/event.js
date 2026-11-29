@@ -1,4 +1,6 @@
 /* Detalhe do evento e editor (criar/editar) */
+import { avisaApagado, listaHtml } from '../lixeira.js';
+import { ajudante, ajudanteHtml } from '../ajudante.js';
 import { postStory } from '../stories.js';
 import { previewStory } from '../game.js';
 import { okFx } from '../okfx.js';
@@ -124,6 +126,7 @@ async function deleteEvent(id, api) {
     if (next.length > 1) {
       const r = await chooseDialog({
         title: `Excluir ${EV()} repetido`,
+        bodyHtml: listaHtml(store.state.events.filter((x) => x.seriesId === e.seriesId && x.date >= e.date).sort((a, b) => (a.date < b.date ? -1 : 1))),
         options: [
           { label: 'Só este', value: 'one', danger: true },
           { label: `Este e os próximos (${next.length})`, value: 'next', danger: true },
@@ -133,14 +136,12 @@ async function deleteEvent(id, api) {
       if (r === 'next') ids = next;
     } else if (!(await confirmDialog({ title: `Excluir este ${EV()}?`, ok: 'Excluir', danger: true }))) return;
   } else if (!(await confirmDialog({ title: `Excluir este ${EV()}?`, text: store.team.length > 1 ? 'Ele some da agenda de todos.' : 'Ele some da sua agenda.', ok: 'Excluir', danger: true }))) return;
-  const backup = ids.map((i) => ({ ...store.event(i) }));
-  await store.removeMany('events', ids);
+  const itens = ids.map((i) => store.event(i)).filter(Boolean);
+  const M = window.__motion, g = M && M.guardar([...document.querySelectorAll('#view .ecard')].find((x) => x.dataset.id === id));
+  const lote = await store.removeMany('events', ids, { via: itens.length > 1 ? 'lote' : 'manual' });
+  if (M && !store.event(id)) M.excluido(g);
   api && api.close();
-  toast(ids.length > 1 ? `${ids.length} ${EV()}s excluídos` : `${EVc()} excluído`, {
-    action: 'Desfazer',
-    onAction: () => store.upsertMany('events', backup),
-    ms: 4500,
-  });
+  avisaApagado(lote, ids.length > 1 ? `${ids.length} ${EV()}s excluídos` : `${EVc()} excluído`);
 }
 
 /* ======================== EDITOR ======================== */
@@ -206,6 +207,11 @@ function editorHtml(d, editing, rep) {
     right: `<button class="btn btn--primary btn--sm" data-save>Salvar</button>`,
   })}
   <form class="form" data-editor onsubmit="return false">
+    ${editing ? '' : ajudanteHtml()}
+    <div class="fgroup">
+      <label class="flabel" for="f-title">Título</label>
+      <input id="f-title" class="input" name="title" value="${esc(d.title)}" placeholder="${esc(TYPES[d.type].placeholder)}" autocomplete="off" maxlength="120">
+    </div>
     <div class="fgroup">
       <label class="flabel">O que é?</label>
       <div class="typegrid">
@@ -225,11 +231,6 @@ function editorHtml(d, editing, rep) {
       <label class="flabel">Onde vai postar?</label>
       <div class="netgrid">${POST_NETS.map((id) => { const p = platformById(id); return p ? `<button type="button" class="netbtn${(d.platform || 'instagram') === id ? ' is-on' : ''}" data-net="${id}"><span class="pf" style="width:22px;height:22px">${p.svg}</span><span>${esc(p.name.replace(' (Twitter)', ''))}</span></button>` : ''; }).join('')}</div>
     </div>` : ''}
-
-    <div class="fgroup">
-      <label class="flabel" for="f-title">Título</label>
-      <input id="f-title" class="input" name="title" value="${esc(d.title)}" placeholder="${esc(TYPES[d.type].placeholder)}" autocomplete="off" maxlength="120">
-    </div>
 
     <div class="fgroup row2">
       <div><label class="flabel" for="f-date">Dia</label><input id="f-date" class="input" type="date" name="date" value="${d.date}" required></div>
@@ -297,6 +298,7 @@ function mountEditor(api, d, original, rep) {
   const form = el.querySelector('[data-editor]');
   const $ = (s) => el.querySelector(s);
 
+  if (!original) ajudante(el, form);
   const refreshHint = () => {
     const box = $('[data-hint]');
     box.innerHTML = assistantPanel(d, !original);
@@ -478,13 +480,13 @@ function mountEditor(api, d, original, rep) {
         activity: { notifyPartner: d.notifyPartner, kind: 'series', count: use.length, label: `${TYPES[d.type].label} ${REPEATS.find((x) => x.v === rep.mode)?.label.toLowerCase() || ''} às ${fmtTime(d.time)}`, sample: { companyId: d.companyId, date: use[0] } },
       });
       api.close();
-      okFx({ title: `${use.length} ${EV()}s marcados`, sub: `${REPEATS.find((x) => x.v === rep.mode)?.label || ''}${d.time ? ' · ' + fmtTime(d.time) : ''}`.replace(/^ · /, '') });
+      okFx({ title: `${use.length} ${EV()}s marcados`, sub: `${REPEATS.find((x) => x.v === rep.mode)?.label || ''}${d.time ? ' · ' + fmtTime(d.time) : ''}`.replace(/^ · /, ''), item: { title: `${use.length} ${EV()}s`, date: use[0] } });
       return;
     } else {
       if (!(await checkBeforeSave(d, true, api, refreshAll))) return;
       await store.upsert('events', { ...d });
       api.close();
-      okFx({ title: `${EVc()} marcado`, sub: `${dayLabel(d.date)}${d.time ? ' · ' + fmtTime(d.time) : ''}` });
+      okFx({ title: `${EVc()} marcado`, sub: `${dayLabel(d.date)}${d.time ? ' · ' + fmtTime(d.time) : ''}`, item: { title: d.title || TYPES[d.type]?.label, date: d.date } });
       return;
     }
     api.close();

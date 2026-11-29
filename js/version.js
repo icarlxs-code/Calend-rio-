@@ -39,12 +39,19 @@ try {
   else { prevVersion = s?.v || (window.__firstRun === false ? '1.9.0' : ''); localStorage.setItem(LS, JSON.stringify({ v: APP_VERSION, b: APP_BUILD, at: since, prev: prevVersion })); }
   if (s && s.b === APP_BUILD) prevVersion = s.prev || '';
 } catch { /* ok */ }
-export const appInfo = () => ({ v: APP_VERSION, b: APP_BUILD, since });
+const NVOK = 'lembra.nvOk';
+/** viu as novidades desta versão até o final (o servidor para de lembrar só depois disso) */
+export const novidadesOk = () => { try { return localStorage.getItem(NVOK) === APP_BUILD; } catch { return false; } };
+const marcaNovidadesOk = () => {
+  try { localStorage.setItem(NVOK, APP_BUILD); } catch { /* ok */ }
+  import('./avisos.js').then((m) => m.server() && m.api('/presence', { state: 'open', t: Date.now(), app: appInfo() })).catch(() => {});
+};
+export const appInfo = () => ({ v: APP_VERSION, b: APP_BUILD, since, nv: novidadesOk() });
 
 /* ---------- conferir se há versão nova ---------- */
 export let latest = null;
 let lastCheck = 0;
-const busy = () => !!document.querySelector('.sheet-wrap, .ficha, .paywall, .ob, .termsgate, .guide, .spaceveil, .okfx, .gx') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+const busy = () => !!document.querySelector('.nv, .sheet-wrap, .ficha, .paywall, .ob, .termsgate, .guide, .spaceveil, .okfx, .gx') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
 export async function fetchLatest() {
   const r = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
   if (!r.ok) throw new Error('sem version.json');
@@ -60,41 +67,54 @@ export async function checkVersion({ force = false } = {}) {
   let j;
   try { j = await fetchLatest(); } catch { return null; }
   if (j.build === APP_BUILD) return j;
-  // abaixo da versão mínima: atualização obrigatória (a versão antiga pode estar com problema)
-  const minNeeded = j.min && cmpVer(APP_VERSION, j.min) < 0;
-  if (minNeeded) { mustUpdate(j); return j; }
-  // versão nova: recarrega sozinho quando estiver livre (uma vez por versão, nunca em sequência)
+  // QUALQUER versão nova: atualiza sozinho assim que a pessoa está livre (nada de tela bloqueando).
+  // Se não atualizar sozinho, fica o botão "Atualizar" fixo no topo: um toque e o app recarrega.
+  if (busy()) { showUpdPill(j); setTimeout(() => checkVersion({ force: true }), 20e3); return j; }
   let tried = '';
-  try { tried = sessionStorage.getItem('cal.updTried') || ''; } catch { /* ok */ }
-  if (tried === j.build || busy()) { showUpdPill(j); return j; }
-  try { sessionStorage.setItem('cal.updTried', j.build); } catch { /* ok */ }
-  location.replace(`${location.pathname}?u=${encodeURIComponent(j.build)}${location.hash}`);
+  try { tried = sessionStorage.getItem('lembra.autoUpd') || ''; } catch { /* ok */ }
+  if (tried === j.build) { showUpdPill(j); return j; }   // já tentou esta versão nesta sessão e não pegou: botão
+  try { sessionStorage.setItem('lembra.autoUpd', j.build); } catch { /* ok */ }
+  hardReload();
   return j;
 }
 
 /* limpa o que estiver guardado e abre de novo (resolve celular preso numa versão antiga) */
 export async function hardReload() {
   try { const rs = await navigator.serviceWorker?.getRegistrations(); await Promise.all((rs || []).map((r) => r.update().catch(() => {}))); } catch { /* ok */ }
-  try { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch { /* ok */ }
+  try { const ks = await caches.keys(); await Promise.all(ks.filter((k) => k.startsWith('cal-')).map((k) => caches.delete(k))); } catch { /* ok */ }
   location.replace(`${location.pathname}?r=${Date.now()}${location.hash}`);
 }
 function mustUpdate(j) {
   if (document.querySelector('.mustupd')) return;
   const el = document.createElement('div');
   el.className = 'mustupd';
-  el.innerHTML = `<div class="mustupd__in">${icon('refresh', 34)}<h2>Atualização necessária</h2>
-    <p>O Lembra ${esc(j.version)} já está no ar e a sua versão (${esc(APP_VERSION)}) não funciona mais direito. Leva 2 segundos e você não perde nada.</p>
+  el.innerHTML = `<div class="mustupd__in">${icon('refresh', 34)}<h2>Tem versão nova! ✨</h2>
+    <p>O Lembra ${esc(j.version)} já está no ar com as últimas melhorias. Toque para atualizar — leva 2 segundos e você não perde nada.</p>
     <button class="btn btn--primary btn--block" data-upd>Atualizar agora</button></div>`;
   document.body.appendChild(el);
   el.querySelector('[data-upd]').onclick = (e) => { e.currentTarget.disabled = true; e.currentTarget.textContent = 'Atualizando…'; hardReload(); };
 }
 
 /* ---------- novidades (uma vez depois de atualizar) ---------- */
-export function maybeShowWhatsNew() {
-  if (!prevVersion || cmpVer(APP_VERSION, prevVersion) <= 0 || !APP_NOTES.length) return false;
-  const key = `lembra.news.${APP_VERSION}`;
-  try { if (localStorage.getItem(key)) return false; localStorage.setItem(key, '1'); } catch { return false; }
-  openNews();
+export async function maybeShowWhatsNew() {
+  if (!prevVersion) { marcaNovidadesOk(); return false; } // primeira instalação: quem chega agora vê a apresentação de boas-vindas, não as novidades
+  const { store, saveProfileQuiet } = await import('./store.js');
+  const { NOVIDADES, abreNovidades, quadrosDesde, assinatura } = await import('./novidades.js');
+  // número maior: tudo o que é novo desde a versão dela; mesmo número (nova publicação): os quadros desta versão
+  const q = cmpVer(APP_VERSION, prevVersion) > 0 ? quadrosDesde(prevVersion, APP_VERSION) : (NOVIDADES[APP_VERSION] || []);
+  if (!q.length) { marcaNovidadesOk(); if (cmpVer(APP_VERSION, prevVersion) > 0 && APP_NOTES.length) openNews(); return false; }
+  // marcada pelo CONTEÚDO dos quadros: quadro novo aparece mesmo sem mudar o número da versão
+  const sig = `${APP_VERSION}:${assinatura(q)}`;
+  if (store.profile?.newsVista === sig) { marcaNovidadesOk(); return false; } // já viu em outro aparelho
+  const key = `lembra.news.${sig}`;
+  try { if (localStorage.getItem(key)) { marcaNovidadesOk(); return false; } if (sessionStorage.getItem(key)) return false; sessionStorage.setItem(key, '1'); } catch { return false; }
+  // só conta como vista quando a pessoa chega ao último quadro; se pular antes, volta a aparecer na próxima vez que abrir
+  abreNovidades(q, (fim) => {
+    if (!fim) return;
+    try { localStorage.setItem(key, '1'); } catch { /* ok */ }
+    saveProfileQuiet({ newsVista: sig }).catch(() => {});
+    marcaNovidadesOk();
+  });
   return true;
 }
 /* "Novidades" no jeito da App Store: versão, há quantos dias e um texto curto e geral
@@ -113,8 +133,10 @@ export function openNews() {
         <h2 class="news__h">Novidades</h2>
         <div class="news__meta"><span>Versão ${esc(APP_VERSION)}</span><span>${esc(sinceTxt(APP_DATE))}</span></div>
         <p class="news__txt">${esc(APP_NOTES[0] || NEWS_TEXT)}</p>
+        <button class="btn btn--soft btn--block" data-rever>Rever a apresentação</button>
         <p class="fhelp">O Lembra se atualiza sozinho sempre que você abre. Não precisa reinstalar nada.</p>
       </div>`,
+    onMount: (a) => { a.el.querySelector('[data-rever]').onclick = async () => { const m = await import('./novidades.js'), v = Object.keys(m.NOVIDADES).sort((x, y) => cmpVer(y, x))[0]; a.close(); m.abreNovidades(m.NOVIDADES[v]); }; },
   });
 }
 /* versão antiga: botãozinho no topo "Atualizar" — um toque e atualiza na hora; some quando estiver em dia */
@@ -143,7 +165,10 @@ export function startVersionWatch() {
   started = true;
   window.__verWatch = true;
   if (APP_MIN && cmpVer(APP_VERSION, APP_MIN) < 0) { /* build quebrado: nunca acontece, mas não trava */ }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => checkVersion(), 1200); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion({ force: true }); });
   setInterval(() => { if (!document.hidden) checkVersion(); }, 30 * 60e3);
-  setTimeout(() => checkVersion({ force: true }), 4000);
+  // confere JÁ na entrada: se tem versão nova, a tela obrigatória aparece na hora (e tenta de novo, caso a rede demore)
+  checkVersion({ force: true });
+  setTimeout(() => checkVersion({ force: true }), 1500);
+  setTimeout(() => checkVersion({ force: true }), 5000);
 }

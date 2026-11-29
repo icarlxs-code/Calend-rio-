@@ -1,11 +1,18 @@
 /* Inicialização, navegação e ações globais */
+import { avisaApagado, openLixeira } from './lixeira.js';
+import { ehRemedio, avisoRemedio } from '../functions/remedio.js';
+import { cena, momento, boneco3d, pose3d, aquece3d } from './cena.js';
+import { say } from './sininho.js';
 import { brand } from './brand.js';
 import { syncCoach } from './coach.js';
 import { polishSoon } from './polish.js';
 import { renderPersonalSpace, personalTabbar, bindPersonal, personalActions, openPersonalEditor } from './views/personal.js';
 import { personal, startPersonal, occurrences } from './personal.js';
 import { CONFIG } from '../config.js';
-import { store, initLocal, initCloud, saveMyProfile } from './store.js';
+import { store, initLocal, initCloud, saveMyProfile, LS_DATA } from './store.js';
+import { renderPreso, presoAte } from './ui-trava.js';
+import * as cofre from './cofre.js';
+import { CHAVE_LOCAL as LS_PESSOAL } from './personal.js';
 import { ui, saveUi } from './ui.js';
 import { esc, isStandalone, todayKey, addDays, addMonths, monthKey, uid, toMin, nowMin, resizeImage } from './utils.js';
 import { TYPES, TYPE_ORDER, WORK, ent, isMarketing, applyArch, crew } from './constants.js';
@@ -24,7 +31,7 @@ import { maybeOnboard } from './views/onboarding.js';
 import { showInstallGuide } from './install.js';
 import { onDone } from './reward.js';
 import { chime, setSound } from './sound.js';
-import { checkBilling, trialBanner, openPlans, confirmPayment, openPortal, buying, clearBuying, hasAccess, requireAccess, lastKnown, emLancamento } from './billing.js';
+import { checkBilling, trialBanner, openPlans, confirmPayment, openPortal, buying, clearBuying, hasAccess, requireAccess, lastKnown, emLancamento, limitado } from './billing.js';
 import { captureInvite, maybeAcceptInvite, startTeam, openShare, pendingInvite } from './equipe.js';
 import { personaOf } from './notifier.js';
 import { applyProfTheme, applyThemePref, setThemePref } from './theme.js';
@@ -87,6 +94,11 @@ function applySpaceMeta(personalMode) {
 function switchSpace(space, from) {
   if (ui.space === space || document.querySelector('.spaceveil')) return;
   document.querySelectorAll('.sheet-wrap.is-open [data-close]').forEach((b) => b.click());
+  const M = null; // sem a transição em 3D (lenta): sempre o splash rápido, ~0,9 s
+  if (M && M.pronto()) {
+    M.mundo(space, from, () => { ui.space = space; saveUi(); shell(); render(); window.scrollTo(0, 0); document.getElementById('view')?.querySelectorAll('.page').forEach((n) => { n.style.animation = 'none'; }); }, setBarColor, SPACE_BAR[space]);
+    return;
+  }
   const veil = document.createElement('div');
   veil.className = `spaceveil spaceveil--${space}`;
   // o círculo nasce do botão tocado
@@ -114,9 +126,9 @@ function switchSpace(space, from) {
     const view = document.getElementById('view');
     if (view) { view.classList.add('is-entering'); setTimeout(() => view.classList.remove('is-entering'), 600); }
     setBarColor(veilBar); // continua na cor da transição enquanto ela está na tela
-  }, 430);
-  setTimeout(() => { veil.classList.add('is-out'); const [l, d] = space === 'personal' ? SPACE_BAR.personal : SPACE_BAR.work; setBarColor(l, d); }, 700);
-  setTimeout(() => veil.remove(), 1050);
+  }, 330);
+  setTimeout(() => { veil.classList.add('is-out'); const [l, d] = space === 'personal' ? SPACE_BAR.personal : SPACE_BAR.work; setBarColor(l, d); }, 560);
+  setTimeout(() => veil.remove(), 900);
 }
 window.__calRender = () => render();
 const tabBtn = (id, ic, label) => `<button class="tabbar__btn" data-action="tab" data-tab="${id}">${icon(ic, 24)}<span>${label}</span></button>`;
@@ -136,7 +148,46 @@ function syncWork() {
   applySpaceMeta(ui.space === 'personal');
   return true;
 }
+const htmlDaAba = (personalMode) => (personalMode ? renderPersonalSpace() : ui.tab === 'mes' ? renderMonth() : ui.tab === 'empresas' ? renderCompanies() : ui.tab === 'ajustes' ? renderSettings() : renderToday());
+function poeComeco(view, personalMode) {
+  if (!(personalMode ? (ui.ptab || 'p-hoje') === 'p-hoje' : ui.tab === 'hoje') || !window.__comeco) return;
+  const C = window.__comeco, h = C.cartaoPrimeiro() || window.__retro?.cartaoRetro() || C.cartaoCheckup() || C.cartaoEnquete(); if (!h) return;
+  const alvo = view.querySelector(personalMode ? '.page > .pquick' : '.page > .foco'); if (alvo) alvo.insertAdjacentHTML(/class="prim"/.test(h) ? 'beforebegin' : 'afterend', h); else view.querySelector('.page')?.insertAdjacentHTML('afterbegin', h);
+}
+import('./retro-telas.js').then((m) => { window.__retro = m; }).catch(() => {});
+import('./comeco.js').then((m) => { window.__comeco = m; m.avisoDados(); }).catch(() => {});
+function poeFaixa(view, personalMode) {
+  // em Ajustes o plano já aparece em "Seu plano": sem a faixa repetida
+  const tb = !hasAccess() ? lockBanner() : ui.tab === 'ajustes' && !personalMode ? '' : trialBanner();
+  const soGratis = /trialbar--free/.test(tb), inicio = personalMode ? (ui.ptab || 'p-hoje') === 'p-hoje' : ui.tab === 'hoje';
+  if (soGratis) { if (inicio) view.querySelector('.page')?.insertAdjacentHTML('beforeend', tb); } // aviso que não é urgente: só no fim do início
+  else if (tb) { const fo = view.querySelector('.page > .foco'); if (fo) fo.insertAdjacentHTML('afterend', tb); else (view.querySelector('.page') || view).insertAdjacentHTML('afterbegin', tb); } // no Hoje: abaixo do Foco
+}
+/* ---------- deslizar o dedo entre as abas ---------- */
+const abaAtual = () => (ui.space === 'personal' ? (ui.ptab === 'p-notas' ? 'p-listas' : ui.ptab || 'p-hoje') : ui.tab);
+/* a tela vizinha montada do mesmo jeito que a de verdade, sem mudar nada do app */
+function previaDaAba(id) {
+  const pessoal = ui.space === 'personal', era = pessoal ? ui.ptab : ui.tab, d = document.createElement('div');
+  try {
+    if (pessoal) ui.ptab = id; else ui.tab = id;
+    d.innerHTML = htmlDaAba(pessoal); poeFaixa(d, pessoal); recolhe(d, pessoal);
+    const S = window.__stories, rows = S && store.user && store.mode === 'cloud' && (id === 'hoje' || id === 'p-hoje') ? S.feedCache().rows : null;
+    if (rows && id === 'hoje') d.querySelector('header.hdr')?.insertAdjacentHTML('beforeend', `<div class="ststrip-wrap">${S.storyStrip(rows, { convidar: true })}</div>`);
+    if (rows && id === 'p-hoje') d.querySelector('.page')?.insertAdjacentHTML('afterbegin', `<div class="ststrip-wrap">${S.storyStrip(rows)}</div>`);
+  } catch (e) { console.warn('prévia', e); } finally { if (pessoal) ui.ptab = era; else ui.tab = era; }
+  d.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+  return d;
+}
+import('./deslizar.js').then((m) => m.ligaDeslizar({
+  lista: () => [...document.querySelectorAll('.tabbar .tabbar__btn')].map((b) => b.dataset.tab), atual: abaAtual, previa: previaDaAba,
+  vive: () => { import('./sininho.js').then((s) => s.alive()); document.querySelectorAll('.dz__lado [data-strip]').forEach((s) => { const on = s.querySelector('.is-on, .is-sel, [aria-current]'); if (on) s.scrollLeft = Math.floor(on.offsetLeft / s.clientWidth) * s.clientWidth; }); },
+  marca: (id) => document.querySelectorAll('.tabbar__btn').forEach((b) => b.classList.toggle('is-on', b.dataset.tab === id)),
+  vai: (id) => { const go = () => { if (ui.space === 'personal') ui.ptab = id; else ui.tab = id; saveUi(); ui.stripReset = true; render(); window.scrollTo(0, 0); }; if (window.__motion?.direto) window.__motion.direto(id, go); else go(); },
+})).catch((e) => console.warn('deslizar', e));
+let presoT = 0;
 function render() {
+  // tela travada de propósito (a pessoa está mexendo num campo): redesenha quando soltar
+  if (renderPreso()) { clearTimeout(presoT); presoT = setTimeout(render, Math.max(30, presoAte() - Date.now() + 30)); return; }
   // proteção: se a abertura não terminou por algum motivo, termina aqui (o fundo branco dela nunca fica preso na tela)
   clearTimeout(window.__introGuard);
   window.__introGuard = setTimeout(() => { const de = document.documentElement, it = document.getElementById('intro'); if (!de.classList.contains('intro-done') && (!it || it.classList.contains('is-gone') || !it.isConnected || getComputedStyle(it).opacity === '0')) { de.classList.add('intro-done'); } else if (!de.classList.contains('intro-done') && window.PautaIntro) window.PautaIntro.finish(); }, 9000);
@@ -157,8 +208,7 @@ function render() {
   if (oldStrip && !ui.stripReset) ui.stripLeft = stripLeftDay(oldStrip);
   ui.stripReset = false;
   const personalMode = ui.space === 'personal';
-  const html = personalMode ? renderPersonalSpace() : ui.tab === 'mes' ? renderMonth() : ui.tab === 'empresas' ? renderCompanies() : ui.tab === 'ajustes' ? renderSettings() : renderToday();
-  view.innerHTML = html;
+  view.innerHTML = htmlDaAba(personalMode);
   document.querySelectorAll('.tabbar__btn').forEach((b) => b.classList.toggle('is-on', b.dataset.tab === (personalMode ? (ui.ptab === 'p-notas' ? 'p-listas' : ui.ptab || 'p-hoje') : ui.tab)));
   window.scrollTo(0, scroll);
   const ni = view.querySelector('[data-form="note"] input');
@@ -167,15 +217,16 @@ function render() {
   // faixa do teste grátis (contagem regressiva) ou de conta sem plano (tudo travado)
   const locked = !hasAccess();
   document.documentElement.classList.toggle('is-locked', locked);
-  // em Ajustes o plano já aparece em "Seu plano": sem a faixa repetida
-  const tb = locked ? lockBanner() : ui.tab === 'ajustes' && !personalMode ? '' : trialBanner();
-  if (tb) { const fo = view.querySelector('.page > .foco'); if (fo) fo.insertAdjacentHTML('afterend', tb); else (view.querySelector('.page') || view).insertAdjacentHTML('afterbegin', tb); } // no Hoje: abaixo do Foco
+  poeFaixa(view, personalMode);
+  poeComeco(view, personalMode);
+  recolhe(view, personalMode);
   bindSwipes();
   bindStrip(view);
   if (store.user && !window.__snhTried) { window.__snhTried = 1; import('./mascote.js').then((m) => m.start()).catch(() => {}); setTimeout(() => import('./cache.js').then((m) => m.aqueceEmblemas()), 6000); }
   // stories dos amigos no topo do Hoje (Trabalho e Pessoal), como no Instagram/WhatsApp
   if (store.user && store.mode === 'cloud' && (personalMode ? (ui.ptab || 'p-hoje') === 'p-hoje' : ui.tab === 'hoje')) {
     import('./stories.js').then((m) => {
+      window.__stories = m;
       const pinta = () => {
         const v = document.getElementById('view'); if (!v) return;
         v.querySelector('.ststrip-wrap')?.remove();
@@ -183,7 +234,6 @@ function render() {
         const tem = rows.some((r) => !r.me && r.stories.some((x) => !x.seen)) || fc.pedidos > 0;
         v.querySelectorAll('.iconbtn--friends').forEach((b) => b.classList.toggle('is-dot', tem));
         if (personalMode) {
-          if (!rows.some((r) => !r.me)) return;
           const host = v.querySelector('.page'); if (!host) return;
           host.insertAdjacentHTML('afterbegin', `<div class="ststrip-wrap">${m.storyStrip(rows)}</div>`);
           return m.bindStrip(host.querySelector('.ststrip-wrap'), pinta);
@@ -197,8 +247,17 @@ function render() {
       if (Date.now() - m.feedCache().at > 3 * 60e3) m.refreshFeed().then(pinta);
     }).catch(() => {});
   }
+  // visita nova no perfil: logo abaixo do que importa agora
+  if (store.user && store.mode === 'cloud' && (personalMode ? (ui.ptab || 'p-hoje') === 'p-hoje' : ui.tab === 'hoje')) {
+    import('./stories.js').then((m) => {
+      const poe = () => m.pintaVisita();
+      poe();
+      if (Date.now() - m.visitasCache().at > 3 * 60e3) m.refreshVisitors().then(poe);
+    }).catch(() => {});
+  }
   // Foco visível no Hoje: o mascote do canto não cobre nada (some enquanto o Foco está na tela)
   window.__focoIO?.disconnect(); document.body.classList.remove('foco-visivel');
+  import('./hora.js').then((m) => m.liga(view));
   const fo = !personalMode && ui.tab === 'hoje' && view.querySelector('.foco');
   if (fo && 'IntersectionObserver' in window) { window.__focoIO = new IntersectionObserver(([e]) => document.body.classList.toggle('foco-visivel', e.isIntersecting)); window.__focoIO.observe(fo); }
   // conta sem nenhum lembrete: uma vez, um balão sobre o + da barra
@@ -222,20 +281,49 @@ function lockBanner() {
     <span class="trialbar__go">${checking ? '…' : 'Liberar'}</span>
   </button>`;
 }
+/* Ajustes: cada assunto vira uma linha que abre (uma tela curta, nada se perde) */
+function recolhe(view, pessoal) {
+  if (pessoal ? ui.ptab !== 'p-ajustes' : ui.tab !== 'ajustes') return;
+  view.querySelectorAll('.page > .block').forEach((s) => {
+    const h = s.querySelector(':scope > .block__title');
+    if (!h || s.querySelector('.plan, .plans, .vipcard')) return;
+    const k = (pessoal ? 'p:' : 'w:') + h.textContent.trim();
+    s.classList.add('acc');
+    s.classList.toggle('is-open', !!ui.acc[k]);
+    h.dataset.action = 'acc'; h.dataset.k = k; h.setAttribute('role', 'button'); h.tabIndex = 0; h.setAttribute('aria-expanded', !!ui.acc[k]); h.setAttribute('data-allow-locked', '');
+    h.insertAdjacentHTML('beforeend', icon('down', 18));
+  });
+  const acc = [...view.querySelectorAll('.page > .acc')];
+  if (pessoal || acc.length < 5) return;
+  const GRUPOS = [['Você', /conta|usando|apar|dia de trabalho/i], ['Avisos e ajuda', /notifica|assistente|lembretes|hor[aá]rios/i], ['App e dados', /./]];
+  const marca = document.createComment(''); acc[0].before(marca);
+  let resto = acc;
+  GRUPOS.forEach(([nome, re]) => {
+    const meus = resto.filter((s) => re.test(s.querySelector('.block__title').textContent)); resto = resto.filter((s) => !meus.includes(s));
+    if (!meus.length) return;
+    const g = document.createElement('section'); g.className = 'accg'; g.innerHTML = `<h3 class="accg__t">${nome}</h3>`; g.append(...meus); marca.before(g);
+  });
+  marca.remove();
+}
+document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-action="acc"]')) { e.preventDefault(); e.target.click(); } });
 function rerenderAll() {
   render();
   openSheets().forEach((s) => s.refresh && s.refresh());
 }
 
-function setTab(tab) {
-  ui.tab = tab;
-  saveUi();
-  render();
-  window.scrollTo(0, 0);
+function setTab(tab, from) {
+  const go = () => { ui.tab = tab; saveUi(); render(); window.scrollTo(0, 0); };
+  if (window.__motion && document.getElementById('view')) window.__motion.trocar(tab, go, from, ui.tab === tab); else go();
 }
 
 /* ---------- ações (delegação de cliques) ---------- */
 const actions = {
+  retro: () => window.__retro?.abreRetro(),
+  'retro-nao': () => window.__retro?.naoQuero(),
+  prim: (b) => window.__comeco?.criaPrimeiro(b.dataset.id),
+  'prim-fora': () => window.__comeco?.foraPrimeiro(),
+  checkup: () => window.__comeco?.checkup(),
+  enq: (b) => window.__comeco?.respondeEnquete(b.dataset.v),
   'snh-toggle': async () => {
     const M = await import('./mascote.js'); let off = false;
     try { off = localStorage.getItem('lembra.companheiroOff') === '1'; off ? localStorage.removeItem('lembra.companheiroOff') : localStorage.setItem('lembra.companheiroOff', '1'); } catch { /* ok */ }
@@ -249,7 +337,7 @@ const actions = {
     render();
   },
   atrasados: () => import('./views/atrasados.js').then((m) => m.openAtrasados()),
-  tab: (b) => setTab(b.dataset.tab),
+  tab: (b) => setTab(b.dataset.tab, b),
   space: (b) => switchSpace(b.dataset.space, b),
   'edit-profile': async () => (await import('./views/profile.js')).openProfile(),
   profile: async () => (await import('./views/profile.js')).openProfilePage(),
@@ -340,13 +428,22 @@ const actions = {
     ui.date = b.dataset.k;
     setTab('hoje');
   },
+  lixeira: () => openLixeira(),
+  'minhas-frases': () => import('./frase.js').then((m) => m.minhasFrases()),
+  mensagens: () => import('./privado.js').then((m) => m.openMensagens()),
+  'conversa-top': (b) => import('./social.js').then((S) => { const c = (S.conversas().lista || []).find((x) => x.uid === b.dataset.uid) || {}; return import('./privado.js').then((m) => m.openConversa(b.dataset.uid, c)); }),
+  visitas: () => import('./stories.js').then((m) => m.openVisitors()).then(() => render()),
+  'ui-toggle': (b) => { ui[b.dataset.k] = !ui[b.dataset.k]; render(); },
+  acc: (b) => { const k = b.dataset.k; ui.acc[k] = !ui.acc[k]; const s = b.closest('.acc'); s.classList.toggle('is-open', ui.acc[k]); b.setAttribute('aria-expanded', !!ui.acc[k]); },
   'toggle-types': () => { ui.showTypes = !ui.showTypes; render(); },
   'new-event-preset': (b) => openEventEditor({ date: b.dataset.date || null, time: b.dataset.time || null, title: b.dataset.title || '' }),
   'adiar-1h': async (b) => {
     const e = store.event(b.dataset.id); if (!e) return;
     if (!e.time) return openEventEditor({ id: e.id }); // sem horário: escolhe no editor
     const m = Math.min(23 * 60 + 59, toMin(e.time) + 60), t = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    const M = window.__motion, g = M && M.guardar(b.closest('.foco, .ecard'));
     await store.upsert('events', { ...e, time: t });
+    if (M && store.event(e.id)?.time === t) M.adiado(g);
     toast(`Adiado para ${t}`);
   },
   'toggle-tips': () => {
@@ -354,11 +451,7 @@ const actions = {
     render();
   },
   'open-event': (b) => openEventDetail(b.dataset.id),
-  assistant: async () => {
-    const { hasPro } = await import('./billing.js');
-    if (!hasPro()) { toast('O assistente com IA faz parte do plano Profissional.', { ms: 4000 }); return openPlans(); }
-    return openAssistant();
-  },
+  assistant: () => openAssistant(),
   'apply-fix': async (b) => {
     const e = store.event(b.dataset.id);
     if (!e) return;
@@ -382,7 +475,9 @@ const actions = {
     if (!e) return;
     const status = e.status === 'feito' ? 'pendente' : 'feito';
     const at = b.getBoundingClientRect(); // a tela é redesenhada ao salvar: mede o botão antes
+    const M = window.__motion, foto = M && status === 'feito' && b.closest('#view') ? M.antes(b.closest('.foco, .ecard')) : null;
     await store.upsert('events', { ...e, status });
+    if (foto && store.event(e.id)?.status === 'feito') M.concluir(foto);
     if (status === 'feito' && store.event(e.id)?.status === 'feito') {
       const left = e.date === todayKey() ? store.eventsOn(e.date, { person: store.me }).filter((x) => x.status !== 'feito').length : null;
       toast(onDone({ el: at, left }), { action: 'Desfazer', onAction: () => store.upsert('events', { ...store.event(e.id), status: e.status }) });
@@ -399,9 +494,8 @@ const actions = {
   'open-company': (b) => openCompany(b.dataset.id),
   'new-company': () => openCompanyEditor(),
   'del-note': async (b) => {
-    const n = store.state.notes.find((x) => x.id === b.dataset.id);
-    await store.remove('notes', b.dataset.id);
-    if (n) toast('Bilhete apagado', { action: 'Desfazer', onAction: () => store.upsert('notes', n) });
+    const lote = await store.remove('notes', b.dataset.id);
+    if (lote) avisaApagado(lote, 'Bilhete apagado');
   },
   'set-me': (b) => {
     store.setMe(b.dataset.p);
@@ -484,6 +578,8 @@ document.addEventListener('click', (ev) => {
   fn(b);
 });
 document.addEventListener('change', (ev) => {
+  if (ev.target.matches('[data-humor]')) { try { localStorage.setItem('lembra.humor', ev.target.checked ? '1' : '0'); } catch { /* ok */ } }
+  if (ev.target.matches('[data-motion]')) { try { localStorage.setItem('lembra.motion', ev.target.checked ? '1' : '0'); } catch { /* ok */ } }
   if (ev.target.matches('[data-sound]')) { setSound(ev.target.checked); if (ev.target.checked) chime(ui.space); }
   if (ev.target.matches('[data-action-change="import"]')) settingsActions.import(ev.target);
   if (ev.target.closest('[data-notify-form]')) settingsActions.notifyPrefs(ev.target.closest('[data-notify-form]'));
@@ -688,6 +784,7 @@ function checkReminders() {
     const msg = reminderMessage(ev, offset, store.company(ev.companyId)?.name || '');
     toast(`${msg.title}`, { ms: 7000, action: 'Ver', onAction: () => openEventDetail(ev.id) });
     if (!serverOn && push.permission() === 'granted' && navigator.serviceWorker) {
+      if (ehRemedio(ev)) Object.assign(msg, avisoRemedio());
       navigator.serviceWorker.ready.then((reg) => reg.showNotification(msg.title, { body: msg.body, tag: `rem-${ev.id}`, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: `./#/e/${ev.id}` } })).catch(() => {});
     }
   });
@@ -701,10 +798,12 @@ function requirePhoto(tries = 0) {
   if (!store.solo || store.mode !== 'cloud' || !store.user || store.shared) return;
   const me = store.member(store.me) || {};
   const created = store.user.metadata?.creationTime ? Date.parse(store.user.metadata.creationTime) : 0;
+  // conta nova: pede a foto logo depois do cadastro (dá para pular e colocar depois; volta a perguntar na próxima vez)
+  try { if (sessionStorage.getItem(`lembra.fotoDepois.${store.user.uid}`)) return; } catch { /* ok */ }
   if (me.photo || created < PHOTO_FROM || document.querySelector('.photogate')) return;
   // espera a ficha, os termos e a tela de planos saírem da frente
   // (e também perguntas abertas, como "entrar na agenda de quem te convidou?", e comemorações de conquistas)
-  if (document.querySelector('.ficha, .termsgate, .paywall.is-open, .sheet--dialog, .gx, .pkr') || pendingInvite()) { if (tries < 200) setTimeout(() => requirePhoto(tries + 1), 3000); return; }
+  if (document.querySelector('.ficha, .vficha, .sheet-wrap.is-open, .nv, .termsgate, .paywall.is-open, .sheet--dialog, .gx, .pkr') || pendingInvite()) { if (tries < 200) setTimeout(() => requirePhoto(tries + 1), 3000); return; }
   const w = document.createElement('div');
   w.className = 'photogate';
   w.innerHTML = `<div class="photogate__in">
@@ -712,10 +811,12 @@ function requirePhoto(tries = 0) {
     <h2>Coloque sua foto de perfil</h2>
     <p>Assim sua dupla, sua equipe e seus clientes sabem quem é quem. Leva 5 segundos.</p>
     <label class="btn btn--primary btn--block btn--big">${icon('camera', 18)} Escolher foto<input type="file" accept="image/*" data-photo hidden></label>
+    <button type="button" class="btn-text btn--block" data-depois>Colocar depois</button>
     <p class="photogate__err" data-err hidden></p>
   </div>`;
   document.body.appendChild(w);
   requestAnimationFrame(() => w.classList.add('is-open'));
+  w.querySelector('[data-depois]').onclick = () => { try { sessionStorage.setItem(`lembra.fotoDepois.${store.user.uid}`, '1'); } catch { /* ok */ } w.classList.remove('is-open'); setTimeout(() => w.remove(), 300); };
   w.querySelector('[data-photo]').onchange = async (e) => {
     const f = e.target.files && e.target.files[0];
     if (!f) return;
@@ -738,13 +839,13 @@ function requirePhoto(tries = 0) {
 let askedThisOpen = false;
 function askNotifications() {
   if (store.mode !== 'cloud' || typeof Notification === 'undefined' || Notification.permission === 'granted' || askedThisOpen || window.__vipAskedNotif) return;
-  if (document.querySelector('.sheet-wrap.is-open, .paywall.is-open, .photogate, .ficha, .vip, .gx')) { setTimeout(askNotifications, 8000); return; }
-  let last = 0; try { last = Number(localStorage.getItem('lembra.askNotif') || 0); } catch { /* ok */ }
+  if (document.querySelector('.sheet-wrap.is-open, .paywall.is-open, .photogate, .ficha, .vip, .gx, .avgate')) { setTimeout(askNotifications, 8000); return; }
+  let last = 0; try { last = Number(localStorage.getItem(`lembra.askNotif.${store.user?.uid || 'x'}`) || 0); } catch { /* ok */ }
   const vip = store.billing?.plan === 'lifetime' && store.billing?.vip;
   const every = vip ? (Date.now() - (vip.at || 0) < 3 * 864e5 ? 0 : 20 * 3600e3) : 3 * 864e5;
   if (Date.now() - last < every) return;
   askedThisOpen = true;
-  try { localStorage.setItem('lembra.askNotif', String(Date.now())); } catch { /* ok */ }
+  try { localStorage.setItem(`lembra.askNotif.${store.user?.uid || 'x'}`, String(Date.now())); } catch { /* ok */ }
   const denied = Notification.permission === 'denied';
   const s = openSheet({
     className: 'sheet--dialog',
@@ -790,6 +891,15 @@ function openDeepLink(hash = location.hash, tries = 0) {
     return true;
   }
   if (/^#\/stories$/.test(hash || '')) { history.replaceState(null, '', location.pathname + location.search); import('./stories.js').then((m) => m.openStoriesFeed()); return true; }
+  const fr = /^#\/frase\/([A-Za-z0-9-]{3,40})$/.exec(hash || '');
+  if (fr || /^#\/frases$/.test(hash || '')) { history.replaceState(null, '', location.pathname + location.search); window.PautaIntro && window.PautaIntro.finish(); import('./frase.js').then((m) => (fr ? m.abrePorId(fr[1]) : m.minhasFrases())); return true; }
+  if (/^#\/retro\/2026$/.test(hash || '')) { history.replaceState(null, '', location.pathname + location.search); window.PautaIntro && window.PautaIntro.finish(); import('./retro-telas.js').then((m) => m.abreRetro()); return true; }
+  const priv = /^#\/privado(?:\/([A-Za-z0-9]{6,64}))?$/.exec(hash || '');
+  if (priv) { history.replaceState(null, '', location.pathname + location.search); window.PautaIntro && window.PautaIntro.finish(); import('./privado.js').then((m) => (priv[1] ? m.openConversa(priv[1]) : m.openMensagens())); return true; }
+  const nt = /^#\/noticia\/(\d{4,12})(?:\/([a-z0-9-]{2,30}))?$/.exec(hash || '');
+  if (nt) { history.replaceState(null, '', location.pathname + location.search); window.PautaIntro && window.PautaIntro.finish(); import('./noticia.js').then((m) => m.abreNoticia(nt[1], nt[2] || store.profile?.teamId || '')); return true; }
+  const vit = /^#\/vitoria\/([a-z0-9-]{2,30})\/(\d{1,2})-(\d{1,2})(?:\/([a-z0-9-]{2,30}))?$/.exec(hash || '');
+  if (vit) { history.replaceState(null, '', location.pathname + location.search); window.PautaIntro && window.PautaIntro.finish(); import('./vitoria.js').then((m) => m.abreVitoria({ time: vit[1], meu: +vit[2], dele: +vit[3], rivalId: vit[4] || '' })); return true; }
   if (/^#\/visitas$/.test(hash || '')) { history.replaceState(null, '', location.pathname + location.search); import('./stories.js').then((m) => m.openVisitors()); return true; }
   if (/^#\/amigos$/.test(hash || '')) { history.replaceState(null, '', location.pathname + location.search); import('./friends.js').then((m) => m.openFriends()); return true; }
   if (/^#\/amigo\//.test(hash || '')) { import('./friends.js').then((m) => { m.captureFriendLink(hash); m.processFriendLink(); }); return true; }
@@ -864,6 +974,15 @@ let signupMode = false;
 let pendingProfile = null;
 /* qual conta entrou por último neste aparelho (protege contra sessão antiga de outra conta) */
 const LS_UID = 'lembra.uid';
+/* dados de uma conta guardados no aparelho: somem quando outra conta entra (nunca aparecem para a pessoa errada) */
+const DA_CONTA = ['cal.chat', 'lembra.fala.', 'lembra.gostos', 'lembra.vida', 'lembra.semTime', 'lembra.npDia', 'lembra.convN', 'lembra.visitasVistas', 'lembra.humor', 'lembra.amigo', 'lembra.streak.', 'lembra.st.', 'lembra.news.', 'lembra.equipe.', 'lembra.ws.', 'lembra.split.', 'lembra.storyLembra'];
+function limpaContaAnterior() {
+  try {
+    const tira = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && DA_CONTA.some((p) => k === p || k.startsWith(p))) tira.push(k); }
+    tira.forEach((k) => localStorage.removeItem(k));
+  } catch { /* ok */ }
+}
 /* chegou por um link de amizade (guardado até entrar): o mais comum é ainda não ter conta */
 const conviteAmigo = () => { if (/^#\/amigo\//.test(location.hash || '')) return true; try { const p = JSON.parse(localStorage.getItem('lembra.amigo') || 'null'); return !!p && Date.now() - p.at < 14 * 864e5; } catch { return false; } };
 function purgeAuth() {
@@ -903,11 +1022,11 @@ function showLogin(errMsg = '') {
   if (/^#\/cadastro/.test(location.hash)) { signupMode = true; history.replaceState(null, '', location.pathname + location.search); }
   const msg = errMsg || loginNotice;
   root.innerHTML = `
-  <div class="login">
-    ${isStandalone() ? '' : `<button class="login__installtop" type="button" data-installguide>${icon("download", 16)} Instalar o app no celular · grátis</button>`}
-    <div class="brandwrap login__brand">${brand('completa', { h: 112, alt: esc(CONFIG.appName) })}</div>
+  <div class="login login--novo${showLogin.ja ? '' : ' login--entra'}">
+    <div class="login__cena">${cena()}<div class="login__marca">${brand('palavra', { h: 34, alt: esc(CONFIG.appName), on: momento() === 'noite' ? 'dark' : 'light' })}</div>${boneco3d(msg ? 'pensa' : 'acena', 172)}<p class="login__fala" role="status"></p></div>
+    <div class="login__folha">
     <h1 class="login__hook">${signupMode ? 'Crie sua conta grátis' : 'Que bom ter você aqui'}</h1>
-    <p class="login__lead">${signupMode ? 'Em 2 minutos o Lembra aprende a sua rotina e passa a lembrar de tudo por você.' : 'Entre para ver o que tem para hoje.'}</p>
+    <p class="login__lead">${signupMode ? 'Em 2 minutos eu aprendo a sua rotina.' : 'Entre para ver o que tem para hoje.'}</p>
     ${invitedBy() ? `<div class="login__invite">${icon('users', 18)}<span><b>${esc(invitedBy())}</b> convidou você para a agenda de trabalho compartilhada. ${signupMode ? 'Crie sua conta' : 'Entre ou crie sua conta'} para participar — você não paga nada.</span></div>` : ''}
     <form class="form" data-login novalidate>
       ${signupMode ? `<div class="fgroup"><label class="flabel" for="l-name">Seu nome</label><input id="l-name" class="input" name="name" autocomplete="name" maxlength="40" placeholder="Seu primeiro nome" value="${esc(loginName)}"></div>` : ''}
@@ -916,7 +1035,7 @@ function showLogin(errMsg = '') {
         <div class="input-eye"><input id="l-pass" class="input" type="password" name="pass" autocomplete="${signupMode ? 'new-password' : 'current-password'}" placeholder="${signupMode ? '8+ caracteres, letras e números' : ''}" value="${esc(loginPass)}" autocapitalize="none" autocorrect="off" spellcheck="false">
         <button type="button" class="iconbtn iconbtn--sm" data-eye aria-label="Mostrar senha">${icon('eye', 18)}</button></div>
       </div>
-      ${signupMode ? `<p class="login__hint">Mínimo de 8 caracteres, com letras e números.</p>
+      ${signupMode ? `<div class="login__forca" data-n="0"><i><b></b></i><ul><li data-r="8">${icon('check', 14)} 8 caracteres</li><li data-r="l">${icon('check', 14)} letras</li><li data-r="n">${icon('check', 14)} números</li></ul></div>
       <label class="consent"><input type="checkbox" name="consent" ${loginConsent ? 'checked' : ''}><span class="consent__dot" aria-hidden="true">${icon('check', 14)}</span>
         <span>Li e concordo com os <a href="${siteBase()}termos/" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="${siteBase()}privacidade/" target="_blank" rel="noopener">Política de Privacidade</a> (LGPD).</span></label>` : ''}
       ${loginTypo ? `<div class="login__typo">Você quis dizer <b>${esc(loginTypo)}</b>? <button class="btn-text btn-text--sm" type="button" data-fixmail>Corrigir</button></div>` : ''}
@@ -926,23 +1045,34 @@ function showLogin(errMsg = '') {
         <span>Lembrar de mim neste celular</span></label>
       <div class="login__links">${signupMode ? '' : '<button class="btn-text btn-text--sm" type="button" data-reset>Esqueci minha senha</button>'}</div>
       <div class="login__switch">${signupMode ? 'Já tem conta?' : 'Ainda não tem conta?'} <button class="btn-text btn-text--sm" type="button" data-mode>${signupMode ? 'Entrar' : 'Criar conta'}</button></div>
-    </form>
+      <p class="login__pe">${icon('lock', 14)} Seus dados são só seus.${isStandalone() ? '' : ` <button type="button" data-installguide>${icon('download', 15)} Instalar o app</button>`}</p>
+    </form></div>
   </div>`;
+  showLogin.ja = true;
   const f = root.querySelector('[data-login]');
-  /* o Lembra recebe a pessoa (e explica os erros) — por enquanto no celular do dono */
-  import('./guia.js').then(({ guiaOn, criaGuia }) => {
-    if (!guiaOn() || !root.querySelector('[data-login]')) return;
-    const G = criaGuia({ tamanho: 66 }), lead = root.querySelector('.login__lead');
-    root.querySelector('.login').classList.add('login--guia');
-    lead.replaceWith(G.el); G.chega();
-    if (msg) setTimeout(() => G.erro(msg), 300);
-    else setTimeout(() => G.fala(signupMode ? 'Oi! Eu sou o Lembra 👋 Cria sua conta e eu cuido de lembrar de tudo pra você.' : 'Que bom te ver de novo! 😊 Entra aí que eu já separei o seu dia.', 'acena', 'tchau'), 350);
-    f.addEventListener('submit', () => import('./sfx.js').then((m) => m.ui('clique')));
-  }).catch(() => {});
+  /* o Lembra recebe, reage a cada campo e explica os erros */
+  const bon = root.querySelector('.c3d'), bal = root.querySelector('.login__fala');
+  aquece3d(['acena', 'aponta', 'segredo', 'joia', 'festa', 'triste', 'pensa', 'amor']);
+  const diz = (t, pose) => { if (!bal || bal._u === t) return; bal._u = t; pose3d(bon, pose); say(null, t, { bubble: bal, speed: 18 }); };
+  if (msg) { const p0 = { triste: 'triste', desconfiado: 'pensa', acena: 'acena', feliz: 'joia' }; import('./guia.js').then(({ falaDoErro }) => { const l = falaDoErro(msg); setTimeout(() => diz(l.t, p0[l.m] || 'pensa'), 200); import('./sfx.js').then((m) => m.ui('erro')); }).catch(() => {}); }
+  else setTimeout(() => diz(signupMode ? 'Oi! Eu sou o Lembra. Você vive, eu lembro 🔔' : 'Voltou! Eu já tava com saudade 🧡', 'acena'), 520);
+  const senhaBoa = (v) => [v.length >= 8, /[A-Za-zÀ-ÿ]/.test(v), /\d/.test(v)];
+  const escuta = (c, ev, fn) => { const i = f.elements[c]; if (i) i.addEventListener(ev, () => fn(i)); };
+  escuta('name', 'focus', () => diz('Como eu te chamo?', 'aponta'));
+  escuta('name', 'blur', (i) => { const n = tidyName(i.value).split(' ')[0]; i.classList.toggle('is-ok', n.length > 1); if (n.length > 1) diz(`Prazer, ${n}! Nome bonito assim eu não esqueço 😄`, 'amor'); });
+  escuta('email', 'focus', () => diz(signupMode ? 'Seu e-mail. Prometo não mandar corrente 😅' : 'Me lembra o seu e-mail? Ironia, né 😄', 'aponta'));
+  escuta('email', 'blur', (i) => { const e = cleanEmail(i.value); if (!e) return; const t = emailTypo(e); i.classList.toggle('is-ok', validEmail(e) && !t); if (t) diz(`Será que não era ${t}?`, 'pensa'); else if (!validEmail(e)) diz('Esse e-mail ficou incompleto. Confere comigo?', 'pensa'); else diz('E-mail certinho!', 'joia'); });
+  escuta('pass', 'focus', (i) => { const e0 = cleanEmail(f.email.value), t0 = e0 && emailTypo(e0); if (t0) return diz(`Antes da senha: será que não era ${t0}?`, 'pensa'); diz(i.type === 'password' ? 'Pode digitar. Fechei os olhos! 🙈' : 'Tá aparecendo, hein? Olha em volta 👀', i.type === 'password' ? 'segredo' : 'pensa'); });
+  const mede = (i) => { const fx0 = root.querySelector('.login__forca'); if (!fx0) return; const r = senhaBoa(i.value), n = r.filter(Boolean).length; fx0.dataset.n = i.value ? n : 0; ['8', 'l', 'n'].forEach((k, j) => fx0.querySelector(`[data-r="${k}"]`).classList.toggle('is-ok', r[j])); i.classList.toggle('is-ok', n === 3); return n; };
+  if (f.pass.value) mede(f.pass);
+  escuta('pass', 'input', (i) => { if (mede(i) === 3) diz('Essa nem eu adivinho! 🔒', 'joia'); });
+  escuta('consent', 'change', (i) => { if (i.checked) diz('Combinado! Eu as-SINO embaixo ✍️', 'festa'); });
+  f.addEventListener('submit', () => import('./sfx.js').then((m) => m.ui('clique')));
   const fx = root.querySelector('[data-fixmail]');
   if (fx) fx.onclick = () => { loginEmail = loginTypo; loginTypo = ''; loginName = tidyName(f.name?.value || loginName); loginPass = f.pass.value; loginConsent = !!f.consent?.checked; showLogin(); };
   root.querySelector('[data-eye]').onclick = () => {
     f.pass.type = f.pass.type === 'password' ? 'text' : 'password';
+    diz(f.pass.type === 'text' ? 'Opa, espiei só um pouquinho 👀' : 'Olhos fechados de novo! 🙈', f.pass.type === 'text' ? 'pensa' : 'segredo');
   };
   f.onsubmit = async (ev) => {
     ev.preventDefault();
@@ -968,6 +1098,7 @@ function showLogin(errMsg = '') {
     const go = f.querySelector('[data-go]');
     go.disabled = true;
     go.textContent = signupMode ? 'Criando…' : 'Entrando…';
+    diz(signupMode ? 'Preparando o seu cantinho…' : 'Abrindo a porta…', 'festa');
     try {
       if (signupMode) pendingProfile = { name, consentAt: Date.now(), termsVersion: CONFIG.termsVersion || '1.0' };
       // vai entrar outra conta: esquece qualquer sessão guardada antes
@@ -1002,8 +1133,9 @@ function showForgot(state = 'form', msg = '') {
   const email = loginEmail || '';
   const app = MAILAPP.find(([re]) => re.test(forgotTo || email));
   const wait = Math.max(0, 60 - Math.round((Date.now() - forgotSentAt) / 1000));
-  root.innerHTML = `<div class="login login--forgot">
-    <div class="brandwrap login__brand">${brand('simbolo', { h: 64, alt: esc(CONFIG.appName) })}</div>
+  root.innerHTML = `<div class="login login--novo login--forgot">
+    <div class="login__cena">${cena()}<div class="login__marca">${brand('palavra', { h: 34, alt: esc(CONFIG.appName), on: momento() === 'noite' ? 'dark' : 'light' })}</div>${boneco3d(msg ? 'triste' : state === 'sent' || state === 'helped' ? 'joia' : 'pensa', 172)}<p class="login__fala" role="status">${state === 'sent' ? 'Mandei! Corre no seu e-mail 📬' : state === 'helped' ? 'Recado recebido 🧡' : state === 'help' ? 'Conta pra mim, eu resolvo.' : 'Esqueceu? Relaxa, lembrar é comigo 😄'}</p></div>
+    <div class="login__folha">
     ${state === 'sent' ? `<h1 class="login__hook">Confira seu e-mail</h1>
       <p class="login__lead">Enviamos um link para <b>${esc(forgotTo)}</b>. Toque nele para criar uma senha nova. Ele vale por 1 hora.</p>
       <ul class="fsteps">
@@ -1037,7 +1169,7 @@ function showForgot(state = 'form', msg = '') {
       </form>
       ${phoneOn() ? `<button class="btn btn--soft btn--block" data-sms>${icon('phone', 18)} Recuperar pelo celular (SMS)</button>` : ''}
       <button class="btn-text btn-text--sm" data-back>Voltar para entrar</button>`}
-  </div>`;
+  </div></div>`;
   const $ = (sel) => root.querySelector(sel);
   if ($('[data-back]')) $('[data-back]').onclick = () => { loginTypo = ''; showLogin(); };
   if ($('[data-other]')) $('[data-other]').onclick = () => showForgot('form');
@@ -1164,6 +1296,7 @@ async function showGuideSoon() {
   const { guideSeen, openGuide } = await import('./views/guide.js');
   if (guideSeen()) return;
   const showGuide = (n = 0) => {
+    if (guideSeen()) return; // confere de novo com o perfil da conta já carregado
     if (document.querySelector('.sheet-wrap.is-open, .paywall, .iguide, .ob, .ficha') && n < 40) return setTimeout(() => showGuide(n + 1), 1500);
     openGuide();
   };
@@ -1217,12 +1350,16 @@ function startApp() {
   if (store.solo && store.mode === 'cloud' && !store.billing) store.billing = lastKnown() || (founder ? { plan: 'lifetime', active: true, tier: 'pro', comp: true } : { plan: 'checking', active: false });
   // portão do plano: sem plano ativo nada é criado, alterado ou apagado (a ficha e os ajustes de rotina podem)
   store.gate = (col) => col === 'settings' || requireAccess();
-  personal.gate = () => requireAccess();
+  personal.gate = () => requireAccess(); personal.limitado = () => limitado(); personal.aoLimite = (t) => toast(t, { ms: 6000, action: 'Ver planos', onAction: () => openPlans() });
   syncWork();
   shell();
   render();
   store.on(rerenderAll);
+  import('./rede.js').then((r) => r.repintaRede()).catch(() => {});
+  window.addEventListener('lembra:recusada', () => toast('Uma alteração não foi aceita pela nuvem. Ela continua guardada neste aparelho.', { ms: 6000 }));
   startPersonal();
+  import('./stories.js').then((m) => m.ligaPuxar()).catch(() => {}); // puxar da esquerda abre a câmera do story
+  import('./motion/auto.js').catch((e) => console.warn('animações', e));
   personal.onSaved = (b, a) => { import('./rank.js').then((r) => r.rankPersonal(b, a)); import('./game.js').then((gm) => gm.onPersonal(b, a)).catch(() => {}); };
   // conquistas: XP, níveis e emblemas (concluir, marcar, bilhetes); começa depois que a agenda carregou
   store.hooks.game = (b, a) => {
@@ -1240,21 +1377,43 @@ function startApp() {
   // veio por um link de amizade: o pedido aparece assim que o cadastro sair da frente (antes esperava 5 s fixos)
   setTimeout(() => import('./friends.js').then((f) => f.processFriendLink()).catch(() => {}), 1200);
   setTimeout(() => import('./friends.js').then((f) => { f.publishCard(); f.pingOnline(); setTimeout(f.pertoAuto, 15e3); setInterval(f.pingOnline, 60e3); document.addEventListener('visibilitychange', f.pingOnline); import('./game.js').then((gm) => gm.onGame(() => { clearTimeout(window.__cardT); window.__cardT = setTimeout(f.publishCard, 8000); })); }).catch(() => {}), 5000);
+  setTimeout(() => { window.__comeco?.contaAbertura(); if (window.__comeco?.faltaCheckup() && !window.__comeco.semNada()) render(); }, 2000);
   setTimeout(askReinstall, 2500); // aviso de instalar a versão nova (só para quem precisa)
+  // preferências de aviso: lê o link de um aviso (conta a média) e pergunta do que a pessoa quer ser avisada
+  import('./notif-prefs.js').then((m) => { m.leAbertura(); setTimeout(() => m.pedeNotifPrefs(), 9000); }).catch(() => {});
   // versão: confere se há nova ao voltar para o app (atualiza sozinho) e mostra as novidades uma vez
   import('./version.js').then((v) => {
     v.startVersionWatch();
-    const news = (n = 0) => (openSheets().length || document.querySelector('.ficha, .paywall, .ob, .guide, .photogate, .termsgate') ? n < 30 && setTimeout(() => news(n + 1), 4000) : v.maybeShowWhatsNew());
+    const news = (n = 0) => (openSheets().length || document.querySelector('.ficha, .paywall, .ob, .guide, .photogate, .termsgate, .avgate') ? n < 30 && setTimeout(() => news(n + 1), 4000) : v.maybeShowWhatsNew());
     setTimeout(news, 6000);
   }).catch(() => {});
   setTimeout(requirePhoto, 3500);
+  setTimeout(() => import('./avisos-obrigatorio.js').then((m) => m.vigia()).catch((e) => console.warn('avisos', e)), 2500);
   setTimeout(askNotifications, 12000);
+  // time do coração: se aconteceu algo no jogo, o mascote reage na tela (e só então)
+  // mensagens escritas sem internet sobem sozinhas quando a rede voltar
+  import('./msg-fila.js').then(async (F) => { const S = await import('./social.js'); F.liga((pacote) => S.call('/friends/msg-send', pacote)); }).catch(() => {});
+  const torcida = () => import('./torcida.js').then((t) => t.confere()).catch(() => {});
+  setTimeout(torcida, 9000);
+  // "Conta um pouco de você": uma vez para cada pessoa (inclusive quem já tinha conta), quando o app estiver livre
+  setTimeout(() => import('./views/vida.js').then((m) => m.pede()).catch(() => {}), 7000);
+  // time do coração: quem não escolheu (nem disse que não torce) escolhe ao entrar; o mascote já fala do time
+  setTimeout(() => import('./views/vida.js').then((m) => m.pedeTime()).catch(() => {}), 9000);
+  // o que ainda falta no perfil: uma pergunta por vez, no máximo uma a cada 6 h ("Prefiro não dizer" encerra aquela)
+  import('./views/completa.js').then((m) => m.liga()).catch(() => {});
+  // falas escritas pela IA para esta pessoa (frase do momento 3x por dia e quando toca no mascote)
+  import('./fala-ia.js').then((m) => m.liga()).catch(() => {});
+  window.addEventListener('lembra:fala', () => { if (!document.querySelector('.sheet-wrap.is-open')) render(); });
+  setInterval(() => { if (!document.hidden) torcida(); }, 4 * 60e3);
   // voltou para o app depois de um tempo (o app não fecha de verdade no celular): conta como "abrir de novo"
   let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { hiddenAt = Date.now(); return; }
     if (hiddenAt && Date.now() - hiddenAt > 30 * 60e3) { askedThisOpen = false; window.__vipAskedNotif = false; setTimeout(askNotifications, 3000); }
   });
+  setTimeout(() => import('./social.js').then((m) => m.inicia()).catch(() => {}), 3500); // mensagens em tempo real
+  setTimeout(() => Promise.all([import('./retro.js'), import('./game.js')]).then(([r, g]) => { r.usaDono(store.user?.uid || ''); r.reconstroi(2026, { eventos: store.state.events, pessoal: personal.items, ...g.diasAtivos(), meu: (e) => (e.assignees || []).includes(store.me) || e.createdBy === store.me }); }).catch(() => {}), 12e3);
+  setTimeout(() => import('./backup.js').then((m) => m.backupDiario()).catch(() => {}), 30e3);
   startPresence();
   personal.on(() => { if (ui.space === 'personal' || document.querySelector('.atrcard')) rerenderAll(); }); // o cartão "ficou pra trás" do Trabalho também mostra o Pessoal
   store.onDenied = (msg) => toast(msg, { ms: 5000 });
@@ -1339,7 +1498,9 @@ function startApp() {
       if (joined) return;
       render();
       // boas-vindas / permissão de notificações (depois da ficha)
-      setTimeout(maybeOnboard, 400);
+      // conta nova: primeiro o 1º lembrete; os avisos são oferecidos logo depois dele (ou em 90 s)
+      const t0 = Date.now(), oferece = () => (window.__comeco?.semNada() && store.mode === 'cloud' && store.solo && Date.now() - t0 < 90e3 ? setTimeout(oferece, 1500) : setTimeout(maybeOnboard, 1200));
+      setTimeout(oferece, 400);
       if (store.solo) startBilling();
     });
   // resumo de uso da conta (para o Painel do dono)
@@ -1356,7 +1517,8 @@ function startApp() {
   };
   setTimeout(tryInstall, 3500);
   // atualiza o cadastro deste celular para notificações (se já tiver permissão)
-  if (store.mode === 'cloud' && push.permission() === 'granted') push.register().catch(() => {});
+  // avisos já liberados neste celular: o aparelho passa a avisar a conta que entrou (também conta nova)
+  if (store.mode === 'cloud' && push.permission() === 'granted') { push.register().catch(() => {}); setTimeout(() => push.register().catch(() => {}), 20000); setTimeout(() => push.register().catch(() => {}), 90000); }
   setTimeout(() => openDeepLink(), 300);
 }
 
@@ -1444,7 +1606,7 @@ function watchConflicts() {
    Só para o dono medir a divulgação; nenhum rastreador de terceiros. */
 function captureOrigin() {
   try {
-    if (localStorage.getItem('lembra.origem')) return;
+    if (localStorage.getItem('lembra.origem') && (localStorage.getItem('lembra.jaentrou') || JSON.parse(localStorage.getItem('lembra.origem')).medium)) return; // um link marcado antes do cadastro ainda vale
     const q = new URLSearchParams(location.search);
     const o = {};
     for (const k of ['source', 'medium', 'campaign', 'content', 'term']) { const v = q.get(`utm_${k}`); if (v) o[k] = v.slice(0, 60); }
@@ -1461,9 +1623,26 @@ function captureOrigin() {
 document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && !e.target.closest?.('.crop__area')) e.preventDefault(); }, { passive: false });
 let lastTouchEnd = 0;
 document.addEventListener('touchend', (e) => { const now = Date.now(); if (now - lastTouchEnd < 300 && !e.target.closest?.('input, textarea, select, .crop__area')) e.preventDefault(); lastTouchEnd = now; }, { passive: false });
+/* o cofre avisa quando algo deu errado ao salvar — a pessoa precisa saber na hora */
+function avisaCofre() {
+  const dito = new Set();
+  const mostra = (txt, ms = 9000) => { if (dito.has(txt)) return; dito.add(txt); import('./components.js').then((c) => c.toast(txt, { ms })).catch(() => {}); };
+  if (cofre.estado.recuperou.length) mostra('Recuperei dados que tinham sumido deste aparelho ✓');
+  cofre.aoAvisar((tipo) => {
+    if (tipo === 'cheio') mostra('A memória deste celular encheu. Seus dados estão guardados, mas libere espaço.', 14000);
+    else if (tipo === 'sem-localstorage') mostra('Este navegador bloqueou parte do armazenamento. Estou salvando pelo caminho reserva.', 14000);
+    else if (tipo === 'idb-falhou') mostra('Não consegui gravar a cópia de segurança agora. Vou tentar de novo.', 10000);
+    else if (tipo === 'encolheu') mostra('Muita coisa sumiu de uma vez. Guardei a versão anterior, dá para voltar.', 14000);
+    else if (tipo === 'recuperou') mostra('Recuperei dados que tinham sumido deste aparelho ✓');
+  });
+}
+
 async function boot() {
   // só nos testes automáticos no computador (emulador local): o robô enxerga o estado do app
   try { if (['localhost', '127.0.0.1'].includes(location.hostname) && localStorage.getItem('cal.emulator') === '1') window.__lembraStore = store; } catch { /* ok */ }
+  // o cofre primeiro: se a cópia principal sumiu ou encolheu, ele repõe ANTES de qualquer leitura
+  await cofre.prepara([LS_DATA, LS_PESSOAL]).catch((e) => console.error('cofre', e));
+  avisaCofre();
   startErrorLog();
   startTracking();
   // versão: confere já na abertura (também na tela de entrar); versão antiga → atualiza ou mostra o botão "Atualizar"
@@ -1501,7 +1680,8 @@ async function boot() {
     return startApp();
   }
 
-  loading('Conectando à nuvem…');
+  import('./rede.js').then((r) => r.ligaRede()).catch(() => {});
+  loading('Abrindo sua agenda…');
   const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('tempo esgotado')), ms))]);
   try {
     const { connect } = await import('./cloud.js');
@@ -1548,6 +1728,8 @@ async function boot() {
       return showLogin();
     }
     try { sessionStorage.setItem('lembra.sess', '1'); } catch { /* ok */ }
+    // trocou de conta neste aparelho: apaga tudo que era da conta anterior (conversa do assistente, frases, ficha, time…)
+    try { const antes = localStorage.getItem(LS_UID); if (antes && antes !== user.uid) limpaContaAnterior(); } catch { /* ok */ }
     try { localStorage.setItem(LS_UID, user.uid); localStorage.setItem('lembra.jaentrou', '1'); } catch { /* ok */ }
     // entrou de novo depois de sair (sem fechar o app): recomeça do zero para não misturar nada
     if (window.__saiu && started) { setTimeout(() => location.replace(location.pathname + '?r=' + Date.now()), 300); return; }
@@ -1589,7 +1771,7 @@ navigator.serviceWorker?.addEventListener('message', (ev) => {
 window.addEventListener('hashchange', () => {
   // abriu um convite com o app já aberto
   if (/^#\/convite\//.test(location.hash)) { captureInvite(); return maybeAcceptInvite(); }
-  if (/^#\/((e|d|p)\/|suporte|ranking|vitalicio|amigos|amigo\/|stories|visitas)/.test(location.hash)) return openDeepLink();
+  if (/^#\/((e|d|p)\/|suporte|ranking|vitalicio|amigos|amigo\/|stories|visitas|privado|frase|frases|retro\/|vitoria\/|noticia\/)/.test(location.hash)) return openDeepLink();
   if (/^#\/(c|v)\//.test(location.hash)) location.reload();
 });
 

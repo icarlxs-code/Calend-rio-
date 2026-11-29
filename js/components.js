@@ -1,4 +1,5 @@
 /* Componentes visuais reutilizáveis + folhas (sheets), toasts e diálogos */
+import { sininho } from './sininho.js';
 import { store } from './store.js';
 import { TYPES, STATUS, durationOf, isMarketing, WORK } from './constants.js';
 import { esc, initials, rgba, textOn, fmtTime, toMin, fromMin, nowMin, todayKey } from './utils.js';
@@ -119,8 +120,11 @@ export function eventCard(e, { showDate = false, compact = false, highlight = []
   </article>`;
 }
 
-export function emptyState(title, text, actionHtml = '') {
-  return `<div class="empty">${icon('sparkle', 28)}<h3>${esc(title)}</h3><p>${esc(text)}</p>${actionHtml}</div>`;
+/* Chave Trabalho | Pessoal: mesmo lugar e mesmo tamanho nos dois modos */
+export const modoSwitch = (space) => `<div class="modo modo--${space}" role="group" aria-label="Qual agenda você está vendo"><i class="modo__pino"></i>${[['work', 'briefcase', 'Trabalho'], ['personal', 'heart', 'Pessoal']].map(([k, ic, t]) => `<button class="modo__op" data-action="space" data-space="${k}" aria-pressed="${k === space}">${icon(ic, 18)}<span>${t}</span></button>`).join('')}</div>`;
+
+export function emptyState(title, text, actionHtml = '', mood = 'acena') {
+  return `<div class="empty"><span class="vazio__fig">${sininho(mood, { size: 96 })}</span><h3>${esc(title)}</h3><p>${esc(text)}</p>${actionHtml}</div>`;
 }
 
 /* ---------- Folhas (bottom sheets) ---------- */
@@ -218,18 +222,21 @@ export function toast(msg, { action, onAction, ms = 2600 } = {}) {
 }
 
 /* ---------- Diálogos ---------- */
-export function confirmDialog({ title, text = '', ok = 'Confirmar', danger = false }) {
+/* html = conteúdo já tratado (ex.: lista do que vai sair); digite = palavra que a pessoa precisa escrever */
+export function confirmDialog({ title, text = '', ok = 'Confirmar', danger = false, html = '', digite = '' }) {
   return new Promise((resolve) => {
     const s = openSheet({
       className: 'sheet--dialog',
       html: `<div class="dialog">
-        <h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}
+        <h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}${html}${digite ? `<label class="ddig">Escreva <b>${esc(digite)}</b> para confirmar<input class="input" data-dig autocomplete="off" autocapitalize="characters"></label>` : ''}
         <button class="btn ${danger ? 'btn--danger' : 'btn--primary'} btn--block" data-ok>${esc(ok)}</button>
         <button class="btn btn--ghost btn--block" data-close>Cancelar</button>
       </div>`,
       onClose: () => resolve(false),
       onMount: (api) => {
-        api.el.querySelector('[data-ok]').onclick = () => {
+        const okb = api.el.querySelector('[data-ok]'), dg = api.el.querySelector('[data-dig]');
+        if (dg) { okb.disabled = true; dg.oninput = () => { okb.disabled = dg.value.trim().toUpperCase() !== digite.toUpperCase(); }; }
+        okb.onclick = () => {
           resolve(true);
           api.close();
         };

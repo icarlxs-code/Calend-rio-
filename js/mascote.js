@@ -9,9 +9,15 @@
    - nunca fica parado: entre uma fala e outra ele pisca, olha pros lados, pensa, boceja, fica tímido, dá risada…;
    - aparece, fala e sai andando; volta sozinho em 15 s a 1 min;
    - por enquanto SÓ para o dono (CONFIG.adminEmail); para todo mundo: CONFIG.mascotPublic = true. */
+import { piada, humorOn } from './humor.js';
+import { toca, aquece as aqueceSprites } from './sprite.js';
+import { humorDaFala } from './humor-fala.js';
+import { gostou, gostoDe, pegaFalaToque } from './fala-ia.js';
+import { frasesDaVida, perguntaDoPar } from './vida.js';
+import * as papo from './papo.js';
 import { store } from './store.js';
 import { CONFIG } from '../config.js';
-import { sininho, setMood, act, say, lookAt, rigOf, reactNivel, reactErro } from './sininho.js';
+import { sininho, setMood, act, say, lookAt, rigOf, reactNivel, reactErro, veste, alive } from './sininho.js';
 import { todayKey, addDays, diffDays, fmtTime } from './utils.js';
 import { personal } from './personal.js';
 import { itensAtrasados } from './views/atrasados.js';
@@ -107,8 +113,44 @@ const A = {
 const agendaAqui = () => A.agendar(TELA.date || todayKey());
 
 /* ---------- falas: cada uma tem assunto (k), pontos de contexto e, quando faz sentido, ação ---------- */
+/* um dado incompleto (um amigo sem nome, um story estranho) nunca pode deixar o Lembra mudo */
 function falas(c) {
-  const out = [], L = c.late;
+  const out = [];
+  try { monta(c, out); } catch (e) { console.warn('falas', e); }
+  /* o Lembra lembra de postar story (vale mais pontos que qualquer outra ação) */
+  if (Math.random() < 0.35) { const [i, t] = variante('storyxp', ['Poste um story e ganhe 25 XP + 5 pontos no ranking! 📸', 'Quer subir no ranking? Story vale 5 pontos e 25 XP 🔥', 'Hoje tem story? Ele vale 25 XP e 5 pontos. Bora? 📸', 'Story é o jeito mais rápido de ganhar pontos: 25 XP e 5 no ranking 🏆']); out.push({ k: 'storyxp', i, t, m: 'comemora', u: 1, acoes: [{ label: 'Postar agora', go: () => import('./stories.js').then((m) => m.novoStory()) }, { label: 'Depois' }] }); }
+  if (!out.some((x) => x.leve)) out.push({ k: 'oi', t: `Oi${c.primeiro}! Quer agendar alguma coisa?`, m: 'acena', leve: 1, acoes: [{ label: 'Sim', go: agendaAqui }, { label: 'Não' }] });
+  return out;
+}
+/* ---------- papo: profissão, dia, e o que a pessoa marcou, anotou ou pôs numa lista ---------- */
+function anotados(c) {
+  const L = [], poe = (tipo, x, l) => { x = String(x || '').trim(); if (x) L.push({ tipo, x, l }); };
+  try {
+    c.pend.forEach((e) => poe('vem', e.title)); c.pessoal.forEach((e) => poe('vem', e.title)); c.feitoPessoal.forEach((e) => poe('foi', e.title));
+    const T = c.t, on = (d) => (store.eventsOn ? store.eventsOn(d, { person: store.me || 'all' }) : []).filter(mine);
+    [T, addDays(T, -1)].forEach((d) => on(d).filter((e) => e.status === 'feito').forEach((e) => poe('foi', e.title)));
+    on(addDays(T, 1)).forEach((e) => poe('amanha', e.title)); (personal.events || []).filter((e) => !e.done && e.date === addDays(T, 1)).forEach((e) => poe('amanha', e.title));
+    (personal.memos || []).filter((m) => Date.now() - (m.at || 0) < 21 * 864e5).slice(0, 12).forEach((m) => poe('nota', m.text));
+    (personal.lists || []).forEach((l) => (l.entries || []).filter((e) => !e.done).slice(0, 8).forEach((e) => poe('lista', e.text, l.name || 'lista')));
+  } catch (e) { console.warn('papo', e); }
+  return L;
+}
+let ultPapo = '';
+function puxaPapo(c) {
+  try {
+    const it = anotados(c), dia = it.filter((x) => x.tipo === 'vem' || x.tipo === 'foi').some((x) => papo.serio(x.x)), p = store.profile || {};
+    const faz = {
+      prof: () => papo.daProfissao({ prof: p.profession, h: c.h, dow: c.dow, pron: p.pronoun, humor: humorOn() && !dia }),
+      item: () => papo.doQueMarcou(it)?.t, dia: () => papo.doDia({ nome: c.nome, dow: c.dow }),
+    };
+    const ordem = (Math.random() < 0.5 ? ['prof', 'item', 'dia'] : Math.random() < 0.75 ? ['item', 'prof', 'dia'] : ['dia', 'prof', 'item']);
+    if (ordem[0] === ultPapo && Math.random() < 0.6) ordem.push(ordem.shift());
+    for (const k of ordem) { const t = faz[k](); if (t) { ultPapo = k; papo.anota(t); return { k: `papo:${k}`, t, m: papo.humorDe(t), gesto: papo.gestoDe(t) }; } }
+  } catch (e) { console.warn('papo', e); }
+  return null;
+}
+function monta(c, out) {
+  const L = c.late;
   /* o que ficou pra trás, citado pelo nome — com botões que resolvem ali mesmo */
   if (L.length === 1) {
     const it = L[0], T = q(it.title), w = quando(it.date);
@@ -138,7 +180,7 @@ function falas(c) {
     if (a.resposta) setTimeout(() => fala({ t: a.resposta.t, m: a.resposta.m }, a.resposta.gesto || 'sim'), a.abrir ? 1600 : 450);
   } })) })); } catch { /* ok */ }
   /* amigos: story novo e visitas no perfil (gatilho de curiosidade) */
-  if (ST) {
+  if (ST) try {
     const novos = ST.feedCache().rows.filter((r) => !r.me && r.stories.some((x) => !x.seen));
     if (novos.length) {
       const r = novos[0], st = r.stories.find((x) => !x.seen), n1 = r.name.split(' ')[0];
@@ -199,7 +241,7 @@ function falas(c) {
       ]);
       out.push({ k: 'visitas', i, t, m: 'desconfiado', roteiro: ['olhaLados', 'maoBoca'], u: 1.9, acoes: [{ label: 'Quero saber', go: () => { try { localStorage.setItem(visKey, String(Date.now())); } catch { /* ok */ } return ST.openVisitors(); } }, { label: 'Nem ligo' }] });
     }
-  }
+  } catch (e) { console.warn('amigos', e); }
   /* o próximo compromisso, quando está chegando */
   if (c.prox) {
     const { e, min } = c.prox, T = q(e.title), em = min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`;
@@ -273,7 +315,20 @@ function falas(c) {
     ['boba9', 'Tô de olho em você… brincadeira. Ou não 👀', 'desconfiado'],
     ['boba10', 'Você fica bem melhor quando sorri. Pronto, falei 🥹', 'amor'],
   ].forEach(([k, t, m, acoes]) => out.push({ k, t, m, acoes, leve: 1 }));
-  return out;
+  /* a vida da pessoa (o que ela contou): filhos, relacionamento, ânimo — frases só dela */
+  try {
+    let vida = store.profile?.vida; if (!vida) try { vida = JSON.parse(localStorage.getItem('lembra.vida') || 'null'); } catch { vida = null; }
+    if (vida) {
+      frasesDaVida(vida, { pronome: store.profile?.pronoun || '', semente: `${c.t}:${new Date().getHours()}` }).forEach((x) => out.push({ ...x, m: 'feliz', leve: 1 }));
+      // uma vez por semana: "vocês estão bem?" (sim → uma frase; não → ela conta e eu respondo curtinho)
+      const pg = perguntaDoPar(vida), sem = (() => { try { return Date.now() - (Number(localStorage.getItem('lembra.vida.papo')) || 0) > 7 * 864e5; } catch { return false; } })();
+      if (pg && sem) {
+        const marca = () => { try { localStorage.setItem('lembra.vida.papo', String(Date.now())); } catch { /* ok */ } };
+        const abre = (r) => () => { marca(); import('./views/vida.js').then((V) => V.conversaDoPar({ resposta: r })); };
+        out.push({ k: 'vida-papo', t: pg, m: 'feliz', leve: 1, acoes: [{ label: 'Sim', go: abre('sim') }, { label: 'Não', go: abre('nao') }] });
+      }
+    }
+  } catch (e) { console.warn('vida', e); }
 }
 
 /* pontos: o que mais importa agora, sem repetir o que acabou de ser dito */
@@ -285,6 +340,7 @@ function pontua(l) {
   if (l.ctx) p += l.ctx * 14;                                       // fala do que a pessoa está vendo
   if (l.tod) p += 8 * Math.max(0, 1 - vezes / 2);
   if (l.leve) p -= 4;
+  p += Math.max(-12, Math.min(18, gostoDe(l.k) * 2));            // o que a pessoa mais gosta aparece mais
   p += Math.min(25, desde / 6);                                     // novidade: quanto mais tempo sem dizer, mais pontos
   if (!MEM.at[l.k]) p += 12;                                        // nunca disse
   if (desde < (l.u ? 6 : 15)) p -= 80;                              // acabou de dizer: quase proibido
@@ -310,13 +366,38 @@ const DONE_LATE = ['Antes tarde do que nunca! 💪', 'Feito! O importante é nã
 const CREATED = ['Anotado! Eu te lembro 🔔', 'Deixa comigo!', 'Marcado! ✍️', 'Pode esquecer que eu lembro 😉', 'Guardei na minha memória de sino 🔔', 'Feito! Agora é comigo'];
 const SPY = ['Psiu… tô de olho 👀', 'Só passando pra ver se tá tudo bem…', 'Shhh 🤫', 'Achei você! 😄', 'Cadê? Achou! 🙈'];
 const outra = (L) => pick(L.filter((x) => x !== ultima));
+/* comemora de um jeito diferente a cada vez (nunca o mesmo gesto duas vezes seguidas) */
+let ultimaFesta = '';
+const comemora = () => (ultimaFesta = pick(['vibra', 'soco', 'orgulho', 'vibra', 'balanca'].filter((x) => x !== ultimaFesta)));
+/* o que ele diz ao concluir depende do que aconteceu DE VERDADE: o nome do que foi feito, quantos já foram e quantos faltam */
+function feito(o = {}) {
+  try {
+    const c = ctx(), n = c.feitos + c.feitoPessoal.length, falta = c.pend.length + c.pessoal.length, L = [];
+    const px = papo.serio(o.titulo) ? '' : piada(o.titulo || '', 'f'); if (px) L.push(px, px, px);
+    if (o.titulo && o.titulo.length < 34) L.push(`${q(o.titulo)} feito! Que orgulho 🧡`, `Você foi lá e fez: ${q(o.titulo)} ✔️`);
+    if (n >= 2) L.push(`Já são ${n} hoje! Tô vibrando aqui 🎉`, `${n} de hoje riscados. Que ritmo!`);
+    if (falta === 1) L.push('Só falta 1 pra fechar o dia! 🔥', 'Um só! A gente zera hoje 💪');
+    else if (falta > 1 && falta < 4) L.push(`Faltam só ${falta}. Tá voando!`);
+    if (c.nome) L.push(`Isso, ${c.nome}! Mais um vencido 🙌`);
+    if (L.length && Math.random() < 0.75) return outra(L);
+  } catch { /* ok */ }
+  return outra(DONE);
+}
 
 /* ---------- o companheiro na tela ---------- */
 let B = null, ultima = '', hideT = 0, spyT = 0, holdT = 0, busyUntil = 0, cenaT = 0, ultimoGesto = '';
-const blocked = () => !!document.querySelector('.sheet-wrap.is-open, .paywall, .ficha, .photogate, .gx, .okfx, .stk, .stv, .snhpeek, .spaceveil') ||
+const blocked = () => !!document.querySelector('.sheet-wrap.is-open, .paywall, .ficha, .photogate, .avgate, .gx, .okfx, .stk, .stv, .snhpeek, .spaceveil') ||
   (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
 const el = () => B && B.querySelector('[data-snh]');
-function state(s, side) { if (!B) return; B.dataset.st = s; if (side && !livre) B.dataset.side = side; }
+function state(s, side) {
+  if (!B) return;
+  const era = B.dataset.st, lado = (side && !livre ? side : B.dataset.side) || 'r';
+  B.dataset.st = s; if (side && !livre) B.dataset.side = side;
+  // anda de verdade: saindo, vai para o lado dele; voltando, vem andando de lá (e às vezes dá um giro ao chegar)
+  const host = B.querySelector('.snhbud__fig') || B;
+  if (s === 'away' && era !== 'away') (rig()?.corre && rig().corre(lado === 'l' ? -1 : 1, 0.52));
+  else if (era === 'away' && s !== 'away') { const rg0 = rig(); if (rg0 && rg0.corre) rg0.corre(lado === 'l' ? 1 : -1, 0.56); }
+}
 const falando = () => Date.now() < busyUntil;
 
 /* o balão: texto digitado e, quando for o caso, botões de escolha */
@@ -328,16 +409,18 @@ function balao(line, ms) {
   (line.acoes || []).forEach((a) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'snhbud__ac'; b.textContent = a.label;
     b.onclick = (ev) => {
-      ev.stopPropagation(); box.classList.remove('is-in'); btns.innerHTML = ''; busyUntil = 0;
+      ev.stopPropagation(); box.classList.remove('is-in'); btns.innerHTML = ''; busyUntil = 0; lendoAte = 0;
       import('./sfx.js').then((m) => m.ui('clique')).catch(() => {});
+      gostou(line.k, a.go ? 2 : -1);   // aprende: o assunto em que ela tocou sobe; o que dispensou desce
       if (a.go) { act(el(), 'sim'); Promise.resolve().then(a.go).catch(() => {}); } else { act(el(), 'tchau'); }
       setTimeout(settle, 1000);
     };
     btns.appendChild(b);
   });
   box.classList.remove('is-in'); void box.offsetWidth; box.classList.add('is-in');
-  say(el(), line.t, { bubble: txt, speed: 26 });
-  const dura = ms || Math.min(11000, 3400 + line.t.length * 48) + (line.acoes ? 6000 : 0); // com botões, dá tempo de decidir
+  say(el(), line.t, { bubble: txt, speed: DIGITA });
+  lendoAte = Date.now() + minimo(line.t);
+  const dura = ms || leitura(line.t) + (line.acoes ? 6000 : 0); // com botões, dá tempo de decidir
   busyUntil = Date.now() + dura;
   hideT = setTimeout(() => { if (!box.matches(':hover')) { box.classList.remove('is-in'); btns.innerHTML = ''; } }, dura + 200);
   holdT = setTimeout(() => { if (!falando()) settle(); }, dura + 400);
@@ -346,19 +429,148 @@ function balao(line, ms) {
    Uma reação nova substitui a anterior, a não ser que a anterior seja mais importante e ainda esteja valendo. */
 const PRIO = { erro: 6, nivel: 5, perfeito: 4, done: 3, xp: 2, created: 1 };
 let atual = { p: -1, ate: 0, id: 0 };
+let atualK = '', atualEm = 0;   // o assunto da última fala (para aprender do que a pessoa gosta)
+/* tempo de leitura: digitar + ler com calma (≈ 13 letras por segundo). Antes do mínimo, nada troca o texto. */
+const DIGITA = 30;
+const leitura = (t) => Math.max(4800, Math.min(15000, 2400 + t.length * (DIGITA + 56)));
+const minimo = (t) => Math.max(3400, 1700 + t.length * (DIGITA + 32));
+let lendoAte = 0, fila = null, filaT = 0;
+function espera(line, gesto) {                       // guarda só a mais importante; a que chega depois com a mesma força vale mais
+  const p = line.p ?? 0;
+  if (fila && fila.p > p) return;
+  fila = { line, gesto, p, ate: Date.now() + 15000 };
+  clearTimeout(filaT);
+  filaT = setTimeout(() => { const f = fila; fila = null; if (f && Date.now() < f.ate) fala(f.line, f.gesto); }, Math.max(200, lendoAte - Date.now() + 250));
+}
+/* ---------- segurar o Lembra: brilho que gira na borda da tela (estilo Siri) ---------- */
+function pulsoSegura(on) {
+  let g = document.querySelector('.snh-glow');
+  if (!on) { if (g) { g.classList.remove('on'); setTimeout(() => g.remove(), 360); } return; }
+  if (!g) { g = document.createElement('div'); g.className = 'snh-glow'; g.setAttribute('aria-hidden', 'true'); document.body.appendChild(g); }
+  requestAnimationFrame(() => g.classList.add('on'));
+}
+/* ---------- segurar o Lembra: caixinha para perguntar; a resposta sai no balão, com a boca mexendo ---------- */
+let conversaMasc = []; // só nesta sessão e só desta conta
+function mexeBoca(ms) {
+  const r = rigOf(el()); if (!r || !r.fala) return;
+  const S = ['a', 'e', 'o', 'fechada', 'a', 'oo', 'fechada', 'e'];
+  let i = 0; clearInterval(mexeBoca.t);
+  mexeBoca.t = setInterval(() => { try { r.fala(S[i++ % S.length]); } catch { /* ok */ } }, 115);
+  setTimeout(() => { clearInterval(mexeBoca.t); try { r.fala(null); } catch { /* ok */ } }, ms);
+}
+/* caixa "Fala comigo": o Lembra no topo acompanha com os olhos cada letra digitada; claro e escuro seguem o app */
+const SVG_ENVIA = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg>';
+const SVG_TECLADO = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M18 13h.01M8 16h8"/></svg>';
+const SVG_MIC = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4"/></svg>';
+const SVG_X = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+function abrePergunta() {
+  if (document.querySelector('.snhq')) return;
+  import('./sfx.js').then((m) => m.ui('clique')).catch(() => {});
+  try { navigator.vibrate && navigator.vibrate([18, 40, 26]); } catch { /* sem vibração */ }
+  setMood(el(), 'surpreso'); act(el(), 'pop');
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const w = document.createElement('div');
+  w.className = 'snhq'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', 'snhq-t');
+  w.innerHTML = `<form class="snhq__box" novalidate>
+    <div class="snhq__cab"><span class="snhq__av">${sininho('feliz', { size: 62 })}</span><span class="snhq__nome"><b>Lembra</b><small>Seu assistente pessoal</small></span><button type="button" class="snhq__x" data-sai aria-label="Fechar">${SVG_X}</button></div>
+    <h2 class="snhq__h" id="snhq-t">Fala comigo</h2>
+    <p class="snhq__sub">Pergunte, anote, crie lembretes ou organize sua rotina.</p>
+    <div class="snhq__campo"><textarea name="q" rows="2" maxlength="600" placeholder="Pergunte ou peça qualquer coisa…" aria-label="Sua mensagem para o Lembra"></textarea>${Rec ? `<button type="button" class="snhq__mic" data-mic aria-label="Falar em vez de digitar">${SVG_MIC}</button>` : ''}</div>
+    <div class="snhq__bts"><button type="button" class="snhq__dig" data-dig>${SVG_TECLADO}<span>Digitar</span></button><button type="submit" class="snhq__env">${SVG_ENVIA}<span>Enviar</span></button></div>
+  </form>`;
+  document.body.appendChild(w);
+  alive();
+  const f = w.querySelector('form'), t = f.q, av = w.querySelector('[data-snh]');
+  requestAnimationFrame(() => w.classList.add('is-in'));
+  setTimeout(() => t.focus({ preventScroll: true }), 380);
+  /* teclado aberto: a caixa sobe e cabe inteira na parte visível (o Lembra nunca fica escondido atrás do teclado) */
+  const vv = window.visualViewport;
+  const encaixa = () => {
+    if (!vv || !w.isConnected) return;
+    const tecl = window.innerHeight - vv.height > 120;
+    w.style.top = `${Math.round(vv.offsetTop)}px`; w.style.height = `${Math.round(vv.height)}px`; w.style.bottom = 'auto';
+    w.classList.toggle('is-teclado', tecl);
+    if (tecl && document.scrollingElement && vv.offsetTop > 0 && !/iPhone|iPad/.test(navigator.userAgent)) window.scrollTo(0, 0);
+  };
+  if (vv) { vv.addEventListener('resize', encaixa); vv.addEventListener('scroll', encaixa); encaixa(); }
+  /* os olhos acompanham a última letra digitada (posição medida com a fonte do campo) */
+  const med = document.createElement('canvas').getContext('2d');
+  const olha = () => {
+    if (!av) return;
+    const r = t.getBoundingClientRect(), cs = getComputedStyle(t), pl = parseFloat(cs.paddingLeft) || 12, pt = parseFloat(cs.paddingTop) || 10, lh = parseFloat(cs.lineHeight) || 22;
+    med.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const larg = r.width - pl * 2 - 34, txt = t.value.slice(0, t.selectionEnd ?? t.value.length);
+    let linha = 0, x = 0;
+    for (const par of txt.split('\n')) { let l = ''; for (const pal of par.split(' ')) { const n = l ? `${l} ${pal}` : pal; if (med.measureText(n).width > larg && l) { linha++; l = pal; } else l = n; } x = med.measureText(l).width; linha++; }
+    // olha na direção da letra que está sendo digitada, sem deixar o corpo tombar (o lookAt acumula inclinação a cada tecla)
+    const a = av.getBoundingClientRect(), cx = a.left + a.width / 2, cy = a.top + a.height * 0.45;
+    const dx = r.left + pl + Math.min(x, larg) - cx, dy = r.top + pt + Math.max(0, linha - 1) * lh + lh / 2 - t.scrollTop - cy, d = Math.hypot(dx, dy) || 1, k = a.width * 1.5;
+    lookAt(av, cx + (dx / d) * k, cy + (dy / d) * k, 1.6);
+    const rg = rigOf(av); if (rg?.s?.lean) rg.s.lean.t = Math.max(-0.25, Math.min(0.25, dx / d * 0.25));
+  };
+  ['input', 'click', 'keyup', 'focus'].forEach((e) => t.addEventListener(e, olha));
+  t.addEventListener('input', () => { if (av && t.value.length === 1) act(av, 'sim'); });
+  const sai = () => { if (vv) { vv.removeEventListener('resize', encaixa); vv.removeEventListener('scroll', encaixa); } w.classList.remove('is-in'); w.classList.add('is-sai'); pulsoSegura(false); try { rec && rec.stop(); } catch { /* ok */ } setTimeout(() => w.remove(), 320); };
+  w.querySelectorAll('[data-sai]').forEach((x) => (x.onclick = sai));
+  w.addEventListener('click', (ev) => { if (ev.target === w) sai(); });
+  w.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') sai(); if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); f.requestSubmit(); } });
+  w.querySelector('[data-dig]').onclick = () => t.focus();
+  /* falar em vez de digitar (quando o navegador permite) */
+  let rec = null;
+  const mic = w.querySelector('[data-mic]');
+  if (mic) mic.onclick = () => {
+    if (rec) { try { rec.stop(); } catch { /* ok */ } return; }
+    rec = new Rec(); rec.lang = 'pt-BR'; rec.interimResults = true; const base = t.value ? `${t.value} ` : '';
+    mic.classList.add('is-on'); if (av) setMood(av, 'surpreso');
+    rec.onresult = (ev) => { t.value = base + Array.from(ev.results).map((x) => x[0].transcript).join(''); olha(); };
+    rec.onend = () => { mic.classList.remove('is-on'); rec = null; if (av) setMood(av, 'feliz'); };
+    rec.onerror = () => { mic.classList.remove('is-on'); rec = null; };
+    try { rec.start(); } catch { mic.classList.remove('is-on'); rec = null; }
+  };
+  f.onsubmit = async (ev) => {
+    ev.preventDefault(); const q = (t.value || '').trim(); if (!q) { t.focus(); return; }
+    if (av) act(av, 'pulo');
+    sai(); responde(q);
+  };
+}
+async function responde(q) {
+  busyUntil = 0; lendoAte = 0; atual = { p: -1, ate: 0, id: atual.id };
+  fala({ t: 'Hmm… deixa eu pensar 🤔', m: 'calmo', p: PRIO.erro }, 'pensa');
+  let texto = '', acoes = null;
+  try {
+    const r = await store.askAssistant(q, conversaMasc.slice(-8));
+    texto = (typeof r === 'string' ? r : r && r.text) || 'Hmm, não consegui pensar agora. Tenta de novo?';
+    const ac = (r && r.actions) || [];
+    if (ac.length) acoes = [{ label: 'Abrir no assistente', go: () => import('./views/assistant.js').then((m) => m.openAssistant(q)) }, { label: 'Agora não' }];
+    conversaMasc = [...conversaMasc, { role: 'user', text: q }, { role: 'assistant', text: texto }].slice(-12);
+  } catch (e) {
+    texto = (e && e.message) || 'Não consegui responder agora. Tenta de novo daqui a pouco?';
+    acoes = [{ label: 'Abrir o assistente', go: () => import('./views/assistant.js').then((m) => m.openAssistant(q)) }, { label: 'Ok' }];
+  }
+  texto = texto.replace(/\*\*/g, '').replace(/<acoes>[\s\S]*?<\/acoes>/g, '').trim().slice(0, 420);
+  busyUntil = 0; lendoAte = 0; atual = { p: -1, ate: 0, id: atual.id };
+  fala({ t: texto, m: 'feliz', p: PRIO.erro, acoes }, 'sim');
+  setTimeout(() => mexeBoca(Math.min(12000, 400 + texto.length * DIGITA)), 280);
+}
 function fala(line, gesto, tentativa = 0, desde = Date.now(), id = 0) {
   if (!B || !line) return;
+  if (line.k) { atualK = line.k; atualEm = Date.now(); }
+  if (line.k === 'visitas' && document.querySelector('#view .visita')) return; // o cartão já está mostrando
   const p = line.p ?? 0;
   if (!tentativa) {
-    if (p < atual.p && Date.now() < atual.ate) return;             // tem coisa mais importante sendo dita
+    if (p < atual.p && Date.now() < atual.ate) { if (p >= PRIO.done) espera(line, gesto); return; } // tem coisa mais importante sendo dita
+    if (Date.now() < lendoAte && p < PRIO.erro) { if (p > 0) espera(line, gesto); return; }           // a pessoa ainda está lendo
     atual = { p, ate: Date.now() + 4000, id: atual.id + 1 }; id = atual.id;
   } else if (id !== atual.id) return;                              // outra reação já tomou o lugar
   // algo aberto por cima (ficha, janela, teclado): espera e fala depois — vale por 4 s (~3 tentativas)
-  if (blocked()) { if (tentativa < 2 && Date.now() - desde < 4000) setTimeout(() => fala(line, gesto, tentativa + 1, desde, id), 1500); return; }
+  if (blocked()) { if (tentativa < 8 && Date.now() - desde < (p >= PRIO.done ? 12000 : 4000)) { if (p >= PRIO.done) atual.ate = Date.now() + 3000; setTimeout(() => fala(line, gesto, tentativa + 1, desde, id), 1200); } return; }
   ultima = line.t;
   if (line.k) lembrou(line.k, line.i);
   state('up');
-  setMood(el(), line.m || 'feliz');
+  // a cara combina com o que ele fala (amor = coração nos olhos, dinheiro = cifrão, gol = estrelas, tristeza = lágrimas)
+  const hf = !line.m || line.m === 'feliz' || line.m === 'acena' ? humorDaFala(line.t) : '';
+  setMood(el(), hf || line.m || 'feliz');
+  if (hf === 'apaixonado' && B) toca(B.querySelector('.snhbud__fig') || B, 'amor', { ms: 1100 }); // corações e beijinho antes dos olhos de coração
   const g = gesto || line.gesto;
   if (g) setTimeout(() => act(el(), g), 220);
   // roteiro: uma sequência de gestos enquanto fala (olha pros lados, desconfia, tapa a boca rindo…)
@@ -424,7 +636,7 @@ function cena() {
 }
 
 /* ao tocar: fala o que mais importa agora (com ação quando faz sentido) */
-let toques = [], semClique = 0;
+let toques = [], semClique = 0, falouEm = 0;
 function onTap() {
   if (Date.now() - semClique < 450 || arr) return;
   if (fingindo || el()?.dataset.snh === 'sono') return levaTapinha();
@@ -433,9 +645,17 @@ function onTap() {
   try { navigator.vibrate && navigator.vibrate(8); } catch { /* ok */ }
   if (toques.length === 5) return fala({ t: pick(['Ei! Para de me cutucar! 😤', 'Assim eu fico tonto! 😵‍💫', 'Cócegas não! 😆']), m: 'bravo' }, 'nao');
   if (toques.length === 9) return fala({ t: 'Tá bom, tá bom… FESTA! 🎉', m: 'danca' }, 'pulo');
-  if (toques.length > 1 && toques.length < 5) return act(el(), pick(['pop', 'sim', 'riso', 'timido', 'pisca']));
-  busyUntil = 0;
-  return fala(abre(ctx()), pick(['tchau', 'sim', 'pop', 'riso']));
+  // um toque sempre rende uma fala; só o toque-toque-toque (menos de 0,9 s) é que vira gesto
+  if (now - falouEm < 900) return act(el(), pick(['pop', 'sim', 'riso', 'timido', 'pisca']));
+  falouEm = now; busyUntil = 0; lendoAte = 0; atual = { p: -1, ate: 0, id: atual.id };
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) document.activeElement.blur();
+  if (atualK && now - atualEm < 15e3) gostou(atualK, 1);          // tocou logo depois de uma fala: gostou do assunto
+  const c = ctx(), L = falas(c), urg = L.filter((x) => (x.u || 0) >= 2 && Date.now() - (MEM.at[x.k] || 0) > 12 * 60e3);
+  // às vezes, uma fala nova escrita pela IA só para esta pessoa (já buscada antes: não espera a rede)
+  if (!urg.length && Math.random() < 0.45) { const ia = pegaFalaToque(); if (ia) return fala({ k: 'ia', t: ia, m: 'feliz' }, pick(['tchau', 'sim', 'pop', 'riso'])); }
+  // o urgente fala uma vez e dá lugar ao papo (não fica cobrando a cada toque)
+  const l = (urg.length && Math.random() < 0.7 && melhor(urg)) || (Math.random() < 0.75 && puxaPapo(c)) || melhor(L) || puxaPapo(c);
+  return fala(l, l && l.gesto ? l.gesto : pick(['tchau', 'sim', 'pop', 'riso']));
 }
 
 /* sai andando e aparece de novo, às vezes espiando e às vezes com algo a dizer */
@@ -445,7 +665,7 @@ function volta() {
   fingindo = false;
   state('rest', pick(['l', 'r']));
   settle();
-  if (Math.random() < 0.65) setTimeout(() => { if (!blocked()) fala(melhor(falas(ctx())), 'tchau'); }, 800);
+  if (Math.random() < 0.65) setTimeout(() => { if (!blocked()) { const c = ctx(), l = (Math.random() < 0.6 && puxaPapo(c)) || melhor(falas(c)); fala(l, l?.gesto || 'tchau'); } }, 800);
   else setTimeout(() => act(el(), pick(['tchau', 'pulo', 'pisca'])), 700);
 }
 /* o ciclo: some por 15 s a 1 min (aleatório), volta, fala quando tem algo; nunca passa de 1 min sumido */
@@ -456,7 +676,8 @@ function ciclo() {
   spyT = setTimeout(() => {
     if (!B || document.hidden || blocked() || falando() || arr) return ciclo();
     // não espia mais pelas laterais (cobria o conteúdo): só um gesto pequeno no cantinho dele, ou sai um pouco
-    if (Math.random() < 0.5) { act(el(), pick(['sim', 'olhaLados', 'pisca'])); ciclo(); }
+    if (Math.random() < 0.22) { const l = puxaPapo(ctx()); if (l) fala(l, l.gesto); ciclo(); }
+    else if (Math.random() < 0.5) { act(el(), pick(['sim', 'olhaLados', 'pisca'])); ciclo(); }
     else { sai(); ciclo(); }
   }, R(20, 60) * 1000);
 }
@@ -539,10 +760,49 @@ function encosta(side, y, desde) {
   soltaMove(); B.classList.add('is-free'); B.style.left = ''; B.style.top = `${Math.round(y)}px`; B.dataset.side = side;
   B.classList.toggle('bub-baixo', y < 170);
 }
+/* CAMINHADA NO MOTOR GRÁFICO: o trajeto inteiro (com o balanço de cada passo) vira uma animação do navegador
+   (Web Animations), que roda no compositor da GPU a 60 quadros por segundo, mesmo com o JavaScript ocupado.
+   O JS só dá a partida e confirma onde ele parou. Começa devagar, pega ritmo e freia na borda. */
+let andando = null;
+function caminhada(el, de, ate, dur, passos, altura = 6) {
+  if (!el.animate) return null;
+  const N = Math.max(30, passos * 10), kf = [];
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2); // suave na saída e na chegada
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, k = ease(t), bob = Math.abs(Math.sin(t * Math.PI * passos)) * altura * (1 - t * 0.7);
+    kf.push({ offset: t, translate: `${(de.x + (ate.x - de.x) * k).toFixed(2)}px ${(de.y + (ate.y - de.y) * k - bob).toFixed(2)}px` }); // "translate" (não "transform"): roda no compositor e não briga com o transform do arrasto
+  }
+  if (andando) { try { andando.cancel(); } catch { /* ok */ } }
+  andando = el.animate(kf, { duration: dur, easing: 'linear', fill: 'forwards' });
+  return andando;
+}
+/* pegou no meio da caminhada: fica exatamente onde estava (sem pular) e para a animação */
+function paraCaminhada() {
+  if (!andando || !B) return;
+  const r = B.getBoundingClientRect();
+  try { andando.cancel(); } catch { /* ok */ }
+  andando = null;
+  mover(r.left, r.top);
+}
 function voltaCanto() {
   livre = null; gravaPos();
   if (!B) return;
-  soltaMove(); B.classList.remove('is-free', 'is-drag', 'bub-baixo'); B.style.left = B.style.top = ''; B.dataset.side = 'r';
+  /* volta andando até a borda: sai de onde está, anda com o balanço dos passos (sprite de andar), começa devagar,
+     pega ritmo e vai parando aos poucos na borda. Sem pular. */
+  const de = B.getBoundingClientRect();
+  B.classList.remove('is-free', 'is-drag', 'bub-baixo'); B.style.transition = 'none'; B.style.left = B.style.top = ''; B.style.removeProperty('transform');
+  B.dataset.side = 'r';
+  const para = B.getBoundingClientRect();
+  const dx = de.left - para.left, dy = de.top - para.top, dist = Math.hypot(dx, dy);
+  if (calmo() || dist < 4) { B.style.transition = ''; return; }
+  const host = B.querySelector('.snhbud__fig') || B;
+  const indo = para.left > de.left ? 'direita' : 'esquerda';   // para onde ele está andando
+  const dur = Math.min(1900, Math.max(800, dist * 5.5));        // ~180 px/s de passo tranquilo
+  { const rg0 = rig(); if (rg0 && rg0.corre) rg0.corre(indo === 'direita' ? 1 : -1, dur / 1000); }
+  const passos = Math.max(3, Math.round(dist / 90));
+  const an = caminhada(B, { x: dx, y: dy }, { x: 0, y: 0 }, dur, passos, 0);
+  if (!an) { B.style.transition = ''; return; }
+  an.onfinish = () => { if (andando === an) andando = null; an.cancel(); if (B) B.style.transition = ''; };
 }
 const zona = (side, y) => { const cy = y + FIGH / 2, H = innerHeight; return cy < H * 0.3 ? 'topo' : cy > H * 0.72 ? 'baixo' : side === 'l' ? 'esq' : 'dir'; };
 
@@ -589,24 +849,34 @@ function falaJa(g, ms = 1900, m) {
 let mexeu = false; // a pessoa já tocou/arrastou o Lembra nesta sessão
 function arrastavel(fig) {
   fig.addEventListener('pointerdown', (ev) => {
-    if (!B || arr || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+    if (!B || (ev.pointerType === 'mouse' && ev.button !== 0) || document.body.classList.contains('puxando-story') || document.querySelector('.scam')) return; // abrindo o story: o mascote não vem junto
+    if (arr && arr.voo && arr.enc && arr.enc.anim) { paraCaminhada(); arr = null; } // pegou de novo enquanto ele voltava andando
+    if (arr) return;
+    document.body.classList.add('mascote-na-mao'); // o dedo está no mascote: o gesto do story não vale
     mexeu = true; B.classList.remove('is-hidden');
     arr = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, fx: ev.clientX, fy: ev.clientY, on: false, t0: performance.now() };
+    // segurar parado (sem arrastar): abre a caixinha para conversar com ele
+    const meu = arr;
+    // segurando: a tela acende com um brilho que gira (estilo Siri) e vibra de leve, em pulsos contínuos
+    meu.brilho = setTimeout(() => { if (arr === meu && !meu.on) pulsoSegura(true); }, 120);
+    meu.vib = setInterval(() => { if (arr === meu && !meu.on) { try { navigator.vibrate && navigator.vibrate(14); } catch { /* sem vibração */ } } }, 260);
+    meu.lp = setTimeout(() => { if (arr === meu && !meu.on) { meu.pergunta = true; clearInterval(meu.vib); pulsoSegura(false); abrePergunta(); } }, 550);
   });
   fig.addEventListener('pointermove', (ev) => {
     if (!arr || ev.pointerId !== arr.id || arr.voo) return;
     arr.fx = ev.clientX; arr.fy = ev.clientY;
-    if (!arr.on && Math.hypot(ev.clientX - arr.x0, ev.clientY - arr.y0) >= 4) comeca(fig, ev);
+    if (!arr.on && Math.hypot(ev.clientX - arr.x0, ev.clientY - arr.y0) >= 4) { clearTimeout(arr.lp); clearTimeout(arr.brilho); clearInterval(arr.vib); pulsoSegura(false); if (arr.pergunta) return; comeca(fig, ev); }
     if (arr.on) { ev.preventDefault(); const Lm = limites(); mover(cl(arr.fx - arr.ox, Lm.x0 - 26, Lm.x1 + 26), cl(arr.fy - arr.oy, Lm.y0 - 30, Lm.y1 + 26)); } // segue o dedo na hora, sem esperar o próximo quadro
   });
   const fim = (ev) => {
+    document.body.classList.remove('mascote-na-mao');
     if (!arr || ev.pointerId !== arr.id || arr.voo) return;
+    clearTimeout(arr.lp); clearTimeout(arr.brilho); clearInterval(arr.vib); pulsoSegura(false);
     if (arr.on) { termina(); return; }
-    // segurou parado e soltou sem arrastar: cochilo de mentirinha (como antes)
-    if (performance.now() - arr.t0 > 700 && ev.type === 'pointerup') { semClique = Date.now(); toques = []; fala({ t: 'Zzz… me acorda se precisar 😴', m: 'sono' }, 'boceja'); }
+    if (arr.pergunta) { semClique = Date.now(); toques = []; }
     arr = null;
   };
-  fig.addEventListener('pointerup', fim); fig.addEventListener('pointercancel', fim);
+  fig.addEventListener('pointerup', fim); fig.addEventListener('pointercancel', fim); fig.addEventListener('lostpointercapture', () => document.body.classList.remove('mascote-na-mao'));
   addEventListener('resize', () => { if (livre && !arr) { const L = limites(); encosta(livre.side, cl(livre.y, L.y0, L.y1)); } });
 }
 
@@ -633,12 +903,13 @@ function comeca(fig, ev) {
   const rg = rig(); rg && rg.pega();
   try { navigator.vibrate && navigator.vibrate(12); } catch { /* ok */ }
   setTimeout(() => { if (arr && arr.on && !arr.falou) { arr.falou = performance.now(); falaJa(era.sono || era.antigo ? 'meDeixa' : era.falava ? 'interrompe' : era.madruga ? 'madruga' : era.recente ? 'deNovo' : 'pega', 1700); } }, 280);
-  requestAnimationFrame(passo);
+  cancelAnimationFrame(lacoFis); lacoFis = requestAnimationFrame(passo); // um laço de física só (pegar de novo no meio da caminhada não cria outro)
 }
 
 /* um quadro de física */
+let lacoFis = 0;
 function passo(now) {
-  if (!arr || !B) return;
+  if (!arr || !B || !arr.on) return;
   const fig = B.querySelector('.snhbud__fig');
   const dt = cl((now - arr.lt) / 1000, 0.001, 0.034); arr.lt = now;
   const Lm = limites();
@@ -659,7 +930,7 @@ function passo(now) {
   const pvx = arr.vx, pvy = arr.vy;
   arr.vx += (rvx - arr.vx) * kv; arr.vy += (rvy - arr.vy) * kv;
   arr.ax += (cl((arr.vx - pvx) / dt, -26000, 26000) - arr.ax) * ka; arr.ay += (cl((arr.vy - pvy) / dt, -26000, 26000) - arr.ay) * ka;
-  if (arr.voo && arr.enc) { const k = Math.min(1, (now - arr.enc.t0) / 420), e = 1 - Math.pow(1 - k, 3); nx = arr.enc.x0 + (arr.enc.x1 - arr.enc.x0) * e; ny = arr.y; } // desliza até a borda
+  if (arr.voo && arr.enc) { const en = arr.enc, k = Math.min(1, (now - en.t0) / en.dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; nx = en.x0 + (en.x1 - en.x0) * e; ny = en.y0 + (en.y1 - en.y0) * e - Math.abs(Math.sin(k * Math.PI * en.passos)) * 6 * (1 - k * 0.6); } // volta andando até a borda: começa devagar, passos com balanço, para devagar
   arr.dist += Math.hypot(nx - arr.x, ny - arr.y); arr.x = nx; arr.y = ny;
   const sp = Math.hypot(arr.vx, arr.vy); arr.vmax = Math.max(arr.vmax, sp);
   if (!arr.voo) { arr.hist = (arr.hist || []).filter((h) => now - h[0] < 90); arr.hist.push([now, arr.vx, arr.vy, sp]); }
@@ -684,7 +955,7 @@ function passo(now) {
   }
   arr.viradas = arr.viradas.filter((t) => now - t < 1500); arr.picoVir = Math.max(arr.picoVir, arr.viradas.length);
   arr.agito += Math.abs(om0) * dt + (arr.viradas.length >= 2 ? dt * 1.2 : 0);
-  mover(nx, ny);
+  arr.yAgora = ny; if (!(arr.enc && arr.enc.anim)) mover(nx, ny); // andando: quem move é o motor gráfico
   if (!arr.voo || arr.enc) { B.dataset.side = arr.enc ? arr.enc.side : nx + FIG / 2 < innerWidth / 2 ? 'l' : 'r'; B.classList.toggle('bub-baixo', ny < 170); }
   fig.style.transform = calmo() ? '' : `rotate(${((psi * 180) / Math.PI).toFixed(2)}deg)`; // "reduzir movimento": arrasta sem balançar
   const parado = (now - arr.quieto) / 1000;
@@ -708,9 +979,9 @@ function passo(now) {
     const gsp = Math.hypot(arr.gvx, arr.gvy);
     if (rg && rg.dr && gsp < 240) rg.solta({ vx: arr.gvx * 3, vy: arr.gvy * 3, tonto: arr.tonto });
     if (gsp < 14 && !arr.reagiu) { arr.reagiu = true; reage(arr); }
-    if (gsp < 14 && arr.enc && now - arr.enc.t0 > 440 && Math.abs(psi) < 0.012 && Math.abs(arr.om) < 0.06) return pousou();
+    if (gsp < 14 && arr.enc && now - arr.enc.t0 > arr.enc.dur + 30 && Math.abs(psi) < 0.012 && Math.abs(arr.om) < 0.06) return pousou();
   }
-  requestAnimationFrame(passo);
+  lacoFis = requestAnimationFrame(passo);
 }
 
 function termina() {
@@ -731,12 +1002,14 @@ function termina() {
 function pousou() {
   const a = arr; arr = null;
   if (!B) return;
+  if (a.enc && a.enc.anim) { mover(a.enc.x1, a.enc.y1); if (andando === a.enc.anim) andando = null; a.enc.anim.cancel(); } // chegou: fixa o ponto final e solta a animação
   const fig = B.querySelector('.snhbud__fig');
   fig.style.transform = ''; fig.style.transformOrigin = '';
   if (!a.reagiu) reage(a);
   B.classList.remove('is-drag');
   if (livre) encosta(livre.side, livre.y);
-  if (!falando()) state('rest');         // escondidinho na borda, como sempre
+  // só se encosta (meio escondido na borda) depois que a transição voltou: assim ele inclina e se acomoda devagar, sem pular
+  if (!falando()) setTimeout(() => { if (B && !arr && !falando()) { B.style.transition = 'transform .9s cubic-bezier(.33, 1.1, .5, 1), opacity .3s'; state('rest'); setTimeout(() => { if (B) B.style.transition = ''; }, 950); } }, 420);
 }
 /* o que ele acha da mudança (assim que para de voar) */
 function reage(a) {
@@ -744,7 +1017,11 @@ function reage(a) {
   const Lm = limites(), x = cl(a.x, Lm.x0, Lm.x1), y = cl(a.y, Lm.y0, Lm.y1);
   const rg = rig(); if (rg && rg.dr) rg.solta({ tonto: a.tonto });
   const side = x + FIG / 2 < innerWidth / 2 ? 'l' : 'r';
-  a.y = y; a.enc = { t0: performance.now(), x0: a.x, x1: bordaX(side), side };   // vai deslizando pra borda mais perto
+  const x1 = bordaX(side), dist = Math.abs(x1 - a.x);
+  const y0 = Number.isFinite(a.yAgora) ? a.yAgora : a.y; // onde ele está de verdade (antes de ajustar à área permitida)
+  a.y = y; a.enc = { t0: performance.now(), x0: a.x, x1, y0, y1: y, side, dur: Math.min(1700, Math.max(800, Math.hypot(dist, y - y0) * 5.5)), passos: Math.max(2, Math.round(Math.hypot(dist, y - y0) / 70)) };   // vai andando pra borda mais perto
+  if (dist > 24) { const rg0 = rig(); if (rg0 && rg0.corre) rg0.corre(x1 > a.x ? 1 : -1, a.enc.dur / 1000); } // a corridinha é desenhada quadro a quadro pelo próprio boneco
+  if (!calmo()) { B.style.transition = 'none'; B.style.removeProperty('transform'); a.enc.anim = caminhada(B, { x: a.x, y: y0 }, { x: x1, y }, a.enc.dur, a.enc.passos, 0); if (!a.enc.anim) mover(a.x, y0); }
   livre = { side, y, em: Date.now() }; gravaPos();
   const agora = Date.now(); mudancas++; solturas = solturas.filter((t) => agora - t < 30000); solturas.push(agora);
   // o que ele acha da mudança
@@ -809,6 +1086,7 @@ function avisaVisita() {
 /* ---------- API ---------- */
 export const companheiroOn = () => { try { return mascotOn() && localStorage.getItem('lembra.companheiroOff') !== '1'; } catch { return mascotOn(); } };
 export function start() {
+  setTimeout(aqueceSprites, 4000);
   if (B || !companheiroOn()) { if (B && !companheiroOn()) stop(); return; }
   document.documentElement.classList.add('snh-theme');
   B = document.createElement('div');
@@ -828,9 +1106,9 @@ export function start() {
   B._mo = new MutationObserver(guarda); B._mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'], characterData: false });
   document.addEventListener('focusin', guarda); document.addEventListener('focusout', () => setTimeout(guarda, 50));
   if (!window.__snhOuve) { window.__snhOuve = 1; ouvir(); }
-  import('./stories.js').then((m) => { ST = m; const up = () => { if (!document.hidden) Promise.all([m.refreshFeed(), m.refreshVisitors()]).then(avisaVisita).catch(() => {}); }; up(); clearInterval(window.__stT); window.__stT = setInterval(up, 3 * 60e3); }).catch(() => {});
+  import('./stories.js').then((m) => { ST = m; const up = () => { if (!document.hidden) Promise.all([m.refreshFeed(), m.refreshVisitors()]).then((x) => { try { m.pintaVisita(); document.querySelectorAll('.ststrip-wrap').forEach((w) => { if (!w.querySelector('.ststrip')?.matches(':hover')) { /* bolinhas online */ w.querySelectorAll('.ststrip__it[data-st-owner], .ststrip__it[data-st-conv]').forEach((b) => { const uid = b.dataset.stOwner || b.dataset.stConv, on = (m.feedCache().online || []).some((o) => o.uid === uid); let d = b.querySelector('.ststrip__on'); if (on && !d) { d = document.createElement('i'); d.className = 'ststrip__on'; b.insertBefore(d, b.querySelector('small')); } else if (!on && d) d.remove(); }); } }); } catch { /* ok */ } return avisaVisita(x); }).catch(() => {}); }; up(); clearInterval(window.__stT); window.__stT = setInterval(up, 90e3); }).catch(() => {});
   // só no modo de teste local (emuladores): ganchos para o robô de testes
-  try { if (localStorage.getItem('cal.emulator') === '1' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__lembra = { finge: () => { state('rest'); busyUntil = 0; fingeDormir(); }, toca: onTap, falas: () => falas(ctx()), livre: () => livre, solta: () => { voltaCanto(); }, rebelde: () => { if (livre) { busyUntil = 0; fala({ t: fraseDe('rebelde'), m: 'bravo' }, 'nao'); setTimeout(andaPraCasa, 2600); } }, estado: () => ({ st: B && B.dataset.st, humor: el()?.dataset.snh, fingindo, fala: B && B.querySelector('.snhbud__bub span')?.textContent }) }; } catch { /* ok */ }
+  try { if (localStorage.getItem('cal.emulator') === '1' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__lembra = { finge: () => { state('rest'); busyUntil = 0; fingeDormir(); }, toca: onTap, papo: () => puxaPapo(ctx()), falas: () => falas(ctx()), livre: () => livre, solta: () => { voltaCanto(); }, rebelde: () => { if (livre) { busyUntil = 0; fala({ t: fraseDe('rebelde'), m: 'bravo' }, 'nao'); setTimeout(andaPraCasa, 2600); } }, estado: () => ({ st: B && B.dataset.st, humor: el()?.dataset.snh, fingindo, fala: B && B.querySelector('.snhbud__bub span')?.textContent }) }; } catch { /* ok */ }
   // chega dando oi, com o que mais importa agora
   setTimeout(() => { state('rest'); setTimeout(() => fala(abre(ctx()), 'tchau'), 900); }, 1200);
   ciclo(); cena();
@@ -844,15 +1122,42 @@ export function stop() {
 /* o app avisa o que aconteceu; ele reage */
 export function react(kind, o = {}) {
   if (kind === 'created') salvouAgora = Date.now();
-  if (!B || blocked()) return;
-  busyUntil = 0;
+  if (!B || (blocked() && !['done', 'nivel', 'visitas', 'story', 'pedido', 'gostou', 'comentou', 'repostou', 'torcida'].includes(kind))) return;
   if (kind === 'erro') { reactErro(el()); return fala({ t: 'Ops, não salvou. Tento de novo quando a internet voltar.', m: 'triste', p: PRIO.erro }, 'pop'); }
   if (kind === 'nivel') { reactNivel(el()); return fala({ t: o.nivel ? `Nível ${o.nivel}! Subiu de nível 🎉` : 'Subiu de nível! 🎉', m: 'comemora', p: PRIO.nivel }, null); }
-  if (kind === 'done') return fala(o.perfect ? { k: 'perfeito', t: pick(['Dia 100%! Você zerou tudo! 🏆', 'Zerou o dia! Pode comemorar 🎉']), m: 'danca', p: PRIO.perfeito } : o.late ? { t: outra(DONE_LATE), m: 'feliz', p: PRIO.done } : { t: outra(DONE), m: 'comemora', p: PRIO.done }, 'pulo');
-  if (kind === 'created') return fala({ t: outra(CREATED), m: 'feliz', p: PRIO.created }, 'sim');
+  if (kind === 'done') return fala(o.perfect ? { k: 'perfeito', t: pick(['Dia 100%! Você zerou tudo! 🏆', 'Zerou o dia! Pode comemorar 🎉']), m: 'danca', p: PRIO.perfeito } : o.late ? { t: outra(DONE_LATE), m: 'feliz', p: PRIO.done, gesto: 'alivio' } : { t: feito(o), m: 'feliz', p: PRIO.done }, comemora());
+  if (kind === 'created') return fala({ t: (Math.random() < 0.5 && papo.trocadilho(o.titulo)) || (papo.serio(o.titulo) ? '' : piada(o.titulo || '', 'c')) || outra(CREATED), m: 'feliz', p: PRIO.created }, 'sim');
   if (kind === 'pedido') return fala({ t: pick([`Pedido enviado! Agora é torcer pra ${(o.nome || 'pessoa').split(' ')[0]} aceitar 🤞`, 'Mandei o convite voando! 🕊️ Já já chega no celular da pessoa.', 'Feito! Amizade a um toque de distância 🤝']), m: 'comemora', roteiro: ['balanca'] }, 'pulo');
   if (kind === 'story') return fala({ t: pick(['Postou story! Agora todo mundo vai ver que você fez 😎📸', 'XP em dobro na conta! Fotógrafo(a) profissional, hein 📸', 'Prova registrada! Ninguém pode dizer que você não fez 😏']), m: 'danca', roteiro: ['balanca'] }, 'pulo');
+  if (kind === 'privado') return fala({ t: pick(['Chegou mensagem! Quem será? 👀', 'Plim! Tem gente falando com você 💌', 'Psiu… mensagem nova. Ela some em 24 h!']), m: 'feliz', p: 0, acoes: [{ label: 'Abrir', go: () => import('./privado.js').then((m) => m.openMensagens()) }] }, 'sobrancelha');
+  if (kind === 'gostou') return fala({ t: `${o.nome || 'Alguém'} curtiu seu story ❤️ Tá podendo, hein?`, m: 'feliz', p: PRIO.xp }, 'timido');
+  if (kind === 'comentou') return fala({ t: `${o.nome || 'Alguém'} comentou no seu story! Corre ver 👀`, m: 'feliz', p: PRIO.xp }, 'soco');
+  if (kind === 'repostou') return fala({ t: `${o.nome || 'Alguém'} repostou seu story! Tá famoso(a) 🔁`, m: 'feliz', p: PRIO.xp }, 'vibra');
   if (kind === 'visitas') { try { localStorage.setItem(visKey, String(Date.now())); } catch { /* ok */ } return o.n ? fala({ t: pick([`Hmm… que que será que ${(o.nome || 'essa pessoa').split(' ')[0]} tava querendo, hein? 🤭`, `${(o.nome || 'Alguém').split(' ')[0]} passou por aqui… será que tá com saudade? 👀`, 'Olha quanta gente curiosa com a sua vida 😏', `${(o.nome || 'Alguém').split(' ')[0]} veio, olhou e não falou nada… típico de quem tá interessado 😏`, 'Esse povo vê tudo e finge que não viu 🙈 Mas eu vi.', 'Quer que eu fique de olho em quem voltar? Eu fico 🕵️']), m: 'desconfiado', roteiro: ['olhaLados', 'maoBoca'] }, 'sobrancelha') : fala({ t: 'Ninguém passou ainda… posta um story que o povo aparece 😉', m: 'feliz' }, 'pisca'); }
+  /* torcida: o mascote veste as cores do clube, levanta a bandeira e fala do jogo (só agora, não todo dia) */
+  if (kind === 'torcida') {
+    const e = el(); if (!e) return;
+    if (o.veste) veste(e, o.veste);
+    if (o.humor) setMood(e, o.humor);
+    const volta = () => { veste(e, null); setMood(e, 'feliz'); };
+    setTimeout(volta, 30000);
+    return fala({ t: o.texto, m: o.humor || 'comemora', p: PRIO.nivel, k: 'torcida' }, o.gesto || 'pulo');
+  }
   if (kind === 'late') return fala({ t: 'Ih… esse passou da hora. Quer ver o que ficou pra trás?', m: 'triste', acoes: [{ label: 'Ver', go: A.atrasados }, { label: 'Depois' }] }, null);
 }
 export const active = () => !!B;
+
+/* ---------- cada botão mexe com ele: um gesto sempre, uma gracinha de vez em quando ---------- */
+const CLIQUES = {
+  'new-event': ['sobrancelha'], 'p-new': ['sobrancelha'], assistant: ['pensa', 'assistente'], ranking: ['soco', 'ranking'], friends: ['tchau', 'amigos'], profile: ['orgulho', 'perfil'],
+  'adiar-1h': ['revira', 'adiar'], 'ui-toggle': ['olhaLados'], acc: ['olhaLados'], 'set-date': ['olhaLados'], month: ['olhaLados'], 'set-person': ['sim'], 'open-event': ['sim'], 'open-company': ['sim'], visitas: ['maoBoca'], 'p-open': ['sim'], 'team-board': ['soco'], whatsnew: ['riso'], guide: ['aponta'],
+};
+let ultimaGraca = 0, ultimoClique = 0;
+document.addEventListener('click', (ev) => {
+  if (!B || !ev.target.closest) return;
+  const b = ev.target.closest('[data-action]'); if (!b || B.contains(b)) return;
+  const agora = Date.now(); if (agora - ultimoClique < 350) return; ultimoClique = agora;
+  const c = b.dataset.action === 'theme' ? ['susto', b.dataset.v === 'dark' ? 'escuro' : 'claro'] : CLIQUES[b.dataset.action]; if (!c) return;
+  if (!falando() && !arr) act(el(), c[0]);
+  if (c[1] && humorOn() && agora - ultimaGraca > 45e3 && !falando()) { const t = piada('', c[1]); if (t) { ultimaGraca = agora; setTimeout(() => fala({ t, m: 'feliz' }, c[0]), 700); } }
+}, true);

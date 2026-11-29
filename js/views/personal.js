@@ -1,13 +1,20 @@
 /* Modo Pessoal: um "outro app" dentro do Calendário. Visual, telas e menu próprios,
    mesmo login. Só o dono vê o que está aqui (nem o parceiro, nem o trabalho). */
+import { avisaApagado, listaHtml } from '../lixeira.js';
+import { numeroBR, reaisTxt } from '../frase-conta.js';
+import { disposicao, acessorios, fraseDaHora } from '../hora.js';
+import { botaoMensagens } from '../social.js';
+import { ajudante, ajudanteHtml } from '../ajudante.js';
+import { cena, boneco3d, momento } from '../cena.js';
 import { postStory } from '../stories.js';
-import { itemLook } from '../itemicons.js';
+import { itemLook, roupaDe } from '../itemicons.js';
+import { roupa } from '../roupas.js';
 import { okFx } from '../okfx.js';
 import {
   personal, CATS, REPEATS, LIST_PRESETS, occurrences, overdue, savePersonal, removePersonal, toggleDone, parseQuick,
   doneOn, birthdays, phraseOfDay, quoteOfDay, addMemo, guessCat, newList, addEntry, toggleEntry, removeEntry, clearDone, savePrefs, LIST_ICONS, listIcon,
 } from '../personal.js';
-import { openSheet, sheetHead, toast, confirmDialog, avatar, meRing } from '../components.js';
+import { modoSwitch, openSheet, sheetHead, toast, confirmDialog, avatar, meRing } from '../components.js';
 import { isMarketing } from '../constants.js';
 import { icon } from '../icons.js';
 import { store } from '../store.js';
@@ -16,9 +23,10 @@ import * as push from '../avisos.js';
 import { usagePlaceholder, fillUsage } from '../usage.js';
 import { onDone, streak } from '../reward.js';
 import { suggestions, addSuggestion, hideSuggestion, forYouLead } from '../foryou.js';
-import { sininho, greetLine, interactive, say, alive, vivo } from '../sininho.js';
+import { agruparInicio } from '../inicio-pessoal.js';
+import { sininho, greetLine, interactive, say, alive, vivo, veste } from '../sininho.js';
 import { offensive } from '../game.js';
-import { esc, todayKey, addDays, dayLabel, fmtTime, fromKey, toKey, diffDays, greeting, fmtDayLong, monthKey, addMonths, fmtMonth, WD_LETTER, MONTHS } from '../utils.js';
+import { esc, todayKey, addDays, dayLabel, fmtTime, fromKey, toKey, diffDays, greeting, fmtDayLong, monthKey, addMonths, fmtMonth, fmtDayShort, WD_SHORT, WD_LETTER, MONTHS } from '../utils.js';
 
 const firstName = () => store.member(store.me)?.name || '';
 /* Ícone profissional num bloco em degradê (estilo iOS) */
@@ -29,67 +37,79 @@ const itemTile = (it, size = 40) => { const l = it.cat !== 'aniversario' && item
 const listTile = (l, size = 40) => { const k = listIcon(l); return tile(k, LIST_ICONS[k].g, size); };
 
 /* ---------- peças ---------- */
-const row = (it, date, done, { showDate = false } = {}) => {
+const row = (it, date, done, { showDate = false, selo = '' } = {}) => {
   const c = CATS[it.cat] || CATS.lembrete;
   const age = it.cat === 'aniversario' && it.birthYear ? ` · faz ${+date.slice(0, 4) - it.birthYear} anos` : '';
   const when = showDate ? `${dayLabel(date)}${it.time ? ' · ' + fmtTime(it.time) : ''}` : it.time ? fmtTime(it.time) : 'Qualquer hora';
   return `<div class="prow${done ? ' is-done' : ''}" style="--pc:${c.color}" data-action="p-open" data-id="${it.id}" data-date="${date}">
     ${itemTile(it, 40)}
-    <div class="prow__body"><strong>${esc(it.title)}</strong><small>${esc(when)}${esc(age)}${it.repeat && it.repeat !== 'none' ? ` · ${icon('repeat', 11)}` : ''}${it.note ? ' · ' + esc(it.note.slice(0, 40)) : ''}</small></div>
+    <div class="prow__body"><strong>${esc(it.title)}</strong><small>${esc(when)}${esc(age)}${Number(it.valor) > 0 ? ` · ${esc(reaisTxt(it.valor))}` : ''}${it.repeat && it.repeat !== 'none' && !selo ? ` · ${icon('repeat', 11)}` : ''}${it.note ? ' · ' + esc(it.note.slice(0, 40)) : ''}</small>${selo ? seloHtml(selo) : ''}</div>
     <button class="prow__check${done ? ' is-on' : ''}" data-action="p-done" data-id="${it.id}" data-date="${date}" aria-label="${done ? 'Desmarcar' : 'Feito'}">${icon('check', 15)}</button>
   </div>`;
 };
 const section = (title, html, extra = '') => `<section class="block"><h2 class="block__title">${title}${extra}</h2>${html}</section>`;
-const emptyCard = (ic, title, text, g = ['#C78BFF', '#7C5CFF']) => `<div class="pempty">${tile(ic, g, 52)}<h3>${esc(title)}</h3><p>${esc(text)}</p></div>`;
+const HUMOR = { sun: 'feliz', cake: 'comemora', sparkles: 'acena', listcheck: 'acena', note: 'feliz' };
+const emptyCard = (ic, title, text) => `<div class="pempty"><span class="vazio__fig">${sininho(HUMOR[ic] || 'acena', { size: 96 })}</span><h3>${esc(title)}</h3><p>${esc(text)}</p></div>`;
 
-const header = (eyebrow, title, right = '') => `
+const header = (eyebrow, title, right = '', modo = false) => `
   <header class="phdr">
+    ${modo ? workBtn : ''}
     <div class="phdr__row">
       <div><p class="phdr__eyebrow">${eyebrow}</p><h1>${title}</h1></div>
       <div class="phdr__actions">${right}</div>
     </div>
   </header>`;
-const workBtn = `<button class="iconbtn iconbtn--work" data-action="space" data-space="work" aria-label="Ir para o Trabalho">${icon('briefcase', 19)}</button>`;
+const workBtn = modoSwitch('personal');
+
+/* ---------- grupos do Início: cada coisa uma vez só ---------- */
+const diaCurto = (k) => fmtDayShort(k).toLowerCase();
+const grupo = (t, lado, html) => `<section class="block pgrupo"><h2 class="pgrupo__t">${t}<small>${esc(lado)}</small></h2>${html}</section>`;
+const calma = (t, rot = []) => `<p class="pcalma">${rot.slice(0, 3).map((r) => itemTile(r.item, 28)).join('')}<span>${esc(t)}</span></p>`;
+const seloHtml = (s) => `<span class="pselo">${icon('repeat', 13)} ${esc(s)}</span>`;
+const bola = (it, date, on) => `<button class="prow__check${on ? ' is-on' : ''}" data-action="p-done" data-id="${it.id}" data-date="${date}" aria-label="${on ? 'Desmarcar' : 'Feito'}">${icon('check', 15)}</button>`;
+function rotina(R) {
+  if (!R.length) return ''; const n = R.filter((r) => r.feitoHoje).length, mais = R.length > 4 && !ui.rotinaTudo, L = mais ? R.slice(0, 4) : R;
+  return `<div class="protina"><div class="protina__h"><span>Rotina diária</span><b>${n} de ${R.length} feita${R.length > 1 ? 's' : ''}</b></div>${L.map((r) => `<div class="protina__l${r.feitoHoje ? ' is-done' : ''}" style="--pc:${(CATS[r.item.cat] || CATS.lembrete).color}" data-action="p-open" data-date="${r.date}" data-id="${r.item.id}">${itemTile(r.item, 34)}<span><strong>${esc(r.item.title)}</strong>${seloHtml(r.selo)}</span>${bola(r.item, r.date, r.feitoHoje)}</div>`).join('')}${mais ? `<button class="protina__m" data-action="p-rotina">+${R.length - 4} na rotina ›</button>` : ''}</div>`;
+}
+function destaque(o) {
+  const it = o.item, n = diffDays(todayKey(), o.date), d = fromKey(o.date);
+  return `<div class="pdest" data-action="p-open" data-id="${it.id}" data-date="${o.date}"><span class="pdest__d"><small>${WD_SHORT[d.getDay()]}</small><b>${d.getDate()}</b></span><span class="pdest__c"><em>${n === 1 ? 'Amanhã' : `Em ${n} dias`}</em><strong>${esc(it.title)}</strong><small>${itemTile(it, 24)} ${esc([it.time ? fmtTime(it.time) : 'Qualquer hora', it.note ? it.note.slice(0, 40) : ''].filter(Boolean).join(' · '))}</small></span>${bola(it, o.date, o.done)}</div>`;
+}
+const lista = (L, dest) => `${dest && L.includes(dest) ? destaque(dest) : ''}${L.filter((o) => o !== dest).length ? `<div class="plist">${L.filter((o) => o !== dest).map((o) => row(o.item, o.date, o.done, { ...o, showDate: true })).join('')}</div>` : ''}`;
 
 /* ---------- Hoje ---------- */
 function renderHome() {
   const t = todayKey();
   const late = overdue();
-  const today = occurrences(t, t);
-  const tomorrow = occurrences(addDays(t, 1), addDays(t, 1));
-  const week = occurrences(addDays(t, 2), addDays(t, 7));
+  const G = agruparInicio(personal.events, new Date());
+  const today = [...G.rotina.map((r) => ({ item: r.item, date: t, done: r.feitoHoje })), ...G.hoje];
   const bdays = birthdays().filter((b) => diffDays(t, b.next) <= 45).slice(0, 8);
   const pending = today.filter((o) => !o.done).length;
   const lists = personal.lists;
   const quickCats = ['aniversario', 'beleza', 'buscar', 'saude', 'pagar', 'compromisso'];
   return `
-  ${header(`${icon('lock', 11)} Só você vê`, `${esc(greeting())}${firstName() ? ', ' + esc(firstName()) : ''}`, `${workBtn}${store.mode === 'cloud' && store.solo ? `<button class="iconbtn iconbtn--friends" data-action="friends" aria-label="Amigos e stories">${icon('users', 19)}<i class="iconbtn__dot"></i></button>` : ''}<button class="iconbtn iconbtn--ai" data-action="assistant" aria-label="Assistente">${icon('sparkle', 19)}</button><button class="iconbtn iconbtn--me" data-action="profile" aria-label="Seu perfil e conquistas">${store.me ? meRing(store.me, 32) : icon('user', 20)}</button>`)}
+  ${header(`${icon('lock', 11)} Só você vê`, `${esc(greeting())}${firstName() ? ', ' + esc(firstName()) : ''}`, `${botaoMensagens()}<button class="iconbtn iconbtn--ai" data-action="assistant" aria-label="Assistente">${icon('sparkle', 19)}</button><button class="iconbtn iconbtn--me" data-action="profile" aria-label="Seu perfil e conquistas">${store.me ? meRing(store.me, 32) : icon('user', 20)}</button>`, true)}
   <div class="page ppage">
     ${personal.error === 'rules' ? `<div class="palert">${tile('alert', ['#FF8A7A', '#E5341F'], 36)}<div><strong>O Pessoal ainda não está liberado na nuvem</strong><small>O que você anota não fica salvo. No Firebase: Firestore → Regras → cole as regras novas → Publicar. Depois feche e abra o app.</small></div></div>` : personal.error === 'net' ? `<div class="palert">${tile('alert', ['#FFB547', '#FF7A1A'], 36)}<div><strong>Sem conexão com a nuvem</strong><small>Confira a internet. O que você anotar aparece quando a conexão voltar.</small></div></div>` : ''}
-    <div class="phero">
-      <p class="phero__date">${esc(fmtDayLong(t))}</p>
-      ${(() => { const q = quoteOfDay(t); return `<p class="phero__phrase">“${esc(q.t)}”</p><p class="phero__author">— ${esc(q.a)}</p>`; })()}
-      <div class="phero__stats">
+    <div class="pcena">${cena()}${(() => { const base = late.length ? 'desconfiado' : !pending && today.length ? 'comemora' : 'feliz', d = disposicao(base); return `<span class="pcena__fig pcena__fig--snh" data-hr-fig data-base="${base}">${sininho(d.mood, { size: 128 })}${acessorios(d)}</span>`; })()}<p class="pcena__bal">${late.length ? (late.length === 1 ? 'Ficou 1 coisa pra trás. Bora juntos?' : `Ficaram ${late.length} pra trás. Bora juntos?`) : !pending && today.length ? 'Tudo feito hoje. Que orgulho!' : pending ? `${pending === 1 ? 'Uma coisa' : `${pending} coisas`} pra hoje. Eu te lembro na hora.` : fraseDaHora()}${(() => { const q = quoteOfDay(t); return q.t.length < 90 ? `<small>“${esc(q.t)}”</small>` : ''; })()}</p></div>
+    <form class="pquick" data-form="pquick" onsubmit="return false">
+      ${icon('sparkle', 18)}
+      <input name="q" placeholder="Marque, anote ou pergunte…" aria-label="Falar com o assistente" autocomplete="off" enterkeyhint="send" maxlength="400">
+      <button class="pquick__go" aria-label="Enviar para o assistente">${icon('right', 18)}</button>
+    </form>
+    ${late.length || bdays.some((b) => diffDays(t, b.next) <= 7) ? `<div class="phero__stats">
         <span>${icon('cal2', 14)}<b>${pending}</b> para hoje</span>
         ${streak().days >= 2 ? `<span>🔥<b>${streak().days}</b> dias seguidos</span>` : ''}
         ${late.length ? `<button class="is-warn" data-action="atrasados">${icon('alert', 14)}<b>${late.length}</b> atrasad${late.length > 1 ? 'os' : 'o'} ›</button>` : ''}
         ${bdays.some((b) => diffDays(t, b.next) <= 7) ? `<span>${icon('cake', 14)}<b>${bdays.filter((b) => diffDays(t, b.next) <= 7).length}</b> aniversário${bdays.filter((b) => diffDays(t, b.next) <= 7).length > 1 ? 's' : ''} na semana</span>` : ''}
-      </div>
-    </div>
-
-    <form class="pquick" data-form="pquick" onsubmit="return false">
-      ${icon('sparkle', 18)}
-      <input name="q" placeholder="Anote: “cortar cabelo amanhã 15h”" autocomplete="off" enterkeyhint="done" maxlength="160">
-      <button class="pquick__go" aria-label="Anotar">${icon('plus', 18)}</button>
-    </form>
-    <div class="pchips">${quickCats.map((k) => `<button class="pchip" data-action="p-new" data-cat="${k}">${catTile(k, 24)}${esc(CATS[k].label)}</button>`).join('')}</div>
-    ${forYou()}
-
+      </div>` : ''}
     ${late.length ? section('<span style="color:var(--danger)">Ficou pra trás</span>', `<div class="plist">${late.map((it) => row(it, it.date, false, { showDate: true })).join('')}</div>`) : ''}
-    ${section('Hoje', today.length ? `<div class="plist">${today.map((o) => row(o.item, o.date, o.done)).join('')}</div>` : emptyCard('sun', 'Dia livre', 'Nada anotado pra hoje. Aproveita ou anota algo acima.', ['#FFD25A', '#FF9F1A']))}
-    ${tomorrow.length ? section('Amanhã', `<div class="plist">${tomorrow.map((o) => row(o.item, o.date, o.done)).join('')}</div>`) : ''}
-    ${week.length ? section('Próximos dias', `<div class="plist">${week.map((o) => row(o.item, o.date, o.done, { showDate: true })).join('')}</div>`) : ''}
+    ${grupo('Hoje', diaCurto(t), `${rotina(G.rotina)}${G.hoje.length ? `<div class="plist">${G.hoje.map((o) => row(o.item, o.date, o.done, o)).join('')}</div>` : G.rotina.length ? '' : calma('Nada por aqui. Escreva no campo acima ou toque num atalho.')}`)}
+    ${grupo('Amanhã', G.amanha.length ? diaCurto(addDays(t, 1)) : G.rotina.length ? 'só a rotina, dia livre' : 'dia livre', G.amanha.length ? lista(G.amanha, G.destaque) : '')}
+    ${grupo('Esta semana', `até ${diaCurto(addDays(t, 7))}`, G.semana.length ? lista(G.semana, G.destaque) : calma('Nada marcado ainda.'))}
+    ${G.depois.length ? grupo('Depois', `a partir de ${diaCurto(addDays(t, 8))}`, `${lista(G.depois)}${G.maisDepois ? `<button class="btn-text" data-action="ptab" data-tab="p-agenda">Ver na Agenda ›</button>` : ''}`) : ''}
 
+    <div class="pchips pchips--ini">${quickCats.slice(0, 4).map((k) => `<button class="pchip" data-action="p-new" data-cat="${k}">${catTile(k, 24)}${esc(CATS[k].label)}</button>`).join('')}</div>
     ${bdays.length ? section(`<span class="ptitle">${tile('cake', CATS.aniversario.g, 26)}Aniversários chegando</span>`, `<div class="pbdays">${bdays.map((b) => {
       const d = diffDays(t, b.next);
       return `<button class="pbday" data-action="p-open" data-id="${b.item.id}" data-date="${b.next}">
@@ -101,13 +121,14 @@ function renderHome() {
     }).join('')}</div>`) : ''}
 
     ${lists.length ? section('Listas', `<div class="pgrid">${lists.slice(0, 4).map(listCard).join('')}</div>`, `<button class="btn-text btn-text--sm" data-action="ptab" data-tab="p-listas">Ver todas</button>`) : ''}
+    ${forYou()}
     <div style="height:28px"></div>
   </div>`;
 }
 
 /* "Feito para você": sugestões calculadas pela ficha (idade, identidade, dificuldades, rotina) */
 function forYou() {
-  const list = suggestions(6);
+  const list = suggestions(2);
   if (!list.length) return '';
   return `<section class="block foryou">
     <h2 class="block__title"><span class="ptitle">${tile('sparkles', ['#C78BFF', '#7C5CFF'], 26)}Feito para você</span></h2>
@@ -132,7 +153,7 @@ function renderAgenda() {
     const byMonth = {};
     all.forEach((b) => (byMonth[b.item.date.slice(5, 7)] = byMonth[b.item.date.slice(5, 7)] || []).push(b));
     const order = Array.from({ length: 12 }, (_, i) => String(((+t.slice(5, 7) - 1 + i) % 12) + 1).padStart(2, '0'));
-    return `${header(`${icon('lock', 11)} Só você vê`, 'Agenda', workBtn)}
+    return `${header(`${icon('lock', 11)} Só você vê`, 'Agenda', '', true)}
     <div class="page ppage">${seg}
       ${all.length ? order.filter((m) => byMonth[m]).map((m) => section(MONTHS[+m - 1].replace(/^./, (c) => c.toUpperCase()), `<div class="plist">${byMonth[m].sort((a, b) => (a.item.date.slice(8) < b.item.date.slice(8) ? -1 : 1)).map((b) => {
         const d = diffDays(t, b.next);
@@ -146,7 +167,7 @@ function renderAgenda() {
   const occ = occurrences(start, addDays(start, 41));
   const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i));
   const dayList = occurrences(sel, sel);
-  return `${header(`${icon('lock', 11)} Só você vê`, 'Agenda', workBtn)}
+  return `${header(`${icon('lock', 11)} Só você vê`, 'Agenda', '', true)}
   <div class="page ppage">${seg}
     <div class="pmonth" data-swipe="pmonth">
       <div class="pmonth__head"><button class="iconbtn" data-action="pmonth" data-d="-1" aria-label="Mês anterior">${icon('left', 18)}</button><strong>${esc(fmtMonth(mk))}</strong><button class="iconbtn" data-action="pmonth" data-d="1" aria-label="Próximo mês">${icon('right', 18)}</button></div>
@@ -177,10 +198,12 @@ function renderLists() {
   const lists = personal.lists;
   const presets = LIST_PRESETS.filter((p) => !lists.some((l) => l.name.toLowerCase() === p.name.toLowerCase()));
   const memos = personal.memos;
-  return `${header(`${icon('lock', 11)} Só você vê`, 'Listas', workBtn)}
+  return `${header(`${icon('lock', 11)} Só você vê`, 'Listas', '', true)}
   <div class="page ppage">
     <button class="pmemocard" data-action="ptab" data-tab="p-notas">${tile('note', ['#FFB86B', '#FF7A59'], 44)}
       <span><strong>Notas</strong><small>${memos.length ? `Última: ${esc(memos[0].text.slice(0, 48))}` : 'O que você fez ou onde deixou as coisas, com dia e hora'}</small></span>${icon('right', 16)}</button>
+    <button class="pmemocard" data-action="minhas-frases">${tile('sparkles', ['#FFB347', '#E85A0C'], 44)}
+      <span><strong>Minhas frases</strong><small>As frases das notificações, prontas para postar</small></span>${icon('right', 16)}</button>
     ${lists.length ? `<div class="pgrid">${lists.map(listCard).join('')}<button class="plistcard plistcard--new" data-action="p-newlist">${icon('plus', 22)}<strong>Nova lista</strong></button></div>`
       : emptyCard('listcheck', 'Suas listas', 'Mercado, coisas pra fazer, ideias, presentes… tudo num lugar só, sem data.')}
     ${presets.length ? section('Começar rápido', `<div class="pchips">${presets.map((p) => `<button class="pchip" data-action="p-newlist" data-name="${esc(p.name)}" data-ic="${p.ic}">${tile(p.ic, LIST_ICONS[p.ic].g, 24)}${esc(p.name)}</button>`).join('')}<button class="pchip" data-action="p-newlist">${tile('plus', ['#B9B2C6', '#8A8296'], 24)}Outra</button></div>`) : ''}
@@ -201,9 +224,9 @@ function renderMemos() {
       <textarea name="t" rows="2" maxlength="500" placeholder="O que você fez ou onde deixou? Ex.: deixei o tênis em cima da mesa"></textarea>
       <button class="btn btn--primary" type="submit">${icon('plus', 18)} Anotar agora</button>
     </form>
-    <p class="fhelp">Guarda com o dia e a hora. Depois é só perguntar ao assistente: “onde deixei o tênis?”</p>
+    <p class="fhelp">Nota só guarda o texto: não aparece na agenda e não avisa. Para virar compromisso, toque em ${icon('cal2', 14)}.</p>
     ${all.length > 3 ? `<input class="input memosearch" type="search" placeholder="Procurar nas notas" data-memoq value="${esc(ui.memoQ || '')}">` : ''}
-    ${days.length ? days.map((d) => section(esc(dayLabel(d.date)), `<div class="memos">${d.items.map((m) => `<div class="memo"><span class="memo__t">${esc(m.time ? fmtTime(m.time) : '')}</span><p>${esc(m.text)}</p><button class="iconbtn memo__x" data-action="memo-del" data-id="${esc(m.id)}" aria-label="Apagar">${icon('trash', 16)}</button></div>`).join('')}</div>`)).join('')
+    ${days.length ? days.map((d) => section(esc(dayLabel(d.date)), `<div class="memos">${d.items.map((m) => `<div class="memo"><span class="memo__t">${esc(m.time ? fmtTime(m.time) : '')}</span><p>${esc(m.text)}</p><button class="iconbtn memo__x" data-action="memo-agenda" data-id="${esc(m.id)}" aria-label="Colocar na agenda">${icon('cal2', 17)}</button><button class="iconbtn memo__x" data-action="memo-del" data-id="${esc(m.id)}" aria-label="Apagar">${icon('trash', 16)}</button></div>`).join('')}</div>`)).join('')
       : q ? '<p class="fhelp">Nada encontrado.</p>' : emptyCard('note', 'Suas notas do dia a dia', 'Anote o que fez ou onde deixou as coisas. Ex.: “deixei a chave na gaveta da cozinha”, “paguei a conta de luz”.')}
     <div style="height:28px"></div>
   </div>`;
@@ -247,6 +270,7 @@ function renderPSettings() {
       <ol><li>Abra este endereço no <b>Safari</b> com o modo Pessoal aberto.</li><li>Toque em <b>Compartilhar</b> → <b>Adicionar à Tela de Início</b>.</li><li>Vai aparecer o ícone <b>“Pessoal”</b>, que abre direto aqui. Entre com o mesmo e-mail e senha.</li></ol></div>`)}
 
     ${section(`${icon('lock', 16)} Privacidade`, `<div class="pcard"><p>Tudo aqui fica guardado só na sua conta: ${totals.events} anotaç${totals.events === 1 ? 'ão' : 'ões'}, ${totals.lists} lista${totals.lists === 1 ? '' : 's'} e ${totals.bdays} aniversário${totals.bdays === 1 ? '' : 's'}. ${store.team.length > 1 ? 'Nem o parceiro nem os clientes conseguem ver.' : 'Ninguém mais consegue ver: nem clientes, nem quem divide a agenda de trabalho com você.'}</p></div>`)}
+    <button class="btn btn--soft btn--block" data-action="lixeira">${icon('trash', 16)} Lixeira (24 horas)</button>
     <button class="btn btn--soft btn--block" data-action="logout">Sair da conta</button>
     <div style="height:28px"></div>
   </div>`;
@@ -293,12 +317,8 @@ export function bindPersonal(view) {
   if (f) f.onsubmit = (ev) => {
     if (ev) ev.preventDefault(); // nunca deixa o navegador "enviar" o formulário (isso recarregava o app)
     const q = f.q.value.trim();
-    if (!q) { openPersonalEditor(); return false; }
-    f.q.value = '';
-    const it = savePersonal({ ...parseQuick(q), remind: 'auto' });
-    if (!it) { f.q.value = q; return false; } // sem plano ativo: nada foi salvo
-    okFx({ title: 'Anotado!', sub: `${dayLabel(it.date)}${it.time ? ' às ' + fmtTime(it.time) : ''}` });
-    setTimeout(() => toast(`${it.title}`, { action: 'Ajustar', onAction: () => openPersonalEditor(it.id), ms: 3500 }), 1600);
+    f.q.value = ''; f.q.blur();
+    import('./assistant.js').then((m) => m.openAssistant(q)); // o mesmo assistente do brilho lá de cima
     return false;
   };
   const mf = view.querySelector('[data-form="memo"]');
@@ -307,7 +327,7 @@ export function bindPersonal(view) {
     const it = addMemo(mf.t.value);
     if (!it) { mf.t.focus(); return false; }
     mf.t.value = '';
-    okFx({ title: 'Anotado!', sub: `Hoje às ${fmtTime(it.time)}` });
+    okFx({ title: 'Anotado!', sub: `Hoje às ${fmtTime(it.time)}`, item: { title: it.text, date: it.date } });
     return false;
   };
   const mq = view.querySelector('[data-memoq]');
@@ -335,7 +355,11 @@ export function bindPersonal(view) {
 }
 
 export const personalActions = {
-  ptab: (b) => { ui.ptab = b.dataset.tab; saveUi(); window.__calRender && window.__calRender(); window.scrollTo(0, 0); },
+  'p-rotina': () => { ui.rotinaTudo = true; window.__calRender && window.__calRender(); },
+  ptab: (b) => {
+    const tab = b.dataset.tab, go = () => { ui.ptab = tab; saveUi(); window.__calRender && window.__calRender(); window.scrollTo(0, 0); };
+    if (window.__motion) window.__motion.trocar(tab, go, b, (ui.ptab || 'p-hoje') === tab); else go();
+  },
   pview: (b) => { ui.pView = b.dataset.v; window.__calRender && window.__calRender(); },
   pmonth: (b) => { ui.pMonth = addMonths(ui.pMonth || monthKey(todayKey()), +b.dataset.d); window.__calRender && window.__calRender(); },
   psel: (b) => {
@@ -344,17 +368,20 @@ export const personalActions = {
     window.__calRender && window.__calRender();
   },
   'p-open': (b) => openPersonalEditor(b.dataset.id),
+  'memo-agenda': (b) => { const m = personal.item(b.dataset.id); if (m) import('./assistant.js').then((x) => x.openAssistant(m.text, { agenda: true, nota: m.id })); },
   'memo-del': async (b) => {
     const m = personal.item(b.dataset.id);
-    if (!m || !(await confirmDialog({ title: 'Apagar esta nota?', text: m.text, ok: 'Apagar', danger: true }))) return;
-    removePersonal(m.id);
+    if (!m || !(await confirmDialog({ title: 'Apagar esta nota?', text: `${m.text}\n\nFica na lixeira por 24 horas.`, ok: 'Apagar', danger: true }))) return;
+    avisaApagado(removePersonal(m.id), 'Nota apagada');
   },
   'p-done': (b) => {
     const it = personal.item(b.dataset.id);
     if (!it) return;
     const was = doneOn(it, b.dataset.date);
     const at = b.getBoundingClientRect();
+    const M = window.__motion, foto = M && !was && b.closest('#view') ? M.antes(b.closest('.prow')) : null;
     const saved = toggleDone(it, b.dataset.date);
+    if (foto && saved && saved.updatedAt) M.concluir(foto);
     if (!was && saved && saved.updatedAt) {
       const t = todayKey();
       const left = b.dataset.date === t ? occurrences(t, t).filter((o) => !o.done).length : null;
@@ -418,9 +445,9 @@ function openList(id) {
     const f = el.querySelector('[data-form="entry"]');
     f.onsubmit = () => { const v = f.t.value; if (v.trim()) { addEntry(personal.item(id), v); refresh(true); } return false; };
     el.querySelectorAll('[data-entry]').forEach((b) => (b.onclick = () => { toggleEntry(personal.item(id), b.dataset.entry); refresh(); }));
-    el.querySelectorAll('[data-del-entry]').forEach((b) => (b.onclick = () => { removeEntry(personal.item(id), b.dataset.delEntry); refresh(); }));
+    el.querySelectorAll('[data-del-entry]').forEach((b) => (b.onclick = () => { const lt = removeEntry(personal.item(id), b.dataset.delEntry); refresh(); avisaApagado(lt, 'Item apagado'); }));
     const clr = el.querySelector('[data-clear]');
-    if (clr) clr.onclick = () => { clearDone(personal.item(id)); refresh(); };
+    if (clr) clr.onclick = async () => { const F = personal.item(id).entries.filter((e) => e.done); if (!(await confirmDialog({ title: `Limpar ${F.length} ${F.length === 1 ? 'item feito' : 'itens feitos'}?`, text: 'Vão para a lixeira por 24 horas.', html: listaHtml(F), ok: 'Limpar', danger: true }))) return; const lt = clearDone(personal.item(id)); refresh(); avisaApagado(lt, 'Itens feitos apagados'); };
     el.querySelector('[data-list-more]').onclick = () => openListForm(id);
   };
   const api = openSheet({ className: 'sheet--tall psheet', html: listHtml(personal.item(id)), onMount: mount });
@@ -465,11 +492,10 @@ function openListForm(id = null) {
       const del = el.querySelector('[data-del]');
       if (del) del.onclick = async () => {
         if (!(await confirmDialog({ title: 'Apagar a lista?', text: cur.name, ok: 'Apagar', danger: true }))) return;
-        const backup = personal.item(id);
-        removePersonal(id);
+        const lt = removePersonal(id);
         a.close();
         document.querySelectorAll('.psheet').length && [...document.querySelectorAll('.sheet-wrap.is-open [data-close]')].forEach((x) => x.click());
-        toast('Lista apagada', { action: 'Desfazer', onAction: () => savePersonal(backup) });
+        avisaApagado(lt, 'Lista apagada');
       };
       if (!cur) setTimeout(() => form.name.focus(), 300);
     },
@@ -481,11 +507,12 @@ function openListForm(id = null) {
 export function openPersonalEditor(id = null, preset = {}) {
   const old = id ? personal.item(id) : null;
   if (old && old.kind === 'list') return openList(id);
-  const d = old ? { ...old } : { title: '', date: preset.date || todayKey(), time: '', cat: preset.cat || 'lembrete', repeat: preset.cat === 'aniversario' ? 'yearly' : 'none', note: '', remind: 'auto' };
+  const d = old ? { ...old } : { title: preset.title || '', date: preset.date || todayKey(), time: preset.time || '', cat: preset.cat || 'lembrete', repeat: preset.cat === 'aniversario' ? 'yearly' : 'none', note: '', remind: 'auto' };
   const api = openSheet({
     className: 'sheet--tall psheet',
     html: `${sheetHead(old ? 'Editar' : 'Anotar', { left: '<button class="btn-text" data-close>Cancelar</button>', right: '<button class="btn btn--primary btn--sm" data-save>Salvar</button>' })}
     <form class="form" onsubmit="return false">
+      ${old ? `<div class="abre" aria-hidden="true"><span class="abre__s">${sininho('feliz', { size: 122 })}</span></div>` : ajudanteHtml()}
       <div class="fgroup"><label class="flabel">Tipo</label><div class="pcats">
         ${Object.entries(CATS).map(([k, c]) => `<button type="button" class="pcat${d.cat === k ? ' is-on' : ''}" style="--pc:${c.color}" data-cat="${k}">${tile(c.ic, c.g, 30)}<span>${esc(c.label)}</span></button>`).join('')}
       </div></div>
@@ -496,6 +523,7 @@ export function openPersonalEditor(id = null, preset = {}) {
       </div>
       <div class="fgroup row2">
         <div><label class="flabel" for="p-rep">Repetir</label><select id="p-rep" class="input" name="repeat">${Object.entries(REPEATS).map(([k, l]) => `<option value="${k}"${(d.repeat || 'none') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+        <div><label class="flabel" for="p-valor">Valor (opcional)</label><input id="p-valor" class="input" name="valor" inputmode="decimal" autocomplete="off" placeholder="R$ 0,00" value="${d.valor ? esc(String(d.valor).replace('.', ',')) : ''}"></div>
         <div data-by ${d.cat === 'aniversario' ? '' : 'hidden'}><label class="flabel" for="p-year">Ano que nasceu</label><input id="p-year" class="input" type="number" inputmode="numeric" name="birthYear" value="${d.birthYear || ''}" placeholder="opcional" min="1900" max="2100"></div>
       </div>
       <div class="fgroup"><label class="flabel" for="p-note">Observação</label><textarea id="p-note" class="input" name="note" rows="3" placeholder="Endereço, telefone, o que levar, ideia de presente…" maxlength="500">${esc(d.note || '')}</textarea></div>
@@ -504,9 +532,11 @@ export function openPersonalEditor(id = null, preset = {}) {
       <div class="form__spacer"></div>
     </form>`,
     onMount: (a) => {
+      { const e = a.el.querySelector('.abre__s [data-snh]'); if (e) { alive(); const rp = roupaDe(d); if (rp) veste(e, roupa(rp)); vivo(e, { gestos: ['pisca', 'olhaLados', 'sim'], cada: [3, 6] }); } }
       const el = a.el, form = el.querySelector('form');
       // o ícone muda enquanto a pessoa escreve (cabelo → secador, conta de luz → lâmpada…)
       let catPicked = !!old;
+      if (!old) ajudante(el, form);
       const prev = () => { const p = el.querySelector('[data-tprev]'); if (p) p.innerHTML = itemTile({ ...d, title: form.title.value }, 38); };
       form.title.addEventListener('input', () => {
         if (!catPicked && d.cat !== 'aniversario') { const g = guessCat(form.title.value); if (g !== d.cat && g !== 'lembrete') { d.cat = g; el.querySelectorAll('[data-cat]').forEach((x) => x.classList.toggle('is-on', x.dataset.cat === g)); } }
@@ -524,16 +554,21 @@ export function openPersonalEditor(id = null, preset = {}) {
       el.querySelector('[data-save]').onclick = () => {
         const title = form.title.value.trim();
         if (!title) { form.title.focus(); return toast('Escreva o que é'); }
-        const ok = savePersonal({ ...d, title, date: form.date.value || todayKey(), time: form.time.value || null, repeat: form.repeat.value, note: form.note.value.trim(), birthYear: +form.birthYear.value || null, remind: form.remind.checked ? 'auto' : 'none' });
+        const date = form.date.value || todayKey(), repeat = form.repeat.value, valor = numeroBR(form.valor.value);
+        // mensal: guarda o dia pedido (29–31 caem no último dia dos meses menores); se mudou o dia na data, vale o novo
+        const pedido = Number(form.dataset.diaMes) || Number(d.diaMes) || 0, ult = new Date(+date.slice(0, 4), +date.slice(5, 7), 0).getDate();
+        const diaMes = repeat === 'monthly' ? (pedido && Math.min(pedido, ult) === +date.slice(8) ? pedido : +date.slice(8)) : 0;
+        const { diaMes: _dm, valor: _v, ...resto } = d;
+        const ok = savePersonal({ ...resto, title, date, time: form.time.value || null, repeat, ...(diaMes ? { diaMes } : {}), ...(valor > 0 ? { valor } : {}), note: form.note.value.trim(), birthYear: +form.birthYear.value || null, remind: form.remind.checked ? 'auto' : 'none' });
         a.close();
-        if (ok) { if (!id) okFx({ title: 'Anotado!', sub: `${dayLabel(ok.date || todayKey())}${ok.time ? ' às ' + fmtTime(ok.time) : ''}` }); else toast('Salvo ✓'); }
+        if (ok) { if (!id) okFx({ title: 'Anotado!', sub: `${dayLabel(ok.date || todayKey())}${ok.time ? ' às ' + fmtTime(ok.time) : ''}`, item: ok }); else toast('Salvo ✓'); }
       };
       const del = el.querySelector('[data-del]');
       if (del) del.onclick = async () => {
         if (!(await confirmDialog({ title: 'Apagar?', text: old.title, ok: 'Apagar', danger: true }))) return;
-        removePersonal(old.id);
+        const lt = removePersonal(old.id);
         a.close();
-        toast('Apagado', { action: 'Desfazer', onAction: () => savePersonal(old) });
+        avisaApagado(lt, 'Apagado');
       };
       if (!old) setTimeout(() => form.title.focus(), 300);
     },

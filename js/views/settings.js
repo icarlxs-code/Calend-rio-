@@ -1,8 +1,11 @@
 /* Ajustes: perfil, lembretes, sincronização, backup */
+import { avisaApagado, listaHtml } from '../lixeira.js';
+import { humorOn } from '../humor.js';
 import { iaStatus } from '../ia-consent.js';
 import { coachTest } from '../coach.js';
 import { fmtLeft } from '../billing.js';
 import { usagePlaceholder, fillUsage } from '../usage.js';
+import { seguraRender } from '../ui-trava.js';
 import { store } from '../store.js';
 import { CONFIG } from '../../config.js';
 import { TYPES, BEST_TIMES_TABLE, isMarketing, WORK, crew } from '../constants.js';
@@ -29,7 +32,7 @@ export function renderSettings() {
   if (cloud) setTimeout(() => { fillDevices(); fillUsage(); }, 0);
   return `
   <header class="hdr">
-    <div class="hdr__row"><div class="hdr__titles"><p class="hdr__eyebrow">${esc(CONFIG.appName)}${store.solo ? '' : ' · ' + esc(CONFIG.agencyName)}</p><h1>Ajustes</h1></div></div>
+    <div class="hdr__row"><div class="hdr__titles"><p class="hdr__eyebrow">${esc(CONFIG.appName)}</p><h1>Ajustes</h1></div></div>
   </header>
   <div class="page">
     ${store.solo ? planSection() : ''}
@@ -98,7 +101,7 @@ export function renderSettings() {
       <div class="card card--row ${cloud ? 'card--ok' : 'card--warn'}">
         ${icon(cloud ? 'cloud' : 'phone', 22)}
         <div><strong>${cloud ? 'Sincronizado na nuvem' : 'Salvo só neste aparelho'}</strong>
-        <small>${cloud ? (store.solo ? 'Sua agenda fica salva na sua conta e aparece igual em qualquer celular em que você entrar.' : 'Henrique, Matheus e os links dos clientes veem tudo em tempo real.') : 'Para ver a mesma agenda em celulares diferentes, ative a nuvem (gratuito). Veja o guia no README do projeto.'}</small></div>
+        <small>${cloud ? (store.solo ? 'Sua agenda fica salva na sua conta e aparece igual em qualquer celular em que você entrar.' : 'Sua equipe e os links dos clientes veem tudo em tempo real.') : 'Para ver a mesma agenda em celulares diferentes, ative a nuvem (gratuito). Veja o guia no README do projeto.'}</small></div>
       </div>
     </section>
 
@@ -130,6 +133,7 @@ export function renderSettings() {
         <button class="list__row" data-action="export">${icon('download', 18)}<span>Exportar backup (.json)</span>${icon('right', 16, 'muted')}</button>
         <label class="list__row">${icon('upload', 18)}<span>Importar backup</span><input type="file" accept="application/json,.json" data-action-change="import" hidden>${icon('right', 16, 'muted')}</label>
         ${store.demo ? `<button class="list__row" data-action="clear-demo">${icon('sparkle', 18)}<span>Apagar dados de exemplo</span>${icon('right', 16, 'muted')}</button>` : ''}
+        <button class="list__row" data-action="lixeira">${icon('trash', 18)}<span>Lixeira (24 horas)</span>${icon('right', 16, 'muted')}</button>
         <button class="list__row is-danger" data-action="clear-all">${icon('trash', 18)}<span>Apagar tudo</span>${icon('right', 16, 'muted')}</button>
       </div>
       <p class="fhelp">${store.state.companies.length} empresas · ${store.state.events.length} eventos · ${store.state.notes.length} bilhetes</p>
@@ -151,12 +155,13 @@ export function renderSettings() {
 }
 
 /* Ficha da pessoa: profissão + índice calculado (abre para editar) */
+const motionOn = () => { try { return localStorage.getItem('lembra.motion') !== '0'; } catch { return true; } };
 function themeCard() {
   const cur = themePref();
   return `<section class="block">
     <h2 class="block__title">${icon('sun', 16)} Aparência</h2>
     <div class="seg3">${THEMES.map((t) => `<button class="seg3__btn${cur === t.id ? ' is-on' : ''}" data-action="theme" data-v="${t.id}">${icon(t.id === 'dark' ? 'moon' : t.id === 'light' ? 'sun' : 'phone', 18)}<b>${t.label}</b><small>${t.hint}</small></button>`).join('')}</div>
-    <div class="list" style="margin-top:10px"><label class="list__row"><span><b>Sons</b><small>Toque suave ao trocar de modo e ao concluir</small></span><input type="checkbox" class="switch" data-sound ${soundOn() ? 'checked' : ''}></label></div>
+    <div class="list" style="margin-top:10px"><label class="list__row"><span><b>Sons</b><small>Toque suave ao trocar de modo e ao concluir</small></span><input type="checkbox" class="switch" data-sound ${soundOn() ? 'checked' : ''}></label><label class="list__row"><span><b>Animações</b><small>Trocas de tela, botões e agendamento</small></span><input type="checkbox" class="switch" data-motion ${motionOn() ? 'checked' : ''}></label><label class="list__row"><span><b>Piadas do Lembra</b><small>Trocadilhos e brincadeiras nas falas e nos avisos</small></span><input type="checkbox" class="switch" data-humor ${humorOn() ? 'checked' : ''}></label></div>
     ${!isMarketing() && WORK.theme ? `<p class="fhelp">As cores do modo Trabalho combinam com a sua área${WORK.profession ? ` (${esc(professionFor(WORK.profession, store.profile?.pronoun))})` : ''}.</p>` : ''}
   </section>`;
 }
@@ -246,28 +251,31 @@ function planSection() {
 }
 
 /* "Seu dia de trabalho": perguntas simples, uma por cartão, com o resumo em uma frase no topo */
+const hh = (t) => String(t || '').replace(/^0/, '').replace(':00', 'h').replace(':', 'h');
+const WD_FULL = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+/* a frase do topo, montada à parte: assim dá para atualizar só ela quando a pessoa mexe em algo */
+export function resumoRotina(r) {
+  const offs = [...(r.daysOff || [])].sort((a, b) => a - b).map((i) => WD_FULL[i]);
+  return `Você trabalha das <b>${hh(r.workStart)}</b> às <b>${hh(r.workEnd)}</b>, almoça das <b>${hh(r.lunchStart)}</b> às <b>${hh(r.lunchEnd)}</b>${offs.length ? ` e folga ${offs.length === 1 ? 'no' : 'em'} <b>${offs.join(', ').replace(/, ([^,]*)$/, ' e $1')}</b>` : ' e não tem dia de folga'}.`;
+}
 function routineSection() {
   const r = routine();
-  const hh = (t) => String(t || '').replace(/^0/, '').replace(':00', 'h').replace(':', 'h');
-  const WD_FULL = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
-  const offs = r.daysOff.map((i) => WD_FULL[i]);
-  const resumo = `Você trabalha das <b>${hh(r.workStart)}</b> às <b>${hh(r.workEnd)}</b>, almoça das <b>${hh(r.lunchStart)}</b> às <b>${hh(r.lunchEnd)}</b>${offs.length ? ` e folga ${offs.length === 1 ? 'no' : 'em'} <b>${offs.join(', ').replace(/, ([^,]*)$/, ' e $1')}</b>` : ' e não tem dia de folga'}.`;
   const travel = [[0, 'Não preciso de tempo entre eles'], [15, '15 minutos'], [30, '30 minutos'], [45, '45 minutos'], [60, '1 hora'], [90, '1 hora e meia']];
   return `<section class="block">
     <h2 class="block__title">${icon('clock', 16)} Seu dia de trabalho</h2>
-    <p class="rt__lead">Conte como é o seu dia. Com isso o Lembra <b>não marca nada</b> no seu almoço, na sua folga ou fora do expediente, e avisa quando o dia estiver cheio demais.</p>
-    <div class="rt__resumo">${icon('sparkles', 16)}<span>${resumo}</span></div>
-    <form class="rt" data-routine-form onsubmit="return false">
-      <div class="rt__card"><div class="rt__q"><span class="rt__ic" style="--c:#0A84FF">${icon('briefcase', 18)}</span><div><b>Que horas você começa e termina de trabalhar?</b><small>Fora desse horário o Lembra não marca compromisso de trabalho.</small></div></div>
-        <div class="rt__times"><span>Das</span><input type="time" name="workStart" value="${r.workStart}" aria-label="Começo do expediente"><span>às</span><input type="time" name="workEnd" value="${r.workEnd}" aria-label="Fim do expediente"></div></div>
-      <div class="rt__card"><div class="rt__q"><span class="rt__ic" style="--c:#FF9500">${icon('utensils', 18)}</span><div><b>Que horas é o seu almoço?</b><small>Esse horário fica livre: nada é marcado em cima dele.</small></div></div>
-        <div class="rt__times"><span>Das</span><input type="time" name="lunchStart" value="${r.lunchStart}" aria-label="Começo do almoço"><span>às</span><input type="time" name="lunchEnd" value="${r.lunchEnd}" aria-label="Fim do almoço"></div></div>
-      <div class="rt__card"><div class="rt__q"><span class="rt__ic" style="--c:#34C759">${icon('sun', 18)}</span><div><b>Em quais dias você NÃO trabalha?</b><small>Toque nos dias de folga (eles ficam verdes). Nesses dias o Lembra deixa você descansar.</small></div></div>
-        <div class="rt__days">${WD_SHORT.map((w, i) => `<label class="rt__day"><input type="checkbox" name="off" value="${i}"${r.daysOff.includes(i) ? ' checked' : ''}><span><b>${w}</b><small>${r.daysOff.includes(i) ? 'folga' : 'trabalho'}</small></span></label>`).join('')}</div></div>
-      <div class="rt__card"><div class="rt__q"><span class="rt__ic" style="--c:#AF52DE">${icon('car', 18)}</span><div><b>Quanto tempo você leva de um compromisso para o outro?</b><small>O Lembra deixa esse intervalo livre entre eles (trânsito, deslocamento).</small></div></div>
-        <select class="rt__sel" name="travelMin">${travel.map(([m, l]) => `<option value="${m}"${r.travelMin === m ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
-      <div class="rt__card"><div class="rt__q"><span class="rt__ic" style="--c:#FF3B30">${icon('listcheck', 18)}</span><div><b>Quantos compromissos você aguenta num dia?</b><small>Passou disso, o Lembra avisa que o dia está pesado.</small></div></div>
-        <select class="rt__sel" name="maxTasks">${[4, 5, 6, 7, 8, 10, 12, 15, 20].map((n) => `<option value="${n}"${r.maxTasks === n ? ' selected' : ''}>Até ${n} por dia</option>`).join('')}</select></div>
+    <p class="rot__lead">Conte como é o seu dia. Com isso o Lembra <b>não marca nada</b> no seu almoço, na sua folga ou fora do expediente, e avisa quando o dia estiver cheio demais.</p>
+    <div class="rot__resumo">${icon('sparkles', 16)}<span data-rt-resumo>${resumoRotina(r)}</span></div>
+    <form class="rot" data-routine-form onsubmit="return false">
+      <div class="rot__card"><div class="rot__q"><span class="rot__ic" style="--c:#0A84FF">${icon('briefcase', 18)}</span><div><b>Que horas você começa e termina de trabalhar?</b><small>Fora desse horário o Lembra não marca compromisso de trabalho.</small></div></div>
+        <div class="rot__times"><span>Das</span><input type="time" name="workStart" value="${r.workStart}" aria-label="Começo do expediente"><span>às</span><input type="time" name="workEnd" value="${r.workEnd}" aria-label="Fim do expediente"></div></div>
+      <div class="rot__card"><div class="rot__q"><span class="rot__ic" style="--c:#FF9500">${icon('utensils', 18)}</span><div><b>Que horas é o seu almoço?</b><small>Esse horário fica livre: nada é marcado em cima dele.</small></div></div>
+        <div class="rot__times"><span>Das</span><input type="time" name="lunchStart" value="${r.lunchStart}" aria-label="Começo do almoço"><span>às</span><input type="time" name="lunchEnd" value="${r.lunchEnd}" aria-label="Fim do almoço"></div></div>
+      <div class="rot__card"><div class="rot__q"><span class="rot__ic" style="--c:#34C759">${icon('sun', 18)}</span><div><b>Em quais dias você NÃO trabalha?</b><small>Toque nos dias de folga (eles ficam verdes). Nesses dias o Lembra deixa você descansar.</small></div></div>
+        <div class="rot__days">${WD_SHORT.map((w, i) => `<label class="rot__day"><input type="checkbox" name="off" value="${i}"${r.daysOff.includes(i) ? ' checked' : ''}><span><b>${w}</b><small>${r.daysOff.includes(i) ? 'folga' : 'trabalho'}</small></span></label>`).join('')}</div></div>
+      <div class="rot__card"><div class="rot__q"><span class="rot__ic" style="--c:#AF52DE">${icon('car', 18)}</span><div><b>Quanto tempo você leva de um compromisso para o outro?</b><small>O Lembra deixa esse intervalo livre entre eles (trânsito, deslocamento).</small></div></div>
+        <select class="rot__sel" name="travelMin">${travel.map(([m, l]) => `<option value="${m}"${r.travelMin === m ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div class="rot__card"><div class="rot__q"><span class="rot__ic" style="--c:#FF3B30">${icon('listcheck', 18)}</span><div><b>Quantos compromissos você aguenta num dia?</b><small>Passou disso, o Lembra avisa que o dia está pesado.</small></div></div>
+        <select class="rot__sel" name="maxTasks">${[4, 5, 6, 7, 8, 10, 12, 15, 20].map((n) => `<option value="${n}"${r.maxTasks === n ? ' selected' : ''}>Até ${n} por dia</option>`).join('')}</select></div>
     </form>
     <p class="fhelp">Muda na hora, sem botão de salvar.</p>
   </section>`;
@@ -324,8 +332,13 @@ export const settingsActions = {
     };
     if (next.workEnd <= next.workStart) return toast('O fim do expediente precisa ser depois do início');
     if (next.lunchEnd <= next.lunchStart) return toast('O fim do almoço precisa ser depois do início');
+    // nada de redesenhar a tela aqui: o resumo muda de tamanho, os cartões descem e o próximo toque
+    // cai no cartão errado. Então: segura o redesenho e atualiza só o que mudou.
+    seguraRender(700);
     await store.upsert('settings', next);
-    toast('Rotina salva');
+    const topo = form.closest('.block')?.querySelector('[data-rt-resumo]');
+    if (topo) topo.innerHTML = resumoRotina(next);
+    form.querySelectorAll('.rot__day').forEach((l) => { const i = l.querySelector('input'), t = l.querySelector('small'); if (i && t) t.textContent = i.checked ? 'folga' : 'trabalho'; });
   },
   async ics(btn) {
     const who = btn.dataset.who === 'me' ? store.me : 'all';
@@ -361,8 +374,9 @@ export const settingsActions = {
         ],
       });
       if (!mode) return;
-      await store.importData(text, { replace: mode === 'replace' });
-      toast('Backup importado');
+      if (mode === 'replace') { const n = store.state.events.length + store.state.companies.length + store.state.notes.length; if (n && !(await confirmDialog({ title: 'Substituir tudo?', text: `${n} ${n === 1 ? 'item atual vai' : 'itens atuais vão'} para a lixeira por 24 horas e o backup entra no lugar.`, html: listaHtml([...store.state.events, ...store.state.companies, ...store.state.notes]), ok: 'Substituir', danger: true, digite: 'APAGAR' }))) return; }
+      const lote = await store.importData(text, { replace: mode === 'replace' });
+      if (lote) avisaApagado(lote, 'Backup importado · o que havia antes'); else toast('Backup importado');
     } catch (e) {
       toast('Arquivo inválido');
     } finally {
@@ -370,9 +384,10 @@ export const settingsActions = {
     }
   },
   async clearAll() {
-    const ok = await confirmDialog({ title: 'Apagar TUDO?', text: 'Empresas, eventos e bilhetes serão apagados. Exporte um backup antes, se precisar.', ok: 'Apagar tudo', danger: true });
-    if (!ok) return;
-    await store.clearAll();
-    toast('Tudo apagado');
+    const L = [...store.state.events, ...store.state.companies, ...store.state.notes];
+    if (!L.length) return toast('Não há nada para apagar.');
+    if (!(await confirmDialog({ title: 'Apagar TUDO?', text: `${L.length} ${L.length === 1 ? 'item vai' : 'itens vão'} para a lixeira por 24 horas. Depois disso, saem de vez.`, html: listaHtml(L), ok: 'Continuar', danger: true }))) return;
+    if (!(await confirmDialog({ title: `Confirmar: apagar ${L.length} ${L.length === 1 ? 'item' : 'itens'}`, ok: `Apagar ${L.length}`, danger: true, digite: 'APAGAR' }))) return;
+    avisaApagado(await store.clearAll(), 'Tudo apagado');
   },
 };

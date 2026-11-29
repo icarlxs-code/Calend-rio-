@@ -4,7 +4,7 @@ import { brand } from '../brand.js';
 import { icon } from '../icons.js';
 import { esc } from '../utils.js';
 import { PROFESSIONS, ARCHETYPES, TYPE_DEFS, archOf, searchProfessions, profStyle, professionFor } from '../../functions/catalog.js';
-import { DIFFICULTIES, JOURNEYS, GOALS, TONES, METHODS, VOLUMES, PRONOUNS, GENDERS, computePersona, validCPF, maskCPF, maskPhone, validPhone, tidyName, validNameChars, ageOf, g } from '../persona.js';
+import { DIFFICULTIES, JOURNEYS, GOALS, TONES, METHODS, VOLUMES, PRONOUNS, GENDERS, computePersona, maskPhone, validPhone, tidyName, validNameChars, ageOf, g } from '../persona.js';
 import { store, saveUserProfile } from '../store.js';
 import { savePrefs } from '../personal.js';
 import { routine } from '../planner.js';
@@ -16,6 +16,9 @@ import { burst } from '../reward.js';
 import { CONFIG } from '../../config.js';
 import { pickField, openPicker } from '../picker.js';
 import { roleHint } from '../roles.js';
+import { boton, porTime, AVISO_TIME } from '../times.js';
+import { RESP } from '../comeco.js';
+import { escolheTime, sincTime } from './editar-perfil.js';
 
 /* páginas oficiais (Termos e Privacidade) */
 const pageUrl = (name) => `${/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || !CONFIG.siteUrl ? location.pathname.replace(/[^/]*$/, '') : CONFIG.siteUrl.replace(/\/?$/, '/')}${name}/`;
@@ -34,11 +37,11 @@ const WATER = [[0, 'Não precisa'], [60, 'A cada 1h'], [90, 'A cada 1h30'], [120
 
 export function openFicha({ initial = {}, onDone, onClose, required = true } = {}) {
   const f = {
-    name: '', nickname: '', birth: '', cpf: '', phone: '', profession: '', role: '', workplace: '',
+    name: '', nickname: '', birth: '', phone: '', profession: '', role: '', workplace: '',
     pronoun: '', gender: '', volume: '', method: '',
     journey: 'comercial', workStart: '08:00', workEnd: '18:00', workDays: [1, 2, 3, 4, 5], wake: '06:30', sleep: '22:30', lunch: '12:00',
     difficulties: [], forget: 3, lead: '', tone: 'firme', freq: '', faith: false, water: true, meals: true, goal: 'lembrar', consent: false,
-    motivationLevel: '', selfesteem: '', anxiety: '', traits: [], focus: [], likes: [], wantsMotivation: true, religion: '', perDay: 7, waterEvery: 180,
+    motivationLevel: '', selfesteem: '', anxiety: '', traits: [], focus: [], likes: [], wantsMotivation: true, religion: '', perDay: 7, waterEvery: 180, teamId: '', teamOther: '', teamAvisos: false,
     ...initial,
   };
   let step = initial.onboardedAt ? 1 : 0, q = '', err = '', sub = 0, calcDone = false;
@@ -129,12 +132,13 @@ export function openFicha({ initial = {}, onDone, onClose, required = true } = {
     voce: () => `<h2>Sobre você</h2><p class="ficha__sub">Seus dados ficam guardados só na sua conta.</p>
       <label class="flabel" for="fi-name">Nome completo</label><input id="fi-name" class="input" data-f="name" value="${esc(f.name)}" autocomplete="name" maxlength="80">
       <label class="flabel" for="fi-nick">Como prefere que o Lembra te chame?</label><input id="fi-nick" class="input" data-f="nickname" value="${esc(f.nickname)}" maxlength="30" placeholder="Ex.: Rafa" autocomplete="nickname">
-      <div class="row2"><div><label class="flabel" for="fi-birth">Nascimento</label><input id="fi-birth" class="input" type="date" data-f="birth" value="${esc(f.birth)}" min="1900-01-01" max="${new Date().toISOString().slice(0, 10)}" autocomplete="bday"></div>
-      <div><label class="flabel" for="fi-cpf">CPF</label><input id="fi-cpf" class="input" inputmode="numeric" data-f="cpf" value="${esc(maskCPF(f.cpf))}" placeholder="000.000.000-00" maxlength="20" autocomplete="off"></div></div>
+      <div class="row2"><div><label class="flabel" for="fi-birth">Nascimento</label><input id="fi-birth" class="input" type="date" data-f="birth" value="${esc(f.birth)}" min="1900-01-01" max="${new Date().toISOString().slice(0, 10)}" autocomplete="bday"></div></div>
+      ${(() => { const a = ageOf(f.birth); return a !== null && a >= 13 && a < 18 ? `<label class="idd__r"><input type="checkbox" data-chk="responsavel" ${f.responsavel ? 'checked' : ''}><span>${RESP}</span></label>` : ''; })()}
       <div class="row2">${field('gender')}${field('pronoun')}</div>
       <p class="fhelp">Isso muda o jeito de falar (pronta, pronto ou “tudo pronto”) e as sugestões do seu modo Pessoal. Ninguém mais vê.</p>
       <label class="flabel" for="fi-phone">Celular (opcional)</label><input id="fi-phone" class="input" type="tel" inputmode="tel" data-f="phone" value="${esc(maskPhone(f.phone))}" placeholder="(00) 00000-0000" maxlength="20" autocomplete="tel-national">
-      <p class="fhelp">O CPF serve só para identificar sua conta e garantir um teste grátis por pessoa. Ele não aparece para ninguém.</p>${nav()}`,
+      <label class="flabel" for="fi-cpf">CPF</label><input id="fi-cpf" class="input" type="text" inputmode="numeric" data-f="cpf" value="${esc(maskCpf(f.cpf || ''))}" placeholder="000.000.000-00" maxlength="14" autocomplete="off"><p class="fhelp">Uma conta por pessoa. Guardamos só uma versão embaralhada do CPF, nunca o número.</p>
+      ${nav()}`,
     trabalho: () => {
       return `<h2>Com o que você trabalha?</h2><p class="ficha__sub">O Lembra se adapta à sua profissão: nomes, tipos de compromisso, dicas e cobranças.</p>
       <div class="ficha__search">${icon('search', 18)}<input class="input" data-q type="search" enterkeyhint="done" placeholder="Busque: enfermeiro, professor, sargento…" value="${esc(q)}" autocomplete="off" autocorrect="off" spellcheck="false"></div>
@@ -168,6 +172,10 @@ export function openFicha({ initial = {}, onDone, onClose, required = true } = {
       return `<h2>Você por dentro</h2><p class="ficha__sub">Para o Lembra falar com você como um amigo que te conhece — e não mandar a mesma coisa que manda para todo mundo. Fica só na sua conta.</p>
       ${field('motivationLevel')}${field('selfesteem')}${field('anxiety')}
       ${field('traits')}${field('focus')}${field('likes')}
+      <label class="flabel">Qual é o seu time do coração? <small class="muted">(opcional)</small></label>
+      <button type="button" class="ep__time" data-ftime>${f.teamId ? boton(f.teamId, 44) : `<span class="ep__bola">${icon('heart', 20)}</span>`}<span><b>${esc(porTime(f.teamId)?.nome || f.teamOther || 'Escolher meu time')}</b><small>${f.teamId ? 'toque para trocar' : 'pode pular'}</small></span>${icon('right', 16)}</button>
+      ${f.teamId ? `<div class="list"><label class="list__row"><span><b>Quer aviso antes do jogo?</b><small>só do seu time</small></span><input type="checkbox" class="switch" data-chk="teamAvisos" ${f.teamAvisos ? 'checked' : ''}></label></div>` : ''}
+      <p class="fhelp">${esc(AVISO_TIME)}</p>
       <div class="list ficha__toggles">
         <label class="list__row"><span><b>Mensagens de motivação</b><small>frases de ânimo do seu jeito</small></span><input type="checkbox" class="switch" data-chk="wantsMotivation" ${f.wantsMotivation ? 'checked' : ''}></label>
         <label class="list__row"><span><b>Mensagens de fé</b><small>da sua religião, se você tiver</small></span><input type="checkbox" class="switch" data-chk="faith" data-rerender ${f.faith ? 'checked' : ''}></label>
@@ -323,10 +331,11 @@ export function openFicha({ initial = {}, onDone, onClose, required = true } = {
       const age = ageOf(f.birth);
       if (age === null || age > 110 || f.birth > new Date().toISOString().slice(0, 10)) return 'Data de nascimento inválida. Confira o dia, o mês e o ano.';
       if (age < 13) return 'O Lembra é para maiores de 13 anos (menores de 18 com autorização dos responsáveis).';
-      if (!validCPF(f.cpf)) return 'CPF inválido. Confira os números.';
+      if (age < 18 && !f.responsavel) return 'Marque a autorização do seu responsável para continuar.';
       if (!f.gender) return 'Escolha como você se identifica (pode ser “Prefiro não dizer”).';
       if (!f.pronoun) return 'Escolha como o Lembra fala com você.';
       if (!validPhone(f.phone)) return 'Celular inválido. Use DDD + número, ex.: (11) 98765-4321 — ou deixe em branco.';
+      if (!store.profile?.cpfOk && !cpfOk(f.cpf)) return 'Digite um CPF válido (11 números).';
     }
     if (s === 'trabalho') {
       f.profession = f.profession.replace(/\s+/g, ' ').trim();
@@ -346,12 +355,14 @@ export function openFicha({ initial = {}, onDone, onClose, required = true } = {
   const bind = () => {
     const $ = (sel) => wrap.querySelectorAll(sel);
     bindPick();
+    { const b = wrap.querySelector('[data-ftime]'); if (b) b.onclick = () => escolheTime(f, () => { saveDraft(); render(); }); }
+    { const b = wrap.querySelector('[data-f="birth"]'); if (b) b.addEventListener('change', () => { saveDraft(); render(); }); }
     $('[data-f]').forEach((el) => (el.oninput = () => {
       const k = el.dataset.f;
       // corrigiu o campo: some o aviso de erro
       if (err) { err = ''; const e = wrap.querySelector('.ficha__err'); if (e) e.hidden = true; }
-      if (k === 'cpf') { el.value = maskCPF(el.value); f.cpf = el.value.replace(/\D/g, ''); }
       else if (k === 'phone') { el.value = maskPhone(el.value); f.phone = el.value; }
+      else if (k === 'cpf') { el.value = maskCpf(el.value); f.cpf = el.value; }
       else if (k === 'forget') { f.forget = +el.value; wrap.querySelector('.ficha__rangev b').textContent = FORGET[f.forget]; }
       else if (k === 'perDay') { f.perDay = +el.value; wrap.querySelector('[data-perday]').textContent = `${f.perDay} por dia`; }
       else f[k] = el.value;
@@ -405,6 +416,14 @@ export function openFicha({ initial = {}, onDone, onClose, required = true } = {
       if (G) uiSom('clique');
       err = validate();
       if (err) return showErr();
+      // celular já usado em outra conta: não deixa seguir (uma conta por número)
+      if (wrap.querySelector('[data-f="phone"]') && (f.phone || f.cpf)) {
+        const u = await unico({ telefone: f.phone, cpf: store.profile?.cpfOk ? '' : f.cpf });
+        if (u && (u.erro || !Array.isArray(u.ocupado))) { err = `Não consegui conferir agora se o CPF e o celular já têm conta (${u.erro || 'resposta inválida'}). Verifique a internet e toque em Próximo de novo.`; return showErr(); }
+        if (u && u.ocupado.includes('cpf')) { err = 'Esse CPF já tem uma conta no Lembra. Entre com a conta que você já tem.'; return showErr(); }
+        if (u && u.ocupado.includes('telefone')) { err = 'Esse celular já está cadastrado em outra conta. Use outro número ou deixe em branco.'; return showErr(); }
+        if (u && u.ok && f.cpf) { f.cpf = ''; saveUserProfile({ cpfOk: true }).catch(() => {}); store.profile = { ...(store.profile || {}), cpfOk: true }; } // o número não fica guardado
+      }
       if (step < STEPS.length - 1) { step++; sub = 0; calcDone = false; render(); return; }
       // resumo: cálculo → uma conquista por página → concordância
       if (sub <= conquests().length) { sub++; if (sub <= conquests().length) tick(sub); render(); return; }
@@ -421,10 +440,35 @@ export function openFicha({ initial = {}, onDone, onClose, required = true } = {
   return { close };
 }
 
+/* telefone único: true = livre (e já fica reservado para esta conta), false = de outra conta, null = sem internet (não trava) */
+const maskCpf = (v) => { const d = String(v || '').replace(/\D/g, '').slice(0, 11); return d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3}\.\d{3})(\d)/, '$1.$2').replace(/^(\d{3}\.\d{3}\.\d{3})(\d)/, '$1-$2'); };
+export function cpfOk(c) {
+  const d = String(c || '').replace(/\D/g, '');
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  const dv = (n) => { let t = 0; for (let i = 0; i < n; i++) t += +d[i] * (n + 1 - i); const r = (t * 10) % 11; return r === 10 ? 0 : r; };
+  return dv(9) === +d[9] && dv(10) === +d[10];
+}
+/** confere e reserva telefone/CPF desta conta; null = sem internet (não trava) */
+export async function unico(dados) {
+  try {
+    const { api, server } = await import('../avisos.js');
+    if (store.mode !== 'cloud') return null;
+    if (!server()) return { erro: 'servidor não configurado' };
+    return await api('/conta/unico', { ws: '', ...dados, reservar: true });
+  } catch (e) { return { erro: (e && e.message) || 'sem resposta' }; }
+}
+export async function telUnico(telefone) {
+  try {
+    const { api, server } = await import('../avisos.js');
+    if (store.mode !== 'cloud' || !server()) return null;
+    const r = await api('/conta/unico', { ws: '', telefone, reservar: true });
+    return !!(r && r.ok);
+  } catch { return null; }
+}
 /* ---------- salvar e quando pedir a ficha ---------- */
-const KEYS = ['name', 'nickname', 'pronoun', 'gender', 'birth', 'cpf', 'phone', 'profession', 'area', 'arch', 'role', 'workplace', 'journey', 'volume', 'method', 'workStart', 'workEnd', 'workDays',
+const KEYS = ['name', 'nickname', 'pronoun', 'gender', 'birth', 'phone', 'profession', 'area', 'arch', 'role', 'workplace', 'journey', 'volume', 'method', 'workStart', 'workEnd', 'workDays',
   'wake', 'sleep', 'lunch', 'difficulties', 'forget', 'lead', 'tone', 'freq', 'faith', 'water', 'meals', 'goal',
-  'motivationLevel', 'selfesteem', 'anxiety', 'traits', 'focus', 'likes', 'wantsMotivation', 'religion', 'perDay', 'waterEvery'];
+  'motivationLevel', 'selfesteem', 'anxiety', 'traits', 'focus', 'likes', 'wantsMotivation', 'religion', 'perDay', 'waterEvery', 'teamId', 'teamOther', 'teamAvisos'];
 
 /* A ficha vira: perfil da conta + perfil de trabalho do espaço + lembretes da pessoa + mensagens do Pessoal */
 export async function saveFicha(r) {
@@ -432,8 +476,10 @@ export async function saveFicha(r) {
   const p = r.persona;
   const data = {};
   KEYS.forEach((k) => (data[k] = typeof r[k] === 'string' ? r[k].trim() : r[k]));
+  if (r.responsavel && ageOf(r.birth) < 18) data.responsavelOk = { at: now, versao: CONFIG.termsVersion || '1.0' };
   Object.assign(data, { index: p.index, consentAt: store.profile?.consentAt || now, fichaConsentAt: now, termsVersion: CONFIG.termsVersion || '1.0', onboardedAt: store.profile?.onboardedAt || now, fichaAt: now });
   await saveUserProfile(data);
+  if (data.teamId) sincTime().catch(() => {});
   // espaço próprio: a profissão muda os nomes e os tipos de compromisso; a rotina vira o expediente
   if (store.solo && store.workspace === store.user?.uid) {
     store.upsert('settings', { id: 'workprofile', arch: r.arch, profession: r.profession });
@@ -455,15 +501,14 @@ const waitIntro = () => new Promise((res) => {
 });
 export const fichaDone = () => !!store.profile?.onboardedAt;
 
-/* Conta própria: a ficha é obrigatória antes de usar. Dupla: oferecida uma vez. */
+/* A ficha é obrigatória para todo mundo: conta nova abre nela logo depois do cadastro,
+   e quem ainda não preencheu vê a ficha ao entrar até terminar (não dá para pular). */
 export async function ensureFicha() {
   if (store.mode !== 'cloud' || fichaDone()) return;
-  const key = `lembra.fichaOffer.${store.user?.uid || 'x'}`;
-  if (!store.solo) { try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch { return; } }
   await waitIntro();
   return new Promise((resolve) => openFicha({
     initial: initialFicha(),
-    required: store.solo,
+    required: true,
     onDone: async (r) => { await saveFicha(r); resolve(true); },
     onClose: () => resolve(false),
   }));

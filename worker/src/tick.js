@@ -6,9 +6,11 @@
      per:{pessoa} lembretes do Pessoal (pitems:{pessoa}; enviados em psent:{pessoa})
      amg:{pessoa} o "amigo" do Pessoal (pc:{pessoa})
      cch:{pessoa} dicas de trabalho (co:{pessoa}) */
+import { ehRemedio, barra } from '../../functions/remedio.js';
 import { dueOf } from './kvsql.js';
 import { amigoOne, splitLegacyAmigo } from './pcoach.js';
 import { coachOne } from './coach.js';
+import { freeUntil } from './billing.js';
 import { upgradeSubs } from './devices.js';
 import { regAll, regGet, idOfWs } from './registry.js';
 
@@ -40,10 +42,22 @@ export async function planPersonal(env, member, items, now = Date.now()) {
   if (at === null) await D.del(`per:${member}`); else await D.set(`per:${member}`, at);
 }
 /* pessoa com plano ativo: garante que o amigo e as dicas estão na fila */
-export async function seedPerson(env, id, now = Date.now()) {
+export async function seedPerson(env, id, now = Date.now(), { soAmigo = false } = {}) {
   const D = dueOf(env);
   if ((await D.get(`amg:${id}`)) === null) await D.set(`amg:${id}`, now);
-  if ((await D.get(`cch:${id}`)) === null) await D.set(`cch:${id}`, now);
+  if (!soAmigo && (await D.get(`cch:${id}`)) === null) await D.set(`cch:${id}`, now);
+}
+/* uma vez: põe na fila do bom dia / boa noite quem ficou de fora (sem plano ativo) */
+export async function seedTodos(env, now = Date.now()) {
+  const marca = 'seed-amg:v1';
+  if (await env.CAL.get(marca)) return 0;
+  await env.CAL.put(marca, String(now));
+  let n = 0;
+  const D = dueOf(env);
+  // em qualquer caso a fila olha para todos; quem não tem plano (depois do lançamento) fica só com os momentos e as frases
+  for (const id of Object.keys(await regAll(env))) { await D.set(`amg:${id}`, now); n++; } // já olha agora: quem ficou sem o bom dia de hoje recebe na hora (quem já recebeu não repete)
+  console.log(`bom dia para todos: ${n} pessoas na fila`);
+  return n;
 }
 
 /* manda o que venceu de uma lista; devolve quantos e grava o próximo horário */
@@ -54,11 +68,15 @@ async function dueList(env, { itemsKey, sentKey, dueKey, member, send, now, pref
   const due = items.filter((it) => it && Number.isFinite(it.at) && it.at <= now && it.at > now - WINDOW && !sent[it.id]).sort((a, b) => a.at - b.at);
   const batch = due.slice(0, PER_KEY);
   prune(sent, now);
+  // avisos pessoais guardados antes desta versão ainda podem trazer o nome do remédio
+  let nomes = [];
+  if (member && batch.length) { const pr = await env.CAL.get(`pprofile:${member}`, 'json'); nomes = [...(pr?.today || []), ...(pr?.tomorrow || []), ...(pr?.overdue || [])].filter(ehRemedio).map((x) => x.title); }
   for (const it of batch) {
     // marca um por um, logo antes de enviar: nunca repete e, se a rodada for cortada, perde no máximo um
     sent[it.id] = now;
     await env.CAL.put(sentKey, JSON.stringify(sent));
-    await send(env, member || it.member, { title: it.title, body: it.body, tag: it.tag, url: it.url, ...(it.badge !== undefined ? { badge: it.badge } : {}) }, pref ? (it.kind || pref) : undefined);
+    const seguro = barra(it, nomes);
+    await send(env, member || it.member, { title: seguro.title, body: seguro.body, tag: it.tag, url: it.url, ...(it.badge !== undefined ? { badge: it.badge } : {}) }, pref ? (it.kind || pref) : undefined);
   }
   // relê do banco: se a pessoa mandou uma lista nova enquanto os avisos saíam, vale a nova
   const D = dueOf(env);
@@ -126,11 +144,11 @@ export async function upgradeLegacy(env, now = Date.now()) {
 export function usageMeter(env) {
   const day = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
   const u = env.USAGE || (env.USAGE = { date: day(), amigo: { sent: 0, ai: 0 }, coach: { sent: 0, ai: 0 } });
-  return (kind, ai) => {
+  return Object.assign((kind, ai) => {
     if (u.date !== day()) Object.assign(u, { date: day(), amigo: { sent: 0, ai: 0 }, coach: { sent: 0, ai: 0 } });
     u[kind].sent++; if (ai) u[kind].ai++;
     u.dirty = true;
-  };
+  }, { erro: (kind) => { if (u[kind]) { u[kind].aiErr = (u[kind].aiErr || 0) + 1; u.dirty = true; } } });
 }
 
 /* Uma rodada do relógio. Para cedo quando o lote enche: devolve { more: true } e quem chamou
@@ -142,7 +160,8 @@ export async function runTick(env, { now = Date.now(), send, maxPushes = 8, maxK
   if (kinds) list = list.filter(([k]) => kinds.includes(k.slice(0, k.indexOf(':'))));
   if (!list.length) return { more: false, processed: 0, sent: 0 };
   // quem tem plano ativo (o registro de cada pessoa guarda até quando ela tem direito)
-  const regOf = async (id) => { const u = await regGet(env, id); return u && (u.until || 0) > now ? u : null; };
+  // com plano ativo (ou no período de lançamento, em que todo mundo tem o plano mais alto)
+  const regOf = async (id) => { const u = await regGet(env, id); return u && ((u.until || 0) > now || now < freeUntil()) ? u : null; };
   const usage = usageMeter(env);
   const cache = {};
   let processed = 0, sent = 0;
@@ -158,9 +177,13 @@ export async function runTick(env, { now = Date.now(), send, maxPushes = 8, maxK
         if (!(await regOf(id))) { await D.del(k); continue; }
         sent += await dueList(env, { itemsKey: `pitems:${id}`, sentKey: `psent:${id}`, dueKey: k, member: id, send, now });
       } else if (kind === 'amg' || kind === 'cch') {
-        const u = await regOf(id);
-        if (!u) { await D.del(k); continue; }
-        const m = { id, name: u.name, ws: u.ws, ctxKey: `coach-ctx:${u.ws}` };
+        // o bom dia e o boa noite são de TODO mundo; com plano ativo vem também o resto do dia (água, ânimo, agenda…)
+        // durante o período de lançamento (plano mais alto para todos) a conta conta como ativa, mesmo sem a data gravada
+        const u0 = (await regGet(env, id)) || null, promo = now < freeUntil();
+        const ativo = u0 && ((u0.until || 0) > now || promo);
+        if (!u0) { await D.del(k); continue; }
+        if (!ativo && kind === 'cch') { await D.del(k); continue; }
+        const m = { id, name: u0.name, ws: u0.ws, ctxKey: `coach-ctx:${u0.ws}`, ...(ativo ? {} : { soMomentos: true }) };
         const r = kind === 'amg' ? await amigoOne(env, send, m, now, rankInfo, usage) : await coachOne(env, send, m, now, cache, usage);
         sent += r.sent;
         if (r.nextAt === null) await D.del(k); else await D.set(k, Math.max(r.nextAt, now + 60e3));

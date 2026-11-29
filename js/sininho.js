@@ -6,10 +6,12 @@
    - aceno: braço sobe rápido, a mão balança ±7° a ~4,5 Hz por ~1 s, corpo inclina para o lado oposto;
    - movimento secundário: o rosto chega atrasado em relação ao corpo, braços e pés passam do ponto e voltam (molas).
    Cada parte é um canal com mola (frequência + amortecimento), desenhado em canvas a cada quadro da tela (60/120 Hz). */
+import { PALMA } from './roupas.js';
 import { esc } from './utils.js';
 
 const R = (() => { try { return new URL('../assets/mascot/rig/', import.meta.url).href; } catch { return 'assets/mascot/rig/'; } })(); // funciona no app e em qualquer página (ex.: /conheca/)
 const VIEW = { x: 400, y: -40, w: 1160, h: 1080 };         // área do desenho (espaço das peças)
+const VIEWG = { x: 238, y: -230, w: 1500, h: 1310 };                              // quadro folgado (com roupa e objetos na mão)
 const FEET = [965, 1009];                                  // ponto de apoio (inclinação e achatamento)
 const SKIN = 'rgb(253,109,21)', SKIN_EDGE = 'rgb(232,84,10)', INK = '#3B2620';
 const SH = { l: [668, 612], r: [1272, 620] };              // ombros: por dentro da borda do sino (medido no vídeo: o braço nasce atrás do corpo)
@@ -44,25 +46,117 @@ class Spring {
   // mexer no alvo ou na velocidade (de dentro ou de fora, ex.: abertura e arrasto) acorda o boneco que estava "dormindo"
   get t() { return this._t; } set t(x) { this._t = x; if (this.o && this.o.sleeping) this.o.wake(); }
   get vel() { return this._vel; } set vel(x) { this._vel = x; if (this.o && this.o.sleeping) this.o.wake(); }
-  set(f, z) { const w = 2 * Math.PI * f; this.k = w * w; this.c = 2 * z * w; return this; }
+  set(f, z) { this.f = f; this.z = z; const w = 2 * Math.PI * f; this.k = w * w; this.c = 2 * z * w; return this; }
   step(dt) { const a = this.k * (this._t - this.v) - this.c * this._vel; this._vel += a * dt; this.v += this._vel * dt; }
   calma() { return Math.abs(this._t - this.v) < 0.01 && Math.abs(this._vel) < 0.01; }
 }
 
 /* ---------- emoções (alvos de cada canal) ---------- */
 const EMO = {
-  feliz: { lid: 0, happy: 0, brow: [0, 0, 0], mouth: 'aberta', arms: ['baixo', 12, 'baixo', -12], amp: 1, breath: 3.2 },
+  feliz: { lid: 0, happy: 0, brow: [-4, 4, -8], mouth: 'riso', arms: ['baixo', 12, 'baixo', -12], amp: 1, breath: 3.2 },
   acena: { lid: 0, happy: 0, brow: [0, 0, -6], mouth: 'aberta', arms: ['baixo', 12, 'baixo', -12], amp: 1, breath: 3.2, loop: 'tchau' },
-  comemora: { lid: 0, happy: 1, brow: [0, 0, -10], mouth: 'riso', arms: ['aberto', 24, 'aberto', -24], amp: 0.6, breath: 2.4, loop: 'pulo' },
+  comemora: { lid: 0, happy: 1, brow: [-6, 6, -16], mouth: 'riso', arms: ['aberto', 24, 'aberto', -24], amp: 0.6, breath: 2.4, loop: 'pulo', enf: 'confete' },
   danca: { lid: 0, happy: 1, brow: [0, 0, -8], mouth: 'riso', arms: ['aberto', 10, 'aberto', -10], amp: 0, breath: 2.4, loop: 'danca' },
-  amor: { lid: 0, happy: 1, brow: [0, 0, -4], mouth: 'fechada', arms: ['baixo', 4, 'baixo', -4], amp: 1.6, breath: 2.8, blush: 1 },
+  amor: { lid: 0, happy: 1, brow: [-6, 6, -10], mouth: 'fechada', arms: ['baixo', 4, 'baixo', -4], amp: 1.6, breath: 2.8, blush: 1, enf: 'coracoes' },
   sono: { lid: 0.62, happy: 0, brow: [0, 0, 10], mouth: 'o', arms: ['baixo', 6, 'baixo', -6], amp: 0.5, breath: 4.6, look: [0, 10], loop: 'cochilo' },
-  desconfiado: { lid: 0.42, happy: 0, brow: [-9, 7, 4, 1], mouth: 'canto', arms: ['baixo', 0, 'baixo', 0], amp: 0.6, breath: 3.4, look: [18, 4], lean: -2.5 },
-  triste: { lid: 0.12, happy: 0, brow: [17, -17, 6], mouth: 'tristinha', arms: ['baixo', -2, 'baixo', 2], amp: 0.5, breath: 4, look: [0, -8], sag: 0.03 },
-  bravo: { lid: 0.22, happy: 0, brow: [-20, 20, 14], mouth: 'cerrado', arms: ['baixo', 22, 'baixo', -22], amp: 0, breath: 1.4, loop: 'tremer' },
-  tonto: { lid: 0.3, happy: 0, brow: [8, 12, 4, -8], mouth: 'canto', arms: ['baixo', 6, 'baixo', -2], amp: 0, breath: 3, sag: 0.02 },
-  surpreso: { lid: 0, happy: 0, brow: [0, 0, -26], mouth: 'oo', arms: ['aberto', 8, 'aberto', -8], amp: 0.4, breath: 2.6, pupil: 0.82 },
+  calmo: { lid: 0.95, happy: 0, brow: [-4, 4, 4], mouth: 'fechada', enf: 'vento', arms: ['baixo', 5, 'baixo', -5], amp: 0.8, breath: 3.7 },
+  cansado: { lid: 0.55, happy: 0, brow: [-12, 12, 8], mouth: 'o', enf: 'zzz', arms: ['baixo', 0, 'baixo', 0], amp: 0.6, breath: 4.2, look: [0, 5], sag: 0.015 },
+  sonolento: { lid: 0.5, happy: 0, brow: [-6, 6, 8], mouth: 'fechada', arms: ['baixo', 2, 'baixo', -2], amp: 0.5, breath: 4.6, look: [0, 8], sag: 0.02 },
+  desconfiado: { lid: 0.42, happy: 0, brow: [14, -4, 8, -6], mouth: 'fechada', enf: 'duvida', arms: ['baixo', 0, 'baixo', 0], amp: 0.6, breath: 3.4, look: [18, 4], lean: -2.5 },
+  triste: { lid: 0.08, happy: 0, brow: [-18, 18, 0], mouth: 'tristinha', fx: 'umido', arms: ['baixo', -2, 'baixo', 2], amp: 0.5, breath: 4, look: [0, -8], sag: 0.03 },
+  bravo: { lid: 0.3, happy: 0, brow: [40, -40, 30], mouth: 'cerrado', pupil: 0.82, enf: 'raiva', arms: ['baixo', 22, 'baixo', -22], amp: 0, breath: 1.4, loop: 'tremer' },
+  tonto: { lid: 0.3, happy: 0, brow: [8, 12, 4, -8], mouth: 'fechada', arms: ['baixo', 6, 'baixo', -2], amp: 0, breath: 3, sag: 0.02 },
+  surpreso: { lid: 0, happy: 0, brow: [-6, 6, -34], mouth: 'oo', enf: 'susto', arms: ['aberto', 8, 'aberto', -8], amp: 0.4, breath: 2.6, pupil: 0.82 },
+  // olhos especiais (como nas folhas de expressão): coração, cifrão, estrela, espiral, óculos e choro
+  apaixonado: { lid: 0, happy: 0, brow: [-10, 10, -14], mouth: 'riso', arms: ['baixo', 6, 'baixo', -6], amp: 1.4, breath: 2.6, blush: 1, fx: 'coracao', enf: 'coracoes' },
+  rico: { lid: 0, happy: 0, brow: [0, 0, -12], mouth: 'riso', arms: ['aberto', 14, 'aberto', -14], amp: 0.8, breath: 2.4, fx: 'cifrao' },
+  estrelado: { lid: 0, happy: 0, brow: [0, 0, -16], mouth: 'riso', arms: ['aberto', 22, 'aberto', -22], amp: 0.6, breath: 2.2, fx: 'estrela' },
+  descolado: { lid: 0, happy: 0, brow: [0, 0, -4], mouth: 'fechada', arms: ['baixo', 10, 'baixo', -10], amp: 0.8, breath: 3, fx: 'oculos', lean: 2 },
+  zonzo: { lid: 0.1, happy: 0, brow: [8, 12, 4, -8], mouth: 'fechada', arms: ['baixo', 6, 'baixo', -2], amp: 0, breath: 3, sag: 0.02, fx: 'espiral' },
+  chorando: { lid: 0, happy: 1, brow: [-22, 22, 4], mouth: 'choro', lagrima: true, arms: ['baixo', -2, 'baixo', 2], amp: 0.5, breath: 3.4, look: [0, -6], sag: 0.03, fx: 'lagrima' },
+  emocionado: { lid: 0, happy: 0, brow: [-16, 16, -4], mouth: 'riso', arms: ['baixo', 8, 'baixo', -8], amp: 1, breath: 2.8, blush: 1, fx: 'brilho', lagrima: true, enf: 'brilhos' },
 };
+/* desenha o símbolo no lugar da pupila (o olho continua piscando e acompanhando o olhar) */
+function simbolo(c, fx, x, y, k, t) {
+  c.save(); c.translate(x, y); c.scale(k, k);
+  if (fx === 'coracao') { const p = 1 + Math.sin(t * 7) * 0.08; c.scale(p, p); c.fillStyle = '#E8142B'; c.beginPath(); c.moveTo(0, 34); c.bezierCurveTo(-66, -4, -40, -62, 0, -26); c.bezierCurveTo(40, -62, 66, -4, 0, 34); c.fill(); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(-22, -22, 9, 6, -0.6, 0, Math.PI * 2); c.fill(); }
+  else if (fx === 'umido') {                                    // olhos marejados: pupila grande, úmida, com brilhos grandes
+    c.fillStyle = '#2B1A12'; c.beginPath(); c.arc(0, 0, 58, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(120,170,255,.35)'; c.beginPath(); c.ellipse(0, 34, 46, 18, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(-20, -22, 19, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(18, 12, 9, 0, Math.PI * 2); c.fill();
+  } else if (fx === 'brilho') {                                   // olhos brilhando (encantado/amor): pupila grande e úmida, cheia de brilhos que cintilam
+    c.fillStyle = '#2B1A12'; c.beginPath(); c.arc(0, 0, 56, 0, Math.PI * 2); c.fill();
+    const g = c.createRadialGradient(0, 18, 4, 0, 18, 56); g.addColorStop(0, 'rgba(255,120,160,.55)'); g.addColorStop(1, 'rgba(255,120,160,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 56, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(-18, -20, 17, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(16, 14, 8, 0, Math.PI * 2); c.fill();
+    const tw = 0.6 + 0.4 * Math.abs(Math.sin(t * 3.2)); c.save(); c.translate(20, -24); c.scale(tw, tw); c.beginPath(); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, r = i % 2 ? 4 : 13; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); c.restore();
+  } else if (fx === 'cifrao') { c.fillStyle = '#1F9D55'; c.beginPath(); c.arc(0, 0, 50, 0, Math.PI * 2); c.fill(); c.fillStyle = '#fff'; c.font = '900 72px Nunito, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('$', 0, 4); }
+  else if (fx === 'estrela') { c.rotate(Math.sin(t * 3) * 0.15); c.fillStyle = '#2B1A12'; c.beginPath(); c.arc(0, 0, 52, 0, Math.PI * 2); c.fill(); c.fillStyle = '#FFC21A'; c.beginPath(); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, rr = i % 2 ? 12 : 42; c.lineTo(Math.sin(a) * rr, -Math.cos(a) * rr); } c.closePath(); c.fill(); }
+  else if (fx === 'espiral') { c.rotate(t * 5); c.strokeStyle = '#2B1A12'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); for (let a = 0; a < Math.PI * 5; a += 0.2) { const rr = 4 + a * 3.1; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } c.stroke(); }
+  c.restore();
+}
+/* ENFEITES do sentimento, em volta da cabeça (como nas folhas de expressão): veia e fumaça de raiva, zzz de sono,
+   interrogação, corações, brilhos, confete, ventinho de calma e risquinhos de susto/alegria. Tudo animado. */
+function estrela4(c, x, y, r) { c.beginPath(); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4 - Math.PI / 2, rr = i % 2 ? r * 0.28 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath(); c.fill(); }
+function coracao(c, x, y, k) { c.save(); c.translate(x, y); c.scale(k, k); c.beginPath(); c.moveTo(0, 34); c.bezierCurveTo(-66, -4, -40, -62, 0, -26); c.bezierCurveTo(40, -62, 66, -4, 0, 34); c.fill(); c.restore(); }
+function enfeite(c, tipo, t) {
+  c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+  c.translate(965, 380); c.scale(1.4, 1.4); c.translate(-965, -380); // maiores, para ler bem no tamanho do app
+  const ciclo = (v) => v - Math.floor(v);
+  if (tipo === 'raiva') {
+    const p = 1 + Math.sin(t * 9) * 0.12;                                     // veia pulsando na testa
+    c.save(); c.translate(1150, 300); c.scale(p, p); c.strokeStyle = '#D91E2E'; c.lineWidth = 15;
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { c.beginPath(); c.moveTo(sx * 10, sy * 34); c.quadraticCurveTo(sx * 10, sy * 10, sx * 34, sy * 10); c.stroke(); }
+    c.restore();
+    for (const [x, d] of [[650, -1], [1290, 1]]) for (let i = 0; i < 2; i++) {   // fumacinha saindo dos dois lados
+      const k = ciclo(t * 0.9 + i * 0.5), a = Math.sin(k * Math.PI);
+      c.globalAlpha = a * 0.9; c.fillStyle = '#F4EDE8'; c.strokeStyle = 'rgba(120,90,70,.5)'; c.lineWidth = 5;
+      const cx = x + d * k * 60, cy = 330 - k * 110, r = 26 + k * 20;
+      for (const [ox, oy, rr] of [[0, 0, 1], [-r * 0.8, r * 0.3, 0.7], [r * 0.8, r * 0.3, 0.7]]) { c.beginPath(); c.arc(cx + ox, cy + oy, r * rr, 0, Math.PI * 2); c.fill(); c.stroke(); }
+    }
+  } else if (tipo === 'zzz') {
+    c.fillStyle = '#3A2418'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (let i = 0; i < 3; i++) { const k = ciclo(t * 0.35 + i / 3); c.globalAlpha = Math.sin(k * Math.PI); c.font = `900 ${50 + k * 40}px Nunito, system-ui, sans-serif`; c.fillText('z', 1250 + k * 90, 300 - k * 200); }
+  } else if (tipo === 'duvida') {
+    c.fillStyle = '#3A2418'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 150px Nunito, system-ui, sans-serif';
+    c.save(); c.translate(1330, 210 + Math.sin(t * 2.4) * 10); c.rotate(0.18 + Math.sin(t * 1.7) * 0.08); c.fillText('?', 0, 0); c.restore();
+  } else if (tipo === 'coracoes') {
+    c.fillStyle = '#E8142B';
+    for (let i = 0; i < 3; i++) { const k = ciclo(t * 0.32 + i / 3); c.globalAlpha = Math.sin(k * Math.PI); coracao(c, 1260 + Math.sin(k * 6 + i) * 26 + i * 22, 320 - k * 240, 0.55 + 0.25 * Math.sin(k * Math.PI)); }
+  } else if (tipo === 'brilhos') {
+    c.fillStyle = '#FFC21A';
+    [[1290, 170, 46, 0], [1350, 280, 30, 0.7], [640, 210, 26, 1.4]].forEach(([x, y, r, f]) => { c.globalAlpha = 0.55 + 0.45 * Math.abs(Math.sin(t * 2.6 + f)); estrela4(c, x, y, r * (0.8 + 0.25 * Math.abs(Math.sin(t * 2.6 + f)))); });
+  } else if (tipo === 'confete') {
+    const cores = ['#2F80ED', '#27AE60', '#F2C94C', '#EB5757', '#9B51E0'];
+    for (let i = 0; i < 12; i++) { const k = ciclo(t * 0.45 + i * 0.083), x = 600 + ((i * 97) % 740), y = 40 + k * 330; c.globalAlpha = Math.min(1, (1 - k) * 2); c.fillStyle = cores[i % 5]; c.save(); c.translate(x + Math.sin(t * 3 + i) * 20, y); c.rotate(t * 4 + i); c.fillRect(-14, -6, 28, 12); c.restore(); }
+  } else if (tipo === 'vento') {
+    c.strokeStyle = 'rgba(120,90,70,.55)'; c.lineWidth = 9; const k = ciclo(t * 0.4); c.globalAlpha = Math.sin(k * Math.PI);
+    c.save(); c.translate(1300 + k * 30, 420); c.beginPath(); for (let a = 0; a < Math.PI * 3.2; a += 0.15) { const r = 8 + a * 9; c.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.7); } c.stroke(); c.restore();
+  } else if (tipo === 'susto') {
+    c.strokeStyle = '#FFC21A'; c.lineWidth = 18; const p = 0.85 + 0.15 * Math.abs(Math.sin(t * 6));
+    [[-0.9, 0], [-0.45, 18], [0, 30]].forEach(([a, d]) => { const x = 1270, y = 240; c.beginPath(); c.moveTo(x + Math.cos(a - 0.6) * (60 + d) * p, y + Math.sin(a - 0.6) * (60 + d) * p - 40); c.lineTo(x + Math.cos(a - 0.6) * (120 + d) * p, y + Math.sin(a - 0.6) * (120 + d) * p - 40); c.stroke(); });
+  }
+  c.restore();
+}
+/* lágrimas que escorrem (choro ou emoção) */
+function lagrimas(c, x, y, w, h, t, lado) {
+  c.save(); const lx = x + (lado === 'l' ? w * 0.22 : w * 0.78);
+  // lágrima parada na borda do olho (sempre visível) + gotas escorrendo
+  c.fillStyle = '#5BC0FF'; c.beginPath(); c.ellipse(lx, y + h * 0.86, 30, 20, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(lx - 9, y + h * 0.82, 8, 5, -0.4, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#3FA9F5';
+  for (let i = 0; i < 2; i++) { const k = ((t * 0.8 + i * 0.5 + (lado === 'l' ? 0 : 0.25)) % 1); const ly = y + h * 0.95 + k * 170; c.globalAlpha = Math.min(1, (1 - k) * 1.4); c.beginPath(); c.moveTo(lx, ly - 34); c.quadraticCurveTo(lx + 26, ly + 6, lx, ly + 20); c.quadraticCurveTo(lx - 26, ly + 6, lx, ly - 34); c.fill(); }
+  c.restore();
+}
+/* óculos escuros por cima dos dois olhos */
+function oculos(c, L) {
+  const [lx, ly, lw, lh] = L['olho-l'], [rx, ry, rw, rh] = L['olho-r'];
+  c.save(); c.fillStyle = '#1C1C1E'; c.strokeStyle = '#1C1C1E'; c.lineWidth = 16; c.lineJoin = 'round';
+  const lente = (x, y, w, h) => { c.beginPath(); c.moveTo(x - 6, y + h * 0.22); c.lineTo(x + w + 6, y + h * 0.22); c.quadraticCurveTo(x + w + 4, y + h * 0.95, x + w / 2, y + h * 0.92); c.quadraticCurveTo(x - 4, y + h * 0.95, x - 6, y + h * 0.22); c.fill(); };
+  lente(lx, ly, lw, lh); lente(rx, ry, rw, rh);
+  c.beginPath(); c.moveTo(lx + lw, ly + lh * 0.3); c.quadraticCurveTo((lx + lw + rx) / 2, ly + lh * 0.18, rx, ry + rh * 0.3); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.28)'; [[lx, ly, lw, lh], [rx, ry, rw, rh]].forEach(([x, y, w, h]) => { c.beginPath(); c.moveTo(x + w * 0.2, y + h * 0.32); c.lineTo(x + w * 0.38, y + h * 0.32); c.lineTo(x + w * 0.22, y + h * 0.7); c.lineTo(x + w * 0.08, y + h * 0.7); c.closePath(); c.fill(); });
+  c.restore();
+}
 export const MOODS = Object.keys(EMO);
 export const LIVE = []; // (compatibilidade)
 /* todos os bonecos vivos: quando a pessoa toca na tela, eles olham para onde ela tocou */
@@ -78,11 +172,14 @@ const precisa = (r) => !r.dead && !r.manual && !r.sleeping && r.visible;
 function loop(now) {
   rafId = 0;
   if (typeof document !== 'undefined' && document.hidden) return;
-  if (now - lastLoop >= 1000 / 60 - 1.5) {
+  if (now - lastLoop >= 1000 / 120 - 1) { // acompanha a tela: 60 fps, ou 120 nos celulares com tela de 120 Hz
     lastLoop = now;
+    // durante uma troca de tela quem se mexe é o Lembra da transição: os outros esperam (o quadro fica livre para o movimento)
+    const viaja = document.documentElement.classList.contains('lm-viajando');
     RIGS.forEach((r) => {
       if (!r.el.isConnected) return r.stop();
       if (!precisa(r)) return;
+      if (viaja) { r.last = now; return; }
       // em repouso (respirando, piscando, segurando a pose) desenha a 30 quadros por segundo: o olho não nota e a bateria agradece.
       // Arrastando, falando, tonto ou no meio de um gesto: 60 (bem liso).
       if (!r.dr && !r.talk && !r.tonto && !r.q.length && now - (r.lastDraw || 0) < 1000 / 30 - 2) return;
@@ -119,17 +216,17 @@ class Rig {
   }
   stop() { RIGS.delete(this); this.dead = true; clearTimeout(this.wakeT); this.io && this.io.disconnect(); this.ro && this.ro.disconnect(); }
   resize() {
-    const dpr = Math.min(2, window.devicePixelRatio || 1), w = this.el.clientWidth || parseFloat(this.el.style.getPropertyValue('--s')) || 120;
-    const W = Math.round(w * dpr), H = Math.round(w * VIEW.h / VIEW.w * dpr);
+    const VIEW2 = this.el.dataset.nitido ? VIEWG : VIEW; this.vista = VIEW2; const dpr = this.el.dataset.nitido ? 2 : Math.min(2, window.devicePixelRatio || 1), w = this.el.clientWidth || parseFloat(this.el.style.getPropertyValue('--s')) || 120;
+    const W = Math.round(w * dpr), H = Math.round(w * VIEW2.h / VIEW2.w * dpr);
     if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H; }
-    this.scale = this.cv.width / VIEW.w;
+    this.scale = this.cv.width / VIEW2.w;
   }
   get xf() { return this._xf; }
   set xf(v) { this._xf = v; if (this.sleeping) this.wake(); }
   /* dormir: parado de verdade (molas em repouso, nada agendado, sem loop) → não redesenha; acorda na próxima piscada/pose */
   dorme() {
     this.sleeping = true; this.sleptAt = performance.now();
-    const e = EMO[this.mood] || {}, prox = Math.min(this.next.idle, this.next.blink, e.loop ? this.loopAt : Infinity) - this.t;
+    const e = EMO[this.mood] || {}, prox = Math.min(this.next.idle, this.next.blink, this.next.vida ?? Infinity, e.loop ? this.loopAt : Infinity) - this.t;
     clearTimeout(this.wakeT); this.wakeT = setTimeout(() => this.wake(), Math.max(60, prox * 1000));
   }
   wake() {
@@ -161,7 +258,7 @@ class Rig {
     if (this.calm) now = true; // reduzir movimento: troca a expressão na hora
     if (this.sleeping) this.wake();
     s.lid.t = e.lid; s.happy.t = e.happy; s.bL.t = e.brow[0]; s.bR.t = e.brow[1]; s.bY.t = e.brow[2]; s.bYr.t = e.brow[3] ?? e.brow[2];
-    s.blush.t = e.blush || 0; s.sag.t = e.sag || 0; s.pz.t = e.pupil || 1;
+    s.blush.t = e.blush || 0; s.sag.t = e.sag || 0; s.pz.t = e.pupil || 1; this.fx = e.fx || ''; this.lagri = !!e.lagrima; this.enf = e.enf || '';
     s.px.t = e.look ? e.look[0] : 0; s.py.t = e.look ? e.look[1] : 0;
     s.lean.t = e.lean || 0; s.bx.t = 0; s.by.t = 0; s.fL.t = 0; s.fR.t = 0;
     if (!this.dr) this.arms(e.arms);                // no ar, os braços continuam abertos
@@ -183,13 +280,17 @@ class Rig {
     };
     go('l', pl, al); go('r', pr, ar);
   }
-  setMouth(m) { if (m && m !== this.mouth && this.imgOk('boca-' + m)) { this.pm = this.mouth; this.pmT = this.t; this.mouth = m; this.s.mz.v = 0.9; } }
+  /* boca falando (novidades): manda sobre os gestos enquanto houver voz */
+  fala(m) { if (m === null) { if (this.voz) { this.voz = null; this.calou = this.t; this.mouth = this.antes || 'aberta'; this.pm = null; } return; } if (!this.voz) this.antes = this.mouth; this.voz = m; if (this.imgOk('boca-' + m)) { this.mouth = m; this.pm = null; } }
+  setMouth(m) { if (m === 'canto') m = 'fechada'; // a boca torta não é da direção de arte: vira a boquinha fechada sorrindo
+ if (this.voz || (this.t - this.calou < 2.5 && /^(a|e|o)$/.test(m))) return; if (m && m !== this.mouth && this.imgOk('boca-' + m)) { this.pm = this.mouth; this.pmT = this.t; this.mouth = m; this.s.mz.v = 0.9; } }
   imgOk(n) { return IMG && IMG[n] && IMG[n].naturalWidth; }
   blink(dbl) {
     if (this.sleeping) this.wake();
     if (this.s.lid.t >= 0.6) return;
-    const base = this.s.lid.t; this.s.lid.t = 1;
-    this.at(0.085, () => { this.s.lid.t = base; });
+    const base = this.s.lid.t, meio = !dbl && Math.random() < 0.12;
+    this.s.lid.t = meio ? Math.max(base, 0.55) : 1;                  // às vezes só "meio piscar", como gente
+    this.at(meio ? 0.12 : 0.13, () => { this.s.lid.t = base; });
     if (dbl) this.at(0.26, () => this.blink(false));
   }
 
@@ -197,7 +298,7 @@ class Rig {
   act(name, opt = {}) {
     const s = this.s, e = EMO[this.mood];
     if (this.sleeping) this.wake();
-    if (this.calm && ['pulo', 'tchau', 'riso', 'nao', 'balanca', 'dor', 'susto', 'coca', 'aponta', 'apontaEsq', 'boceja', 'cinico', 'maoBoca'].includes(name)) { this.blink(false); return; } // reduzir movimento: só o rosto
+    if (this.calm && ['vibra', 'soco', 'orgulho', 'alivio', 'pulo', 'tchau', 'riso', 'nao', 'balanca', 'dor', 'susto', 'coca', 'aponta', 'apontaEsq', 'boceja', 'cinico', 'maoBoca'].includes(name)) { this.blink(false); return; } // reduzir movimento: só o rosto
     if (name === 'tchau') {
       const back = e.arms;
       s.lean.t = 2.2; s.bx.t = 6;                                  // inclina para o lado oposto ao aceno
@@ -212,6 +313,43 @@ class Rig {
       this.at(0.09 + 0.24 * alto, () => { s.by.t = 0; s.sq.t = 0; });
       this.at(0.21 + 0.24 * alto, () => { s.sq.t = 0.14; s.fL.t = 0; s.fR.t = 0; }); // pouso: achata 100 ms
       this.at(0.31 + 0.24 * alto, () => { s.sq.t = 0; });          // e a mola devolve
+    } else if (name === 'vibra') {                                // vibra de felicidade: agacha, salta com os braços pro alto, dois pulinhos e assenta
+      const back = opt.volta || e.arms, m0 = this.mouth, k = opt.alto ? 1.3 : 1, h0 = e.happy;
+      s.sq.t = 0.12; s.by.t = 14; s.bY.t = (e.brow[2] || 0) - 14;
+      this.at(0.13, () => { s.sq.t = -0.09; s.by.t = -120 * k; s.fL.t = 24; s.fR.t = 24; this.arms(['cima', 18, 'cima', -18]); this.setMouth('riso'); s.happy.t = 1; });
+      this.at(0.13 + 0.26 * k, () => { s.by.t = 0; s.sq.t = 0; });
+      this.at(0.25 + 0.26 * k, () => { s.sq.t = 0.12; s.fL.t = 0; s.fR.t = 0; });
+      this.at(0.35 + 0.26 * k, () => { s.sq.t = 0; });
+      for (let i = 0; i < 2; i++) {
+        const b = 0.82 + i * 0.4;
+        this.at(b, () => { s.sq.t = 0.07; s.lean.t = (i ? 1 : -1) * 4; });
+        this.at(b + 0.08, () => { s.sq.t = -0.05; s.by.t = -56 * k; s[i ? 'fR' : 'fL'].t = 20; });
+        this.at(b + 0.24, () => { s.by.t = 0; s.sq.t = 0.08; s.fL.t = 0; s.fR.t = 0; });
+        this.at(b + 0.33, () => { s.sq.t = 0; });
+      }
+      for (let i = 0; i < 9; i++) this.at(0.6 + i * 0.12, () => { s.aL.t = i % 2 ? 26 : 10; s.aR.t = i % 2 ? -10 : -26; });
+      this.at(1.75, () => { s.lean.t = e.lean || 0; this.arms(back); });
+      this.at(2, () => { s.happy.t = h0; this.setMouth(m0); s.bY.t = e.brow[2]; });
+      this.next.idle = this.t + 2.6; this.loopAt = Math.max(this.loopAt, this.t + 2.6);
+    } else if (name === 'soco') {                                 // "isso!": puxa o braço com vontade, duas vezes, e pisca
+      const back = opt.volta || e.arms, m0 = this.mouth, h0 = e.happy;
+      this.arms([back[0], back[1], 'cima', -18]); s.sq.t = -0.06; s.lean.t = 3; s.bY.t = (e.brow[2] || 0) - 10;
+      [0.24, 0.66].forEach((b) => { this.at(b, () => { s.sq.t = 0.11; s.lean.t = -4; s.aR.t = 8; s.by.t = 8; this.setMouth('riso'); s.happy.t = 1; }); this.at(b + 0.17, () => { s.sq.t = -0.07; s.lean.t = 3; s.aR.t = -20; s.by.t = -36; }); this.at(b + 0.32, () => { s.by.t = 0; s.sq.t = 0; }); });
+      this.at(1.1, () => { s.wR.t = 1; s.happy.t = h0; }); this.at(1.5, () => { s.wR.t = 0; });
+      this.at(1.35, () => { this.arms(back); s.lean.t = e.lean || 0; }); this.at(1.8, () => { this.setMouth(m0); s.bY.t = e.brow[2]; });
+      this.next.idle = this.t + 2.2; this.loopAt = Math.max(this.loopAt, this.t + 2.2);
+    } else if (name === 'orgulho') {                              // peito cheio, corado, balança devagar e suspira
+      const m0 = this.mouth, h0 = e.happy, b0 = e.blush || 0;
+      s.sq.t = -0.06; s.blush.t = 1; s.happy.t = 1; this.setMouth('fechada'); s.bY.t = (e.brow[2] || 0) - 6;
+      [[3, 0.25], [-3, 0.75], [2, 1.2], [e.lean || 0, 1.6]].forEach(([v, t]) => this.at(t, () => { s.lean.t = v; }));
+      this.at(1.5, () => { s.sq.t = 0.04; }); this.at(1.8, () => { s.sq.t = 0; s.happy.t = h0; s.blush.t = b0; this.setMouth(m0); s.bY.t = e.brow[2]; });
+      this.next.idle = this.t + 2.3; this.loopAt = Math.max(this.loopAt, this.t + 2.3);
+    } else if (name === 'alivio') {                               // ufa: murcha soltando o ar e abre um sorriso
+      const m0 = this.mouth, h0 = e.happy;
+      s.lid.t = 0.5; s.sq.t = 0.06; this.setMouth('oo'); s.bL.t = 8; s.bR.t = -8; s.lean.t = -1.5;
+      this.at(0.75, () => { s.sq.t = -0.05; s.lid.t = e.lid; this.setMouth('riso'); s.happy.t = 1; s.bL.t = e.brow[0]; s.bR.t = e.brow[1]; s.by.vel -= 160; s.lean.t = 1.5; });
+      this.at(1.1, () => { s.sq.t = 0; s.lean.t = e.lean || 0; }); this.at(1.9, () => { s.happy.t = h0; this.setMouth(m0); });
+      this.next.idle = this.t + 2.2;
     } else if (name === 'riso') {
       const keep = [s.happy.t, this.mouth];
       s.happy.t = 1; this.setMouth('riso'); s.bY.t = -12;
@@ -256,17 +394,18 @@ class Rig {
       this.next.idle = this.t + 2;
     } else if (name === 'maoBoca') {                              // mão na boca segurando a risada (fofoca, desconfiança)
       const m0 = this.mouth, back = e.arms;
-      s.px.t = -14; s.lid.t = 0.3; this.setMouth('riso'); s.blush.t = 0.6; s.hand.t = 1; s.lean.t = 1.5;
+      // segurando a risada: olhos fechados de alegria, bochecha corada e o corpo chacoalhando (sem mão solta na frente do rosto)
+      s.px.t = -14; s.happy.t = 1; this.setMouth('fechada'); s.blush.t = 0.8; s.lean.t = 1.5; // braços no lugar (erguidos ao lado da cabeça pareciam orelhas)
       for (let i = 0; i < 4; i++) this.at(0.3 + i * 0.15, () => { s.sq.vel += 0.8; });
-      this.at(1.5, () => { s.px.t = 0; s.lid.t = e.lid; this.setMouth(m0); s.blush.t = e.blush || 0; s.hand.t = 0; s.lean.t = e.lean || 0; });
+      this.at(1.5, () => { s.px.t = 0; s.happy.t = e.happy || 0; this.setMouth(m0); s.blush.t = e.blush || 0; s.lean.t = e.lean || 0; });
       this.next.idle = this.t + 1.9;
     } else if (name === 'susto') {                                // leva um susto: pula pra trás, olhos arregalados
       const m0 = this.mouth; s.pz.t = 0.75; this.setMouth('oo'); s.bY.t = -24; s.by.vel -= 220; s.sq.vel -= 2; s.lean.t = 3;
       this.at(0.8, () => { s.pz.t = e.pupil || 1; this.setMouth(m0); s.bY.t = e.brow[2]; s.lean.t = e.lean || 0; });
       this.next.idle = this.t + 1.1;
     } else if (name === 'coca') {                                 // coça a cabeça pensando
-      const back = e.arms; this.front = { l: false, r: true }; this.arms([back[0], back[1], 'cima', -4]); s.px.t = 12; s.py.t = -10; s.lean.t = 1.5; s.wR.t = 0.4; s.bYr.t = (e.brow[3] ?? e.brow[2]) - 10;
-      for (let i = 0; i < 6; i++) this.at(0.15 + i * 0.12, () => { s.aR.t = i % 2 ? 2 : -10; });
+      const back = e.arms; this.front = null; s.px.t = 12; s.py.t = -14; s.lean.t = 1.5; s.bYr.t = (e.brow[3] ?? e.brow[2]) - 14; // pensando: cabeça inclinada, olhar pra cima e sobrancelha levantada (sem braço ao lado da cabeça, que parecia orelha)
+      for (let i = 0; i < 3; i++) this.at(0.2 + i * 0.3, () => { s.lean.t = i % 2 ? 0.5 : 2.5; });
       this.at(1.1, () => { this.arms(back); s.px.t = 0; s.py.t = 0; s.lean.t = e.lean || 0; s.wR.t = 0; s.bYr.t = e.brow[3] ?? e.brow[2]; });
       this.at(1.25, () => { this.front = null; });
       this.next.idle = this.t + 1.4;
@@ -339,9 +478,10 @@ class Rig {
     const f = 2 * Math.PI * (4 + 2.8 * k), amp = (6 + 17 * k + (d.parado > 0.8 ? 7 : 0)) * (1 - 0.8 * zz);
     s.aL.t = 36 + trail + sobe + Math.sin(t * f) * amp;
     s.aR.t = -36 + trail - sobe + Math.sin(t * f + 2.1) * amp;
-    const kick = 12 + 22 * k, fk = 2 * Math.PI * (3.2 + 2.4 * k), base = cl(-50 + d.ay * 0.0009, -70, -24);
-    s.fL.t = cl(base + Math.sin(t * fk) * kick, -88, -12); s.fR.t = cl(base + Math.sin(t * fk + Math.PI) * kick, -88, -12);
-    const ft = cl(-d.vx * 0.05 - d.w * 0.35, -75, 75);
+    // pendurado: os pés balançam, mas ficam PRESOS embaixo do sino (antes desciam até 88 e se soltavam do corpo)
+    const kick = 6 + 9 * k, fk = 2 * Math.PI * (3.2 + 2.4 * k), base = cl(-16 + d.ay * 0.0003, -24, -8);
+    s.fL.t = cl(base + Math.sin(t * fk) * kick, -30, -2); s.fR.t = cl(base + Math.sin(t * fk + Math.PI) * kick, -30, -2);
+    const ft = cl(-d.vx * 0.02 - d.w * 0.15, -26, 26);
     s.fxL.t = ft; s.fxR.t = ft * 0.85;
     s.by.t = -70; s.bx.t = 0;
     s.sq.t = cl(-d.ay / 90000, -0.12, 0.12) + cl((Math.abs(d.vx) - Math.abs(d.vy)) / 16000, -0.07, 0.07);
@@ -371,9 +511,72 @@ class Rig {
     this.next.idle = this.t + n * 0.19 + 0.5;
   }
 
+  /* CORRIDINHA: ciclo de corrida contínuo, recalculado a cada quadro (60 fps), sem sprite e sem saltos.
+     Pernas alternando (sobem e vão pra frente/trás), corpo quicando duas vezes por ciclo com amassa-e-estica
+     no contato do pé (a "distorção" que dá peso), inclinado para a frente, gingando de lado, braços
+     balançando ao contrário das pernas e olhar para onde vai. Começa e termina suave. */
+  corre(dir = 1, dur = 1) {
+    const s = this.s;
+    if (!this.corrida) this.molasAntes = ['fL', 'fR', 'fxL', 'fxR', 'by', 'bx', 'sq', 'lean', 'aL', 'aR'].map((k) => [k, s[k].f, s[k].z]);
+    [['fL', 11, 0.55], ['fR', 11, 0.55], ['fxL', 11, 0.6], ['fxR', 11, 0.6], ['by', 12, 0.6], ['bx', 7, 0.7], ['sq', 12, 0.5], ['lean', 6, 0.75], ['aL', 10, 0.55], ['aR', 10, 0.55]].forEach(([k, a, b]) => s[k].set(a, b));
+    this.corrida = { dir: dir < 0 ? -1 : 1, t0: this.t, ate: this.t + Math.max(0.35, dur) };
+    this.wake && this.sleeping && this.wake();
+  }
+  cicloCorrida() {
+    const s = this.s, c = this.corrida, e = EMO[this.mood] || {};
+    if (this.t >= c.ate) {                                         // chegou: pés no chão, assenta o peso
+      this.corrida = null;
+      (this.molasAntes || []).forEach(([k, a, b]) => s[k].set(a, b));
+      s.fL.t = 0; s.fR.t = 0; s.fxL.t = 0; s.fxR.t = 0; s.by.t = 0; s.bx.t = 0; s.sq.t = 0; s.sq.vel += 1.1;
+      s.lean.t = e.lean || 0; s.px.t = 0; if (e.arms) { s.aL.t = e.arms[1]; s.aR.t = e.arms[3]; }
+      this.next.idle = this.t + 0.6;
+      return;
+    }
+    const d = c.dir, el = this.t - c.t0, falta = c.ate - this.t;
+    const A = Math.max(0, Math.min(1, el / 0.22, falta / 0.28));      // entra e sai suave
+    const ph = el * Math.PI * 2 * 2.1;                               // 2,1 ciclos por segundo (4,2 passos)
+    const sn = Math.sin(ph), salto = Math.abs(sn);
+    // passada de verdade: o pé sobe enquanto vai pra FRENTE (aparece do lado do sino, não escondido atrás),
+    // pousa na frente e, no chão, empurra pra trás. Escala do desenho: ~2000 unidades de largura.
+    const R = 46 * A, SOBE = 62 * A, cs = Math.cos(ph); // passada que não sai de baixo do sino
+    s.fL.t = Math.max(0, sn) * SOBE;  s.fxL.t = -cs * R * d;     // pé esquerdo
+    s.fR.t = Math.max(0, -sn) * SOBE; s.fxR.t = cs * R * d;      // pé direito, meio ciclo depois
+    s.by.t = -salto * 62 * A;                                                          // corpo quica a cada passo
+    s.sq.t = (0.08 - salto * 0.16) * A;                                                // amassa no contato, estica no ar
+    s.lean.t = (d * 8 + Math.sin(ph * 2) * 1.6) * A + (e.lean || 0) * (1 - A);         // inclinado pra frente
+    s.bx.t = sn * 12 * A;                                                              // ginga de lado
+    s.aL.t = 24 + sn * 40 * A; s.aR.t = -24 + sn * 40 * A;                              // braços ao contrário das pernas
+    s.px.t = d * 16 * A; s.py.t = 2;                                                   // olha para onde vai
+    // na corrida a curva vale exata em cada quadro (sem a mola atrasar nem achatar o passo)
+    const mix = Math.max(0.22, A); for (const k of ['fL', 'fR', 'fxL', 'fxR', 'by', 'sq', 'lean', 'bx', 'aL', 'aR']) { s[k].v += (s[k]._t - s[k].v) * mix; s[k]._vel = 0; } // entra e sai misturando, sem pular
+  }
+
+  /* VIDA PRÓPRIA: a cada poucos segundos uma micro-reação natural, escolhida pelo sentimento e pela hora
+     (bocejar, olhar para um lado e para o outro, levantar a sobrancelha, sorrisinho, suspiro, piscar devagar…) */
+  vida() {
+    const m = this.mood, s = this.s, h = new Date().getHours(), noite = h >= 22 || h < 6;
+    const sono = ['cansado', 'sono', 'sonolento'].includes(m) || noite;
+    const L = [['olhaLados', 3], ['sobrancelha', 2], ['piscaLento', 2], ['balanca', m === 'feliz' || m === 'acena' ? 1.5 : 0.4], ['cabeca', 2]];
+    if (sono) L.push(['boceja', 3.5], ['piscaLento', 2]);
+    if (['feliz', 'acena', 'amor', 'apaixonado', 'emocionado'].includes(m)) L.push(['sorriso', 2.5]);
+    if (['triste', 'chorando'].includes(m)) L.push(['suspiro', 3]);
+    if (m === 'desconfiado') L.push(['sobrancelha', 3], ['olhaLados', 2]);
+    if (m === 'bravo') L.splice(0, L.length, ['bufa', 3], ['olhaLados', 1]);
+    let r = Math.random() * L.reduce((a, x) => a + x[1], 0), g = L[0][0];
+    for (const [n, w] of L) { if ((r -= w) <= 0) { g = n; break; } }
+    const e = EMO[m] || {};
+    if (g === 'piscaLento') { const b = s.lid.t; s.lid.set(5, 0.9); s.lid.t = 1; this.at(0.42, () => { s.lid.t = b; }); this.at(0.9, () => s.lid.set(16, 1)); }
+    else if (g === 'cabeca') { const d = Math.random() < 0.5 ? -1 : 1; s.lean.t = (e.lean || 0) + d * 4; s.px.t = d * 22; s.py.t = -6; this.at(1.3, () => { s.lean.t = e.lean || 0; s.px.t = 0; s.py.t = 0; }); }
+    else if (g === 'sorriso') { const bo = this.mouth; this.setMouth('riso'); this.at(1.1, () => { this.setMouth(bo); s.happy.t = e.happy || 0; }); }
+    else if (g === 'suspiro') { s.sq.vel -= 0.9; s.py.t = 14; s.bY.t = (e.brow?.[2] || 0) - 8; this.at(0.7, () => { s.sq.vel += 1.1; }); this.at(1.6, () => { s.py.t = (e.look || [0, 0])[1]; s.bY.t = e.brow?.[2] || 0; }); }
+    else if (g === 'bufa') { s.sq.vel += 1.4; s.bY.t = (e.brow?.[2] || 0) + 6; this.at(0.5, () => { s.bY.t = e.brow?.[2] || 0; }); }
+    else this.act(g);
+  }
+
   /* vida própria */
   idle() {
     const s = this.s, e = EMO[this.mood];
+    if (this.corrida) return this.cicloCorrida();
     if (this.dr) { this.pendurado(); if (this.t >= this.next.blink) { this.blink(false); this.next.blink = this.t + 3 + Math.random() * 3; } return; }
     if (this.tonto) {                                              // tonto: corpo bambo, cambaleando
       const A = Math.min(1, Math.max(0, (this.tonto.ate - this.t) / 1.2));
@@ -392,7 +595,8 @@ class Rig {
       if (Math.random() < 0.12 && !this.talk) { s.bY.t = e.brow[2] - 12; s.bYr.t = (e.brow[3] ?? e.brow[2]) - 12; this.at(0.6, () => { s.bY.t = e.brow[2]; s.bYr.t = e.brow[3] ?? e.brow[2]; }); }
       this.next.idle = this.t + 1.8 + Math.random() * 1.8;          // segura a pose (como no vídeo) e economiza bateria
     }
-    if (this.t >= this.next.blink) { this.blink(Math.random() < 0.2); this.next.blink = this.t + 2.2 + Math.random() * 3.6; }
+    if (this.t >= this.next.blink) { this.blink(Math.random() < 0.18); this.next.blink = this.t + 2 + Math.random() * 3.4; }
+    if (this.t >= (this.next.vida ?? 2.5) && !this.calm && !this.talk && !this.q.length) { this.vida(); this.next.vida = this.t + 2.8 + Math.random() * 3.8; }
     if (e.loop && !this.calm && this.t >= this.loopAt) {
       const L = e.loop;
       if (L === 'tchau') { if (this.loopN++ >= 3) return this.setMood('feliz'); this.act('tchau'); this.loopAt = this.t + 3.2 + Math.random() * 2; } // acena 3 vezes e fica sorrindo
@@ -425,7 +629,7 @@ class Rig {
   draw() {
     const c = this.ctx, s = this.s, L = LAY, e = EMO[this.mood];
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.cv.width, this.cv.height);
-    c.setTransform(this.scale, 0, 0, this.scale, -VIEW.x * this.scale, -VIEW.y * this.scale);
+    c.setTransform(this.scale, 0, 0, this.scale, -this.vista.x * this.scale, -this.vista.y * this.scale);
     const img = (n, x, y, w, h) => { const i = IMG[n]; if (i && i.naturalWidth) c.drawImage(i, x, y, w, h); };
     const at = (n, dx = 0, dy = 0) => { const [x, y, w, h] = L[n]; img(n, x + dx, y + dy, w, h); };
     const X = Object.assign({ eye: 1, eyeDx: 0, eyeDy: 0, pupil: 1, pupilDx: 0, pupilDy: 0, brow: 1, browDy: 0, mouth: 1, mouthDy: 0, body: 1, limbs: 1 }, this.xf || {}); // deformação peça a peça (abertura)
@@ -445,21 +649,26 @@ class Rig {
     c.translate(FEET[0] + s.bx.v * (1 - kb), FEET[1] + s.by.v * (1 - kb)); c.rotate((s.lean.v * (1 - kb) * Math.PI) / 180); c.scale(sx, sy); c.translate(-FEET[0], -FEET[1]);
     // braços giram no ombro; normalmente atrás do corpo, mas um gesto pode trazer um braço para a FRENTE
     // (mão na boca, coçar a cabeça): aí ele é desenhado depois do rosto, com sombra e contorno, para ler como "na frente"
-    const drawArms = (front) => [['l', s.aL.v], ['r', s.aR.v]].forEach(([side, ang]) => {
+    const drawArms = (front) => (this.ac && this.ac.semBracos) ? null : [['l', s.aL.v], ['r', s.aR.v]].forEach(([side, ang]) => {
       if (!!(this.front && this.front[side]) !== front) return;
       if (front) { c.save(); c.shadowColor = 'rgba(110,35,0,.55)'; c.shadowBlur = 22; c.shadowOffsetY = 8; }
       const one = (pose, a, alpha) => {
         const n = `braco-${pose}-${side}`; alpha *= X.limbs; if (!L[n] || alpha <= 0.01) return;
         const [, , w, h] = L[n], [ax, ay] = ARM[`${pose}-${side}`], [px, py] = SH[side];
-        c.save(); c.globalAlpha = alpha; c.translate(px + (side === 'l' ? 1 : -1) * (1 - X.limbs) * 60, py); c.rotate((a * Math.PI) / 180); c.scale(lerpN(0.5, 1, X.limbs), lerpN(0.5, 1, X.limbs)); img(n, -ax * w, -ay * h, w, h); c.restore();
+        c.save(); c.globalAlpha = alpha; c.translate(px + (side === 'l' ? 1 : -1) * (1 - X.limbs) * 60, py); c.rotate((a * Math.PI) / 180); c.scale(lerpN(0.5, 1, X.limbs), lerpN(0.5, 1, X.limbs)); const mao = this.ac && this.ac.mao && this.ac.mao[side], pm = mao && PALMA[`${pose}-${side}`];
+        if (pm) { c.save(); c.translate((pm[0] - ax) * w, (pm[1] - ay) * h); c.rotate((-a * Math.PI) / 180); c.scale(1.32, 1.32); mao(c, this.t); c.restore(); }
+        img(n, -ax * w, -ay * h, w, h); c.restore();
       };
       const old = this.pp && this.pp[side], k = old ? Math.min(1, (this.t - old[1]) / 0.12) : 1;
       if (old && k < 1) one(old[0], old[2] + (ang - old[2]) * 0.4, 1 - k);
       one(this.pose[side], ang, k < 1 ? 0.35 + 0.65 * k : 1);
       if (front) c.restore();
     });
+    const V = this.ac; // roupa (js/roupas.js): desenhada nas medidas do corpo, vai junto com ele
+    if (V && V.atras) { c.save(); V.atras(c, this.t); c.restore(); }
     drawArms(false);
     { const r = lerpR(L.corpo, X.abs && X.abs.r && X.abs.r.body, kb); c.save(); c.globalAlpha = aOf(X, 'body'); img('corpo', r[0], r[1], r[2], r[3]); c.restore(); }
+    if (V && V.cab && kb < 0.05) { c.save(); V.cab(c, this.t); c.restore(); }
     // rosto: chega atrasado em relação ao corpo (movimento secundário)
     const fk = 1 - Math.max(kb, kOf(X, 'eyeL'));
     const fx = (-s.lean.vel * 1.1 + s.px.v * 0.12) * fk, fy = -s.by.vel * 0.012 * fk;
@@ -488,7 +697,7 @@ class Rig {
       }
       const [x, y, w, h] = L['olho-' + side], cx = x + w / 2, cy = y + h / 2;
       c.save(); c.translate(cx + (side === 'l' ? -1 : 1) * X.eyeDx, cy + X.eyeDy); c.scale(X.eye, X.eye); c.translate(-cx, -cy);
-      const hp = Math.min(1, Math.max(0, s.happy.v)), open = 1 - hp;
+      const h0 = Math.min(1, Math.max(0, s.happy.v)), hp = h0 < 0.4 ? 0 : h0 > 0.6 ? 1 : (h0 - 0.4) / 0.2, open = 1 - hp; // olho aberto OU fechado de alegria (sem ficar no meio)
       if (open > 0.02) {
         c.save(); c.globalAlpha = open;
         c.translate(cx, cy); c.scale(1, 1 - hp * 0.5); c.translate(-cx, -cy);
@@ -496,7 +705,8 @@ class Rig {
         c.save(); c.beginPath(); c.ellipse(cx, cy, w / 2 - 3, h / 2 - 3, 0, 0, Math.PI * 2); c.clip();
         const [qx, qy, qw, qh] = L['pupila-' + side], z = s.pz.v * X.pupil;
         const pcx = qx + qw / 2 + s.px.v + dz[side][0] + (side === 'l' ? 1 : -1) * X.pupilDx, pcy = qy + qh / 2 + s.py.v + dz[side][1] + X.pupilDy;
-        img('pupila-' + side, pcx - (qw * z) / 2, pcy - (qh * z) / 2, qw * z, qh * z);
+        if (['coracao', 'cifrao', 'estrela', 'espiral', 'brilho', 'umido'].includes(this.fx)) simbolo(c, this.fx, pcx, pcy, z * (this.fx === 'coracao' ? 1.7 : this.fx === 'estrela' ? 1.3 : ['brilho', 'umido'].includes(this.fx) ? 1.08 : 1.15), this.t + (side === 'l' ? 0 : 0.3));
+        else img('pupila-' + side, pcx - (qw * z) / 2, pcy - (qh * z) / 2, qw * z, qh * z);
         // pálpebra (piscar, sono, desconfiança)
         c.restore();
         // pálpebra (piscar, sono, desconfiança): cobre o olho inteiro, inclusive a borda
@@ -511,12 +721,16 @@ class Rig {
         c.restore();
         if (lid > 0.9) { c.strokeStyle = INK; c.lineWidth = 13; c.lineCap = 'round'; c.beginPath(); c.moveTo(cx - w * 0.32, cy + 4); c.quadraticCurveTo(cx, cy + 26, cx + w * 0.32, cy + 4); c.stroke(); }
       }
+      if (this.fx === 'lagrima' || this.lagri) lagrimas(c, x, y, w, h, this.t, side);
       if (hp > 0.02) { // olhos fechados de alegria (arco, como no vídeo)
         c.save(); c.globalAlpha = hp; c.strokeStyle = INK; c.lineWidth = 15; c.lineCap = 'round';
-        c.beginPath(); c.moveTo(cx - w * 0.3, cy + 14); c.quadraticCurveTo(cx, cy - 40, cx + w * 0.3, cy + 14); c.stroke(); c.restore();
+        if (this.lagri) { const d = side === 'l' ? 1 : -1; c.beginPath(); c.moveTo(cx - d * w * 0.3, cy - 26); c.lineTo(cx + d * w * 0.22, cy); c.lineTo(cx - d * w * 0.3, cy + 26); c.stroke(); } // chorando: olhos apertados "> <"
+        else { c.beginPath(); c.moveTo(cx - w * 0.3, cy + 14); c.quadraticCurveTo(cx, cy - 40, cx + w * 0.3, cy + 14); c.stroke(); }
+        c.restore();
       }
       c.restore();
     });
+    if (this.fx === 'oculos') oculos(c, L);
     // sobrancelhas (giram no centro, sobem/descem)
     [['l', s.bL.v, s.bY.v], ['r', s.bR.v, s.bYr.v]].forEach(([side, rot, dy]) => {
       const fB = side === 'l' ? 'browL' : 'browR';
@@ -534,6 +748,7 @@ class Rig {
         c.save(); c.globalAlpha = a; c.translate(cx, cy + X.mouthDy); c.scale(z * (1 + (z - 1) * -0.6) * X.mouth, z * X.mouth); img(n, -w / 2, -h / 2, w, h); c.restore(); };
       if (this.pm && k < 1) one(this.pm, 1 - k);
       one(this.mouth, k); }
+    if (V && V.ros) { c.save(); V.ros(c, this.t); c.restore(); }
     // mãozinha na frente da boca (segurando a risada)
     if (s.hand.v > 0.03) {
       const [x, y, w, h] = L['boca-aberta'], cx = x + w * 0.62, cy = y + h * 0.55 + X.mouthDy + (1 - s.hand.v) * 120;
@@ -549,6 +764,7 @@ class Rig {
       [[792, 600], [1140, 606]].forEach(([x, y], i) => { const yy = y + ((ph + i * 0.35) % 1) * 90; c.beginPath(); c.ellipse(x, yy, 13, 18, 0, 0, Math.PI * 2); c.fill(); });
     }
     c.restore(); c.restore();
+    if (this.enf && !this.calm) { c.setTransform(this.scale, 0, 0, this.scale, -this.vista.x * this.scale, -this.vista.y * this.scale); enfeite(c, this.enf, this.t); }
   }
 }
 
@@ -580,13 +796,34 @@ export function sininho(mood = 'feliz', { size = 120, cls = '', label = 'Lembra'
   const m = EMO[mood] ? mood : 'feliz';
   return `<span class="snh ${cls}" style="--s:${size}px" data-snh="${m}" role="img" aria-label="${esc(label)}"><canvas></canvas></span>`;
 }
+/** veste o boneco: peças de roupas.js; com braço e boca definidos, a pose fica parada nela */
+export function veste(el, v) {
+  withRig(el, (r) => {
+    r.ac = v || null; r.pausado = !!(v && v.l);
+    if (v && v.mood) r.setMood(v.mood, true);
+    if (v && v.l) { r.clear(); r.pose = { l: v.l[0], r: v.r[0] }; r.arms([v.l[0], v.l[2] ?? ({ baixo: 12, cima: -16, aberto: 6 })[v.l[0]], v.r[0], v.r[2] ?? ({ baixo: -12, cima: 16, aberto: -6 })[v.r[0]]]); r.front = { l: !!v.frente?.l, r: !!v.frente?.r }; if (v.boca) r.setMouth(v.boca); r.s.aL.v = r.s.aL.t; r.s.aR.v = r.s.aR.t; }
+    if (r.sleeping) r.wake(); r.draw();
+  });
+}
+/** desenho parado e sempre igual (para a imagem que vai ser guardada ou postada) */
+export async function retrato(v, larg = 1200, t = 0.75) {
+  await load(); if (!IMG) return null;
+  const el = document.createElement('span'); el.className = 'snh'; el.dataset.snh = (v && v.mood) || 'feliz'; el.dataset.nitido = '1'; el.style.setProperty('--s', `${larg / 2}px`); el.innerHTML = '<canvas></canvas>';
+  const r = new Rig(el); r.stop(); el._rig = r; r.calm = true; r.q = [];
+  r.ac = v || null;
+  if (v && v.l) { r.pose = { l: v.l[0], r: v.r[0] }; r.s.aL.t = v.l[2] ?? ({ baixo: 12, cima: -16, aberto: 6 })[v.l[0]]; r.s.aR.t = v.r[2] ?? ({ baixo: -12, cima: 16, aberto: -6 })[v.r[0]]; r.front = { l: false, r: false }; }
+  if (v && v.boca) r.mouth = v.boca;
+  r.pp = null; r.pm = null; Object.values(r.s).forEach((x) => { x.v = x.t; x.vel = 0; }); r.s.mz.v = 1; r.s.px.v = EMO[r.mood]?.look ? r.s.px.v : 0; r.s.py.v = EMO[r.mood]?.look ? r.s.py.v : 0; r.t = t; r.draw();
+  return r.cv;
+}
+export const rigDe = (el) => (el && el._rig && !el._rig.pending ? el._rig : null);
 export function alive() { watch(); load(); document.querySelectorAll('[data-snh]').forEach(mount); }
 export function setMood(el, mood) { withRig(el, (r) => r.setMood(mood)); return Promise.resolve(); }
-export function act(el, name) { withRig(el, (r) => r.act(name === 'pop' ? 'pop' : name)); }
+export function act(el, name, opt) { withRig(el, (r) => r.act(name, opt)); }
 export function lookAt(el, x, y, hold) { withRig(el, (r) => r.lookAt(x, y, hold)); }
 export const GESTOS = ['revira', 'tchau', 'pulo', 'riso', 'nao', 'sim', 'pop', 'pensa', 'boceja', 'timido', 'pisca', 'olhaLados', 'dor', 'cinico', 'maoBoca', 'susto', 'coca', 'balanca', 'sobrancelha', 'aponta', 'apontaEsq'];
 
-/* balão do app: o texto aparece digitado; o Sininho NÃO fala (sem boca mexendo, sem som),
+/* balão do app: o texto aparece digitado; aqui o Sininho não fala (a voz só existe nas novidades, em voz-novidades.js),
    só reage com o corpo quando a mensagem chega, como o Duo faz no Duolingo */
 export function say(el, text, { bubble, speed = 28 } = {}) {
   const b = bubble || el?.closest('.snhwrap')?.querySelector('.snhb__txt');
@@ -636,7 +873,7 @@ export function interactive(el, { base, bubble } = {}) {
 let peekOn = null;
 export async function peek(mood, text, { ms = 3600, gesture, tries = 0, desde = Date.now() } = {}) {
   if (document.hidden) return;
-  if (document.querySelector('.gx, .paywall, .ficha, .photogate, .okfx, .stk')) {
+  if (document.querySelector('.gx, .paywall, .ficha, .photogate, .avgate, .okfx, .stk')) {
     if (tries < 2 && Date.now() - desde < 4000) setTimeout(() => peek(mood, text, { ms, gesture, tries: tries + 1, desde }), 1500); // no máx. 3 tentativas em 4 s
     return;
   }
@@ -724,3 +961,6 @@ export function reactErro(el) { withRig(el, (r) => { r.act('pop'); r.setMood('tr
 
 /* acesso ao boneco (para o arrasto do companheiro) */
 export function rigOf(el) { const r = el && el._rig; return r && !r.pending ? r : null; }
+
+/* figuras dentro de uma tela (ex.: o Lembra do cartão em foco) também comemoram */
+export function comemoraEm(sel, gesto = 'vibra') { document.querySelectorAll(`${sel} [data-snh]`).forEach((n) => withRig(n, (r) => r.act(gesto))); }

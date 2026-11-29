@@ -5,17 +5,42 @@
    - Conversa com o Claude dentro do app (/ask), se houver chave da Anthropic
    Dados guardados num Durable Object com SQLite (veja entry.js e kvsql.js): chaves VAPID, aparelhos,
    listas de lembretes e a fila do relógio. O código usa a mesma interface do KV (env.CAL). */
+import { purgaLixeira } from './lixeira.js';
+import { limpaVida } from '../../js/vida.js';
+import { porTime as porTimeApp } from '../../functions/times.js';
+import { escondeNome } from '../../functions/remedios-lista.js';
+import { loteDiario } from './lote.js';
+import { socialRoute } from './social.js';
 import { staffRoute, pode } from './staff.js';
 import { generateVapid, sendPush } from './webpush.js';
 import { verifyIdToken } from './auth.js';
 import { recordAct, getBoard, adminBoard, monthlyAward, eligible as rankEligible, standing as rankStanding, weekKey as rankWeek } from './rank.js';
 import { getBill, putBill, stripe as stripeApi } from './billing.js';
-import { getDevices, removeDevices, addDevice, upgradeSubs } from './devices.js';
-import { runTick, planReminders, planPersonal, seedPerson, upgradeLegacy, usageMeter } from './tick.js';
+import { getDevices, saveDevices, removeDevices, addDevice, upgradeSubs } from './devices.js';
+import { runTick, planReminders, planPersonal, seedPerson, seedTodos, upgradeLegacy, usageMeter } from './tick.js';
 import { dueOf } from './kvsql.js';
+import { rodaFutebol, guardaTime, tiraTime, proximos } from './futebol.js';
+import { rodaAoVivo, rodaAntes, cenaDoTime } from './fut-motor.js';
+import { proximosEspn } from './fut-espn.js';
+import { desabafo } from './desabafo.js';
+import { geraFala } from './fala.js';
+import { lembraAtualizar, guardaVersao } from './atualiza-aviso.js';
+import { lembraStory } from './story-lembra.js';
+import { categoriaDe, cabe } from './equilibrio.js';
+import { confereUnico, liberaUnico } from './unico.js';
+import { rodaPapo } from './fut-papo.js';
+import { rodaNoticias, materia } from './fut-noticia.js';
+import { buscaMusica, trechoDeezer } from './musica.js';
+import { quer, limiteDia, somaEnvio, limpaNp, CATS } from './notif-prefs.js';
+const comN = (url = './', cat) => { const [base, hash = ''] = String(url).split('#'); return `${base}${base.includes('?') ? '&' : '?'}n=${cat}${hash ? '#' + hash : ''}`; };
+import { orcamento as futOrcamento } from './fut-api.js';
+import { porHora, usoIA } from './cota.js';
+import { brNow, fusoOk } from './coach.js';
+import { meuId, trocaId, limpaId, esqueceAchado, guardaCodigos } from './achar.js';
 import { regGet, regPut, regDel, regAll, idOfWs } from './registry.js';
 import { boardOf } from './leaderboard.js';
-import { startTrial, billingStatus, createCheckout, createPortal, verifyStripe, handleStripeEvent, billingAll, syncTeam, teamActive, closeBilling, untilOf, statusOf, grantComp, markVipSent, vipMigrate, vipCompacta } from './billing.js';
+import { fraseVisita } from './visita-frase.js';
+import { marcaCpf, startTrial, billingStatus, createCheckout, createPortal, verifyStripe, handleStripeEvent, billingAll, syncTeam, teamActive, closeBilling, untilOf, statusOf, grantComp, markVipSent, vipMigrate, vipCompacta } from './billing.js';
 
 const SUBJECT = 'mailto:avisos@calendario.app';
 
@@ -34,10 +59,23 @@ async function getVapid(env) {
 
 /* Manda para todos os aparelhos de uma pessoa, respeitando as preferências do aparelho.
    meter.pushes conta as tentativas (o relógio para o lote antes de passar do limite grátis). */
-async function sendToMember(env, member, msg, pref, statuses = [], meter = null) {
+async function sendToMember(env, member, msg, pref, statuses = [], meter = null, excluir = []) {
+  // última barreira: nome de remédio nunca sai em título ou texto de aviso (mesmo de uma versão antiga do app)
+  if (msg && (msg.title || msg.body)) { const title = escondeNome(msg.title), body = escondeNome(msg.body); if (title !== msg.title || body !== msg.body) msg = { ...msg, title, body }; }
   const devs = await getDevices(env, member);
-  const list = Object.entries(devs).filter(([, d]) => !(pref && d.prefs && d.prefs[pref] === false));
+  const list = Object.entries(devs).filter(([id, d]) => !excluir.includes(id) && !(pref && d.prefs && d.prefs[pref] === false));
   if (!list.length) return 0;
+  // equilíbrio: mensagens de conversa (stories, amigos, visitas, dicas, ranking) se revezam e têm limite diário
+  // e respeita o que a própria pessoa escolheu (tipos ligados/desligados e quanto quer receber)
+  const cat = categoriaDe(msg && msg.tag, msg && msg.kind);
+  if (cat) {
+    const np = await env.CAL.get(`np:${member}`, 'json'), media = (await env.CAL.get(`npm:${member}`, 'json')) || {};
+    if (!quer(np, cat)) return 0;
+    if (!(await cabe(env, member, cat, Date.now(), limiteDia(np, cat, media))).ok) return 0;
+    await env.CAL.put(`npm:${member}`, JSON.stringify(somaEnvio(media, cat)), { expirationTtl: 30 * 86400 });
+    // o link leva o tipo (?n=) para o app contar se a pessoa abriu: é assim que a média aprende
+    msg = { ...msg, url: comN(msg.url, cat) };
+  }
   const vapid = await getVapid(env);
   let sent = 0;
   const dead = [];
@@ -109,7 +147,8 @@ async function registerUser(env, me, st = null) {
   const until = st ? untilOf(st) : cur?.until;
   if (cur && cur.name === me.name && cur.ws === me.ws && cur.until === until) return; // já conhecido: não gasta gravação
   await regPut(env, me.id, { name: me.name, ws: me.ws, at: cur?.at || Date.now(), ...(until !== undefined ? { until } : {}) });
-  if ((until || 0) > Date.now()) await seedPerson(env, me.id);
+  // com plano: amigo e dicas; sem plano: o bom dia e o boa noite (que são de todo mundo)
+  await seedPerson(env, me.id, Date.now(), { soAmigo: !((until || 0) > Date.now()) });
 }
 /* Conta nova abriu o app pela primeira vez: avisa o dono do app no celular (nome e e-mail).
    Quem já existia (já tem cobrança ou já está no registro) é só marcado, sem aviso. */
@@ -183,16 +222,17 @@ export function splitActions(raw) {
   const m = /<acoes>\s*([\s\S]*?)\s*(?:<\/acoes>|$)/i.exec(text) || /```json\s*(\[[\s\S]*?\])\s*```/i.exec(text);
   if (m) {
     try {
-      const j = JSON.parse(m[1].replace(/^[^\[{]*/, '').replace(/[^\]}]*$/, ''));
-      actions = (Array.isArray(j) ? j : [j]).filter((a) => a && typeof a === 'object' && typeof a.acao === 'string').slice(0, 20);
-    } catch { /* sem ações válidas */ }
+      const cru = m[1].replace(/^[^\[{]*/, '').replace(/[^\]}]*$/, ''); let j; try { j = JSON.parse(cru); } catch { j = JSON.parse(cru.replace(/,\s*([\]}])/g, '$1')); }
+      actions = (Array.isArray(j) ? j : [j]).filter((a) => a && typeof a === 'object' && typeof a.acao === 'string').slice(0, 20).map((a) => (Array.isArray(a.ids) ? { ...a, ids: a.ids.filter((x) => typeof x === 'string').slice(0, 101) } : a));
+    } catch { return { answer: 'Não consegui montar a ação. Pode repetir?', actions: [] }; }
     text = text.replace(m[0], '').trim();
   }
   return { answer: text.replace(/<\/?acoes>/gi, '').trim() || (actions.length ? 'Pronto, confira e confirme abaixo 👇' : ''), actions };
 }
 
 /* Resumo da agenda pessoal usado pelas mensagens de ânimo (só títulos, datas e categorias) */
-function cleanProfile(p, me) {
+const LIKES_OK = new Set('leitura esporte corrida musica cozinhar series games natureza viagem arte danca pets moda estudar amigos familia igreja meditacao jardinagem voluntariado'.split(' ')); // a mesma lista da ficha
+export function cleanProfile(p, me) {
   const arr = (a, n) => (Array.isArray(a) ? a.slice(0, n) : []);
   const ev = (x) => ({ title: clean(x?.title, 80), cat: clean(x?.cat, 20), time: /^\d{2}:\d{2}$/.test(x?.time || '') ? x.time : null, done: !!x?.done });
   const day = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : null);
@@ -201,7 +241,11 @@ function cleanProfile(p, me) {
   return {
     name: me.name,
     ia: p.ia === true, // a pessoa autorizou a IA no app (sem isso, só frases prontas)
+    // o que ela contou de si (relacionamento, filhos, ânimo) e o time: só com a IA autorizada, para as notificações falarem com ela
+    ...(p.ia === true && limpaVida(p.vida) ? { vida: limpaVida(p.vida) } : {}),
+    ...(p.ia === true && porTimeApp(p.time) ? { time: p.time } : {}),
     date: day(p.date),
+    ...(fusoOk(p.tz) ? { tz: p.tz } : {}),
     prefs: {
       nudges: P.nudges !== false, water: P.water !== false, meals: P.meals !== false, faith: P.faith !== false, freq: ['alta', 'normal', 'calma'].includes(P.freq) ? P.freq : 'normal',
       // horários da ficha (janela das mensagens do dia) e o tom que a pessoa escolheu
@@ -223,6 +267,8 @@ function cleanProfile(p, me) {
         focus: (Array.isArray(P.mind.focus) ? P.mind.focus : []).filter((t) => /^[a-z_]{2,20}$/.test(t)).slice(0, 10),
       } } : {}),
     },
+    likes: (Array.isArray(p.likes) ? p.likes : []).filter((x) => LIKES_OK.has(x)).slice(0, 20),
+    goals: (Array.isArray(p.goals) ? p.goals : []).filter((x) => typeof x === 'string' && /^[a-z_]{3,20}$/.test(x)).slice(0, 4),
     work: p.work && typeof p.work === 'object' ? { profession: clean(p.work.profession, 80), goal: clean(p.work.goal, 80) } : null,
     today: arr(p.today, 20).map(ev), tomorrow: arr(p.tomorrow, 20).map(ev), overdue: arr(p.overdue, 10).map(ev),
     lastByCat: byCat(p.lastByCat), nextByCat: byCat(p.nextByCat),
@@ -246,7 +292,7 @@ async function joinedProof(env, token, owner, uid) {
 }
 
 /* Limite de pedidos por minuto (por pessoa e por rota). Protege contra abuso e contra derrubar o servidor. */
-const LIMITS = { '/admin/grant': 30, '/admin/nudge-update': 20, '/log': 10, '/notify': 60, '/schedule': 30, '/personal': 30, '/coach': 20, '/ask': 15, '/tidy': 20, '/billing/checkout': 8, '/billing/portal': 8, '/billing/store-verify': 10, '/billing/trial': 5, '/subscribe': 10, '/unsubscribe': 10, '/test': 6, '/coach-test': 4, '/pnudge-test': 4, '/account/delete': 3, '/share/sync': 20, '/seen': 20, '/support/send': 10, '/support/thread': 30, '/support/inbox': 30, '/support/reply': 30, '/rank/act': 40, '/rank/board': 20, '/rank/admin': 20, '/friends/link': 10, '/friends/open': 20, '/friends/answer': 30, '/friends/remove': 20, '/friends/card': 10, '/friends/list': 30, '/friends/story-post': 6, '/friends/story-delete': 10, '/friends/stories': 30, '/friends/story-view': 90, '/friends/story-viewers': 20, '/friends/visit': 30, '/friends/visitors': 20, '/friends/report': 10, '/friends/block': 10, '/friends/public': 60, '/friends/request': 15, '/friends/contacts': 4, '/friends/suggest': 20, '/friends/email': 15, '/friends/perto': 10, '/friends/close': 30, '/friends/dismiss': 30, '/friends/ping': 40, '/staff/me': 30, '/staff/list': 20, '/staff/set': 20, '/staff/remove': 20, '/staff/metrics': 20, '/staff/reports': 20, '/staff/report-action': 30, '/lb/report': 20, '/lb/board': 40 };
+const LIMITS = { '/friends/achar': 20, '/friends/id': 15, '/futebol': 20, '/admin/grant': 30, '/admin/nudge-update': 20, '/log': 10, '/notify': 60, '/schedule': 30, '/personal': 30, '/frase-queixa': 20, '/coach': 20, '/ask': 15, '/desabafo': 8, '/fala': 20, '/tidy': 20, '/billing/checkout': 8, '/billing/portal': 8, '/billing/store-verify': 10, '/billing/trial': 5, '/subscribe': 10, '/unsubscribe': 10, '/test': 6, '/coach-test': 4, '/pnudge-test': 4, '/account/delete': 3, '/share/sync': 20, '/seen': 20, '/support/send': 10, '/support/thread': 30, '/support/inbox': 30, '/support/reply': 30, '/rank/act': 40, '/rank/board': 20, '/rank/admin': 20, '/friends/link': 10, '/friends/open': 20, '/friends/answer': 30, '/friends/remove': 20, '/friends/card': 10, '/friends/list': 30, '/friends/story-post': 6, '/friends/story-delete': 10, '/friends/stories': 30, '/friends/story-view': 90, '/friends/story-viewers': 20, '/friends/story-like': 60, '/friends/story-comment': 15, '/friends/story-comments': 60, '/friends/story-comment-del': 30, '/friends/story-repost': 6, '/friends/msg-send': 40, '/friends/msg-list': 60, '/friends/msg-media': 90, '/friends/msg-react': 60, '/friends/msg-del': 30, '/friends/convs': 40, '/friends/visit': 30, '/friends/visitors': 20, '/friends/visibilidade': 20, '/prefs/notif': 20, '/conta/unico': 20, '/futebol/noticia': 30, '/musica/busca': 40, '/musica/trecho': 60, '/notif/abriu': 60, '/friends/report': 10, '/friends/block': 10, '/friends/public': 60, '/friends/request': 15, '/friends/contacts': 4, '/friends/suggest': 20, '/friends/email': 15, '/friends/perto': 10, '/friends/close': 30, '/friends/dismiss': 30, '/friends/ping': 40, '/staff/me': 30, '/staff/list': 20, '/staff/set': 20, '/staff/remove': 20, '/staff/metrics': 20, '/staff/reports': 20, '/staff/report-action': 30, '/lb/report': 20, '/lb/board': 40 };
 const hits = new Map();
 export function tooMany(key, max, now = Date.now()) {
   const h = hits.get(key);
@@ -362,6 +408,7 @@ async function handle(req, env) {
     if (me.ws !== 'main') { const cur = await regGet(env, me.id); if ((cur || me.founder) && cur?.until !== untilOf(st)) await registerUser(env, me, st); }
     return reply(env, req, st);
   }
+  if (url.pathname === '/billing/cpf') return reply(env, req, { ok: await marcaCpf(env, me, clean(body.cpf, 20)) });
   if (url.pathname === '/billing/trial') {
     const st = await startTrial(env, me, { deviceId: clean(body.deviceId, 80), ip: req.headers.get('CF-Connecting-IP') || '', cpf: clean(body.cpf, 20) });
     await registerUser(env, me, st);
@@ -370,7 +417,7 @@ async function handle(req, env) {
   let plan = null;
   if (['/notify', '/schedule', '/coach', '/personal', '/ask', '/tidy', '/test', '/coach-test', '/pnudge-test'].includes(url.pathname)) {
     plan = await entitled(env, me);
-    if (!plan.active) return reply(env, req, LOCKED, 402);
+    if (!plan.active && !(plan.livre && ['/personal', '/schedule', '/notify', '/test'].includes(url.pathname))) return reply(env, req, LOCKED, 402);
     // assistente com IA: recurso do plano Profissional
     if (['/ask', '/tidy'].includes(url.pathname) && plan.tier === 'essencial') return reply(env, req, { error: 'O assistente com IA faz parte do plano Profissional.', upgrade: true }, 402);
   }
@@ -397,10 +444,24 @@ async function handle(req, env) {
   // dono do app pede para uma pessoa atualizar (notificação que abre o app já na versão nova)
   if (url.pathname === '/admin/nudge-update') {
     if (!isAdmin(env, me)) return reply(env, req, { error: 'só o dono do app' }, 403);
-    const uid = clean(body.uid, 64), email = clean(body.email, 120).toLowerCase(), v = /^\d+\.\d+\.\d+$/.test(body.version || '') ? body.version : '';
-    const teamMember = JSON.parse(env.TEAM || '[]').find((m) => (m.email || '').toLowerCase() === email);
-    const member = teamMember ? teamMember.id : 'u' + uid.replace(/[^A-Za-z0-9]/g, '').slice(0, 24);
-    const sent = await sendToMember(env, member, { title: `✨ Lembra ${v ? v + ' ' : ''}chegou`, body: 'Toque aqui para abrir: o app se atualiza sozinho em 2 segundos.', tag: 'atualizar', url: './' }).catch(() => 0);
+    const v = /^\d+\.\d+\.\d+$/.test(body.version || '') ? body.version : '';
+    const team = JSON.parse(env.TEAM || '[]');
+    const memberOf = (t) => {
+      const uid = clean(t?.uid, 64), email = clean(t?.email, 120).toLowerCase();
+      const tm = email && team.find((m) => (m.email || '').toLowerCase() === email);
+      const id = uid.replace(/[^A-Za-z0-9]/g, '').slice(0, 24);
+      return tm ? tm.id : id ? 'u' + id : '';
+    };
+    const msg = { title: `✨ Lembra ${v ? v + ' ' : ''}chegou`, body: 'Toque aqui para abrir: o app se atualiza sozinho em 2 segundos.', tag: 'atualizar', url: './' };
+    // uma pessoa (botão na ficha) ou várias de uma vez ("Pedir para todos os desatualizados"), no máximo 200 por pedido
+    if (Array.isArray(body.targets)) {
+      const members = [...new Set(body.targets.slice(0, 200).map(memberOf).filter(Boolean))];
+      let sent = 0, people = 0;
+      for (const m of members) { const n = await sendToMember(env, m, msg).catch(() => 0); sent += n; if (n) people++; }
+      return reply(env, req, { ok: true, sent, people, asked: members.length });
+    }
+    const member = memberOf(body);
+    const sent = member ? await sendToMember(env, member, msg).catch(() => 0) : 0;
     return reply(env, req, { ok: true, sent });
   }
   // compra feita dentro do app da App Store / Google Play: o servidor confere o recibo com a loja antes de liberar.
@@ -488,7 +549,16 @@ async function handle(req, env) {
   }
 
   // Excluir conta (LGPD): assinaturas, aparelhos, lembretes, mensagens e registro de uso
+  // matéria do time para ler dentro do Lembra (resumo do Lembra + crédito e link da fonte)
+  if (url.pathname === '/musica/busca') {
+    try { return reply(env, req, await buscaMusica(env, clean(body.q, 80))); } catch (e) { return reply(env, req, { error: e.message }, e.status || 500); }
+  }
+  if (url.pathname === '/musica/trecho') { const t = await trechoDeezer(clean(body.id, 20)).catch(() => null); return reply(env, req, t ? { preview: t } : { error: 'Trecho indisponível.' }, t ? 200 : 404); }
+  if (url.pathname === '/futebol/noticia') { const m = await materia(env, clean(body.id, 14)); return reply(env, req, m ? { ok: true, materia: m } : { error: 'Não achei essa notícia agora.' }, m ? 200 : 404); }
+  // telefone e CPF: uma conta só para cada um
+  if (url.pathname === '/conta/unico') return reply(env, req, await confereUnico(env, me.id, { telefone: clean(body.telefone, 30), cpf: clean(body.cpf, 20), reservar: body.reservar === true }));
   if (url.pathname === '/account/delete') {
+    await liberaUnico(env, me.id).catch(() => {});
     const out = await closeBilling(env, me);
     const devices = await removeDevices(env, me.id, Object.keys(await getDevices(env, me.id)));
     await boardOf(env).remove(me.ws).catch(() => {});
@@ -505,7 +575,13 @@ async function handle(req, env) {
     // amizades, stories e visitas: apaga as fotos (mesmo antes das 24 h), as visitas e tira a pessoa da lista dos amigos
     try {
       const sts = (await env.CAL.get(`stories:${me.ws}`, 'json')) || [];
-      await Promise.all(sts.map((x) => env.CAL.delete(`storyimg:${x.id}`)));
+      await Promise.all(sts.map((x) => env.CAL.delete(`storyimg:${x.id}`))); await Promise.all(sts.map((x) => env.CAL.delete(`storycom:${x.id}`)));
+      for (const x of sts) for (const [u, rid] of Object.entries(x.reps || {})) { const l = (await env.CAL.get(`stories:${u}`, 'json')) || []; await env.CAL.put(`stories:${u}`, JSON.stringify(l.filter((y) => y.id !== rid)), { expirationTtl: 26 * 3600 }); }
+      if (env.SOCIAL) env.SOCIAL.apagaConta(me.ws);
+      if (env.FRASES) env.FRASES.apagaPessoa(me.id);
+      await env.CAL.delete(`vh:${me.id}`);
+      await tiraTime(env, me.id); await esqueceAchado(env, me.ws);
+      await Promise.all([`mudo:${me.ws}`, `mcfg:${me.ws}`, `convcfg:${me.ws}`].map((k) => env.CAL.delete(k)));
       const frs = (await env.CAL.get(`friends:${me.ws}`, 'json')) || [];
       for (const f of frs) { const l = (await env.CAL.get(`friends:${f}`, 'json')) || []; await env.CAL.put(`friends:${f}`, JSON.stringify(l.filter((x) => x !== me.ws))); }
       await Promise.all([`stories:${me.ws}`, `visits:${me.ws}`, `friends:${me.ws}`, `freq:${me.ws}`, `ls:${me.ws}`, `blocks:${me.ws}`].map((k) => env.CAL.delete(k)));
@@ -521,7 +597,7 @@ async function handle(req, env) {
 
   if (url.pathname === '/test') {
     const statuses = [];
-    const sent = await sendToMember(env, me.id, { title: 'Notificações ativadas ✓', body: 'É assim que os lembretes e os avisos do parceiro vão chegar.', tag: 'teste', url: './' }, null, statuses);
+    const sent = await sendToMember(env, me.id, { title: body.primeiro ? 'Oi, sou o Lembra 🧡' : 'Notificações ativadas ✓', body: body.primeiro ? 'Tocou aqui se chegou.' : 'É assim que os lembretes e os avisos vão chegar.', tag: 'teste', url: './' }, null, statuses);
     return reply(env, req, { ok: true, sent, devices: Object.keys(await getDevices(env, me.id)).length, statuses });
   }
 
@@ -561,7 +637,7 @@ async function handle(req, env) {
     const vipOfU = async (u) => { const b = await getBill(env, u); return b && b.lifetime && b.comp && b.vip ? { no: b.vip.no } : null; };
     const cardOf = async (u) => {
       const raw = await env.CAL.get(`card:${u}`, 'json'), c = raw || {};
-      const out = { uid: u, name: c.name || 'Alguém', photo: c.photo || null, color: c.color || '#7C5CFF', level: c.level || 0, xp: c.xp || 0, badges: c.badges || [], tier: c.tier || '', since: c.since || null, bio: c.bio || '', job: c.job || '', role: c.role || '', place: c.place || '', hide: !!c.hide, vip: await vipOfU(u) };
+      const out = { uid: u, name: c.name || 'Alguém', photo: c.photo || null, color: c.color || '#7C5CFF', level: c.level || 0, xp: c.xp || 0, badges: c.badges || [], tier: c.tier || '', since: c.since || null, bio: c.bio || '', job: c.job || '', role: c.role || '', place: c.place || '', cidade: c.cidade || '', idade: c.idade || null, hide: !!c.hide, vip: await vipOfU(u) };
       // só o servidor usa (não vai na resposta nem no "...card"): se é menor de idade, se deixou ser achado e se a conta existe
       Object.defineProperties(out, { teen: { value: !!c.teen }, achavel: { value: c.achavel !== false && !c.teen }, existe: { value: !!raw } });
       return out;
@@ -610,18 +686,9 @@ async function handle(req, env) {
       // Quem é menor ou desligou "me encontrem" não é achado (nem pelo celular). O e-mail vem do login (o servidor
       // calcula: ninguém se passa pelo e-mail de outra pessoa); celular: 1 por conta e não toma o de outra conta.
       const achavel = body.achavel !== false && body.teen !== true;
-      const mh = me.email ? await sha256hex(`lembra-mail:${me.email}`) : '';
-      const ph = /^[a-f0-9]{64}$/.test(body.phoneHash || '') ? body.phoneHash : '';
-      for (const [pre, novo, velho] of [['phash', ph, old.ph], ['mhash', mh, old.mh]]) {
-        if (velho && velho !== novo && (await env.CAL.get(`${pre}:${velho}`)) === meU) await env.CAL.delete(`${pre}:${velho}`); // trocou: solta o antigo
-        if (!novo) continue;
-        const dono = await env.CAL.get(`${pre}:${novo}`);
-        if (!achavel) { if (dono === meU) await env.CAL.delete(`${pre}:${novo}`); continue; }
-        if (dono && dono !== meU && (await env.CAL.get(`card:${dono}`))) continue; // já é de outra conta que existe
-        if (dono !== meU) await env.CAL.put(`${pre}:${novo}`, meU);
-      }
-      Object.assign(card, { achavel, ph: ph || null, mh: mh || null });
-      await env.CAL.put(`card:${meU}`, JSON.stringify(card));
+      await guardaCodigos(env, meU, body, achavel, me.email); // e-mail pelo login; celular 1 por conta (achar.js)
+      if (body.teen !== true) { card.cidade = clean(body.cidade, 60); card.idade = Number.isInteger(body.idade) && body.idade >= 18 && body.idade < 111 ? body.idade : null; }
+      card.achavel = achavel; await env.CAL.put(`card:${meU}`, JSON.stringify(card));
       return reply(env, req, { ok: true });
     }
     if (url.pathname === '/friends/link') {
@@ -671,12 +738,15 @@ async function handle(req, env) {
     // ---------- stories (24h) e visitas ao perfil ----------
     const memberOf = (u) => 'u' + String(u).replace(/[^A-Za-z0-9]/g, '').slice(0, 24);
     const DAY = 864e5, now = Date.now();
-    const vivos = (l) => l.filter((x) => now - x.at < DAY);
+    const vivos = (l) => l.filter((x) => now < (x.fim || x.at + DAY));
     const marcaOnline = async () => { const k = `ls:${meU}`, v = +(await env.CAL.get(k)) || 0; if (now - v > 90e3) await env.CAL.put(k, String(now), { expirationTtl: 30 * 864e2 }); };
-    const vistoEm = async (u) => +(await env.CAL.get(`ls:${u}`)) || 0;
-    const brHora = () => new Date(Date.now() - 3 * 3600e3).getUTCHours();
-    const dormindo = async (u) => { const c = (await env.CAL.get(`card:${u}`, 'json')) || {}; const h = brHora(); return c.teen === true && (h >= 22 || h < 7); }; // modo dormir (menores)
+    const vistoEm = async (u) => (env.VISIVEL && env.VISIVEL(u) ? now : +(await env.CAL.get(`ls:${u}`)) || 0);
+    const horaDe = async (u) => brNow(Date.now(), (await env.CAL.get(`pprofile:${memberOf(u)}`, 'json'))?.tz).h;
+    const dormindo = async (u) => { const c = (await env.CAL.get(`card:${u}`, 'json')) || {}; if (c.teen !== true) return false; const h = await horaDe(u); return h >= 22 || h < 7; }; // modo dormir (menores)
     const isFriend = async (a, b) => a === b || (await getL(`friends:${a}`)).includes(b);
+    // curtir, comentar, repostar e conversas privadas
+    const soc = await socialRoute({ env, meU, path: url.pathname, body, now, getL, cardOf, isFriend, vivos, memberOf, dormindo, send: (m, msg) => sendToMember(env, m, msg) });
+    if (soc) return reply(env, req, soc[0], soc[1] || 200);
     if (url.pathname === '/friends/story-post') {
       const photo = typeof body.photo === 'string' && body.photo.length < 420000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(body.photo) ? body.photo : null;
       if (!photo) return reply(env, req, { error: 'Foto inválida. Tire a foto pela câmera do app.' }, 400);
@@ -685,9 +755,11 @@ async function handle(req, env) {
       const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join('');
       const list = vivos(await getL(`stories:${meU}`));
       if (list.length >= 10) return reply(env, req, { error: 'Você já postou 10 stories hoje. Espere alguns sumirem.' }, 429);
-      list.push({ id, at: now, title: livre ? '' : clean(body.title, 60), caption: clean(body.caption, 120), ref: clean(body.ref, 80), livre, views: {} });
+      list.push({ id, at: now, title: livre ? '' : clean(body.title, 60), caption: clean(body.caption, 120), ref: clean(body.ref, 80), livre, ...(musicaOk(body.musica) ? { musica: musicaOk(body.musica) } : {}), views: {}, podeCom: body.podeCom === true, podeRp: body.podeRp === true && !(await cardOf(meU)).teen });
       await env.CAL.put(`stories:${meU}`, JSON.stringify(list), { expirationTtl: 26 * 3600 });
       await env.CAL.put(`storyimg:${id}`, photo, { expirationTtl: 24 * 3600 }); // a foto some sozinha em 24h (não fica guardada)
+      // pontos do ranking por story (cada story conta uma vez; o limite diário fica no recordAct)
+      await recordAct(env, me, await billingStatus(env, me), { type: 'story', ref: id }).catch(() => 0);
       const mine = await cardOf(meU), fr = await getL(`friends:${meU}`);
       const TIT = ['👀 Story novo no ar', '📸 Alguém postou agora', '🔥 Saiu story novo'];
       await Promise.all(fr.slice(0, 200).map(async (u) => (await dormindo(u)) ? 0 : sendToMember(env, memberOf(u), { title: TIT[now % TIT.length], body: `${mine.name.split(' ')[0]} acabou de postar um story${body.title ? ` de “${clean(body.title, 40)}”` : ''}. Toque pra ver antes que suma!`, tag: `story-${meU}`, url: './#/stories' }).catch(() => 0)));
@@ -696,8 +768,11 @@ async function handle(req, env) {
     if (url.pathname === '/friends/story-delete') {
       const id = clean(body.id, 40), list = await getL(`stories:${meU}`);
       if (!list.some((x) => x.id === id)) return reply(env, req, { error: 'Story não encontrado.' }, 404);
+      const alvo = list.find((x) => x.id === id);
       await env.CAL.put(`stories:${meU}`, JSON.stringify(list.filter((x) => x.id !== id)), { expirationTtl: 26 * 3600 });
-      await env.CAL.delete(`storyimg:${id}`);
+      await env.CAL.delete(`storyimg:${id}`); await env.CAL.delete(`storycom:${id}`);
+      // os reposts deste story somem junto
+      for (const [u, rid] of Object.entries(alvo.reps || {})) { const l = await getL(`stories:${u}`); if (l.some((x) => x.id === rid)) { await env.CAL.put(`stories:${u}`, JSON.stringify(l.filter((x) => x.id !== rid)), { expirationTtl: 26 * 3600 }); await env.CAL.delete(`storycom:${rid}`); } }
       return reply(env, req, { ok: true });
     }
     if (url.pathname === '/friends/stories') {
@@ -705,8 +780,9 @@ async function handle(req, env) {
       const fr = await getL(`friends:${meU}`);
       const donos = [meU, ...fr.slice(0, 200)];
       const rows = (await Promise.all(donos.map(async (u) => {
-        const l = vivos(await getL(`stories:${u}`)); if (!l.length) return null;
-        return { ...(await cardOf(u)), me: u === meU, stories: l.map((x) => ({ id: x.id, at: x.at, title: x.title, caption: x.caption, livre: !!x.livre, seen: !!x.views[meU], views: u === meU ? Object.keys(x.views).length : undefined })) };
+        let l = vivos(await getL(`stories:${u}`)); if (!l.length) return null;
+        if (l.some((x) => x.rp)) { const bl = []; for (const x of l) if (x.rp && x.rp.uid !== meU && (await getL(`blocks:${x.rp.uid}`)).includes(meU)) bl.push(x.id); l = l.filter((x) => !bl.includes(x.id)); if (!l.length) return null; }
+        return { ...(await cardOf(u)), me: u === meU, stories: l.map((x) => ({ id: x.id, at: x.at, title: x.title, caption: x.caption, livre: !!x.livre, ...(x.musica ? { musica: x.musica } : {}), seen: !!x.views[meU], views: u === meU ? Object.keys(x.views).length : undefined, gostei: !!(x.likes && x.likes[meU]), likes: u === meU ? Object.keys(x.likes || {}).length : undefined, ncom: x.ncom || 0, podeCom: x.podeCom === true, podeRp: x.podeRp === true, rp: x.rp ? { uid: x.rp.uid, id: x.rp.id, name: x.rp.name, meu: x.rp.uid === meU } : undefined, fim: x.fim || x.at + DAY })) };
       }))).filter(Boolean);
       // como no Instagram/WhatsApp: os seus primeiro, depois quem tem novidade, do mais recente ao mais antigo
       rows.sort((a, b) => (b.me - a.me) || (a.stories.every((x) => x.seen) - b.stories.every((x) => x.seen)) || (Math.max(...b.stories.map((x) => x.at)) - Math.max(...a.stories.map((x) => x.at))));
@@ -718,10 +794,11 @@ async function handle(req, env) {
     if (url.pathname === '/friends/story-view') {
       const owner = clean(body.owner, 64), id = clean(body.id, 40);
       if (!(await isFriend(meU, owner))) return reply(env, req, { error: 'Só amigos veem os stories.' }, 403);
-      const list = await getL(`stories:${owner}`), st = list.find((x) => x.id === id && now - x.at < DAY);
+      const list = await getL(`stories:${owner}`), st = list.find((x) => x.id === id && now < (x.fim || x.at + DAY));
+      if (st && st.rp && (await getL(`blocks:${st.rp.uid}`)).includes(meU)) return reply(env, req, { error: 'Esse story já sumiu.' }, 404);
       // modo "foto": só baixa (o app adianta o próximo story sem marcar como visto); "visto": só marca (a foto já está no celular)
       const modo = body.modo === 'foto' || body.modo === 'visto' ? body.modo : '';
-      const photo = st && modo !== 'visto' ? await env.CAL.get(`storyimg:${id}`) : null;
+      const photo = st && modo !== 'visto' ? await env.CAL.get(`storyimg:${st.rp ? st.rp.id : id}`) : null;
       if (!st || (modo !== 'visto' && !photo)) return reply(env, req, { error: 'Esse story já sumiu.' }, 404);
       if (modo !== 'foto' && owner !== meU && !st.views[meU]) { st.views[meU] = now; await env.CAL.put(`stories:${owner}`, JSON.stringify(list), { expirationTtl: 26 * 3600 }); }
       return reply(env, req, modo === 'visto' ? { ok: true } : { ok: true, photo });
@@ -730,33 +807,64 @@ async function handle(req, env) {
       const st = (await getL(`stories:${meU}`)).find((x) => x.id === clean(body.id, 40));
       if (!st) return reply(env, req, { error: 'Story não encontrado.' }, 404);
       const v = Object.entries(st.views).sort((a, b) => b[1] - a[1]).slice(0, 100);
-      return reply(env, req, { ok: true, viewers: await Promise.all(v.map(async ([u, at]) => ({ ...(await cardOf(u)), at }))) });
+      return reply(env, req, { ok: true, viewers: await Promise.all(v.map(async ([u, at]) => ({ ...(await cardOf(u)), at, gostou: !!(st.likes && st.likes[u]), repostou: !!(st.reps && st.reps[u]) }))) });
+    }
+    // preferências de notificação: a própria pessoa escolhe (guardado na conta e no servidor)
+    if (url.pathname === '/prefs/notif') {
+      if (body.np && typeof body.np === 'object') {
+        const np = { ...limpaNp(body.np), v: 1, at: now };
+        await env.CAL.put(`np:${me.id}`, JSON.stringify(np));
+        return reply(env, req, { ok: true, np, tipos: CATS });
+      }
+      return reply(env, req, { ok: true, np: limpaNp(await env.CAL.get(`np:${me.id}`, 'json')), tipos: CATS });
+    }
+    // a pessoa abriu um aviso (o link leva ?n=tipo): conta para a média
+    if (url.pathname === '/notif/abriu') {
+      const n = clean(body.n, 20);
+      if (!CATS.some((c) => c.id === n)) return reply(env, req, { ok: true });
+      const media = (await env.CAL.get(`npm:${me.id}`, 'json')) || {};
+      await env.CAL.put(`npm:${me.id}`, JSON.stringify(somaEnvio(media, n, true)), { expirationTtl: 30 * 86400 });
+      return reply(env, req, { ok: true });
+    }
+    // justo: só vê quem visitou se também deixa as visitas dela aparecerem (a mesma chave vale nos dois sentidos)
+    if (url.pathname === '/friends/visibilidade') {
+      if (typeof body.on !== 'boolean') return reply(env, req, { ok: true, on: !!(await env.CAL.get(`vis:${meU}`)) });
+      if (body.on) await env.CAL.put(`vis:${meU}`, '1', { expirationTtl: 400 * 864e2 }); else await env.CAL.delete(`vis:${meU}`);
+      return reply(env, req, { ok: true, on: body.on });
     }
     if (url.pathname === '/friends/visit') {
       const other = clean(body.uid, 64);
       if (other === meU || !(await isFriend(meU, other))) return reply(env, req, { ok: true });
+      // só registra se as duas pessoas deixam as visitas aparecerem
+      if (!(await env.CAL.get(`vis:${meU}`)) || !(await env.CAL.get(`vis:${other}`))) return reply(env, req, { ok: true });
       const l = (await getL(`visits:${other}`)).filter((x) => now - x.at < 7 * DAY);
       const prev = l.find((x) => x.from === meU);
-      const novo = [{ from: meU, at: now, n: (prev?.n || 0) + 1 }, ...l.filter((x) => x.from !== meU)].slice(0, 60);
+      const dia = new Date(now - 3 * 3600e3).toISOString().slice(0, 10), hj = prev && prev.hd === dia ? (prev.hj || 1) + 1 : 1;
+      const novo = [{ from: meU, at: now, n: (prev?.n || 0) + 1, hd: dia, hj }, ...l.filter((x) => x.from !== meU)].slice(0, 60);
       await env.CAL.put(`visits:${other}`, JSON.stringify(novo), { expirationTtl: 8 * 24 * 3600 });
-      // gatilho de curiosidade: não diz quem foi (pra pessoa abrir o app); no máximo 1 aviso a cada 6h por visitante
-      if ((!prev || now - prev.at > 6 * 3600e3) && !(await dormindo(other))) {
-        const B = ['Alguém acabou de olhar o seu perfil 👀 Toque pra ver quem foi', 'Tem gente bisbilhotando o seu perfil 🤭 Quer saber quem?', 'Seu perfil recebeu uma visita agora. Curioso(a)? 👀'];
-        await sendToMember(env, memberOf(other), { title: '👀 Visita no seu perfil', body: B[now % B.length], tag: 'visitas', url: './#/visitas' }).catch(() => 0);
+      // toda visita vira aviso (frase diferente a cada vez, mais forte quando a mesma pessoa volta no dia); só não repete se reabriu em menos de 1 min
+      if ((!prev || now - prev.at > 60e3) && !(await dormindo(other))) {
+        const kU = `vfr:${other}`, ultima = +(await env.CAL.get(kU)) || -1;
+        const f = fraseVisita({ nome: (await cardOf(meU)).name, hoje: hj, ultima, semente: `${meU}:${now}` });
+        await env.CAL.put(kU, String(f.idx), { expirationTtl: 3 * 864e2 });
+        await sendToMember(env, memberOf(other), { title: f.title, body: f.body, tag: `visitas-${now}`, url: './#/visitas' }).catch(() => 0);
       }
       return reply(env, req, { ok: true });
     }
     // denúncia e bloqueio (exigência das lojas para conteúdo de usuário)
     if (url.pathname === '/friends/report') {
       const owner = clean(body.owner, 64), id = clean(body.id, 40), motivo = clean(body.motivo, 200);
-      if (!UID_OK.test(owner) || owner === meU || (id && !/^[a-z0-9]{6,40}$/.test(id))) return reply(env, req, { error: 'Denúncia inválida.' }, 400);
+      // "ia" = denúncia de uma resposta do assistente (não é uma conta)
+      if ((owner !== 'ia' && !UID_OK.test(owner)) || owner === meU || (id && !/^[a-z0-9]{6,40}$/.test(id))) return reply(env, req, { error: 'Denúncia inválida.' }, 400);
       // story: só quem pode ver (amigo) denuncia, e o story tem que ser mesmo dessa pessoa
       if (id && (!(await isFriend(meU, owner)) || !(await getL(`stories:${owner}`)).some((x) => x.id === id))) return reply(env, req, { ok: true });
-      const rep = await getL('reports');
-      // a mesma pessoa denunciando de novo a mesma coisa não conta duas vezes (nem enche a fila da moderação)
-      if (rep.some((r) => r.by === meU && r.owner === owner && (r.id || '') === id && !r.resolvida)) return reply(env, req, { ok: true });
+      const rep = await getL('reports'), cid = body.cid ? clean(body.cid, 40) : '';
+      // a mesma pessoa denunciando de novo o mesmo story/perfil/comentário não conta duas vezes (nem enche a fila da moderação)
+      if (owner !== 'ia' && !body.msg && rep.some((r) => r.by === meU && r.owner === owner && (r.id || '') === id && (r.com || '') === cid && !r.resolvida)) return reply(env, req, { ok: true });
+      // denúncia de mensagem: guarda o trecho que a pessoa recebeu (a mensagem some em 24 h, a revisão precisa dele)
+      const dm = body.msg && env.SOCIAL ? env.SOCIAL.acha(meU, owner, body.msg.at, body.msg.id) : null;
       const rid = Array.from(crypto.getRandomValues(new Uint8Array(9)), (x) => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join('');
-      rep.unshift({ rid, by: meU, owner, id, motivo, at: now });
+      rep.unshift({ rid, by: meU, owner, id, motivo, at: now, ...(dm && dm.de === owner ? { msg: dm.tipo, trecho: clean(dm.txt, 300) } : {}), ...(cid ? { com: cid } : {}) });
       await env.CAL.put('reports', JSON.stringify(rep.slice(0, 500)));
       // 2 pessoas DIFERENTES denunciaram o mesmo story: ele sai do ar na hora, até a moderação revisar
       if (id && new Set(rep.filter((r) => r.id === id && r.owner === owner).map((r) => r.by)).size >= 2) {
@@ -772,13 +880,15 @@ async function handle(req, env) {
       const bl = await getL(`blocks:${meU}`); await env.CAL.put(`blocks:${meU}`, JSON.stringify([...new Set([other, ...bl])].slice(0, 500)));
       await env.CAL.put(`friends:${meU}`, JSON.stringify((await getL(`friends:${meU}`)).filter((x) => x !== other)));
       await env.CAL.put(`friends:${other}`, JSON.stringify((await getL(`friends:${other}`)).filter((x) => x !== meU)));
+      if (env.SOCIAL) env.SOCIAL.apagaDupla(meU, other); // bloqueou: a conversa dos dois é apagada na hora
       await env.CAL.put(`freq:${meU}`, JSON.stringify((await getL(`freq:${meU}`)).filter((r) => r.from !== other)));
       await env.CAL.put(`visits:${meU}`, JSON.stringify((await getL(`visits:${meU}`)).filter((v) => v.from !== other)), { expirationTtl: 8 * 24 * 3600 });
       return reply(env, req, { ok: true });
     }
     if (url.pathname === '/friends/visitors') {
+      if (!(await env.CAL.get(`vis:${meU}`))) return reply(env, req, { ok: true, on: false, visitors: [] });
       const l = (await getL(`visits:${meU}`)).filter((x) => now - x.at < 7 * DAY);
-      return reply(env, req, { ok: true, visitors: await Promise.all(l.map(async (x) => ({ ...(await cardOf(x.from)), at: x.at, n: x.n }))) });
+      return reply(env, req, { ok: true, on: true, visitors: await Promise.all(l.map(async (x) => ({ ...(await cardOf(x.from)), at: x.at, n: x.n }))) });
     }
     // ---------- perfil público (ranking), pedido de amizade, online e contatos ----------
     const relacao = async (u) => {
@@ -850,6 +960,25 @@ async function handle(req, env) {
       if (body.on === true) l.unshift(u);
       await env.CAL.put(`close:${meU}`, JSON.stringify(l.slice(0, 100)));
       return reply(env, req, { ok: true, close: body.on === true });
+    }
+    // o seu ID público (@nome): nasce pronto e dá para trocar
+    if (url.pathname === '/friends/id') {
+      if (body.novo) { const r = await trocaId(env, meU, body.novo); return r.error ? reply(env, req, r, 400) : reply(env, req, { ok: true, id: r.id }); }
+      return reply(env, req, { ok: true, id: await meuId(env, meU, (await cardOf(meU)).name) });
+    }
+    // busca única: celular ou e-mail (embaralhados no aparelho) ou ID. Menores e quem desligou "me encontrem" não aparecem
+    if (url.pathname === '/friends/achar') {
+      const hs = (Array.isArray(body.tel) ? body.tel : []).filter((h) => /^[a-f0-9]{64}$/.test(h)).slice(0, 4), m = /^[a-f0-9]{64}$/.test(body.mail || '') ? body.mail : '', idq = limpaId(body.id);
+      let u = null;
+      for (const h of hs) if (!u) u = await env.CAL.get(`phash:${h}`);
+      if (!u && m) u = await env.CAL.get(`mhash:${m}`);
+      if (!u && idq) u = await env.CAL.get(`uname:${idq}`);
+      if (!u) return reply(env, req, { ok: true, row: null });
+      if (u === meU) return reply(env, req, { ok: true, row: null, self: true });
+      const bruto = (await env.CAL.get(`card:${u}`, 'json')) || {};
+      if ((await getL(`blocks:${u}`)).includes(meU) || (await getL(`blocks:${meU}`)).includes(u) || bruto.achavel === false || bruto.teen) return reply(env, req, { ok: true, row: null });
+      const c = await cardOf(u), rel = await relacao(u);
+      return reply(env, req, { ok: true, row: rel !== 'amigo' && c.hide ? { uid: c.uid, name: c.name, color: c.color, level: c.level, rel } : { ...c, rel } });
     }
     // achar pelo e-mail (o app manda o e-mail embaralhado; o servidor nunca recebe o e-mail de quem procura)
     if (url.pathname === '/friends/email') {
@@ -1026,7 +1155,7 @@ async function handle(req, env) {
     // guarda: última abertura, horários em que costuma abrir, por onde abriu (aviso ou ícone), sequência e permissão de avisos
     const now = Date.now(), raw = await env.CAL.get(`seen:${me.id}`);
     let sn = {}; try { sn = raw && raw.startsWith('{') ? JSON.parse(raw) : { last: Number(raw) || 0 }; } catch { sn = {}; }
-    const h = new Date(now - 3 * 3600e3).getUTCHours();
+    const h = brNow(now, (await env.CAL.get(`pprofile:${me.id}`, 'json'))?.tz).h;
     sn.hours = Array.isArray(sn.hours) && sn.hours.length === 24 ? sn.hours : Array(24).fill(0);
     if (now - (sn.last || 0) > 30 * 60e3) sn.hours[h] = Math.min(999, sn.hours[h] + 1);
     sn.last = now; sn.opens = (sn.opens || 0) + 1;
@@ -1035,6 +1164,25 @@ async function handle(req, env) {
     sn.perm = clean(body.notif, 12);
     await env.CAL.put(`seen:${me.id}`, JSON.stringify(sn), { expirationTtl: 60 * 864e2 });
     return reply(env, req, { ok: true });
+  }
+  // "não curti" numa frase: ela não volta para esta pessoa; com 3 pessoas, sai do banco
+  if (url.pathname === '/frase-queixa') {
+    const fid = typeof body.fid === 'string' && /^[a-z0-9-]{4,60}$/.test(body.fid) ? body.fid : '';
+    const r = fid && env.FRASES ? env.FRASES.queixa(fid, me.id, Date.now()) : null;
+    if (!r) return reply(env, req, { error: 'Essa frase não existe mais.' }, 404);
+    const vh = (await env.CAL.get(`vh:${me.id}`, 'json')) || {};
+    await env.CAL.put(`vh:${me.id}`, JSON.stringify({ ...vh, _x: [...new Set([...(vh._x || []), fid])].slice(-120) }));
+    return reply(env, req, { ok: true });
+  }
+  // time do coração: guarda só o id do clube, e só de quem ligou os avisos (para saber de quem avisar)
+  if (url.pathname === '/futebol') {
+    const r = body.ver ? { time: clean(body.time, 20) } : await guardaTime(env, me.id, { time: clean(body.time, 20), avisos: body.avisos, camps: Array.isArray(body.camps) ? body.camps : undefined });
+    // a reação do mascote vem do motor (API-Futebol ou, sem ela, a fonte grátis): vale com ou sem chave
+    const extra = r.time ? { cena: await cenaDoTime(env, r.time, Date.now()), aoVivo: true } : { aoVivo: false };
+    let jogos = r.time ? await proximos(env, r.time) : [];
+    // sem a tabela paga, a ESPN diz o próximo jogo (só quando a tela pede: a reação do mascote, de 4 em 4 min, não precisa)
+    if (r.time && !jogos.length && (!body.ver || body.jogos === true)) jogos = await proximosEspn(env, r.time).catch(() => []);
+    return reply(env, req, { ok: true, ...r, ligado: true, jogos, ...extra });
   }
   if (url.pathname === '/personal') {
     const items = (Array.isArray(body.items) ? body.items : []).slice(0, 300)
@@ -1051,6 +1199,7 @@ async function handle(req, env) {
       const { updatedAt: u0, ...oldProf } = old || {};
       // grava se mudou ou a cada 3h (o "hoje" do servidor se baseia nesse resumo)
       if (!old || JSON.stringify(oldProf) !== JSON.stringify(prof) || Date.now() - (u0 || 0) > 3 * 3600e3) {
+        if (!prof.tz && old?.tz) prof.tz = old.tz; // sem fuso válido: vale o último
         await env.CAL.put(`pprofile:${me.id}`, JSON.stringify({ ...prof, updatedAt: Date.now() }));
         // primeiro resumo (ou mudou a rotina): o amigo recalcula logo
         if (!old || JSON.stringify(old.prefs) !== JSON.stringify(prof.prefs)) await dueOf(env).set(`amg:${me.id}`, Date.now());
@@ -1083,7 +1232,7 @@ async function handle(req, env) {
     const aiMsgs = (u.amigo?.ai || 0) + (u.coach?.ai || 0);
     return reply(env, req, {
       ok: true, lembretes: u.lembretes || 0, pessoais: u.pessoais || 0, amigo: u.amigo, coach: u.coach,
-      fila: await dueOf(env).size(), banco: env.METER || null, relogio: env.RUNS || null, neuronios: Number(await env.CAL.get(`ai-neurons:${new Date().toISOString().slice(0, 10)}`)) || 0,
+      fila: await dueOf(env).size(), banco: env.METER || null, relogio: env.RUNS || null, neuronios: (await usoIA(env.CAL)).total, ia: await usoIA(env.CAL),
       // estimativa: cada mensagem escrita pela IA gasta ~40 "neurônios" de 10.000 grátis por dia
       iaPercent: Math.min(100, Math.round((aiMsgs * 40) / 10000 * 100)),
     });
@@ -1108,7 +1257,13 @@ async function handle(req, env) {
     const t = Number(body.t) || 0;
     if (t && prev.t && t < prev.t) return reply(env, req, { ok: true, ignored: true });
     const on = body.state !== 'off';
-    const app = body.app && typeof body.app === 'object' ? { v: clean(body.app.v, 20), b: clean(body.app.b, 20) } : prev.app;
+    const app = body.app && typeof body.app === 'object' ? { v: clean(body.app.v, 20), b: clean(body.app.b, 20), nv: body.app.nv === true } : prev.app;
+    if (body.app && typeof body.app === 'object') await guardaVersao(env, me.id, app); // o aviso "tem versão nova" para quando ela atualiza
+    // a versão de CADA aparelho: quem já atualizou não recebe mais o aviso naquele aparelho
+    if (body.app && typeof body.app === 'object' && app && app.b && body.dev) {
+      const devs = await getDevices(env, me.id), dv = devs[clean(body.dev, 120)];
+      if (dv && dv.b !== app.b) { dv.b = app.b; await saveDevices(env, me.id, devs); }
+    }
     P.set(me.ws, { t: t || prev.t || 0, online: on, lastPing: Date.now(), ...(on ? { lastOpen: body.state === 'open' ? Date.now() : prev.lastOpen || Date.now() } : { closedAt: Date.now(), lastOpen: prev.lastOpen }), ...(app ? { app } : {}) });
     if (P.size > 20000) { const old = [...P.entries()].sort((x, y) => x[1].lastPing - y[1].lastPing).slice(0, 5000); for (const [k] of old) P.delete(k); }
     return reply(env, req, { ok: true });
@@ -1124,9 +1279,20 @@ async function handle(req, env) {
     return reply(env, req, { ok: true, counts });
   }
 
+  // fala do mascote escrita pela IA com o contexto da pessoa (tela inicial 3x por dia e quando ela toca nele)
+  if (url.pathname === '/fala') {
+    const r = await geraFala(env, me, { onde: body.onde === 'toque' ? 'toque' : 'tela', momento: ['manha', 'tarde', 'noite'].includes(body.momento) ? body.momento : '', ctx: body.ctx && typeof body.ctx === 'object' ? body.ctx : {} });
+    return reply(env, req, { ok: true, ...r });
+  }
+  // conversa curtinha do mascote ("vocês estão bem?" → não → o que aconteceu): nada é guardado
+  if (url.pathname === '/desabafo') {
+    const r = await desabafo(env, { texto: body.texto, vida: body.vida, pronome: clean(body.pronome, 2) });
+    return reply(env, req, r.erro ? { error: r.erro } : { ok: true, ...r }, r.erro ? 400 : 200);
+  }
   if (url.pathname === '/ask') {
     if (!env.ANTHROPIC_API_KEY && !env.AI) return reply(env, req, { error: 'A IA do assistente ainda não foi ligada no servidor.' }, 412);
     // com chave da Anthropic usa o Claude; sem chave, a IA grátis do Cloudflare
+    if (!(await porHora(env.CAL, me.id, 200))) return reply(env, req, { error: 'Muitas perguntas seguidas. Daqui a pouco volta 😉' }, 429);
     const ask = env.ANTHROPIC_API_KEY ? (await import('./claude.js')).askClaude : (await import('./freeai.js')).askFree;
     // cota do dia por pessoa: a IA é dividida entre todo mundo (uma conta abusando não acaba com a dos outros)
     const dk = `askd:${me.id}:${new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10)}`;
@@ -1134,7 +1300,7 @@ async function handle(req, env) {
     if (usados >= ASK_DIA) return reply(env, req, { error: 'Você já conversou bastante com o assistente hoje. Amanhã ele volta com tudo! 💛' }, 429);
     await env.CAL.put(dk, String(usados + 1), { expirationTtl: 2 * 86400 });
     try {
-      const raw = await ask(env, { question: clean(body.question, 2000), history: body.history, context: clean(body.context, 60000), me, today: clean(body.today, 10) });
+      const raw = await ask(env, { question: clean(body.question, 2000), history: body.history, context: clean(body.context, 12000), me, today: clean(body.today, 10) });
       const { answer, actions } = splitActions(raw);
       return reply(env, req, { answer, actions });
     } catch (e) {
@@ -1186,19 +1352,39 @@ export async function cronTick(env, { now = Date.now(), meter = { pushes: 0 }, m
     const ahead = s.pos > 1 ? s.group[s.pos - 2][1].pts - s.pts + 1 : 0;
     return { pos: s.pos, week: wk, leagueName: { bronze: 'Bronze', prata: 'Prata', ouro: 'Ouro' }[s.league], ahead };
   };
+  if (!kinds) await seedTodos(env, now).catch((e) => console.log('bom dia para todos', e.message)); // uma vez só (marca no banco)
   const r = await runTick(env, { now, send, maxPushes, maxKeys, meter, rankInfo, kinds });
   // tarefas raras (cada uma confere uma marca e sai na hora quando não há nada a fazer)
   if (!r.more && !kinds) {
     const safe = (name, p) => p.catch((e) => console.log(name, e.message));
+    // "tem versão nova": de 5 em 5 min até a pessoa atualizar (fora da madrugada)
+    await safe('atualizar', lembraAtualizar(env, now, (e, m, msg, excl) => sendToMember(e, m, msg, null, [], null, excl)));
+    await safe('story do dia', lembraStory(env, now, (e, m, msg) => sendToMember(e, m, msg)));
     await safe('aviso único', oneShot(env));
     await safe('vitalício (quem ganhou antes da surpresa)', vipMigrate(env, (uid) => vipNotify(env, uid)));
     await safe('vitalício (numeração sem buracos)', vipCompacta(env));
+    await safe('lixeira', purgaLixeira(env, now));
+    await safe('lote de frases', loteDiario(env, now));
+    await safe('futebol', rodaFutebol(env, now, send));
+    await safe('futebol ao vivo', rodaAoVivo(env, now, send));
+    await safe('futebol antes', rodaAntes(env, now, send));
+    await safe('futebol papo', rodaPapo(env, now, send));
+    await safe('futebol notícias', rodaNoticias(env, now, send));
     await safe('ranking', monthlyAward(env, { stripe: stripeApi, getBill, putBill, notify: (id, msg) => send(env, id, msg) }));
   }
   const more = r.more || (await dueOf(env).dueBefore(now, 1)).length > 0;
   return { ...r, more, pushes: meter.pushes };
 }
 
+/* música do story (trecho de 30 s do catálogo da Apple): só endereços da Apple, textos curtos */
+export function musicaOk(m) {
+  if (!m || typeof m !== 'object') return null;
+  const url = (u, re) => { try { const x = new URL(String(u)); return x.protocol === 'https:' && re.test(x.hostname) ? x.href.slice(0, 400) : null; } catch { return null; } };
+  const preview = url(m.preview, /(^|\.)(itunes\.apple\.com|mzstatic\.com|dzcdn\.net)$/), capa = url(m.capa, /(^|\.)(mzstatic\.com|dzcdn\.net)$/);
+  if (!preview) return null;
+  const t = (x, n) => String(x || '').replace(/[<>]/g, '').slice(0, n);
+  return { id: t(m.id, 20), titulo: t(m.titulo, 80), artista: t(m.artista, 80), capa, preview, link: url(m.link, /(^|\.)(music\.apple\.com|itunes\.apple\.com|deezer\.com)$/), fonte: m.fonte === 'deezer' ? 'deezer' : 'apple', inicio: Math.max(0, Math.min(15, Number(m.inicio) || 0)), estilo: ['card', 'mini', 'letra'].includes(m.estilo) ? m.estilo : 'card', x: Math.max(0.1, Math.min(0.9, Number(m.x) || 0.5)), y: Math.max(0.1, Math.min(0.9, Number(m.y) || 0.62)) };
+}
 /* resposta de erro com os cabeçalhos certos (o app sempre recebe uma resposta legível) */
 export const safeHandle = (req, env) => handle(req, env).catch((e) => { console.log('erro interno', e.stack || e.message); return reply(env, req, { error: 'erro interno: ' + e.message }, 500); });
 export { handle, sendToMember };

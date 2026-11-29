@@ -1,12 +1,18 @@
 /* Espaço Pessoal: privado de cada pessoa. Fica em pessoal/{uid}/itens na nuvem
    (só o dono lê e escreve) e não se mistura com o calendário de trabalho.
    Tipos de documento: compromisso/lembrete (padrão), lista ("list") e preferências ("prefs"). */
+import { semAviso, podeCriar, textoLimite } from './limite.js';
+import { tiraValor, tiraRepeticao, contaMensal, limpaTitulo, reaisTxt } from './frase-conta.js';
+import { occursOn } from './inicio-pessoal.js';
+import { marca, desmarca, novoLote, apagado, conteudo, vencido } from './lixeira-core.js';
+import { ehRemedio, tituloSeguro, avisoRemedio } from '../functions/remedio.js';
 import { iaOk } from './ia-consent.js';
 import { store } from './store.js';
 import { todayKey, addDays, fromKey, pad, uid } from './utils.js';
 import { server, api } from './avisos.js';
 import { streak } from './reward.js';
 import { itemLook } from './itemicons.js';
+import * as cofre from './cofre.js';
 
 export const CATS = {
   lembrete: { label: 'Lembrete', emoji: '📝', ic: 'note', g: ['#8E9AAF', '#5B6478'], color: '#6B7489', words: [] },
@@ -14,8 +20,8 @@ export const CATS = {
   compromisso: { label: 'Compromisso', emoji: '📍', ic: 'mappin', g: ['#5AA8FF', '#2F6BFF'], color: '#2F7BFF', words: ['ir ao', 'ir na', 'ir no', 'ir para', 'ir pra', 'reunião', 'encontro', 'evento', 'festa', 'casamento', 'igreja', 'culto', 'missa'] },
   buscar: { label: 'Buscar / levar', emoji: '🚗', ic: 'car', g: ['#FFB547', '#FF7A1A'], color: '#FF8A1F', words: ['buscar', 'levar', 'pegar ', 'carona'] },
   beleza: { label: 'Cabelo / beleza', emoji: '💇', ic: 'hairdryer', g: ['#FF8FB8', '#D9367A'], color: '#E0457F', words: ['cabelo', 'escova', 'progressiva', 'hidratação', 'hidratacao', 'luzes', 'mechas', 'tintura', 'trança', 'penteado', 'barba', 'barbeiro', 'unha', 'manicure', 'pedicure', 'esmalte', 'sobrancelha', 'cílios', 'cilios', 'maquiagem', 'make', 'depilação', 'depilacao', 'limpeza de pele', 'estética', 'estetica', 'massagem', 'salão', 'salao'] },
-  saude: { label: 'Saúde', emoji: '🩺', ic: 'stethoscope', g: ['#4BD88B', '#16A35A'], color: '#1FB566', words: ['médico', 'medico', 'médica', 'dentista', 'exame', 'consulta', 'remédio', 'remedio', 'academia', 'treino', 'vacina', 'terapia', 'psicólogo', 'psicologo', 'fisioterapia', 'pilates', 'yoga', 'hospital', 'farmácia', 'farmacia', 'nutricionista'] },
-  pagar: { label: 'Pagar conta', emoji: '🧾', ic: 'receipt', g: ['#3FD0E0', '#0E8FB0'], color: '#14A3C2', words: ['pagar', 'conta de', 'boleto', 'fatura', 'aluguel', 'pix', 'condomínio', 'condominio', 'iptu', 'ipva', 'internet', 'mensalidade', 'parcela', 'imposto'] },
+  saude: { label: 'Saúde', emoji: '🩺', ic: 'stethoscope', g: ['#4BD88B', '#16A35A'], color: '#1FB566', words: ['médico', 'medico', 'médica', 'dentista', 'exame', 'consulta', 'remédio', 'remedio', 'academia', 'treino', 'vacina', 'terapia', 'psiqui', 'neuro', 'psicólogo', 'psicologo', 'fisioterapia', 'pilates', 'yoga', 'hospital', 'farmácia', 'farmacia', 'nutricionista'] },
+  pagar: { label: 'Pagar conta', emoji: '🧾', ic: 'receipt', g: ['#3FD0E0', '#0E8FB0'], color: '#14A3C2', words: ['pagar', 'conta de', 'boleto', 'fatura', 'aluguel', 'pix', 'condomínio', 'condominio', 'iptu', 'ipva', 'internet', 'mensalidade', 'parcela', 'imposto', 'vence', 'vencimento', 'cartão de crédito', 'fatura do cartão', 'financiamento', 'prestação', 'prestacao'] },
   compras: { label: 'Compras', emoji: '🛒', ic: 'cart', g: ['#8B8CFF', '#5146E5'], color: '#5E5CF0', words: ['comprar', 'mercado', 'supermercado', 'feira', 'shopping', 'padaria'] },
 };
 export const REPEATS = { none: 'Não repete', daily: 'Todo dia', weekly: 'Toda semana', biweekly: 'A cada 2 semanas', monthly: 'Todo mês', yearly: 'Todo ano' };
@@ -40,7 +46,8 @@ export const listIcon = (l) => (l && LIST_ICONS[l.ic] ? l.ic : OLD_EMOJI[l?.emoj
 const DEFAULT_PREFS = { reminders: true, morning: true, night: true, nudges: true, water: true, meals: true, faith: true, freq: 'normal' };
 
 const LS = 'cal.pessoal.v1';
-let items = [], started = false;
+export const CHAVE_LOCAL = LS;
+let items = [], lixo = [], started = false;
 const listeners = new Set();
 const isEvent = (x) => !x.kind || x.kind === 'event';
 
@@ -49,13 +56,17 @@ export const personal = {
   get events() { return items.filter(isEvent); },
   // anotações do dia a dia ("deixei o tênis em cima da mesa"): mais novas primeiro
   get memos() { return items.filter((x) => x.kind === 'memo').sort((a, b) => (b.at || 0) - (a.at || 0)); },
-  get lists() { return items.filter((x) => x.kind === 'list').sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)); },
+  get trash() { return lixo; },
+  get entradasNaLixeira() { const o = []; for (const l of items) if (l.kind === 'list') for (const e of l.entries || []) if (apagado(e)) o.push({ lista: l, entry: e }); return o; },
+  get lists() { return items.filter((x) => x.kind === 'list').map(semLixo).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)); },
   get prefs() { return { ...DEFAULT_PREFS, ...(items.find((x) => x.kind === 'prefs') || {}) }; },
   ready: false,
   gate: null, // portão do plano (definido pelo app)
   on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
-  item: (id) => items.find((x) => x.id === id),
+  item: (id) => semLixo(items.find((x) => x.id === id)),
 };
+/* a lista como a pessoa vê (sem os itens que estão na lixeira) */
+function semLixo(l) { return l && l.kind === 'list' && (l.entries || []).some(apagado) ? { ...l, entries: l.entries.filter((e) => !apagado(e)) } : l; }
 const emit = () => { listeners.forEach((f) => f()); syncPersonalSchedule(); };
 const cloud = () => (store.mode === 'cloud' && store.backendApi && store.backendApi.writePersonal ? store.backendApi : null);
 
@@ -64,14 +75,14 @@ export function startPersonal() {
   started = true;
   const c = cloud();
   if (c) {
-    c.subscribePersonal((list) => { items = list; personal.ready = true; personal.error = null; emit(); }, (err) => {
+    c.subscribePersonal((list) => { items = list.filter((x) => !apagado(x)); lixo = list.filter(apagado); personal.ready = true; personal.error = null; emit(); }, (err) => {
       console.error('pessoal', err);
       personal.error = /permission/i.test(String(err?.code || err?.message)) ? 'rules' : 'net';
       personal.ready = true;
       emit();
     });
   } else {
-    try { items = JSON.parse(localStorage.getItem(LS) || '[]'); } catch { items = []; }
+    try { const t = JSON.parse(cofre.leSync(LS) || '[]'); items = t.filter((x) => !apagado(x)); lixo = t.filter((x) => apagado(x) && !vencido(x)); } catch { items = []; }
     personal.ready = true;
     emit();
   }
@@ -81,15 +92,18 @@ function writeFailed(e) {
   if (/permission/i.test(String(e?.code || e?.message))) { personal.error = 'rules'; emit(); }
   else if (store.onError) store.onError(e);
 }
-const saveLocal = () => { try { localStorage.setItem(LS, JSON.stringify(items)); } catch { /* cheio */ } };
+const saveLocal = () => { cofre.guarda(LS, JSON.stringify([...items, ...lixo])).catch((e) => { console.error('cofre: Pessoal não salvou', e); if (store.onError) store.onError(e); }); };
 
 export function savePersonal(it) {
   // sem plano ativo: nada é gravado (só as preferências da ficha)
   if (personal.gate && it.kind !== 'prefs' && !personal.gate(it)) return null;
+  if (personal.limitado?.() && !items.some((x) => x.id === it.id && !x.done) && !podeCriar(personal.events, it, todayKey(), true)) { personal.aoLimite?.(textoLimite()); return null; }
   it = { ...it, updatedAt: Date.now() };
   if (!it.id) it.id = uid('p_');
   if (!it.createdAt) it.createdAt = Date.now();
   const i = items.findIndex((x) => x.id === it.id);
+  // lista: os itens que estão na lixeira continuam guardados dentro dela (saem de vez depois de 24 h)
+  if (it.kind === 'list' && i >= 0) { const tem = new Set((it.entries || []).map((e) => e.id)); it.entries = [...(it.entries || []), ...(items[i].entries || []).filter((e) => apagado(e) && !tem.has(e.id) && !vencido(e))]; }
   if (personal.onSaved) try { personal.onSaved(i >= 0 ? items[i] : null, it); } catch { /* ok */ }
   items = i >= 0 ? items.map((x) => (x.id === it.id ? it : x)) : [...items, it];
   const c = cloud();
@@ -97,12 +111,24 @@ export function savePersonal(it) {
   emit();
   return it;
 }
-export function removePersonal(id) {
-  if (personal.gate && !personal.gate({ id })) return;
-  items = items.filter((x) => x.id !== id);
+/* Apagar = lixeira de 24 h, com o conteúdo inteiro. Devolve o lote (para o Desfazer). */
+export function removePersonal(id, { via = 'manual', lote = novoLote(), agora = Date.now() } = {}) {
+  if (personal.gate && !personal.gate({ id })) return null;
+  const it = items.find((x) => x.id === id); if (!it) return null;
+  const m = marca({ por: store.user?.uid || store.me || '', via, lote, agora });
+  items = items.filter((x) => x.id !== id); lixo = [...lixo.filter((x) => x.id !== id), { ...it, ...m }];
   const c = cloud();
-  if (c) c.delPersonal(id).catch(writeFailed); else saveLocal();
+  if (c) c.markPersonal([id], m).catch(writeFailed); else saveLocal();
   emit();
+  return lote;
+}
+export function restorePersonal(ids) {
+  const L = lixo.filter((x) => ids.includes(x.id) && !vencido(x)); if (!L.length) return 0;
+  const S = new Set(L.map((x) => x.id)); lixo = lixo.filter((x) => !S.has(x.id)); items = [...items.filter((x) => !S.has(x.id)), ...L.map(conteudo)];
+  const c = cloud();
+  if (c) c.markPersonal([...S], desmarca()).catch(writeFailed); else saveLocal();
+  emit();
+  return L.length;
 }
 export const savePrefs = (p) => savePersonal({ ...personal.prefs, ...p, id: 'prefs', kind: 'prefs' });
 
@@ -123,22 +149,18 @@ export function addEntry(list, text) {
   return savePersonal({ ...list, entries: [...(list.entries || []), { id: uid('i'), text: t.slice(0, 200), done: false }] });
 }
 export const toggleEntry = (list, eid) => savePersonal({ ...list, entries: list.entries.map((e) => (e.id === eid ? { ...e, done: !e.done } : e)) });
-export const removeEntry = (list, eid) => savePersonal({ ...list, entries: list.entries.filter((e) => e.id !== eid) });
-export const clearDone = (list) => savePersonal({ ...list, entries: list.entries.filter((e) => !e.done) });
+function apagaEntradas(listId, quais, via) {
+  const l = items.find((x) => x.id === listId); if (!l) return null;
+  const lote = novoLote(), m = marca({ por: store.user?.uid || store.me || '', via, lote }); let n = 0;
+  const entries = (l.entries || []).map((e) => (!apagado(e) && quais(e) ? (n++, { ...e, ...m }) : e));
+  if (!n) return null; savePersonal({ ...l, entries }); return lote;
+}
+export const removeEntry = (list, eid) => apagaEntradas(list.id, (e) => e.id === eid, 'manual');
+export const clearDone = (list) => apagaEntradas(list.id, (e) => e.done, 'lote');
+export function restoreEntries(pares) { let n = 0; const por = {}; pares.forEach(([l, e]) => (por[l] = por[l] || new Set()).add(e)); for (const [lid, S] of Object.entries(por)) { const l = items.find((x) => x.id === lid); if (!l) continue; savePersonal({ ...l, entries: l.entries.map((e) => (S.has(e.id) && apagado(e) && !vencido(e) ? (n++, conteudo(e)) : e)) }); } return n; }
 
 /* ---------- compromissos e repetições ---------- */
-export function occursOn(it, day) {
-  if (!it.date || day < it.date) return false;
-  if (it.until && day > it.until) return false;
-  const r = it.repeat || 'none';
-  if (r === 'none') return day === it.date;
-  if (r === 'daily') return true;
-  if (r === 'yearly') return day.slice(5) === it.date.slice(5);
-  if (r === 'monthly') return day.slice(8) === it.date.slice(8);
-  if (r === 'weekly') return fromKey(day).getDay() === fromKey(it.date).getDay();
-  if (r === 'biweekly') return Math.round((fromKey(day) - fromKey(it.date)) / 864e5) % 14 === 0;
-  return false;
-}
+export { occursOn };
 export const doneOn = (it, day) => (it.repeat && it.repeat !== 'none' ? (it.doneDates || []).includes(day) : !!it.done);
 
 /* Lista de { item, date, done } entre duas datas, em ordem */
@@ -150,6 +172,7 @@ export function occurrences(from, to) {
   }
   return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.item.time || '99') < (b.item.time || '99') ? -1 : 1));
 }
+/* só o que aparece como atrasado (até 60 dias); nada mais antigo é apagado */
 export function overdue() {
   const t = todayKey();
   return personal.events.filter((it) => (it.repeat || 'none') === 'none' && !it.done && it.date < t && it.date >= addDays(t, -60))
@@ -159,9 +182,9 @@ export function toggleDone(it, day) {
   if (it.repeat && it.repeat !== 'none') {
     const s = new Set(it.doneDates || []);
     s.has(day) ? s.delete(day) : s.add(day);
-    return savePersonal({ ...it, doneDates: [...s].filter((d) => d >= addDays(todayKey(), -60)) });
+    return savePersonal({ ...it, doneDates: [...s] }); // o histórico fica inteiro (a Retrospectiva usa)
   }
-  return savePersonal({ ...it, done: !it.done });
+  return savePersonal({ ...it, done: !it.done, doneAt: it.done ? null : Date.now() });
 }
 /* Todos os aniversários, do mais próximo ao mais distante */
 export function birthdays() {
@@ -182,12 +205,17 @@ export function guessCat(text) {
   for (const k of ['aniversario', 'beleza', 'saude', 'pagar', 'compras', 'buscar', 'compromisso']) if (CATS[k].words.some((w) => t.includes(w))) return k;
   return 'lembrete';
 }
+const MES3 = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const existe = (k) => { const d = fromKey(k); return d.getDate() === +k.slice(8) && d.getMonth() + 1 === +k.slice(5, 7); };
 export function parseQuick(raw) {
-  let text = ' ' + raw.trim() + ' ';
+  let text = ' ' + raw.trim().replace(/[,;!]+(\s|$)/g, ' ').replace(/\.(\s|$)/g, ' ') + ' ';
   const low = () => text.toLowerCase();
-  let date = null, time = null;
+  let date = null, time = null, diaSolto = 0;
   const take = (re, fn) => { const m = re.exec(low()); if (m) { fn(m); text = text.slice(0, m.index) + ' ' + text.slice(m.index + m[0].length); } };
   const t = todayKey();
+  // valor ("R$ 480", "1.200 reais") e repetição ("todo dia 10", "toda segunda", "todo mês") saem antes das datas
+  const v = tiraValor(text); text = v.texto;
+  const R = tiraRepeticao(text, t); text = R.texto; if (R.date) date = R.date;
   take(/\s(depois de amanhã|depois de amanha)\s/, () => (date = addDays(t, 2)));
   take(/\s(amanhã|amanha)\s/, () => (date = addDays(t, 1)));
   take(/\shoje\s/, () => (date = t));
@@ -198,6 +226,19 @@ export function parseQuick(raw) {
     if (!m[3] && k < t) k = `${+y + 1}-${pad(+m[2])}-${pad(+m[1])}`;
     date = k;
   });
+  // "dia 20", "dia 20 de dezembro", "20 de dezembro de 2027"
+  if (!date) take(/\s(?:no |pro |para o )?(?:dia )?(\d{1,2})(?:º|°)? de (jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*(?: de (\d{4}))?\s/, (m) => {
+    const md = `${pad(MES3.indexOf(m[2]) + 1)}-${pad(+m[1])}`, y = m[3] || t.slice(0, 4); let k = `${y}-${md}`;
+    if (!m[3] && k < t) k = `${+y + 1}-${md}`;
+    if (existe(k)) date = k;
+  });
+  if (!date) take(/\s(?:no |pro |para o )?dia (\d{1,2})(?:º|°)?(?: (?:deste mês|desse mês|(do mês que vem|do próximo mês)))?\s/, (m) => {
+    let y = +t.slice(0, 4), mo = +t.slice(5, 7); if (m[2]) mo++;
+    for (let i = 0; i < 14; i++, mo++) { if (mo > 12) { mo = 1; y++; } const k = `${y}-${pad(mo)}-${pad(+m[1])}`; if (existe(k) && k >= t) { date = k; break; } }
+    if (!m[2]) diaSolto = +m[1];
+  });
+  if (!date) take(/\sdaqui (?:a )?(\d{1,2}|uma?|duas) (dias?|semanas?)\s/, (m) => { const n = /^\d/.test(m[1]) ? +m[1] : m[1] === 'duas' ? 2 : 1; date = addDays(t, n * (m[2][0] === 's' ? 7 : 1)); });
+  if (!date) take(/\s(?:na )?semana que vem\s/, () => (date = addDays(t, 7)));
   take(/\s(?:no |na |nesta |nessa |próxima |proxima )?(domingo|segunda|terça|terca|quarta|quinta|sexta|sábado|sabado)(?:-feira)?\s/, (m) => {
     const want = WD.indexOf(m[1].replace('terca', 'terça').replace('sabado', 'sábado'));
     let d = addDays(t, 1);
@@ -209,9 +250,15 @@ export function parseQuick(raw) {
     if (h <= 23 && mi <= 59) time = `${pad(h)}:${pad(mi)}`;
   });
   take(/\s(?:ao )?meio-dia\s/, () => (time = '12:00'));
-  const title = text.replace(/\s+/g, ' ').trim().replace(/^(de|do|da|para|pra)\s/i, '');
+  take(/\sda (tarde|noite|manhã|manha)\s/, (m) => { if (time && m[1][0] !== 'm' && +time.slice(0, 2) < 12) time = `${pad(+time.slice(0, 2) + 12)}${time.slice(2)}`; });
+  const title = limpaTitulo(text.replace(/\s+/g, ' ').trim().replace(/^(de|do|da|para|pra)\s/i, ''));
   const cat = guessCat(raw);
-  return { title: title.charAt(0).toUpperCase() + title.slice(1), date: date || t, time, cat, repeat: cat === 'aniversario' ? 'yearly' : 'none' };
+  // "dia 10" sozinho numa conta de todo mês (aluguel, condomínio, fatura, internet…) = todo dia 10
+  let repeat = R.repeat, diaMes = R.diaMes;
+  if (repeat === 'none' && diaSolto && contaMensal(raw)) { repeat = 'monthly'; diaMes = diaSolto; }
+  if (repeat === 'none' && cat === 'aniversario') repeat = 'yearly';
+  if (repeat === 'monthly' && !diaMes) diaMes = +(date || t).slice(8);
+  return { title, date: date || t, time, cat: v.valor && cat === 'lembrete' ? 'pagar' : cat, repeat, ...(repeat === 'monthly' ? { diaMes } : {}), ...(v.valor ? { valor: v.valor } : {}) };
 }
 
 /* ---------- frase do dia ---------- */
@@ -300,10 +347,10 @@ const QUOTES = [
   ['Tudo o que você sempre quis está do outro lado do medo.', 'George Addair'],
   ['Comece onde você está. Use o que você tem. Faça o que você pode.', 'Arthur Ashe'],
   ['Aquele que tem saúde tem esperança; e aquele que tem esperança tem tudo.', 'Provérbio árabe'],
-  ['Tudo posso naquele que me fortalece.', 'Filipenses 4:13'],
-  ['Entregue o seu caminho ao Senhor; confie nele, e ele agirá.', 'Salmos 37:5'],
-  ['Há um tempo para tudo, e um momento para cada coisa debaixo do céu.', 'Eclesiastes 3:1'],
-  ['O amor é paciente, o amor é bondoso.', '1 Coríntios 13:4'],
+  ['Com Cristo me sustentando, consigo encarar o que vier.', 'Filipenses 4:13'],
+  ['Coloque o seu caminho nas mãos de Deus e confie: ele cuida do resto.', 'Salmos 37:5'],
+  ['Tudo na vida tem a sua hora, e cada coisa tem o seu momento.', 'Eclesiastes 3:1'],
+  ['Quem ama sabe esperar e trata o outro com bondade.', '1 Coríntios 13:4'],
   ['Escrever é esquecer.', 'Fernando Pessoa'],
   ['Tenho em mim todos os sonhos do mundo.', 'Fernando Pessoa'],
   ['Sei que nada sei.', 'Sócrates, por Platão'],
@@ -326,11 +373,32 @@ const QUOTES = [
 /* frase do dia de CADA pessoa: muda todo dia e é diferente para cada conta (sorteio pela conta + data),
    puxando um pouco para o que a pessoa marcou na ficha (fé → versículos; quem não quer fé, não recebe) */
 const hashS = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
-export const quoteOfDay = (k = todayKey()) => {
+/* baralho embaralhado determinístico (Fisher-Yates com semente): a ordem é sempre a mesma para a mesma semente */
+function baralho(n, seed) {
+  const ordem = Array.from({ length: n }, (_, i) => i);
+  let x = (seed >>> 0) || 1;
+  const rnd = () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return (x >>> 0) / 4294967296; };
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = ordem[i]; ordem[i] = ordem[j]; ordem[j] = t; }
+  return ordem;
+}
+const diaNum = (k) => { const [y, m, d] = String(k).split('-').map(Number); return Math.floor(Date.UTC(y, (m || 1) - 1, d || 1) / 864e5); };
+/* frase/versículo do dia SEM repetir: cada pessoa recebe um baralho próprio e percorre TODAS as frases
+   antes de qualquer uma voltar; a cada volta o baralho é reembaralhado (ordem nova), e a última de um ciclo
+   nunca é a primeira do seguinte. */
+const turnoIdx = (d = new Date()) => (d.getHours() < 12 ? 0 : d.getHours() < 18 ? 1 : 2);
+export const quoteOfDay = (k = todayKey(), t = turnoIdx()) => {
+  // frase escrita pela IA para esta pessoa neste turno (manhã, tarde ou noite), quando já chegou
+  try { const f = JSON.parse(localStorage.getItem(`lembra.fala.${k}.${['manha', 'tarde', 'noite'][t]}`) || 'null'); if (f && f.t) return { t: f.t, a: 'Lembra' }; } catch { /* ok */ }
   const who = store.user?.uid || store.me || 'x';
   const faith = !!store.profile?.faith;
   const pool = QUOTES.filter((q) => faith || !/^(Filipenses|Salmos|Eclesiastes|\d? ?Coríntios)/.test(q[1]));
-  const q = pool[hashS(`${who}|${k}`) % pool.length];
+  const n = pool.length;
+  if (!n) return { t: QUOTES[0][0], a: QUOTES[0][1] };
+  // UM baralho por pessoa, percorrido em roda: cada frase aparece uma única vez antes de QUALQUER
+  // uma voltar — e isso vale sempre, inclusive na virada da volta (nunca repete dentro de n dias).
+  const ordem = baralho(n, hashS(who));
+  // três por dia (manhã, tarde e noite), e ainda assim todas passam antes de alguma voltar
+  const q = pool[ordem[(((diaNum(k) * 3 + t) % n) + n) % n]];
   return { t: q[0], a: q[1] };
 };
 export const phraseOfDay = (k) => quoteOfDay(k).t;
@@ -398,22 +466,24 @@ function voice(it, stage, date) {
   const pr = store.profile?.pronoun || personal.prefs.pronoun;
   const G = { lindo: ['lindo', 'linda', 'incrível'], vcmesmo: ['você mesmo', 'você mesma', 'você'], tranquilo: ['tranquilo', 'tranquila', 'em paz'] };
   const gw = (k) => G[k][pr === 'm' ? 0 : pr === 'f' ? 1 : 2];
-  return s.replace(/\{tl\}/g, tl).replace(/\{t\}/g, t).replace(/\{h\}/g, it.time ? hm(it.time) : '').replace(/\{(lindo|vcmesmo|tranquilo)\}/g, (_, k) => gw(k));
+  return s.replace(/\{tl\}/g, tl).replace(/\{t\}/g, t).replace(/\{h\}/g, it.time ? hm(it.time) : '').replace(/\{(lindo|vcmesmo|tranquilo)\}/g, (_, k) => gw(k)) + comValor(it);
 }
+/* conta com valor: o aviso já diz quanto (" · R$ 1.500") */
+export const comValor = (it) => (Number(it.valor) > 0 ? ` · ${reaisTxt(it.valor)}` : '');
 const TITLES = { m60: 'Daqui a 1 hora', m30: 'Daqui a 30 min', m20: 'Daqui a 20 min', m0: 'É agora!', after: 'E aí? 👀' };
 
 /* ---------- avisos no celular (só para o dono) ---------- */
-const at = (date, time) => Date.parse(`${date}T${time}:00-03:00`);
+const at = (date, time) => new Date(`${date}T${time}:00`).getTime();
 const hm = (t) => t.replace(/^0/, '').replace(':00', 'h').replace(':', 'h');
 /* emoji do aviso: o do assunto (💇 cabelo, 💡 conta de luz…) e, se não reconhecer, o da categoria */
 export const emojiOf = (it) => itemLook(it.title || '', it.note || '')?.emoji || (CATS[it.cat] || CATS.lembrete).emoji;
-const short = (o) => `${emojiOf(o.item)} ${o.item.time ? hm(o.item.time) + ' ' : ''}${o.item.title}`;
+const short = (o) => `${ehRemedio(o.item) ? '💊' : emojiOf(o.item)} ${o.item.time ? hm(o.item.time) + ' ' : ''}${tituloSeguro(o.item)}${ehRemedio(o.item) ? '' : comValor(o.item)}`;
 export function buildPersonalSchedule(now = Date.now()) {
   const t = todayKey();
   const prefs = personal.prefs;
   const out = [];
   const add = (when, title, body, id, tag, url) => { if (when > now - 60e3) out.push({ id, at: when, title, body, tag, url }); };
-  const occ = occurrences(addDays(t, -1), addDays(t, 35));
+  const mudos = semAviso(personal.events, t, !!personal.limitado?.()), occ = occurrences(addDays(t, -1), addDays(t, 35)).filter((o) => !mudos.has(o.item.id));
   if (prefs.reminders) {
     for (const { item: it, date, done } of occ) {
       if (done || it.remind === 'none') continue;
@@ -421,6 +491,8 @@ export function buildPersonalSchedule(now = Date.now()) {
       const name = `${c.emoji} ${it.title}`;
       const url = `./#/p/${it.id}`, tag = `p-${it.id}`;
       const k = (s) => `p-${it.id}-${date}-${s}`;
+      // conta a pagar: aviso na véspera, às 19h, com o valor (dá tempo de separar o dinheiro)
+      if (it.cat === 'pagar' && !ehRemedio(it)) add(at(addDays(date, -1), '19:00'), `${c.emoji} Amanhã vence`, `${it.title}${comValor(it)}`, k('v1'), tag, url);
       if (it.cat === 'aniversario') {
         add(at(addDays(date, -1), '20:00'), 'Amanhã tem aniversário 🎂', `${it.title} — já pensou no presente?`, k('d1'), tag, url);
         add(at(date, '08:00'), 'Hoje é aniversário 🎂', `${it.title} — não esquece de dar os parabéns!`, k('d0'), tag, url);
@@ -431,9 +503,11 @@ export function buildPersonalSchedule(now = Date.now()) {
         const many = (Number(store.profile?.index) || 0) >= 70;
         const stages = it.repeat === 'daily' ? [['m0', 0]] : it.repeat && it.repeat !== 'none' ? [['m60', 60], ['m0', 0]] : [...(many ? [['m60', 60]] : []), ['m30', 30], ['m0', 0], ['after', -45]];
         for (const [stage, min] of stages) {
+          if (ehRemedio(it)) { const g = avisoRemedio(stage); add(base - min * 60e3, g.title, g.body, k(stage), tag, url); continue; } // o nome só aparece dentro do app
           add(base - min * 60e3, `${c.emoji} ${TITLES[stage]}`, voice(it, stage, date), k(stage), tag, url);
         }
       } else if (!prefs.morning) {
+        if (ehRemedio(it)) { const g = avisoRemedio(); add(at(date, '08:00'), g.title, g.body, k('d0'), tag, url); continue; }
         add(at(date, '08:00'), `${c.emoji} Não esquece hoje`, voice(it, 'm30', date), k('d0'), tag, url);
       }
     }
@@ -469,11 +543,14 @@ export function personalProfile() {
     if (it.date >= t && !it.done) { if (!nextByCat[it.cat] || it.date < nextByCat[it.cat]) nextByCat[it.cat] = it.date; }
   }
   const p = personal.prefs;
-  return {
+  return { tz: fusoDoAparelho(),
     date: t,
     ia: iaOk(),
+    // a vida que a pessoa contou e o time: só quando ela autorizou a IA (as notificações são escritas para ela)
+    ...(iaOk() ? { vida: (() => { try { return store.profile?.vida || JSON.parse(localStorage.getItem('lembra.vida') || 'null'); } catch { return null; } })(), time: store.profile?.teamId || '' } : {}),
     prefs: { nudges: p.nudges, water: p.water, meals: p.meals, faith: p.faith, freq: p.freq, wake: p.wake, sleep: p.sleep, lunch: p.lunch, tone: p.tone, pronoun: p.pronoun || store.profile?.pronoun,
       nickname: p.nickname, age: p.age, religion: p.religion, motivation: p.motivation, perDay: p.perDay, waterEvery: p.waterEvery, mind: p.mind },
+    likes: store.profile?.likes || [], goals: store.profile?.goal ? [store.profile.goal] : [],
     work: store.profile?.profession ? { profession: store.profile.profession, goal: GOAL_TEXT[store.profile.goal] || '' } : null,
     today: occurrences(t, t).map(ev),
     tomorrow: occurrences(addDays(t, 1), addDays(t, 1)).map(ev),
@@ -484,6 +561,7 @@ export function personalProfile() {
   };
 }
 
+export const fusoDoAparelho = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; } };
 let timer = null, lastSig = '';
 export function syncPersonalSchedule() {
   if (store.mode !== 'cloud' || !server() || !personal.ready) return;

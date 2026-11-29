@@ -4,6 +4,8 @@ import { openSheet, sheetHead, toast, confirmDialog } from '../components.js';
 import { icon } from '../icons.js';
 import { esc, todayKey, addDays } from '../utils.js';
 import { CONFIG } from '../../config.js';
+import { emDia } from '../versao-em-dia.js';
+import { explica } from '../erro-claro.js';
 import { DIFFICULTIES, GOALS, JOURNEYS, GENDERS, TONES, METHODS, VOLUMES } from '../persona.js';
 
 /* "no app agora": sinal de presença do último 2,5 min (o app manda 1 por minuto enquanto está aberto) */
@@ -45,12 +47,11 @@ const isAppOwner = (u) => !!u && !!u.email && String(u.email).toLowerCase() === 
 const planLabel = (p, u) => (isAppOwner(u) ? 'Proprietário' : !p ? 'Conta própria' : p.founderTeam && !p.vip ? 'Fundador' : p.plan === 'comp' ? `Liberado até ${new Date(p.compUntil).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}` : p.vip ? `Vitalício Nº ${String(p.vip.no).padStart(3, '0')}` : p.comp ? 'Cortesia' : { gratis: 'Grátis (lançamento)', trial: 'Teste grátis', monthly: 'Mensal', lifetime: 'Vitalício', expired: 'Teste acabou', blocked: 'Sem plano', none: 'Sem plano' }[p.plan] || 'Conta própria');
 /* versão do app da pessoa comparada com a última publicada */
 let latestVer = null;
-const cmpV = (a, b) => { const A = String(a || '0').split('.').map(Number), B = String(b || '0').split('.').map(Number); for (let i = 0; i < 3; i++) if ((A[i] || 0) !== (B[i] || 0)) return (A[i] || 0) > (B[i] || 0) ? 1 : -1; return 0; };
 const verState = (u) => {
   if (!u.app) return { cls: 'warn', label: 'versão antiga', long: 'Antes da 2.0.0 (ainda não abriu o app atualizado)', ok: false };
   if (!latestVer) return { cls: '', label: `v${u.app.v}`, long: `v${u.app.v}`, ok: true };
-  const same = u.app.b === latestVer.build || cmpV(u.app.v, latestVer.version) >= 0;
-  return same ? { cls: 'ok', label: `v${u.app.v} ✓`, long: `v${u.app.v} (${u.app.b}) — a mais recente`, ok: true }
+  // número igual com build diferente = publicação anterior (o número ficou 2.32.0 por várias publicações)
+  return emDia(u.app, latestVer) ? { cls: 'ok', label: `v${u.app.v} ✓`, long: `v${u.app.v} (${u.app.b}) — a mais recente`, ok: true }
     : { cls: 'warn', label: `v${u.app.v} · desatualizada`, long: `v${u.app.v} (${u.app.b}) — a última é a v${latestVer.version}`, ok: false };
 };
 const pad = (n) => String(n || 0).padStart(3, '0');
@@ -298,13 +299,14 @@ function originHtml(users) {
 function errorsHtml(errors) {
   if (errors === null) return '';
   return `<section class="block">
-    ${errors.length ? `<div class="aerrs">${errors.slice(0, 40).map((e) => `<div class="aerr">
-        <div class="aerr__top"><b>${esc(e.msg)}</b><span>${e.count}×</span></div>
-        <small>${esc(e.where || '—')} · ${esc(e.dev || '')} · versão ${esc(e.ver || '?')} · ${(e.users || []).length} pessoa${(e.users || []).length === 1 ? '' : 's'} · último ${esc(ago(e.last))}</small>
-        ${e.steps ? `<small class="aerr__steps">O que a pessoa fazia: ${esc(e.steps)}</small>` : ''}
-        ${/^Script error\.?$/i.test(e.msg) ? '<small class="aerr__why">Erro vindo de fora do app (o Safari esconde o detalhe): tradução automática, extensão ou outro site dentro do app. Não trava o Lembra. A partir da versão 2.0.2 aparece aqui o que a pessoa estava fazendo.</small>' : ''}
-        ${/payment_intent_data/.test(e.msg) ? '<small class="aerr__why">Corrigido na versão 2.0.2 (assinatura no cartão). Pode limpar a lista.</small>' : ''}
-      </div>`).join('')}</div>
+    ${errors.length ? `<div class="aerrs">${errors.slice(0, 40).map((e) => { const x = explica(e, latestVer?.version || ''); return `<div class="aerr aerr--${x.gravidade}">
+        <div class="aerr__top"><b>${esc(x.titulo)}</b><span>${esc(ago(e.last))}</span></div>
+        <p class="aerr__oque">${esc(x.oque)}</p>
+        <small><b>Onde:</b> ${esc(x.onde)}</small>
+        <small><b>Quem:</b> ${esc(x.quem)}</small>
+        ${x.situacao ? `<small class="aerr__why">${esc(x.situacao)}</small>` : ''}
+        <details class="aerr__tec"><summary>Detalhe técnico (para o programador)</summary><small>${esc(x.tecnico)}</small></details>
+      </div>`; }).join('')}</div>
       <button class="btn btn--soft btn--sm" data-clear-errors>Limpar a lista (depois de corrigir)</button>`
       : `<p class="fhelp">Nenhum erro registrado. 🎉 Quando algo der errado no celular de alguém, aparece aqui.</p>`}
   </section>`;
@@ -313,6 +315,20 @@ function errorsHtml(errors) {
 /* Cada conta grava o próprio resumo: o painel trata tudo como não confiável (números viram números, foto só imagem) */
 const N = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const S = (v, n = 120) => (typeof v === 'string' ? v.slice(0, n) : '');
+let testes = (() => { try { return JSON.parse(localStorage.getItem('lembra.testes') || '{}'); } catch { return {}; } })(), visao = 'reais';
+function northHtml(todos) {
+  const L = filtra(todos, visao), M = metricas(L), E = resumoEnquete(L), t = (x) => `${x.pct === null ? '—' : x.pct + '%'}`, sub = (x) => `${x.n} de ${x.de}${x.pequena ? ' · base pequena' : ''}`, r = (a, b, c) => `<div class="arow"><span>${a}<small>${c}</small></span><b>${b}</b></div>`, w = (v) => metricas(filtra(todos, v)).wau3;
+  return `<div class="aseg aseg--3" role="tablist">${[['reais', 'Só reais'], ['teste', 'Só teste'], ['todas', 'Todas']].map(([k, l]) => `<button role="tab" class="${visao === k ? 'is-on' : ''}" data-visao="${k}"><span>${l}</span></button>`).join('')}</div>
+  <h3 class="ah">Hábito</h3><div class="agroup">
+    ${r('WAU-3', M.wau3, `3 ou mais dias diferentes nos últimos 7 · ${w('reais')} reais · ${w('teste')} teste · ${w('todas')} todas`)}
+    ${r('WAU', M.wau, `1 ou mais dias · média ${M.media7.toFixed(1)} · ainda novas demais: ${M.inelegiveis}`)}
+    ${r('Dias por conta', M.dist.join(' · '), 'contas com 1, 2, 3, 4, 5, 6 e 7 dias')}
+    ${r('Ativação em 24 h', t(M.ativacao), `${sub(M.ativacao)} · 1º compromisso em até 24 h`)}
+    ${M.estimativa.de ? r('Ativação (estimativa)', t(M.estimativa), `${sub(M.estimativa)} · contas antigas, sem firstEventAt`) : ''}
+    ${r('Retenção D1', t(M.d1), sub(M.d1))}${r('Retenção D7', t(M.d7), sub(M.d7))}${r('Voltou em 7 dias', t(M.semana), sub(M.semana))}
+    ${r('Sem nenhum compromisso', M.zero, 'contas')}${r('Não recebem avisos', M.semAviso, `permissão ${M.checkup.permissao} · teste ${M.checkup.teste} · chegou ${M.checkup.chegou} · falhou ${M.checkup.falhou}`)}</div>
+  <h3 class="ah">Intenção 2027${E.indicativo ? ' · indicativo (base pequena)' : ''}</h3><div class="agroup">${r('Respostas', E.n, `${t(E.taxa)} das ativas em 7 dias · viram ${E.viram} · fecharam ${E.fecharam} · não viram ${E.naoViram}`)}${E.opcoes.map(([l, n]) => r(l, n, E.n ? `${Math.round((n / E.n) * 100)}%` : '—')).join('')}</div>`;
+}
 function cleanStat(u) {
   const c = u.counts || {}, d = u.device || {}, p = u.profile || {};
   return {
@@ -323,7 +339,8 @@ function cleanStat(u) {
     activeDays: Array.isArray(u.activeDays) ? u.activeDays.filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x)).slice(-40) : [],
     counts: Object.fromEntries(['companies', 'events', 'myEvents', 'thisWeek', 'done30', 'late', 'posts30', 'notes', 'personal', 'lists', 'birthdays', 'timed30', 'delaySum30', 'onTime30'].map((k) => [k, N(c[k])])),
     usage: u.usage && typeof u.usage === 'object' ? Object.fromEntries(Object.entries(u.usage).filter(([k]) => /^[a-z0-9:_-]{1,40}$/.test(k)).slice(0, 80).map(([k, v]) => [k, Math.max(0, Math.min(1e5, N(v)))])) : {},
-    vipSeen: u.vipSeen === true,
+    vipSeen: u.vipSeen === true, firstEventAt: N(u.firstEventAt), teste: testes[u.uid], checkup: u.checkup && typeof u.checkup === 'object' ? { enviado: N(u.checkup.enviado), chegou: u.checkup.chegou === true ? true : u.checkup.chegou === false ? false : null } : null,
+    intent2027: u.intent2027 && typeof u.intent2027 === 'object' ? { choice: ['gratis', 'essencial', 'profissional', 'fundadores'].includes(u.intent2027.choice) ? u.intent2027.choice : '', shownAt: N(u.intent2027.shownAt), dismissedAt: N(u.intent2027.dismissedAt) } : null,
     device: { platform: S(d.platform, 20), installed: !!d.installed, notifications: S(d.notifications, 20), registered: !!d.registered },
     app: u.app && typeof u.app === 'object' && /^\d+\.\d+\.\d+$/.test(u.app.v || '') ? { v: S(u.app.v, 20), b: S(u.app.b, 12).replace(/[^a-z0-9]/gi, ''), since: N(u.app.since) } : null,
     game: u.game && typeof u.game === 'object' ? { level: Math.max(0, Math.min(100, Math.round(N(u.game.level)))), xp: N(u.game.xp), badges: N(u.game.badges) } : null,
@@ -334,6 +351,7 @@ function cleanStat(u) {
   };
 }
 
+import { metricas, filtra, resumoEnquete } from '../metricas.js';
 export async function openAdmin() {
   let stop = null, tick = null, plansAt = Date.now(), raw = null, lastSig = '';
   let users = null, err = null, openUid = null, q = '', plans = {}, errors = null, tab = 'resumo';
@@ -382,6 +400,7 @@ export async function openAdmin() {
         <div><b>${monthly + lifetime}</b><small>pagantes</small></div>
         <div><b>${trial}</b><small>em teste</small></div>
       </div>
+      ${northHtml(users)}
       <h3 class="ah">Dinheiro</h3>
       <div class="agroup">
         ${row('Total já recebido', brl(received), 'soma de tudo que as pessoas pagaram (menos reembolsos)')}
@@ -400,6 +419,7 @@ export async function openAdmin() {
       <h3 class="ah">Saúde do app</h3>
       <div class="agroup">
         ${row(`Na versão atual${latestVer ? ` (v${esc(latestVer.version)})` : ''}`, `${users.filter((u) => verState(u).ok && u.app).length} de ${users.length}`, (() => { const late = users.filter((u) => !verState(u).ok); return late.length ? `desatualizados: ${late.slice(0, 4).map((u) => esc((u.name || u.email || '').split(' ')[0])).join(', ')}${late.length > 4 ? ` e mais ${late.length - 4}` : ''} — atualiza sozinho ao abrir` : 'todo mundo atualizado ✓'; })())}
+        ${users.some((u) => !verState(u).ok) ? `<div class="aupd"><button class="btn btn--soft btn--sm" data-nudge-all>${icon('bell', 14)} Pedir para todos os desatualizados</button></div>` : ''}
         ${row('Instalaram na tela inicial', `${installed}${pct(installed)}`)}
         ${row('Recebem notificações', `${notif}${pct(notif)}`, notif < users.length ? 'sem isso, os lembretes não chegam' : '')}
         ${row('Compromissos criados', `${users.reduce((a, u) => a + (u.counts?.myEvents || 0), 0)}`)}
@@ -456,6 +476,7 @@ export async function openAdmin() {
       };
       const sup = a.el.querySelector('[data-support-inbox]');
       if (sup) sup.onclick = async () => (await import('./support.js')).openSupportInbox();
+      (a?.el || document).querySelectorAll('[data-visao]').forEach((b) => (b.onclick = () => { visao = b.dataset.visao; (a || api).set(html()); }));
       a.el.querySelectorAll('[data-tab-admin]').forEach((b) => (b.onclick = () => { tab = b.dataset.tabAdmin; a.set(html()); a.el.scrollTop = 0; }));
       a.el.querySelectorAll('[data-goto]').forEach((b) => (b.onclick = () => {
         tab = 'pessoas'; q = ''; openUid = b.dataset.goto; a.set(html());
@@ -487,6 +508,20 @@ export async function openAdmin() {
           toast(r.sent ? 'Aviso enviado ✓ Quando a pessoa tocar, o app abre já atualizado.' : 'A pessoa não ativou as notificações: peça pelo WhatsApp para abrir o app.', { ms: 5000 });
         } catch (e) { b.disabled = false; toast(e.message || 'Não consegui agora.'); }
       }));
+      // um aviso no celular de cada pessoa desatualizada (quem não ligou as notificações fica de fora)
+      const na = a.el.querySelector('[data-nudge-all]');
+      if (na) na.onclick = async () => {
+        const late = users.filter((u) => !verState(u).ok && u.uid);
+        if (!late.length || !(await confirmDialog({ title: 'Pedir para atualizar', text: `Mandar um aviso para ${late.length} pessoa${late.length === 1 ? '' : 's'} desatualizada${late.length === 1 ? '' : 's'}? Ao tocar, o app abre já na versão nova.`, ok: 'Mandar aviso' }))) return;
+        na.disabled = true;
+        try {
+          const { api } = await import('../avisos.js');
+          let people = 0;
+          for (let i = 0; i < late.length; i += 200) people += (await api('/admin/nudge-update', { version: latestVer?.version || '', targets: late.slice(i, i + 200).map((u) => ({ uid: u.uid, email: u.email })) })).people || 0;
+          toast(people ? `Aviso enviado para ${people} de ${late.length} ✓ Quem não tem notificações ligadas atualiza ao abrir o app.` : 'Ninguém desatualizado está com as notificações ligadas: eles atualizam ao abrir o app.', { ms: 6000 });
+        } catch (e) { toast(e.message || 'Não consegui agora.'); }
+        na.disabled = false;
+      };
       const r = a.el.querySelector('[data-reload]');
       if (r) r.onclick = () => load();
       const ce = a.el.querySelector('[data-clear-errors]');
