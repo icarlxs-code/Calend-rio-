@@ -3,6 +3,8 @@
 import { store } from './store.js';
 import { isStandalone } from './utils.js';
 import { CONFIG } from '../config.js';
+// teste local (emulador) do fim do período grátis: o servidor de teste trata como 1º/1/2027
+const fimTeste = () => { try { return localStorage.getItem('cal.emulator') === '1' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && localStorage.getItem('lembra.teste.fimGratis') === '1'; } catch { return false; } };
 
 const LS_DEVICE = 'pauta.device';
 const LS_PREFS = 'pauta.notifyPrefs';
@@ -49,7 +51,8 @@ export async function api(path, body) {
   if (!token) throw Object.assign(new Error('Faça login para usar.'), { code: 'no-login' });
   lastToken = token;
   // agenda compartilhada: o servidor confere se a pessoa faz parte dela
-  const payload = JSON.stringify(store.shared && !(body && 'ws' in body) ? { ...(body || {}), ws: store.workspace } : body || {});
+  let payload = JSON.stringify(store.shared && !(body && 'ws' in body) ? { ...(body || {}), ws: store.workspace } : body || {});
+  if (fimTeste()) payload = JSON.stringify({ ...JSON.parse(payload), __fimGratis: true }); // só no teste local
   const safe = RETRY_SAFE.test(path);
   for (let attempt = 0; ; attempt++) {
     let res;

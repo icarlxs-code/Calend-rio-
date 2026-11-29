@@ -44,3 +44,11 @@ test('quem escolhe ficar anônimo aparece sem nome e sem foto', async () => {
   assert.equal(v.top[0].name, 'Pessoa anônima');
   assert.equal(v.top[0].photo, null);
 });
+
+test('anônimo: o código da conta não vai para os outros (só para a própria pessoa)', async () => {
+  const v = await B.view('user0001', 'all', { now: NOW });
+  assert.equal(v.top[0].uid, '', 'outros não recebem o código de quem é anônimo');
+  const eu = await B.view('user0700', 'all', { now: NOW });
+  assert.equal(eu.me.uid, 'user0700', 'a própria pessoa se reconhece na lista');
+  assert.equal(eu.top[0].uid, 'user0700');
+});

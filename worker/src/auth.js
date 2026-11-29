@@ -41,5 +41,6 @@ export async function verifyIdToken(token, env) {
   const uid = String(claims.user_id || claims.sub || '');
   if (!uid) throw new Error('login sem usuário');
   const raw = String(member?.name || claims.name || email.split('@')[0] || 'Você').trim().slice(0, 40);
-  return { id: 'u' + uid.replace(/[^A-Za-z0-9]/g, '').slice(0, 24), name: raw.charAt(0).toUpperCase() + raw.slice(1), email, ws: uid, solo: true, ...(member ? { founder: member.id } : {}) };
+  // verified: o Google confirmou que o e-mail é da pessoa (o acesso da equipe interna exige isso)
+  return { id: 'u' + uid.replace(/[^A-Za-z0-9]/g, '').slice(0, 24), name: raw.charAt(0).toUpperCase() + raw.slice(1), email, verified: claims.email_verified === true || emulator, ws: uid, solo: true, ...(member ? { founder: member.id } : {}) };
 }

@@ -18,7 +18,15 @@ export async function minhaEquipe(force = false) {
 const n = (x) => Number(x || 0).toLocaleString('pt-BR');
 
 export async function openStaff() {
-  const me = await minhaEquipe(true);
+  let me = await minhaEquipe(true);
+  if (me?.confirmar) { // está na equipe, mas o e-mail ainda não foi confirmado (segurança: ninguém entra com o e-mail de outra pessoa)
+    const { account } = await import('../cloud.js');
+    try { await account.reload(); if (account.emailVerified()) { await account.refreshToken(); me = await minhaEquipe(true); } } catch { /* segue */ }
+    if (me?.confirmar) {
+      if (await confirmDialog({ title: 'Confirme o seu e-mail', text: 'Por segurança, o Painel da equipe só abre com o e-mail confirmado. Toque no link que mandamos para o seu e-mail e volte aqui.', ok: 'Reenviar o link' })) account.resendVerification().then(() => toast('Link enviado. Confira o e-mail (e o spam).')).catch(() => toast('Não deu para enviar agora. Tente de novo em alguns minutos.'));
+      return;
+    }
+  }
   if (!me?.perms?.length) return toast('Só para a equipe do Lembra.');
   const abas = [['metricas', 'Números', 'chart'], ['denuncias', 'Denúncias', 'flag'], ['equipe_ver', 'Equipe', 'users']].filter(([p]) => me.perms.includes(p));
   let aba = abas[0]?.[0] || '', m = null, reps = null, eq = null, err = '';
@@ -45,7 +53,7 @@ export async function openStaff() {
     <p class="fhelp">Atualizado ${new Date(m.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · ${m.denunciasAbertas} denúncia(s) aberta(s) · ${m.menores} conta(s) de 13–17 anos (protegidas)</p>`;
   const denunciasHtml = () => !reps ? '<div class="fx__load"><i></i><i></i><i></i></div>' : !reps.length ? '<p class="fhelp">Nenhuma denúncia. 🙌</p>' : `<div class="agroup">${reps.map((r) => `
     <div class="stf__rep${r.resolvida ? ' is-ok' : ''}"><div><b>${esc(r.motivo || 'Sem motivo')}</b><small>${r.tipo === 'story' ? 'Story' : 'Perfil'} de ${esc(r.alvo)} · ${new Date(r.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${r.resolvida ? ` · ${r.resolvida.acao} por ${esc(r.resolvida.por)}` : r.tipo === 'story' ? (r.storyNoAr ? ' · no ar' : ' · já saiu do ar') : ''}</small></div>
-      ${r.resolvida ? icon('check', 18) : `<span class="stf__acts">${r.tipo === 'story' && r.storyNoAr ? `<button class="btn btn--danger-soft btn--sm" data-rm="${r.i}">Tirar do ar</button>` : ''}<button class="btn btn--soft btn--sm" data-ok="${r.i}">Manter</button></span>`}</div>`).join('')}</div>`;
+      ${r.resolvida ? icon('check', 18) : `<span class="stf__acts">${r.tipo === 'story' && r.storyNoAr ? `<button class="btn btn--danger-soft btn--sm" data-rm="${esc(r.rid || '')}" data-i="${r.i}">Tirar do ar</button>` : ''}<button class="btn btn--soft btn--sm" data-ok="${esc(r.rid || '')}" data-i="${r.i}">Manter</button></span>`}</div>`).join('')}</div>`;
   const equipeHtml = () => !eq ? '<div class="fx__load"><i></i><i></i><i></i></div>' : `
     ${eq.equipe.length ? `<div class="agroup">${eq.equipe.map((p) => `<div class="stf__p"><div><b>${esc(p.nome || p.email)}</b><small>${esc(p.email)} · ${p.cargos.map((c) => esc(eq.cargos[c]?.nome || c)).join(', ')}</small></div>${me.perms.includes('equipe_editar') ? `<button class="btn btn--danger-soft btn--sm" data-tira="${esc(p.email)}">Tirar</button>` : ''}</div>`).join('')}</div>` : '<p class="fhelp">Ninguém na equipe ainda.</p>'}
     ${me.perms.includes('equipe_editar') ? `<h3 class="fx__h">${icon('plus', 16)} Adicionar pessoa</h3>
@@ -65,7 +73,7 @@ export async function openStaff() {
   const a = openSheet({ className: 'sheet--tall', html: html(), onMount: (x) => {
     x.el.querySelectorAll('[data-aba]').forEach((b) => (b.onclick = () => { aba = b.dataset.aba; x.set(html()); carrega(x); }));
     const sp = x.el.querySelector('[data-sup]'); if (sp) sp.onclick = () => import('./support.js').then((s) => s.openSupportInbox());
-    x.el.querySelectorAll('[data-rm],[data-ok]').forEach((b) => (b.onclick = async () => { const rm = b.hasAttribute('data-rm'); if (rm && !(await confirmDialog({ title: 'Tirar este story do ar?', text: 'Ele some na hora para todo mundo.', ok: 'Tirar do ar', danger: true }))) return; try { await call('/staff/report-action', { i: Number(rm ? b.dataset.rm : b.dataset.ok), acao: rm ? 'remover' : 'manter' }); toast(rm ? 'Story removido' : 'Denúncia encerrada'); carrega(x); } catch (e) { toast(e.message || 'Não consegui.'); } }));
+    x.el.querySelectorAll('[data-rm],[data-ok]').forEach((b) => (b.onclick = async () => { const rm = b.hasAttribute('data-rm'); if (rm && !(await confirmDialog({ title: 'Tirar este story do ar?', text: 'Ele some na hora para todo mundo.', ok: 'Tirar do ar', danger: true }))) return; try { await call('/staff/report-action', { rid: rm ? b.dataset.rm : b.dataset.ok, i: Number(b.dataset.i), acao: rm ? 'remover' : 'manter' }); toast(rm ? 'Story removido' : 'Denúncia encerrada'); carrega(x); } catch (e) { toast(e.message || 'Não consegui.'); } }));
     x.el.querySelectorAll('[data-tira]').forEach((b) => (b.onclick = async () => { if (!(await confirmDialog({ title: 'Tirar da equipe?', text: `${b.dataset.tira} perde o acesso ao painel na hora.`, ok: 'Tirar', danger: true }))) return; try { await call('/staff/remove', { email: b.dataset.tira }); carrega(x); } catch (e) { toast(e.message || 'Não consegui.'); } }));
     const ad = x.el.querySelector('[data-add]');
     if (ad) ad.onclick = async () => {

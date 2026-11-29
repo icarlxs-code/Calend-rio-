@@ -77,7 +77,7 @@ export const freeUntil = () => (globalThis.__LEMBRA_FREE_UNTIL ?? FREE_UNTIL_DEF
 const gratis = (now, extra = {}) => (now < freeUntil() ? { plan: 'gratis', active: true, tier: 'pro', freeUntil: freeUntil(), ...extra } : null);
 export function statusOf(b, me, now = Date.now()) {
   if (me.ws === 'main') return { plan: 'team', active: true };
-  if (!b) return gratis(now) || { plan: 'none', active: false };
+  if (!b) return (me?.fimGratis ? null : gratis(now)) || { plan: 'none', active: false };
   const addon = addonOf(b, now);
   const extra = addon ? { addon } : {};
   if (b.lifetime) return { plan: 'lifetime', active: true, tier: 'pro', ...(b.founder ? { founder: true } : {}), ...(b.comp ? { comp: true } : {}), ...(b.comp && b.vip ? { vip: { no: b.vip.no, at: b.vip.at, ...(Number.isFinite(b.vip.sent) ? { sent: b.vip.sent } : {}) } } : {}), ...extra };
@@ -88,7 +88,7 @@ export function statusOf(b, me, now = Date.now()) {
   if (b.compUntil && b.compUntil > now) return { plan: 'comp', active: true, tier: 'pro', comp: true, compUntil: b.compUntil, ...extra };
   if (b.pending && now - b.pending.at < 4 * 864e5) extra.pending = b.pending.plan;
   if (b.trialEndsAt && b.trialEndsAt > now) return { plan: 'trial', active: true, tier: 'pro', trialEndsAt: b.trialEndsAt, ...extra };
-  { const g = gratis(now, extra); if (g) return g; }
+  { const g = me?.fimGratis ? null : gratis(now, extra); if (g) return g; }
   if (b.trialDenied) return { plan: 'blocked', active: false, reason: b.trialDenied, ...extra };
   return { plan: 'expired', active: false, trialEndsAt: b.trialEndsAt || null, ...extra };
 }

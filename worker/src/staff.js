@@ -23,6 +23,8 @@ export async function permsOf(env, me) {
   if (isOwner(env, me)) return { cargos: ['dono'], perms: DONO };
   const s = (await staffOf(env))[(me.email || '').toLowerCase()];
   if (!s || !me.email) return { cargos: [], perms: [] };
+  // e-mail não confirmado: ninguém entra na equipe só por criar uma conta com o e-mail de outra pessoa
+  if (me.verified === false) return { cargos: [], perms: [], confirmar: true };
   return { cargos: s.cargos, perms: [...new Set(s.cargos.flatMap((c) => CARGOS[c]?.perms || []))] };
 }
 export async function pode(env, me, perm) { return (await permsOf(env, me)).perms.includes(perm); }
@@ -100,7 +102,9 @@ export async function staffRoute(env, me, path, body, reply) {
     if (!tem('denuncias')) return reply({ error: 'Seu cargo não vê denúncias.' }, 403);
     const rep = (await env.CAL.get('reports', 'json')) || [];
     if (path === '/staff/report-action') {
-      const i = Number(body.i), r = rep[i];
+      // pelo código da denúncia (a lista muda quando chega denúncia nova; a posição sozinha podia apontar para outra)
+      const rid = String(body.rid || '');
+      const i = rid ? rep.findIndex((x) => (x.rid || String(x.at)) === rid) : Number(body.i), r = rep[i];
       if (!r) return reply({ error: 'Denúncia não encontrada.' }, 404);
       if (body.acao === 'remover' && r.id && r.owner) {
         const l = (await env.CAL.get(`stories:${r.owner}`, 'json')) || [];
@@ -116,7 +120,7 @@ export async function staffRoute(env, me, path, body, reply) {
     const rows = await Promise.all(rep.slice(0, 200).map(async (r, i) => {
       if (r.owner && !cards[r.owner]) cards[r.owner] = (await env.CAL.get(`card:${r.owner}`, 'json')) || {};
       const vivo = r.id ? !!(await env.CAL.get(`storyimg:${r.id}`)) : false;
-      return { i, at: r.at, motivo: r.motivo, alvo: cards[r.owner]?.name || 'Conta', tipo: r.id ? 'story' : 'perfil', storyNoAr: vivo, resolvida: r.resolvida || null };
+      return { i, rid: r.rid || String(r.at), at: r.at, motivo: r.motivo, alvo: cards[r.owner]?.name || 'Conta', tipo: r.id ? 'story' : 'perfil', storyNoAr: vivo, resolvida: r.resolvida || null };
     }));
     return reply({ ok: true, rows });
   }

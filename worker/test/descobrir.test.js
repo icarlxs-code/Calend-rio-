@@ -37,10 +37,11 @@ test('convite: conta nova que entra pelo link → +300 pra quem convidou, +100 p
   assert.equal((await call('/friends/list', ANA)).data.premios.length, 2, 'sem XP repetido');
 });
 
-test('conta antiga que abre o convite não conta como "trazida" (só a amizade)', async () => {
-  await call('/friends/card', CIC, { name: 'Cic', since: Date.now() - 400 * 864e5 });
+test('conta antiga que abre o convite não conta como "trazida" (só a amizade), mesmo mandando data falsa', async () => {
+  kv.set(`known:u${CIC}`, String(Date.now() - 400 * 864e5)); // o servidor viu essa conta há 400 dias
+  await call('/friends/card', CIC, { name: 'Cic', since: Date.now() }); // o app diz "conta nova": não vale
   const { token } = (await call('/friends/link', ANA)).data;
-  const o = (await call('/friends/open', CIC, { token })).data;
+  const o = (await call('/friends/open', CIC, { token, since: Date.now() })).data;
   assert.equal(o.premio, 0);
   await call('/friends/answer', CIC, { from: ANA, ok: true });
   assert.deepEqual((await call('/friends/list', CIC)).data.premios.map((x) => x.xp), [40]);
@@ -62,15 +63,74 @@ test('sugestões: amigos de amigos com o motivo; dispensar some; bloqueado nunca
 });
 
 test('achar pelo e-mail embaralhado; menor e quem desligou não são achados', async () => {
-  const h = H('lembra-mail:dudu@teste.local');
-  await call('/friends/card', DUD, { name: 'Dudu', emailHash: h });
+  const h = H(`lembra-mail:${DUD.toLowerCase()}@teste.local`); // o e-mail do login (o servidor calcula, não confia no app)
+  await call('/friends/card', DUD, { name: 'Dudu', emailHash: H('lembra-mail:outra@teste.local') });
   const r = (await call('/friends/email', ANA, { hash: h })).data.row;
   assert.equal(r.uid, DUD); assert.equal(r.rel, 'nenhum');
   await call('/friends/card', DUD, { name: 'Dudu', emailHash: h, achavel: false });
   assert.equal((await call('/friends/email', ANA, { hash: h })).data.row, null);
-  const ht = H('lembra-mail:teo@teste.local');
-  await call('/friends/card', TEO, { name: 'Teo', teen: true, emailHash: ht });
+  const ht = H(`lembra-mail:${TEO.toLowerCase()}@teste.local`);
+  await call('/friends/card', TEO, { name: 'Teo', teen: true });
   assert.equal((await call('/friends/email', ANA, { hash: ht })).data.row, null);
+  // ninguém se passa pelo e-mail de outra pessoa mandando o "embaralhado" dela
+  assert.equal((await call('/friends/email', ANA, { hash: H('lembra-mail:outra@teste.local') })).data.row, null);
+});
+
+test('celular: quem desligou ou é menor não é achado; não dá pra tomar o número de outra conta; 1 número por conta', async () => {
+  const [P1, P2, P3] = ['fon1Desc0000001', 'fon2Desc0000001', 'fon3Desc0000001'];
+  const n1 = H('lembra:21999990001'), n2 = H('lembra:21999990002'), n3 = H('lembra:21999990003');
+  await call('/friends/card', P1, { name: 'Paula', phoneHash: n1 });
+  let quem = 0; // a busca por contatos tem limite por minuto: cada conferência usa uma conta diferente
+  const acha = async (h) => (await call('/friends/contacts', `bus${++quem}Desc000001`, { hashes: [h] })).data.rows.map((r) => r.uid);
+  assert.deepEqual(await acha(n1), [P1]);
+  // outra conta tenta pegar o número da Paula: continua sendo da Paula
+  await call('/friends/card', P2, { name: 'Paula Falsa', phoneHash: n1 });
+  assert.deepEqual(await acha(n1), [P1]);
+  // trocar de número solta o antigo (não dá pra "colecionar" números)
+  await call('/friends/card', P2, { name: 'Pedro', phoneHash: n2 });
+  await call('/friends/card', P2, { name: 'Pedro', phoneHash: n3 });
+  assert.deepEqual(await acha(n2), []); assert.deepEqual(await acha(n3), [P2]);
+  // desligou "me encontrem": some também pelo celular
+  await call('/friends/card', P1, { name: 'Paula', phoneHash: n1, achavel: false });
+  assert.deepEqual(await acha(n1), []);
+  // menor de idade nunca é achado pelo celular
+  await call('/friends/card', P3, { name: 'Lia', phoneHash: H('lembra:21999990009'), teen: true });
+  assert.deepEqual(await acha(H('lembra:21999990009')), []);
+  // a resposta nunca diz quem é menor
+  assert.ok(!('teen' in (await call('/friends/public', ANA, { uid: P2 })).data.card));
+});
+
+test('denúncia: 1 pessoa denunciando 2 vezes não derruba o story; 2 amigas diferentes derrubam; quem não é amigo não denuncia', async () => {
+  const [D1, D2, D3, D4] = ['den1Desc0000001', 'den2Desc0000001', 'den3Desc0000001', 'den4Desc0000001'];
+  await amigos(D1, D2); await amigos(D1, D3);
+  const id = (await call('/friends/story-post', D1, { photo: 'data:image/jpeg;base64,AAAA', caption: 'oi' })).data.id;
+  const noAr = async () => (await call('/friends/stories', D2)).data.rows.some((r) => r.uid === D1 && r.stories.some((x) => x.id === id));
+  await call('/friends/report', D2, { owner: D1, id, motivo: 'spam' });
+  await call('/friends/report', D2, { owner: D1, id, motivo: 'spam' });
+  assert.equal(await noAr(), true, 'a mesma pessoa duas vezes não conta como duas');
+  await call('/friends/report', D4, { owner: D1, id, motivo: 'spam' }); // não é amiga: não vê, não denuncia
+  assert.equal(await noAr(), true);
+  assert.equal((await call('/friends/report', D2, { owner: 'x:y', id })).status, 400);
+  await call('/friends/report', D3, { owner: D1, id, motivo: 'spam' });
+  assert.equal(await noAr(), false, 'duas amigas diferentes: sai do ar');
+  assert.equal(JSON.parse(kv.get('reports')).filter((r) => r.id === id).length, 2, 'fila sem denúncia repetida');
+});
+
+test('remover, bloquear e dispensar só aceitam código de conta válido (não criam lixo no banco)', async () => {
+  for (const p of ['/friends/remove', '/friends/block', '/friends/dismiss']) assert.equal((await call(p, ANA, { uid: 'a:b' })).status, 400, p);
+  assert.ok(![...kv.keys()].some((k) => k.endsWith(':a:b')));
+});
+
+test('menor de idade não recebe pedido de amizade de adulto desconhecido (só pelo convite dela)', async () => {
+  const [T1, A1] = ['tee1Desc0000001', 'adu1Desc0000001'];
+  await call('/friends/card', T1, { name: 'Bia', teen: true, hide: true });
+  await call('/friends/card', A1, { name: 'Carlos' });
+  assert.equal((await call('/friends/request', A1, { uid: T1 })).status, 403);
+  // pelo link que a própria menor mandou, dá
+  const { token } = (await call('/friends/link', T1)).data;
+  await call('/friends/open', A1, { token });
+  await call('/friends/answer', A1, { from: T1, ok: true });
+  assert.ok((await call('/friends/list', A1)).data.friends.some((f) => f.uid === T1));
 });
 
 test('perto de você: até 100 km, do mais perto ao mais longe, amigos também; sem coordenadas; sem menores; desligar tira', async () => {
@@ -98,4 +158,21 @@ test('amigos próximos: marcar e desmarcar; só amigos', async () => {
   assert.equal((await call('/friends/close', ANA, { uid: TEO, on: true })).status, 400);
   await call('/friends/close', ANA, { uid: BIA, on: false });
   assert.equal((await call('/friends/list', ANA)).data.friends.find((f) => f.uid === BIA).close, false);
+});
+
+test('excluir a conta (LGPD): cartão, celular/e-mail embaralhados, localização, amizades e stories somem', async () => {
+  const [EX, AM] = ['excl1Desc000001', 'excl2Desc000001'];
+  const tel = H('lembra:21988887777');
+  await call('/friends/card', EX, { name: 'Sai Daqui', phoneHash: tel });
+  await amigos(EX, AM);
+  await call('/friends/perto', EX, { lat: -22.9, lon: -43.2 });
+  const sid = (await call('/friends/story-post', EX, { photo: 'data:image/jpeg;base64,AAAA' })).data.id;
+  const mh = H(`lembra-mail:${EX.toLowerCase()}@teste.local`);
+  assert.equal(kv.get(`phash:${tel}`), EX); assert.equal(kv.get(`mhash:${mh}`), EX); assert.ok(kv.has(`geop:${EX}`)); assert.ok(kv.has(`storyimg:${sid}`));
+  assert.equal((await call('/account/delete', EX)).status, 200);
+  for (const k of [`card:${EX}`, `phash:${tel}`, `mhash:${mh}`, `geop:${EX}`, `storyimg:${sid}`, `stories:${EX}`, `friends:${EX}`, `known:u${EX}`]) assert.equal(kv.has(k), false, `${k} apagado`);
+  assert.ok(!JSON.parse(kv.get(`friends:${AM}`) || '[]').includes(EX), 'some da lista de amigos de quem era amigo');
+  assert.ok(![...kv.entries()].some(([k, v]) => k.startsWith('geo1:') && JSON.parse(v).includes(EX)), 'some do "Perto de você"');
+  // ninguém mais acha a conta pelo celular
+  assert.deepEqual((await call('/friends/contacts', 'exclBusca000001', { hashes: [tel] })).data.rows, []);
 });

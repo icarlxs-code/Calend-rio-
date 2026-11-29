@@ -26,8 +26,13 @@ export async function hashMail(m) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('lembra-mail:' + e));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
+/* escolhas de privacidade são DA CONTA, não do aparelho: quem entra depois no mesmo celular não herda
+   ("Perto de você" ligado, "me encontrem"...). A versão antiga guardava no aparelho: passa para a conta que abrir primeiro. */
+const daConta = (k) => `${k}.${store.user?.uid || 'x'}`;
+const prefLe = (k) => { try { let v = localStorage.getItem(daConta(k)); if (v === null && store.user?.uid) { const velho = localStorage.getItem(k); if (velho !== null) { localStorage.removeItem(k); localStorage.setItem(daConta(k), velho); v = velho; } } return v; } catch { return null; } };
+const prefGrava = (k, v) => { try { localStorage.setItem(daConta(k), v); } catch { /* ok */ } };
 /* "me encontrem pelo e-mail e celular" (ligado por padrão para adultos; menores nunca são achados) */
-export const achavel = () => { try { return localStorage.getItem('lembra.achavel') !== '0'; } catch { return true; } };
+export const achavel = () => prefLe('lembra.achavel') !== '0';
 /* online: avisa o servidor de vez em quando enquanto o app está aberto (pra amigos verem a bolinha verde) */
 let ultPing = 0;
 export function pingOnline() {
@@ -96,9 +101,15 @@ function requestSheet(c, onDone, premio = 0) {
   });
 }
 /* depois de entrar: se veio por um link de amizade, mostra o pedido */
-export async function processFriendLink() {
+export async function processFriendLink(tries = 0) {
   const p = pending();
   if (!p || store.mode !== 'cloud' || !server()) return;
+  // espera a ficha, os termos, a foto, a tela de planos e as comemorações saírem da frente:
+  // o pedido aparece logo em seguida (nunca por cima do cadastro). Se demorar demais, fica para a próxima abertura.
+  if (document.querySelector('.ficha, .termsgate, .photogate, .paywall.is-open, .gx, .ob, .okfx, .spaceveil, .vip, .sheet-wrap.is-open')) {
+    if (tries < 200) setTimeout(() => processFriendLink(tries + 1), 1500);
+    return;
+  }
   try { localStorage.removeItem(LS); } catch { /* ok */ }
   try {
     const r = await call('/friends/open', { token: p.token, since: store.user?.metadata?.creationTime ? Date.parse(store.user.metadata.creationTime) : 0 });
@@ -121,18 +132,18 @@ const sugCard = (c) => `<div class="fsug" data-sug="${esc(c.uid)}">
   </div>`;
 const PERTO = 'lembra.perto';
 // DESLIGADO por padrão (LGPD): só entra quem ligou de propósito; dá pra desligar quando quiser
-const pertoLigado = () => { try { return localStorage.getItem(PERTO) === '1'; } catch { return false; } };
+const pertoLigado = () => prefLe(PERTO) === '1';
 /* atualiza a região em segundo plano (no máximo a cada 3 h), só se a permissão já foi dada */
 export async function pertoAuto() {
   if (store.mode !== 'cloud' || !server() || !store.solo || store.shared || !store.user) return;
   // quem ficou "ligado" só pelo padrão antigo (sem ter escolhido): tira a região do servidor uma vez
   if (!pertoLigado()) {
-    try { if (localStorage.getItem('lembra.perto.limpo')) return; await call('/friends/perto', { on: false }); localStorage.setItem('lembra.perto.limpo', '1'); } catch { /* tenta na próxima */ }
+    try { if (prefLe('lembra.perto.limpo')) return; await call('/friends/perto', { on: false }); prefGrava('lembra.perto.limpo', '1'); } catch { /* tenta na próxima */ }
     return;
   }
-  try { if (Date.now() - Number(localStorage.getItem('lembra.perto.at') || 0) < 3 * 3600e3) return; } catch { /* ok */ }
+  if (Date.now() - Number(prefLe('lembra.perto.at') || 0) < 3 * 3600e3) return;
   try { const st = await navigator.permissions?.query({ name: 'geolocation' }); if (st && st.state !== 'granted') return; } catch { return; }
-  try { const pos = await localizacao(); await call('/friends/perto', pos); localStorage.setItem('lembra.perto.at', String(Date.now())); } catch { /* ok */ }
+  try { const pos = await localizacao(); await call('/friends/perto', pos); prefGrava('lembra.perto.at', String(Date.now())); } catch { /* ok */ }
 }
 function localizacao() {
   return new Promise((res, rej) => {
@@ -241,7 +252,7 @@ export function openFriends() {
     const em = x.el.querySelector('[data-email]'); if (em) em.onclick = () => porEmail(() => load(x));
     const pt = x.el.querySelector('[data-perto]'); if (pt) pt.onclick = () => pertoDeVoce(x, true);
     const pte = x.el.querySelector('[data-perto-tenta]'); if (pte) pte.onclick = () => { pertoErr = ''; perto = null; x.set(html()); pertoDeVoce(x, false); };
-    const ach = x.el.querySelector('[data-achavel]'); if (ach) ach.onchange = () => { try { localStorage.setItem('lembra.achavel', ach.checked ? '1' : '0'); } catch { /* ok */ } lastCard = ''; publishCard(); toast(ach.checked ? 'Quem tem seu e-mail ou celular pode te achar' : 'Ninguém te acha pelo e-mail ou celular'); };
+    const ach = x.el.querySelector('[data-achavel]'); if (ach) ach.onchange = () => { prefGrava('lembra.achavel', ach.checked ? '1' : '0'); lastCard = ''; publishCard(); toast(ach.checked ? 'Quem tem seu e-mail ou celular pode te achar' : 'Ninguém te acha pelo e-mail ou celular'); };
     x.el.querySelectorAll('[data-pp]').forEach((b) => (b.onclick = () => openPublicProfile(b.dataset.pp).then((pp) => { const t = setInterval(() => { if (pp.closed) { clearInterval(t); load(x); carregaSug(x); } }, 500); })));
     x.el.querySelectorAll('[data-add]').forEach((b) => (b.onclick = async () => {
       const u = b.dataset.add; b.disabled = true;
@@ -257,18 +268,18 @@ export function openFriends() {
   const pertoDeVoce = async (x, pediu) => {
     if (pediu && pertoLigado()) {
       const des = await confirmDialog({ title: 'Desligar “Perto de você”?', text: 'Com ele ligado, quem usa o Lembra num raio de 100 km te encontra (só aparece a distância aproximada, nunca onde você está). Desligado, você some da lista e também não vê quem está perto.', ok: 'Desligar', danger: true });
-      if (des) { try { localStorage.setItem(PERTO, '0'); } catch { /* ok */ } perto = null; call('/friends/perto', { on: false }).catch(() => {}); x.set(html()); toast('Perto de você desligado'); }
+      if (des) { prefGrava(PERTO, '0'); perto = null; call('/friends/perto', { on: false }).catch(() => {}); x.set(html()); toast('Perto de você desligado'); }
       return;
     }
     if (pediu) {
       const ok = await confirmDialog({ title: 'Ligar “Perto de você”?', text: 'Você passa a aparecer para quem usa o Lembra num raio de até 100 km, e vê quem está perto. Ninguém vê onde você está, só a distância aproximada (por exemplo “a ~20 km”). Dá pra desligar quando quiser.', ok: 'Ligar' });
       if (!ok) return;
-      try { localStorage.setItem(PERTO, '1'); } catch { /* ok */ }
+      prefGrava(PERTO, '1');
     }
     try {
       const pos = await localizacao();
       const r = await call('/friends/perto', pos);
-      try { localStorage.setItem('lembra.perto.at', String(Date.now())); } catch { /* ok */ }
+      prefGrava('lembra.perto.at', String(Date.now()));
       perto = r.rows || []; pertoErr = ''; if (pediu) aba = 'descobrir'; if (!x.closed) x.set(html());
       if (pediu) toast(perto.length ? `${perto.length} ${perto.length === 1 ? 'pessoa' : 'pessoas'} perto de você 📍` : 'Pronto! Quem estiver perto aparece aqui 📍');
     } catch (e) { perto = []; pertoErr = e.message || 'Não consegui ver quem está perto agora.'; if (!x.closed) x.set(html()); if (pediu) toast(pertoErr); }

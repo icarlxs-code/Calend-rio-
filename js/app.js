@@ -434,6 +434,9 @@ const actions = {
       // antes de sair: este aparelho para de receber as notificações desta conta (privacidade)
       await Promise.race([push.unregisterDevice(), new Promise((r) => setTimeout(r, 4000))]);
       window.__saiu = true;
+      // celular emprestado não guarda nada de ninguém: amigos, stories, ranking e visitas guardados desta conta saem junto
+      try { const u = store.user?.uid; if (u) Object.keys(localStorage).filter((k) => k.startsWith(`lembra.c.${u}.`)).forEach((k) => localStorage.removeItem(k)); } catch { /* ok */ }
+      try { await Promise.all(['lembra-stories-v1', 'lembra-notif'].map((c) => caches.delete(c))); } catch { /* ok */ }
       await cloudApi.signOut();
       // (não apaga o banco do login aqui: com o app aberto, o apagar fica pendente e levaria junto o próximo login)
       try { Object.keys(localStorage).filter((k) => /^firebase:authUser:/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch { /* ok */ }
@@ -1233,8 +1236,10 @@ function startApp() {
   // amizades: publica o cartão (nível, emblemas) e, se veio por um link de amizade, mostra o pedido
   setTimeout(() => import('./frase.js').then((F) => F.confereAvisoTocado()).catch(() => {}), 1500);
   // equipe interna: quem tem cargo vê o "Painel da equipe" em Ajustes
-  setTimeout(() => import('./views/staff.js').then(async (S) => { window.__equipe = await S.minhaEquipe(); if (window.__equipe?.perms?.length && ui.tab === 'ajustes') render(); }).catch(() => {}), 4000);
-  setTimeout(() => import('./friends.js').then((f) => { f.publishCard(); f.processFriendLink(); f.pingOnline(); setTimeout(f.pertoAuto, 15e3); setInterval(f.pingOnline, 60e3); document.addEventListener('visibilitychange', f.pingOnline); import('./game.js').then((gm) => gm.onGame(() => { clearTimeout(window.__cardT); window.__cardT = setTimeout(f.publishCard, 8000); })); }).catch(() => {}), 5000);
+  setTimeout(() => import('./views/staff.js').then(async (S) => { window.__equipe = await S.minhaEquipe(); if ((window.__equipe?.perms?.length || window.__equipe?.confirmar) && ui.tab === 'ajustes') render(); }).catch(() => {}), 4000);
+  // veio por um link de amizade: o pedido aparece assim que o cadastro sair da frente (antes esperava 5 s fixos)
+  setTimeout(() => import('./friends.js').then((f) => f.processFriendLink()).catch(() => {}), 1200);
+  setTimeout(() => import('./friends.js').then((f) => { f.publishCard(); f.pingOnline(); setTimeout(f.pertoAuto, 15e3); setInterval(f.pingOnline, 60e3); document.addEventListener('visibilitychange', f.pingOnline); import('./game.js').then((gm) => gm.onGame(() => { clearTimeout(window.__cardT); window.__cardT = setTimeout(f.publishCard, 8000); })); }).catch(() => {}), 5000);
   setTimeout(askReinstall, 2500); // aviso de instalar a versão nova (só para quem precisa)
   // versão: confere se há nova ao voltar para o app (atualiza sozinho) e mostra as novidades uma vez
   import('./version.js').then((v) => {

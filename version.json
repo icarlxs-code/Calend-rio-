@@ -1,22 +1,22 @@
 {
-  "version": "2.24.3",
-  "build": "256a4h45",
-  "date": "2026-11-24",
+  "version": "2.24.4",
+  "build": "v22hfeou",
+  "date": "2026-11-29",
   "min": "2.22.0",
-  "title": "Hoje mais simples",
+  "title": "Mais segurança e privacidade",
   "notes": [
-    "Arrastar o Lembra ficou liso: ele cola no seu dedo, sem atraso.",
-    "O Lembra não some mais da tela quando você arrasta ele.",
-    "Modo noturno preto de verdade, com o laranja do Lembra.",
-    "A tela Hoje ficou mais simples: stories no topo, semana compacta e o próximo lembrete em destaque.",
-    "O Lembra se mexe com mais jeito e gasta menos bateria.",
-    "App com a cara nova do Lembra: creme, laranja e fonte Nunito.",
-    "Ranking liberado pra todo mundo durante o grátis (até 31/12/2026).",
-    "Quem chega pelo convite já cai em “Criar conta”.",
-    "“Perto de você” agora é opcional: você liga se quiser.",
-    "Painel da equipe: cargos (Suporte, Moderação, Marketing, Dados, Financeiro, RH, Produto, Administração), cada um vê só o que precisa.",
-    "Tudo grátis até 31 de dezembro de 2026, inclusive o assistente com IA.",
-    "Tocou na notificação da frase? Ela abre no app e fica até você fechar, com 6 modelos de imagem pra compartilhar."
+    "Mais segurança e privacidade nos amigos, no perfil e na busca por e-mail e celular.",
+    "Quem desligou “me encontrem” ou é menor de idade não é achado nem pelo número de celular.",
+    "Ninguém consegue se passar pelo seu e-mail ou pelo seu número para ser achado no seu lugar.",
+    "Denúncia de story mais justa: só derruba quando pessoas diferentes que viram o story denunciam.",
+    "Contas de 13 a 17 anos só recebem pedido de amizade pelo link de convite delas.",
+    "Sair da conta fecha tudo na hora, sem nenhum erro escondido.",
+    "Suas escolhas de privacidade (“Perto de você”, “me encontrem”) agora são da sua conta, não do celular: quem entra depois no mesmo aparelho não herda nada.",
+    "Ao sair da conta, as fotos de stories e a lista de amigos guardadas no celular são apagadas.",
+    "Convite de amizade: o pedido aparece logo depois do cadastro, nunca por cima da ficha.",
+    "Nos últimos 15 dias do grátis, o app avisa com contagem regressiva para ninguém ser pego de surpresa.",
+    "O Lembra gasta bem menos bateria: parado, ele descansa entre um gesto e outro.",
+    "Horário escolhido ao criar lembrete agora fica legível no claro e no noturno."
   ],
-  "builtAt": "2026-11-24T02:29:46.953Z"
+  "builtAt": "2026-11-29T05:40:05.072Z"
 }

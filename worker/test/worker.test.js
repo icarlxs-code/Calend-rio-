@@ -153,6 +153,19 @@ test('chat grátis: se o modelo grande falhar, usa o menor', async () => {
   assert.equal((await r.json()).answer, 'ok pequeno');
 });
 
+test('assistente: cota do dia por pessoa (uma conta não acaba com a IA grátis de todo mundo)', async () => {
+  const AI = { run: async () => ({ response: 'ok' }) };
+  kv.set(`bill:${uidOf('cota@teste.local')}`, JSON.stringify({ lifetime: true })); // conta com plano
+  const pergunta = () => handle(new Request('https://w.dev/ask', { method: 'POST', headers: { Authorization: `Bearer ${token('cota@teste.local')}` }, body: JSON.stringify({ question: 'oi', context: 'x' }) }), { ...env, AI });
+  assert.equal((await pergunta()).status, 200);
+  const k = [...kv.keys()].find((x) => x.startsWith(`askd:u${uidOf('cota@teste.local').replace(/[^A-Za-z0-9]/g, '').slice(0, 24)}:`));
+  assert.ok(k, 'conta as perguntas do dia');
+  kv.set(k, '60');
+  const r = await pergunta();
+  assert.equal(r.status, 429);
+  assert.match((await r.json()).error, /Amanhã ele volta/);
+});
+
 test('chat sem chave avisa claramente', async () => {
   const r = await call('/ask', { as: 'icarlxs@gmail.com', body: { question: 'oi', context: 'x' } });
   assert.equal(r.status, 412);

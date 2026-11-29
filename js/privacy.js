@@ -104,6 +104,8 @@ async function deleteEverything(password) {
   try { sessionStorage.setItem('lembra.deleted', '1'); } catch { /* ok */ }
   await account.deleteUser();
   try { Object.keys(localStorage).filter((k) => /^(lembra|cal\.|pauta)/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch { /* ok */ }
+  // fotos de stories dos amigos e a última notificação tocada também saem do aparelho
+  try { await Promise.all(['lembra-stories-v1', 'lembra-notif'].map((c) => caches.delete(c))); } catch { /* ok */ }
 }
 
 export function openPrivacy() {

@@ -80,7 +80,14 @@ function loop(now) {
   if (typeof document !== 'undefined' && document.hidden) return;
   if (now - lastLoop >= 1000 / 60 - 1.5) {
     lastLoop = now;
-    RIGS.forEach((r) => { if (!r.el.isConnected) return r.stop(); if (precisa(r)) r.frame(now); });
+    RIGS.forEach((r) => {
+      if (!r.el.isConnected) return r.stop();
+      if (!precisa(r)) return;
+      // em repouso (respirando, piscando, segurando a pose) desenha a 30 quadros por segundo: o olho não nota e a bateria agradece.
+      // Arrastando, falando, tonto ou no meio de um gesto: 60 (bem liso).
+      if (!r.dr && !r.talk && !r.tonto && !r.q.length && now - (r.lastDraw || 0) < 1000 / 30 - 2) return;
+      r.lastDraw = now; r.frame(now);
+    });
   }
   for (const r of RIGS) if (precisa(r)) { rafId = requestAnimationFrame(loop); return; }
 }
@@ -133,7 +140,9 @@ class Rig {
   }
   quieto() {
     const e = EMO[this.mood] || {};
-    if (this.q.length || this.dr || this.tonto || this.talk || this.mood === 'triste' || (e.loop && !this.calm)) return false;
+    // gestos repetidos (acenar, cochilar…) também descansam ENTRE um gesto e outro: o boneco acorda sozinho na hora
+    // do próximo (dorme() agenda pelo loopAt). Antes ficavam redesenhando 60 vezes por segundo parados (bateria).
+    if (this.q.length || this.dr || this.tonto || this.talk || this.mood === 'triste' || (e.loop === 'tremer' && !this.calm)) return false;
     if (this.pp && Object.values(this.pp).some((o) => o && this.t - o[1] < 0.15)) return false;
     if (this.pm && this.t - this.pmT < 0.12) return false;
     for (const k in this.s) if (!this.s[k].calma()) return false;
@@ -386,7 +395,7 @@ class Rig {
     if (this.t >= this.next.blink) { this.blink(Math.random() < 0.2); this.next.blink = this.t + 2.2 + Math.random() * 3.6; }
     if (e.loop && !this.calm && this.t >= this.loopAt) {
       const L = e.loop;
-      if (L === 'tchau') { this.act('tchau'); this.loopAt = this.t + 3.2 + Math.random() * 2; }
+      if (L === 'tchau') { if (this.loopN++ >= 3) return this.setMood('feliz'); this.act('tchau'); this.loopAt = this.t + 3.2 + Math.random() * 2; } // acena 3 vezes e fica sorrindo
       else if (L === 'pulo') { if (this.loopN++ >= 3) return this.setMood('feliz'); this.act('pulo'); this.loopAt = this.t + 0.95; } // comemora: até 3 pulos
       else if (L === 'danca') {
         if (this.loopN++ >= 4) return this.setMood('feliz');      // dança: até 4 compassos (~1,7 s)

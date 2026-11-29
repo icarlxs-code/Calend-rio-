@@ -28,7 +28,9 @@ export const lastKnown = () => { try { const j = JSON.parse(localStorage.getItem
 /* A conta pode usar o app agora? (conta própria sem plano ativo: tudo travado) */
 /* Lançamento: tudo grátis para todo mundo até 31/12/2026 às 23:59 (horário de Brasília) */
 export const FREE_UNTIL = Date.UTC(2027, 0, 1, 3, 0, 0);
-export const emLancamento = (now = Date.now()) => now < FREE_UNTIL;
+// teste local (emulador): simula o fim do período grátis sem mexer no relógio do celular
+export const fimGratisTeste = () => { try { return localStorage.getItem('cal.emulator') === '1' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && localStorage.getItem('lembra.teste.fimGratis') === '1'; } catch { return false; } };
+export const emLancamento = (now = Date.now()) => now < FREE_UNTIL && !fimGratisTeste();
 export function hasAccess() {
   if (!store.solo || store.mode !== 'cloud') return true;
   if (emLancamento()) return true;
@@ -88,11 +90,14 @@ export function trialBanner() {
     </button>`;
   }
   if (emLancamento() && (!b || !['lifetime', 'monthly', 'comp'].includes(b.plan))) {
-    try { if (localStorage.getItem('lembra.gratisbar') === '1') return ''; } catch { /* ok */ }
-    return `<button class="trialbar trialbar--free" data-action="gratis-info">
-      <span class="trialbar__ic">${icon('gift', 16)}</span>
-      <span><b>Tudo grátis até 31/12/2026</b><small>Todos os recursos liberados, inclusive o assistente com IA</small></span>
-      <span class="trialbar__go">Saiba mais</span>
+    // nos últimos 15 dias vira contagem regressiva (e não dá pra esconder): ninguém é pego de surpresa no dia 1º
+    const dias = Math.max(1, Math.ceil((FREE_UNTIL - Date.now()) / 864e5));
+    const fim = dias <= 15;
+    if (!fim) { try { if (localStorage.getItem('lembra.gratisbar') === '1') return ''; } catch { /* ok */ } }
+    return `<button class="trialbar trialbar--free${fim && dias <= 3 ? ' is-ending' : ''}" data-action="${fim ? 'plans' : 'gratis-info'}">
+      <span class="trialbar__ic">${icon(fim ? 'clock' : 'gift', 16)}</span>
+      <span><b>${fim ? (dias === 1 ? 'O grátis acaba hoje, às 23h59' : `O grátis acaba em ${dias} dias`) : 'Tudo grátis até 31/12/2026'}</b><small>${fim ? 'Escolha seu plano para os lembretes não pararem em 1º de janeiro' : 'Todos os recursos liberados, inclusive o assistente com IA'}</small></span>
+      <span class="trialbar__go">${fim ? 'Ver planos' : 'Saiba mais'}</span>
     </button>`;
   }
   if (!b || b.plan !== 'trial') return '';

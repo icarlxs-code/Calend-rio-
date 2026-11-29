@@ -47,3 +47,33 @@ test('moderação: vê denúncias sem saber quem denunciou e tira o story do ar'
   assert.equal(kv.has('storyimg:st1'), false);
   assert.equal((await call('/staff/reports', SUP)).data.rows[0].resolvida.acao, 'removido');
 });
+
+test('denúncia por código: chegar denúncia nova no meio não faz a moderação agir na denúncia errada', async () => {
+  kv.set('stories:alvoUid00000002', JSON.stringify([{ id: 'st2', at: Date.now(), views: {} }])); kv.set('storyimg:st2', 'data:image/jpeg;base64,AA');
+  kv.set('reports', JSON.stringify([{ rid: 'aaa111', by: 'x1Uid0000000001', owner: 'alvoUid00000002', id: 'st2', motivo: 'Nudez', at: Date.now() }]));
+  const r = (await call('/staff/reports', SUP)).data.rows;
+  // chega outra denúncia antes do clique (a lista "anda" uma posição)
+  const l = JSON.parse(kv.get('reports')); l.unshift({ rid: 'bbb222', by: 'x2Uid0000000001', owner: 'outroUid0000001', id: '', motivo: 'Perfil falso', at: Date.now() }); kv.set('reports', JSON.stringify(l));
+  await call('/staff/report-action', SUP, { rid: r[0].rid, i: r[0].i, acao: 'remover' });
+  assert.equal(kv.has('storyimg:st2'), false, 'tirou do ar o story certo');
+  const depois = JSON.parse(kv.get('reports'));
+  assert.equal(depois.find((x) => x.rid === 'bbb222').resolvida, undefined, 'a denúncia nova continua aberta');
+});
+
+test('e-mail não confirmado não entra na equipe (ninguém cria conta com o e-mail de um funcionário)', async () => {
+  const { permsOf } = await import('../src/staff.js');
+  await call('/staff/set', DONO, { email: 'novo@teste.local', cargos: ['suporte'] });
+  assert.deepEqual((await permsOf(env, { email: 'novo@teste.local', verified: false })).perms, []);
+  assert.equal((await permsOf(env, { email: 'novo@teste.local', verified: false })).confirmar, true);
+  assert.deepEqual((await permsOf(env, { email: 'novo@teste.local', verified: true })).perms, ['suporte']);
+});
+
+test('suporte (equipe) não vê o e-mail completo de quem escreveu; o dono vê', async () => {
+  const U = ['cliUid000000001', 'cliente.silva@teste.local'];
+  await call('/staff/set', DONO, { email: 'sup@teste.local', cargos: ['suporte'] });
+  await call('/support/send', U, { text: 'Oi, preciso de ajuda' });
+  const eq = (await call('/support/inbox', SUP)).data.inbox.find((x) => x.name);
+  assert.ok(!JSON.stringify(eq).includes('cliente.silva'), 'equipe vê o e-mail mascarado');
+  const dn = (await call('/support/inbox', DONO)).data.inbox;
+  assert.ok(JSON.stringify(dn).includes('cliente.silva@teste.local'), 'o dono vê o e-mail');
+});

@@ -29,7 +29,8 @@ function cleanEntry(uid, b, prev, now) {
     hide: !!b.hide, vip: !!b.vip, at: now,
   };
 }
-const pub = (e, pos) => ({ pos, uid: e.uid, name: e.hide ? 'Pessoa anônima' : e.name, photo: e.hide ? null : e.photo, color: e.color, level: e.level, streak: e.streak, vip: e.vip });
+// anônimo: nem o código da conta vai para os outros (só a própria pessoa recebe o dela)
+const pub = (e, pos, viewer) => ({ pos, uid: e.hide && e.uid !== viewer ? '' : e.uid, name: e.hide ? 'Pessoa anônima' : e.name, photo: e.hide ? null : e.photo, color: e.color, level: e.level, streak: e.streak, vip: e.vip });
 
 /* placar em memória sobre qualquer armazenamento (SQL no servidor, chave única nos testes) */
 function board(load, save) {
@@ -56,12 +57,12 @@ function board(load, save) {
     async view(uid, kind = 'all', { limit = 50, now = Date.now() } = {}) {
       await ensure();
       const list = rank(kind === 'month' ? 'month' : 'all', now);
-      const top = list.slice(0, limit).map((x, i) => ({ ...pub(x.e, i + 1), points: x.v }));
+      const top = list.slice(0, limit).map((x, i) => ({ ...pub(x.e, i + 1, uid), points: x.v }));
       const i = list.findIndex((x) => x.e.uid === uid);
       const me = all.get(uid);
-      const mine = i >= 0 ? { ...pub(list[i].e, i + 1), points: list[i].v } : me ? { ...pub(me, null), points: 0 } : null;
+      const mine = i >= 0 ? { ...pub(list[i].e, i + 1, uid), points: list[i].v } : me ? { ...pub(me, null, uid), points: 0 } : null;
       // quem está logo acima (para "faltam X pontos para passar fulano")
-      const above = i > 0 ? { ...pub(list[i - 1].e, i), points: list[i - 1].v } : null;
+      const above = i > 0 ? { ...pub(list[i - 1].e, i, uid), points: list[i - 1].v } : null;
       return { kind: kind === 'month' ? 'month' : 'all', month: monthKey(now), total: list.length, top, me: mine, above };
     },
     async remove(uid) { await ensure(); all.delete(uid); sorted = { all: null, month: null }; },

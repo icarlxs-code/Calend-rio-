@@ -58,7 +58,7 @@ export async function connect(config) {
     confirmReset: (code, pass) => authApi.confirmPasswordReset(auth, code, pass),
     applyCode: (code) => authApi.applyActionCode(auth, code),
     // sair: a agenda guardada neste celular é apagada (celular emprestado não guarda nada de ninguém)
-    signOut: async () => { while (subs.length) subs.pop().stop(); await idb.clear().catch(() => {}); return authApi.signOut(auth); },
+    signOut: async () => { while (subs.length) subs.pop().stop(); for (const stop of [...extras]) stop(); await idb.clear().catch(() => {}); return authApi.signOut(auth); },
     signUp: async (email, pass, name) => {
       const cred = await authApi.createUserWithEmailAndPassword(auth, email, pass);
       if (name) await authApi.updateProfile(cred.user, { displayName: name }).catch(() => {});
@@ -74,6 +74,7 @@ export const account = {
   emailVerified: () => !!auth?.currentUser?.emailVerified,
   resendVerification: () => authApi.sendEmailVerification(auth.currentUser),
   reload: () => auth.currentUser.reload(),
+  refreshToken: () => auth.currentUser.getIdToken(true), // e-mail confirmado agora: o servidor passa a saber na hora
   /* confirma a senha antes de ações sensíveis (excluir a conta) */
   async reauth(password) {
     const u = auth.currentUser;
@@ -172,6 +173,8 @@ function localApply(path, id, item) {
   l.emit(); l.save();
 }
 const subs = [];
+const extras = new Set(); // ouvintes da conta fora da agenda (Pessoal, agenda compartilhada, painel): param ao sair da conta
+const guarda = (un) => { const stop = () => { extras.delete(stop); un(); }; extras.add(stop); return stop; };
 
 /* ---------- celular por SMS (Firebase Phone Auth) ----------
    Confirmar o celular: liga o número à conta já aberta.
@@ -249,7 +252,7 @@ const backend = {
   },
   /* painel do dono ao vivo: avisa a cada mudança em qualquer conta */
   watchStats(cb, onErr) {
-    return fs.onSnapshot(fs.collection(db, 'stats'), (snap) => cb(snap.docs.map((d) => ({ ...d.data(), uid: d.id }))), onErr);
+    return guarda(fs.onSnapshot(fs.collection(db, 'stats'), (snap) => cb(snap.docs.map((d) => ({ ...d.data(), uid: d.id }))), onErr));
   },
   async getProfile(uid) {
     const s = await fs.getDoc(fs.doc(db, 'users', uid));
@@ -283,7 +286,7 @@ const backend = {
     return snap.docs.map((d) => ({ ...d.data(), id: d.id })).sort((a, b) => b.createdAt - a.createdAt);
   },
   watchTeam(owner, cb) {
-    return fs.onSnapshot(fs.doc(db, 'teams', owner), (s) => cb(s.exists() ? s.data() : null), () => cb(null));
+    return guarda(fs.onSnapshot(fs.doc(db, 'teams', owner), (s) => cb(s.exists() ? s.data() : null), () => cb(null)));
   },
   /* Convidado entra, tudo de uma vez: gasta o convite (uso único), registra a entrada e se acrescenta na equipe.
      As regras do Firebase conferem o convite, a validade, se a agenda está ativa e se ainda há vaga. */
@@ -352,7 +355,7 @@ const backend = {
     const u = auth.currentUser;
     if (!u) return () => {};
     const s = syncCollection(['pessoal', u.uid, 'itens'], onData, onErr);
-    return s.stop;
+    return guarda(s.stop);
   },
   writePersonal(item) {
     const path = ['pessoal', auth.currentUser.uid, 'itens'];
