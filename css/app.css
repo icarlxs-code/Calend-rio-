@@ -529,7 +529,9 @@ h1, h2, h3, h4, p { margin: 0; }
 .cohero .logo { box-shadow: 0 6px 24px color-mix(in srgb, var(--cc) 35%, transparent); }
 .cohero h2 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; margin-top: 4px; }
 .cohero__ig { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--text-2); text-decoration: none; }
-.cohero__btns { display: flex; gap: 8px; margin-top: 8px; }
+.cohero__btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; width: 100%; max-width: 420px; padding: 0 16px; box-sizing: border-box; }
+.cohero__btns .btn { width: 100%; justify-content: center; white-space: nowrap; }
+.cohero__btns .btn:first-child { grid-column: 1 / -1; }
 
 /* ---------- linhas (detalhes) ---------- */
 .rows { list-style: none; margin: 0; padding: 0 14px; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); }

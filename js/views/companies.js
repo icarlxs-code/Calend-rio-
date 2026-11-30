@@ -78,7 +78,7 @@ function companyHtml(id) {
     <div class="cohero__btns">
       <button class="btn btn--primary btn--sm" data-act="new">${icon('plus', 16)} Evento</button>
       <button class="btn btn--soft btn--sm" data-act="share">${icon('link', 16)} Link do cliente</button>
-      <button class="btn btn--soft btn--sm" data-act="clientview">${icon('eye', 16)} Ver como o cliente</button>
+      <button class="btn btn--soft btn--sm" data-act="clientview">${icon('eye', 16)} Ver como cliente</button>
     </div>
   </div>
 

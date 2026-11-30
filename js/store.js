@@ -82,6 +82,8 @@ export const store = {
   },
   canEdit(col, item) {
     if (this.mode !== 'cloud' || !['events', 'notes', 'companies'].includes(col)) return true;
+    // na SUA própria agenda tudo é seu (itens antigos podem ter o código de conta de antes da separação das contas)
+    if (this.solo && !this.shared && this.user && this.workspace === this.user.uid) return true;
     const owner = this.ownerOf(col, item);
     return !owner || owner === this.me;
   },
