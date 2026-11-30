@@ -70,15 +70,15 @@ function companyHtml(id) {
   }).join('');
 
   return `
-  ${sheetHead('', { right: store.canEdit('companies', c) ? `<button class="btn-text" data-act="edit">Editar</button>` : '' })}
+  ${sheetHead('', { left: store.canEdit('companies', c) ? `<button class="btn-text btn-text--danger" data-act="delete">${icon('trash', 16)} Excluir</button>` : '', right: store.canEdit('companies', c) ? `<button class="btn-text" data-act="edit">Editar</button>` : '' })}
   <div class="cohero" style="--cc:${c.color};--cc-soft:${rgba(c.color, 0.14)}">
     ${logo(c, 72, 20)}
     <h2>${esc(c.name)}</h2>
     ${c.instagram ? `<a class="cohero__ig" href="https://instagram.com/${encodeURIComponent(c.instagram)}" target="_blank" rel="noopener">${icon('insta', 14)} @${esc(c.instagram)}</a>` : ''}
     <div class="cohero__btns">
       <button class="btn btn--primary btn--sm" data-act="new">${icon('plus', 16)} Evento</button>
-      ${WORK.clientLike ? `<button class="btn btn--soft btn--sm" data-act="clientview">${icon('eye', 16)} Página do cliente</button>` : ''}
-      <button class="btn btn--soft btn--sm" data-act="share">${icon('share', 16)} Enviar</button>
+      <button class="btn btn--soft btn--sm" data-act="share">${icon('link', 16)} Link do cliente</button>
+      <button class="btn btn--soft btn--sm" data-act="clientview">${icon('eye', 16)} Ver como o cliente</button>
     </div>
   </div>
 
@@ -109,7 +109,7 @@ function companyHtml(id) {
       <h2 class="block__title">Últimas 2 semanas</h2>
       ${past.map((e) => eventCard(e, { showDate: true, compact: true })).join('')}
     </section>` : ''}
-    ${store.canEdit('companies', c) ? `<button type="button" class="btn btn--danger-soft btn--block" data-act="delete">${icon('trash', 18)} Excluir ${ent(false, true)}</button>` : ''}
+    ${store.canEdit('companies', c) ? `<button type="button" class="btn btn--danger-soft btn--block" data-act="delete2">${icon('trash', 18)} Excluir ${ent(false, true)}</button>` : ''}
   </div>`;
 }
 
@@ -125,6 +125,7 @@ function mountCompany(api, id) {
   on('share', () => openShare(id));
   on('clientview', () => openClientPreview(id));
   on('delete', () => excluirEmpresa(id, { onDone: () => api.close() }));
+  on('delete2', () => excluirEmpresa(id, { onDone: () => api.close() }));
 }
 
 /* Excluir empresa: a MESMA rotina na página da empresa e no editor

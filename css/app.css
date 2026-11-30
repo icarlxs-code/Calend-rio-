@@ -4383,3 +4383,24 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .scam__gal.is-pisca { animation: scamPisca .35s ease-in-out 3; }
 @keyframes scamPisca { 50% { background: #FF6A1A; transform: scale(1.12); } }
 .scam__aviso { position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%); z-index: 9800; background: rgba(0,0,0,.8); color: #fff; font: 800 15px Nunito, system-ui, sans-serif; padding: 10px 16px; border-radius: 999px; white-space: nowrap; }
+
+/* Página do cliente: só o cronograma, limpo e objetivo */
+.crx { min-height: 100vh; background: #F7F7F8; color: #16161C; font-family: inherit; }
+.crx__top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: calc(14px + env(safe-area-inset-top)) 16px 14px; background: #fff; border-bottom: 1px solid #E6E6EA; flex-wrap: wrap; }
+.crx__top h1 { margin: 0; font-size: 19px; font-weight: 800; }
+.crx__top p { margin: 2px 0 0; font-size: 13px; color: #5C5C66; }
+.crx__back { flex-basis: 100%; border: 0; background: none; color: #5C5C66; font: inherit; font-size: 13px; padding: 0 0 6px; display: inline-flex; align-items: center; gap: 4px; }
+.crx__body { max-width: 680px; margin: 0 auto; padding: 8px 16px 32px; }
+.crx__sem { margin: 22px 0 8px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #5C5C66; }
+.crx__dia { display: flex; align-items: baseline; gap: 8px; margin: 14px 0 6px; }
+.crx__dia b { font-size: 22px; font-weight: 800; color: var(--cc); }
+.crx__dia span { font-size: 14px; font-weight: 700; }
+.crx__item { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding: 12px 14px; margin-bottom: 8px; background: #fff; border: 1px solid #E6E6EA; border-left: 4px solid var(--cc); border-radius: 12px; }
+.crx__item time { font-size: 14px; font-weight: 800; padding-top: 2px; }
+.crx__item small { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #5C5C66; }
+.crx__item h3 { margin: 2px 0 0; font-size: 15px; font-weight: 700; line-height: 1.3; }
+.crx__item p { margin: 4px 0 0; font-size: 13px; color: #3C3C44; line-height: 1.4; }
+.crx__loc { display: flex; align-items: center; gap: 4px; }
+.crx__vazio { text-align: center; padding: 60px 20px; color: #5C5C66; }
+.crx__pe { text-align: center; font-size: 12px; color: #6B6B75; padding: 0 16px 28px; }
+.btn-text--danger { color: #C62828; display: inline-flex; align-items: center; gap: 4px; }

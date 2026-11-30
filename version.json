@@ -1,7 +1,7 @@
 {
   "version": "2.34.1",
-  "build": "vs4jctws",
-  "date": "2026-11-29",
+  "build": "5b5cxrnk",
+  "date": "2026-11-30",
   "min": "2.34.0",
   "title": "Mais segurança e privacidade",
   "notes": [
@@ -18,5 +18,5 @@
     "O Lembra gasta bem menos bateria: parado, ele descansa entre um gesto e outro.",
     "Horário escolhido ao criar lembrete agora fica legível no claro e no noturno."
   ],
-  "builtAt": "2026-11-29T09:49:47.021Z"
+  "builtAt": "2026-11-30T21:24:40.539Z"
 }

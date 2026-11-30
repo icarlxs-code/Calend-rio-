@@ -71,83 +71,34 @@ function grouped(evs) {
 }
 
 function clientHtml(canGoBack) {
+  // Página do cliente: só o cronograma, por dia, do hoje em diante. Sem números internos e sem "o que já foi feito".
   const { company: c, events, updatedAt } = st.data;
   const t = todayKey();
   const color = c.color || '#333';
-  const mk = st.month;
-  const monthEvs = events.filter((e) => e.date.slice(0, 7) === mk);
-  const count = (types) => monthEvs.filter((e) => types.includes(e.type)).length;
-  const published = monthEvs.filter((e) => e.status === 'feito').length;
-
-  let body;
-  if (st.tab === 'proximos') {
-    const upcoming = events.filter((e) => e.date >= t);
-    const recent = events.filter((e) => e.date < t && e.date >= addDays(t, -14)).reverse();
-    body = `
-      ${upcoming.length ? grouped(upcoming) : `<div class="empty">${icon('calendar', 28)}<h3>Nada programado ainda</h3><p>Assim que o cronograma for montado, ele aparece aqui.</p></div>`}
-      ${recent.length ? `<h2 class="csection">Últimos 14 dias</h2>${grouped(recent)}` : ''}`;
-  } else {
-    const [y, m] = mk.split('-').map(Number);
-    const first = new Date(y, m - 1, 1);
-    const start = addDays(toKey(first), -first.getDay());
-    const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i));
-    const shown = cells.slice(35).some((k) => k.slice(0, 7) === mk) ? cells : cells.slice(0, 35);
-    const selEvs = events.filter((e) => e.date === st.sel);
-    body = `
-      <div class="cmonth__nav">
-        <button class="iconbtn" data-c="month" data-v="-1" aria-label="Mês anterior">${icon('left', 20)}</button>
-        <strong>${esc(fmtMonth(mk))}</strong>
-        <button class="iconbtn" data-c="month" data-v="1" aria-label="Próximo mês">${icon('right', 20)}</button>
-      </div>
-      <div class="month month--client">
-        <div class="month__wd">${WD_LETTER.map((l) => `<span>${l}</span>`).join('')}</div>
-        <div class="month__grid">
-          ${shown.map((k) => {
-            const de = events.filter((e) => e.date === k);
-            return `<button class="mday${k.slice(0, 7) === mk ? '' : ' is-out'}${k === t ? ' is-today' : ''}${k === st.sel ? ' is-sel' : ''}" data-c="sel" data-v="${k}">
-              <span class="mday__n">${Number(k.slice(8))}</span>
-              ${de.length ? `<span class="mday__types">${[...new Set(de.map((e) => e.type))].slice(0, 3).map((ty) => `<i class="tdot tdot--${ty}"></i>`).join('')}</span>` : ''}
-            </button>`;
-          }).join('')}
-        </div>
-      </div>
-      <h2 class="csection">${esc(dayLabel(st.sel))}</h2>
-      ${selEvs.length ? selEvs.map(card).join('') : `<p class="muted center">Nada programado neste dia.</p>`}`;
-  }
-
+  const prox = events.filter((e) => e.date >= t).sort((a, b) => (a.date + (a.time || '99')).localeCompare(b.date + (b.time || '99')));
+  const semana = (k) => { const d = fromKey(k); return addDays(k, -((d.getDay() + 6) % 7)); };
+  let ultSem = '', ultDia = '';
+  const lista = prox.map((e) => {
+    let h = '';
+    const s = semana(e.date);
+    if (s !== ultSem) { ultSem = s; h += `<h2 class="crx__sem">${s === semana(t) ? 'Esta semana' : s === addDays(semana(t), 7) ? 'Próxima semana' : `Semana de ${esc(fmtDayShort(s))}`}</h2>`; }
+    if (e.date !== ultDia) { ultDia = e.date; const d = fromKey(e.date); h += `<div class="crx__dia${e.date === t ? ' is-hoje' : ''}"><b>${d.getDate()}</b><span>${esc(dayLabel(e.date))}</span></div>`; }
+    const ty = TYPES[e.type] || TYPES.outro;
+    return h + `<article class="crx__item">
+      <time>${e.time ? fmtTime(e.time) : 'Dia todo'}</time>
+      <div><small>${esc(ty.label)}</small><h3>${esc(e.title || ty.label)}</h3>${e.description ? `<p>${esc(e.description)}</p>` : ''}${e.location ? `<p class="crx__loc">${icon('pin', 13)} ${esc(e.location)}</p>` : ''}</div>
+    </article>`;
+  }).join('');
   return `
-  <div class="client" style="--cc:${color};--cc-on:${textOn(color)};--cc-soft:${rgba(color, 0.1)}">
-    <header class="client__hero">
-      ${canGoBack ? `<button class="client__back" data-c="back">${icon('left', 18)} Voltar ao app</button>` : ''}
-      ${coLogo(c, 76)}
-      <h1>${esc(c.name)}</h1>
-      <p>Cronograma de conteúdo${c.instagram ? ` · @${esc(c.instagram)}` : ''}</p>
+  <div class="crx" style="--cc:${color};--cc-on:${textOn(color)}">
+    <header class="crx__top">
+      ${canGoBack ? `<button class="crx__back" data-c="back">${icon('left', 16)} Voltar ao app</button>` : ''}
+      ${coLogo(c, 52)}
+      <div><h1>${esc(c.name)}</h1><p>Cronograma${c.instagram ? ` · @${esc(c.instagram)}` : ''}</p></div>
     </header>
-    <div class="client__body">
-      <div class="cstats">
-        <div><b>${count(['feed', 'carrossel'])}</b><span>Feed</span></div>
-        <div><b>${count(['reels'])}</b><span>Reels</span></div>
-        <div><b>${count(['story'])}</b><span>Stories</span></div>
-        <div><b>${count(['captacao'])}</b><span>Captações</span></div>
-      </div>
-      <p class="cstats__cap">${esc(fmtMonth(mk))} · ${published} de ${monthEvs.length} já publicados/realizados</p>
-
-      <div class="seg seg--client">
-        <button class="seg__btn${st.tab === 'proximos' ? ' is-on' : ''}" data-c="tab" data-v="proximos">${icon('clock', 15)} Próximos</button>
-        <button class="seg__btn${st.tab === 'mes' ? ' is-on' : ''}" data-c="tab" data-v="mes">${icon('calendar', 15)} Calendário</button>
-      </div>
-
-      ${body}
-
-      <div class="clegend">
-        <span><i class="cstatus cstatus--pendente"></i>Planejado</span>
-        <span><i class="cstatus cstatus--pronto"></i>Agendado / confirmado</span>
-        <span><i class="cstatus cstatus--feito"></i>Publicado / realizado</span>
-      </div>
-      <footer class="client__foot">
-        Atualizado em ${new Date(updatedAt || Date.now()).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}<br>
-        Gestão de conteúdo: <b>${esc(CONFIG.appName)}</b>
-      </footer>
-    </div>
+    <main class="crx__body">
+      ${lista || `<div class="crx__vazio">${icon('calendar', 28)}<h3>Nada programado ainda</h3><p>Assim que o cronograma for montado, ele aparece aqui.</p></div>`}
+    </main>
+    <footer class="crx__pe">Atualizado em ${new Date(updatedAt || Date.now()).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${esc(CONFIG.appName)}</footer>
   </div>`;
 }
