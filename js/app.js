@@ -1360,6 +1360,7 @@ function startApp() {
   import('./rede.js').then((r) => r.repintaRede()).catch(() => {});
   window.addEventListener('lembra:recusada', () => toast('Uma alteração não foi aceita pela nuvem. Ela continua guardada neste aparelho.', { ms: 6000 }));
   startPersonal();
+  import('./financas.js').then(() => window.dispatchEvent(new Event('lembra:done'))).catch((e) => console.warn('financeiro', e)); // avisos de contas e "descontar do saldo?"
   import('./stories.js').then((m) => m.ligaPuxar()).catch(() => {}); // puxar da esquerda abre a câmera do story
   import('./motion/auto.js').catch((e) => console.warn('animações', e));
   personal.onSaved = (b, a) => { if (a && (['renda', 'saldo', 'ciclo'].includes(a.kind) || (a.fin && !b))) return; import('./rank.js').then((r) => r.rankPersonal(b, a)); import('./game.js').then((gm) => gm.onPersonal(b, a)).catch(() => {}); };

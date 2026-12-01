@@ -4691,3 +4691,10 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .lbr__tot.is-out { background: linear-gradient(150deg, #B3261E, #E5484D); } .lbr__tot.is-in { background: linear-gradient(150deg, #0E7A3C, #12A150); }
 .lbr__tot small { font-weight: 700; opacity: .9; } .lbr__tot b { font-size: 28px; font-weight: 900; font-variant-numeric: tabular-nums; } .lbr__tot span { font-size: 12.5px; opacity: .92; }
 .lbr__bts { display: grid; gap: 8px; margin-top: 14px; }
+.fz__conta { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 10px 0; font-size: 18px; font-variant-numeric: tabular-nums; }
+.fz__conta span { color: var(--text-2); text-decoration: line-through; } .fz__conta b { font-size: 22px; font-weight: 900; } .fz__conta b.is-out { color: #E5484D; } .fz__conta b.is-in { color: #12A150; }
+.fz__warn { display: flex; gap: 6px; padding: 10px; border-radius: 12px; background: #FFF1D6; color: #7A4B00; font-size: 13px; text-align: left; }
+.fz__alertas { border-color: #F3C9A8; }
+.fz__al { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+.fz__al > svg { flex: none; margin-top: 2px; } .fz__al div { display: grid; gap: 2px; } .fz__al b { font-size: 14px; } .fz__al small { font-size: 12.5px; color: var(--text-2); line-height: 1.35; }
+.fz__al.is-n3 > svg { color: #E5484D; } .fz__al.is-n2 > svg { color: #E8890C; } .fz__al.is-n1 > svg { color: #2F6FE4; }

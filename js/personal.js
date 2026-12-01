@@ -183,9 +183,13 @@ export function toggleDone(it, day) {
   if (it.repeat && it.repeat !== 'none') {
     const s = new Set(it.doneDates || []);
     s.has(day) ? s.delete(day) : s.add(day);
-    return savePersonal({ ...it, doneDates: [...s] }); // o histórico fica inteiro (a Retrospectiva usa)
+    const r = savePersonal({ ...it, doneDates: [...s] }); // o histórico fica inteiro (a Retrospectiva usa)
+    if (r && Number(it.valor) > 0 && personal.aoValor) try { personal.aoValor(r, day, s.has(day)); } catch { /* ok */ }
+    return r;
   }
-  return savePersonal({ ...it, done: !it.done, doneAt: it.done ? null : Date.now() });
+  const r = savePersonal({ ...it, done: !it.done, doneAt: it.done ? null : Date.now() });
+  if (r && Number(it.valor) > 0 && personal.aoValor) try { personal.aoValor(r, day, !!r.done); } catch { /* ok */ }
+  return r;
 }
 /* Todos os aniversários, do mais próximo ao mais distante */
 export function birthdays() {
@@ -493,7 +497,7 @@ export function buildPersonalSchedule(now = Date.now()) {
       const url = `./#/p/${it.id}`, tag = `p-${it.id}`;
       const k = (s) => `p-${it.id}-${date}-${s}`;
       // conta a pagar: aviso na véspera, às 19h, com o valor (dá tempo de separar o dinheiro)
-      if (it.cat === 'pagar' && !ehRemedio(it)) add(at(addDays(date, -1), '19:00'), `${c.emoji} Amanhã vence`, `${it.title}${comValor(it)}`, k('v1'), tag, url);
+      if (it.cat === 'pagar' && !ehRemedio(it) && !(Number(it.valor) > 0 && personal.extraAvisos)) add(at(addDays(date, -1), '19:00'), `${c.emoji} Amanhã vence`, `${it.title}${comValor(it)}`, k('v1'), tag, url);
       if (it.cat === 'aniversario') {
         add(at(addDays(date, -1), '20:00'), 'Amanhã tem aniversário 🎂', `${it.title} — já pensou no presente?`, k('d1'), tag, url);
         add(at(date, '08:00'), 'Hoje é aniversário 🎂', `${it.title} — não esquece de dar os parabéns!`, k('d0'), tag, url);
@@ -513,6 +517,8 @@ export function buildPersonalSchedule(now = Date.now()) {
       }
     }
   }
+  // dinheiro: contas (3 dias antes, véspera, no dia, atrasada) e entradas (véspera e no dia), inclusive salário e empresas
+  if (personal.extraAvisos) try { for (const a of personal.extraAvisos(now)) add(a.at, a.title, a.body, a.id, a.tag, a.url); } catch (e) { console.warn('avisos fin', e); }
   // resumo da manhã (o dia de hoje) e da noite (o dia de amanhã)
   for (let i = 0; i <= 14; i++) {
     const d = addDays(t, i);
@@ -580,3 +586,4 @@ if (typeof window !== 'undefined') window.addEventListener('lembra:done', () => 
 // renova a lista e o resumo do dia de tempos em tempos (e quando a pessoa volta ao app)
 setInterval(() => { lastSig = ''; syncPersonalSchedule(); }, 3 * 3600e3);
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) syncPersonalSchedule(); });
+if (typeof window !== 'undefined') window.__lembraAvisos = () => buildPersonalSchedule();

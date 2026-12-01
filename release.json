@@ -1,14 +1,12 @@
 {
-  "version": "2.40.0",
+  "version": "2.41.0",
   "date": "2026-12-01",
   "min": "2.34.0",
-  "title": "Ícones novos no app todo",
+  "title": "Saldo que desconta, avisos de contas e análise crítica",
   "notes": [
-    "Todos os ícones do app trocados pelos ícones oficiais do Google (Material Symbols), no mesmo estilo arredondado — mais claros de reconhecer só de olhar.",
-    "Logos de Instagram, WhatsApp, TikTok, YouTube e Pix com o desenho oficial.",
-    "Financeiro redesenhado nas cores do Lembra: saldo, quanto pode gastar hoje, próximo dinheiro, próxima conta, maior e menor gasto — tudo de bate-pronto.",
-    "O Lembra diz o que pagar primeiro (atrasadas e essenciais antes) e o que já dá pra pagar com o que você tem hoje.",
-    "Categorias em grade de ícones coloridos: os mais usados primeiro e “Mais” para o resto.",
-    "Contas antigas ganham categoria automática pelo nome (aluguel, parcela, luz…)."
+    "Marcou uma conta como paga (no Financeiro, na agenda ou pelo Lembra)? O app pergunta se desconta do saldo e mostra antes → depois. Recebeu? Pergunta se soma.",
+    "“Gastei” e “Entrou” já descontam/somam na hora.",
+    "Avisos no celular: faltam 3 dias, faltam 2 dias, amanhã vence, hoje vence e conta atrasada. Salário e entradas: amanhã cai / hoje cai.",
+    "Análise crítica: o Lembra confere suas contas e aponta o que não bate (saldo negativo, dias sem lançar gasto, renda repetida ou com nome estranho, lançamento duplicado, conta atrasada, salário não marcado, gastando mais do que ganha)."
   ]
 }

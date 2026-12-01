@@ -141,30 +141,41 @@ export function atrasadas() { const t = todayKey(); return resumo(mesDe(t)).L.fi
 function marcar(x) {
   if (x.empresa) {
     const c = store.company(x.empresa.id); const p = { ...(c.pagamento || {}) }; const s = new Set(p.recebidos || []);
-    s.has(x.date) ? s.delete(x.date) : s.add(x.date); p.recebidos = [...s].slice(-60);
-    return store.upsert('companies', { ...c, pagamento: p });
+    const vai = !s.has(x.date); vai ? s.add(x.date) : s.delete(x.date); p.recebidos = [...s].slice(-60);
+    const r = store.upsert('companies', { ...c, pagamento: p }); perguntaSaldo({ k: `${x.id}`, tipo: 'in', valor: x.valor, titulo: x.title, feito: vai }); return r;
   }
   if (x.renda) {
     const r = personal.items.find((y) => y.id === x.renda.id); if (!r) return null; const st = new Set(r.recebidos || []);
-    st.has(x.date) ? st.delete(x.date) : st.add(x.date);
-    return savePersonal({ ...r, recebidos: [...st].sort().slice(-60) });
+    const vai = !st.has(x.date); vai ? st.add(x.date) : st.delete(x.date);
+    const o = savePersonal({ ...r, recebidos: [...st].sort().slice(-60) }); perguntaSaldo({ k: `${x.id}`, tipo: 'in', valor: x.valor, titulo: x.title, feito: vai }); return o;
   }
   return toggleDone(x.item, x.date);
 }
-/* saldo atual = saldo que a pessoa informou + tudo que entrou − tudo que saiu (marcado) desde aquele dia */
+/* Saldo = o que a pessoa informou + movimentos registrados DEPOIS disso.
+   Cada "paguei"/"recebi"/"gastei agora" vira um movimento com a data em que aconteceu de verdade
+   (pagar a luz hoje, mesmo vencendo dia 10, desconta hoje). Desmarcar devolve. */
+const movsItem = () => personal.items.find((x) => x.id === 'fin-movs') || null;
+export const movimentos = () => (movsItem()?.L || []);
+export function registraMov(k, tipo, valor, titulo) {
+  const L = movimentos().filter((m) => m.k !== k);
+  L.push({ k, t: tipo, v: Number(valor) || 0, n: String(titulo || '').slice(0, 60), at: Date.now(), em: todayKey() });
+  return savePersonal({ id: 'fin-movs', kind: 'movs', L: L.slice(-400) });
+}
+export function tiraMov(k) { const L = movimentos(); if (!L.some((m) => m.k === k)) return null; return savePersonal({ id: 'fin-movs', kind: 'movs', L: L.filter((m) => m.k !== k) }); }
 export function saldoAtual() {
   const s = saldoInfo(); if (!s) return null;
-  const t = todayKey(); let total = Number(s.valor) || 0, mk = mesDe(s.date || t), n = 0;
-  while (mk <= mesDe(t) && n++ < 36) {
-    for (const x of resumo(mk).L) {
-      if (!x.done || x.date > t) continue;
-      // no dia em que informou o saldo, só conta o que foi lançado depois de informar
-      const conta = x.date > s.date || (x.date === s.date && x.item && (x.item.createdAt || 0) > (s.at || 0));
-      if (conta) total += x.tipo === 'in' ? x.valor : -x.valor;
-    }
-    mk = somaMes(mk, 1);
-  }
-  return total;
+  return movimentos().filter((m) => m.at > (s.at || 0)).reduce((tot, m) => tot + (m.t === 'in' ? m.v : -m.v), Number(s.valor) || 0);
+}
+/* pergunta se desconta/soma no saldo quando marca pago/recebido (de qualquer lugar do app) */
+export async function perguntaSaldo({ k, tipo, valor, titulo, feito }) {
+  if (!saldoInfo()) return;
+  if (!feito) { if (tiraMov(k)) toast(`${tipo === 'in' ? 'Tirei' : 'Devolvi'} ${brl(valor)} ${tipo === 'in' ? 'do' : 'ao'} saldo`); return; }
+  if (movimentos().some((m) => m.k === k)) return;
+  const sa = saldoAtual(), novo = tipo === 'in' ? sa + valor : sa - valor;
+  const { confirmDialog } = await import('./components.js');
+  const alerta = tipo === 'out' && valor > sa ? `<p class="fz__warn">${icon('alert', 14)} Seu saldo é ${brl(sa)} e essa conta é ${brl(valor)}. Pagou mesmo com esse dinheiro? Se usou cartão de crédito, não desconte agora (desconta quando pagar a fatura).</p>` : '';
+  const ok = await confirmDialog({ title: tipo === 'in' ? `Somar ${brl(valor)} ao saldo?` : `Descontar ${brl(valor)} do saldo?`, html: `<p>${esc(titulo)}</p><div class="fz__conta"><span>${brl(sa)}</span>${icon('right', 16)}<b class="${tipo === 'in' ? 'is-in' : 'is-out'}">${brl(novo)}</b></div>${alerta}`, ok: tipo === 'in' ? 'Somar' : 'Descontar' });
+  if (ok) { registraMov(k, tipo, valor, titulo); toast(`Saldo: ${brl(novo)}`); }
 }
 
 /* ---------- análise: saúde financeira, previsão e quanto pode gastar por dia ---------- */
@@ -349,6 +360,7 @@ export function openFinancas() {
         ${destaque('Menor gasto do mês', menor, 'small', '—')}
       </div>
 
+      ${(() => { const C = checagens().filter((c) => c.nivel >= 2); return C.length ? `<section class="fz__card fz__alertas"><div class="fz__dh"><span class="fz__masc">${sininho('desconfiado', { size: 64 })}</span><div class="fz__bal"><strong>${C.length === 1 ? 'Uma coisa não bate' : `${C.length} coisas não batem`}</strong><small>Conferi suas contas e achei isso:</small></div></div>${C.slice(0, 3).map((c) => `<div class="fz__al is-n${c.nivel}">${icon(c.ic, 18)}<div><b>${esc(c.titulo)}</b><small>${esc(c.texto)}</small></div></div>`).join('')}${C.length > 3 ? `<button class="fz__mais" data-analise>Ver todos (${C.length}) ${icon('right', 14)}</button>` : ''}</section>` : ''; })()}
       ${!ord.length && A.atual && r.L.length ? `<section class="fz__card fz__dica"><div class="fz__dh"><span class="fz__masc">${sininho('comemora', { size: 64 })}</span><div class="fz__bal"><strong>Tudo pago por aqui!</strong><small>${proxIn ? `O próximo dinheiro cai ${dm(proxIn.date)}. Hoje dá pra gastar até ${V(A.porDia)}.` : 'Nenhuma conta pendente este mês. Que tal guardar uma parte?'}</small></div></div></section>` : ''}
       ${ord.length && A.atual ? `<section class="fz__card fz__dica">
         <div class="fz__dh"><span class="fz__masc">${sininho(nEspera ? 'calmo' : 'feliz', { size: 64 })}</span><div class="fz__bal"><strong>O que pagar primeiro</strong><small>${nEspera ? `Com ${V(A.base)} hoje, dá pra pagar ${ord.length - nEspera} de ${ord.length}. O resto espera${proxIn ? ` o dinheiro de ${dm(proxIn.date)}` : ' entrar dinheiro'}.` : `Seu dinheiro de hoje cobre todas. Sobram ${V(sobra)}.`}</small></div></div>
@@ -373,10 +385,13 @@ export function openFinancas() {
     </div>
 `;
   };
+  let solta = null;
   openSheet({
     className: 'sheet--tall',
     html: html(),
+    onClose: () => solta && solta(),
     onMount: (s) => {
+      let tm; solta = personal.on(() => { clearTimeout(tm); tm = setTimeout(() => { if (s.el.isConnected) desenha(); }, 120); });
       const desenha = () => { s.set(html()); bind(); };
       const re = () => setTimeout(desenha, 200);
       const on = (q, f) => s.el.querySelectorAll(q).forEach((b) => (b.onclick = (e) => { e.stopPropagation(); f(b); }));
@@ -439,6 +454,7 @@ function openAnalise(mk, depois) {
           <div><small>Da renda comprometida</small><b>${r.entra ? pct(Math.min(A.comp, 9.99)) : '—'}</b>${barra(Math.min(1, A.comp), A.comp > 0.9 ? 'is-out' : A.comp > 0.7 ? 'is-warn' : 'is-in')}<em>ideal: até 70%</em></div>
           <div><small>Sobra do mês</small><b>${V(r.saldo)}</b><em>entra ${V(r.entra)} − sai ${V(r.sai)}</em></div>
         </div></section>` : ''}
+      ${(() => { const C = checagens(); return `<section class="fin__card"><h3 class="fin__h">${icon('search', 15)} Pontos de atenção</h3>${C.length ? C.map((c) => `<div class="fz__al is-n${c.nivel}">${icon(c.ic, 18)}<div><b>${esc(c.titulo)}</b><small>${esc(c.texto)}</small></div></div>`).join('') : `<p class="fhelp">${icon('check', 13)} Conferi tudo: nada fora do lugar.</p>`}</section>`; })()}
       ${A.atual ? `<button class="fz__analise" data-como>${tile('calcl', '#0E8C8A', 18)}<span><b>Pode gastar ${V(A.porDia)}/dia</b><small>ver a conta, seu ritmo e médias</small></span>${icon('right', 16)}</button>` : ''}
       ${A.porCat.length ? `<section class="fin__card"><h3 class="fin__h">${icon('chart', 15)} Para onde vai seu dinheiro</h3>${A.porCat.slice(0, 8).map((c) => `<div class="fin__cat">${tile(c.ic, corCat(c.k), 15)}<div><div class="fin__cat-t"><strong>${esc(c.nome)}</strong><b>${V(c.v)}</b></div><div class="fin__bar"><i style="width:${r.sai ? (c.v / r.sai) * 100 : 0}%;background:${corCat(c.k)}"></i></div></div><small>${r.sai ? pct(c.v / r.sai) : ''}</small></div>`).join('')}</section>` : ''}
       <section class="fin__card"><h3 class="fin__h">${icon('briefcase', 15)} Rendas fixas</h3>
@@ -576,7 +592,8 @@ function novoLancamento(tipo, modo, depois) {
         if (cat === 'outro' && !outroTxt && !$('[data-t]').value.trim()) { $('[data-co]').focus(); return toast('Escreva o que é.'); }
         const title = $('[data-t]').value.trim() || outroTxt || CATS_[cat][0].replace(' (escrever)', '');
         const jaFoi = agora && date <= t && repeat === 'none';
-        savePersonal({ title, date, time: agora || tipo === 'in' ? null : '09:00', repeat, cat: tipo === 'in' ? 'receber' : 'pagar', fin: tipo, finCat: cat, ...(outroTxt ? { finOutro: outroTxt } : {}), valor, remind: jaFoi ? 'none' : 'auto', ...(jaFoi ? { done: true } : {}), ...(repeat === 'monthly' ? { diaMes: Number(date.slice(8)) } : {}) });
+        const novo = savePersonal({ title, date, time: agora || tipo === 'in' ? null : '09:00', repeat, cat: tipo === 'in' ? 'receber' : 'pagar', fin: tipo, finCat: cat, ...(outroTxt ? { finOutro: outroTxt } : {}), valor, remind: jaFoi ? 'none' : 'auto', ...(jaFoi ? { done: true } : {}), ...(repeat === 'monthly' ? { diaMes: Number(date.slice(8)) } : {}) });
+        if (novo && jaFoi && saldoInfo()) { registraMov(`${novo.id}|${date}`, tipo, valor, title); a.close(); depois && depois(); return toast(`${tipo === 'in' ? 'Somado ao' : 'Descontado do'} saldo: ${brl(saldoAtual())}`); }
         toast(`${tipo === 'in' ? 'Entrada salva' : agora ? 'Gasto salvo' : 'Conta salva'}: ${reaisTxt(valor)}`); a.close(); depois && depois();
       };
     },
@@ -656,3 +673,52 @@ export function respostaDinheiro(q) {
   });
   return fala;
 }
+
+/* ---------- ganchos: avisos no celular e "descontar do saldo?" em qualquer lugar ---------- */
+personal.aoValor = (it, day, feito) => { if (!(Number(it.valor) > 0)) return; perguntaSaldo({ k: `${it.id}|${day}`, tipo: ehReceita(it) ? 'in' : 'out', valor: Number(it.valor), titulo: it.title, feito }); };
+const at9 = (k, h) => new Date(`${k}T${h}:00`).getTime();
+personal.extraAvisos = (now = Date.now()) => {
+  const t = todayKey(), lim = addDays(t, 35), out = [];
+  const L = [resumo(mesDe(t)), resumo(somaMes(mesDe(t), 1))].flatMap((r) => r.L).filter((x) => !x.done && x.date <= lim);
+  for (const x of L) {
+    const v = brl(x.valor), id = (s2) => `fin-${x.id}-${x.date}-${s2}`, url = './#/p/hoje', tag = `fin-${x.id}`;
+    if (x.tipo === 'out') {
+      if (x.date < t) { if (diffDias(x.date, t) <= 10) out.push({ at: at9(t, '10:00'), title: '⚠️ Conta atrasada', body: `${x.title} (${v}) venceu dia ${dm(x.date)}. Já pagou? Marca no app.`, id: id(`atr-${t}`), tag, url }); continue; }
+      out.push({ at: at9(addDays(x.date, -3), '09:00'), title: `💸 Faltam 3 dias: ${x.title}`, body: `Vence ${dm(x.date)} · ${v}. Já separa o dinheiro.`, id: id('d3'), tag, url });
+      out.push({ at: at9(addDays(x.date, -2), '09:00'), title: `💸 Faltam 2 dias: ${x.title}`, body: `Vence ${dm(x.date)} · ${v}.`, id: id('d2'), tag, url });
+      out.push({ at: at9(addDays(x.date, -1), '19:00'), title: `⏰ Amanhã vence: ${x.title}`, body: `${v}. Pague hoje ou amanhã cedo pra não ter juros.`, id: id('d1'), tag, url });
+      out.push({ at: at9(x.date, '09:00'), title: `🔔 Hoje vence: ${x.title}`, body: `${v}. Pagou? Toque e marque como pago que eu desconto do saldo.`, id: id('d0'), tag, url });
+    } else if (x.date >= t) {
+      out.push({ at: at9(addDays(x.date, -1), '20:00'), title: `💰 Amanhã cai: ${x.title}`, body: `${v} pra entrar.`, id: id('r1'), tag, url });
+      out.push({ at: at9(x.date, '09:00'), title: `💰 Hoje cai: ${x.title}`, body: `${v}. Quando entrar, marque como recebido.`, id: id('r0'), tag, url });
+    }
+  }
+  return out.filter((a) => a.at > now - 60e3);
+};
+
+/* ---------- análise crítica: o que não bate ---------- */
+export function checagens() {
+  const A = analise(), { r } = A, t = todayKey(), out = [];
+  const add = (nivel, ic, titulo, texto) => out.push({ nivel, ic, titulo, texto });
+  if (A.si && A.sa < 0) add(3, 'alert', 'Saldo negativo', `Pelas contas, seu saldo está ${brl(A.sa)}. Ou você usou cheque especial/cartão, ou algum valor lançado está errado. Confira e ajuste o saldo.`);
+  if (A.si) {
+    const dias = diffDias(A.si.date, t), gastos = movimentos().filter((m) => m.at > (A.si.at || 0) && m.t === 'out').length;
+    if (dias >= 7 && gastos === 0) add(2, 'search', 'Nenhum gasto há ' + dias + ' dias', `Desde ${dm(A.si.date)} você não lançou nenhum gasto. Ninguém passa ${dias} dias sem gastar nada: o saldo real provavelmente é menor que ${brl(A.sa)}. Atualize o saldo ou lance os gastos.`);
+    if (dias >= 30) add(1, 'refresh', 'Saldo desatualizado', `Você informou o saldo há ${dias} dias. Confira no banco e ajuste para os cálculos ficarem certos.`);
+  } else if (r.L.length) add(1, 'bank', 'Falta o saldo', 'Sem o saldo real das suas contas eu só consigo estimar. Informe quanto tem hoje.');
+  for (const x of r.L.filter((y) => y.tipo === 'out' && !y.done && y.date < t)) { const d = diffDias(x.date, t); if (d >= 3) add(3, 'alert', `${x.title} atrasada há ${d} dias`, `Venceu ${dm(x.date)} (${brl(x.valor)}). Se já pagou, marque como pago. Se não, pague logo: atraso gera juros e multa.`); }
+  for (const x of r.L.filter((y) => y.tipo === 'in' && !y.done && y.date < t)) add(2, 'info', `${x.title} não marcado`, `Era pra ter caído em ${dm(x.date)} (${brl(x.valor)}). Caiu? Marque como recebido. Se não caiu, cobre.`);
+  const rs = personal.items.filter((x) => x.kind === 'renda');
+  for (const x of rs) {
+    const nome = x.title || x.outro || '';
+    if (/^\s*\d+\s*$/.test(nome)) add(2, 'edit', `Renda “${nome}”`, `Esse nome parece um dia do mês. Se é a 2ª parte do salário, apague e use “2x no mês” na renda principal, senão o mês conta salário a mais.`);
+    else if (nome && inferCat(nome) !== 'outro' && !/salario|pagamento/.test(sem(nome))) add(2, 'repeat', `“${nome}” está como renda`, `Parece um gasto (${CAT_OUT[inferCat(nome)]?.[0] || 'despesa'}). Se é dinheiro que sai, apague e lance em Gastei ou Conta fixa.`);
+  }
+  for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) if (rs[i].valor === rs[j].valor && rs[i].freq === rs[j].freq && rs[i].dia === rs[j].dia) add(2, 'copy', 'Renda repetida', `Duas rendas iguais (${brl(rs[i].valor)}, mesmo dia). Se é a mesma, apague uma: senão o app acha que você ganha o dobro.`);
+  const vistos = {}; for (const x of r.L.filter((y) => y.tipo === 'out' && y.item)) { const key = `${sem(x.title)}|${x.valor}`; if (vistos[key] && vistos[key] !== x.item.id) add(2, 'copy', `${x.title} lançado 2 vezes?`, `Tem dois lançamentos “${x.title}” de ${brl(x.valor)} neste mês. Se for o mesmo, apague um.`); vistos[key] = x.item.id; }
+  if (r.entra > 0 && A.comp > 1) add(3, 'chart', 'Gastando mais do que ganha', `Suas despesas (${brl(r.sai)}) passam da renda (${brl(r.entra)}). Faltam ${brl(r.sai - r.entra)} no mês. Corte algo ou busque renda extra.`);
+  else if (A.comp > 0.85) add(2, 'chart', 'Renda quase toda comprometida', `${Math.round(A.comp * 100)}% do que entra já tem destino. O ideal é até 70% para sobrar para imprevistos.`);
+  if (A.atual && A.porDia > 0 && A.mediaDia > A.porDia * 1.2) add(2, 'flame', 'Gastando rápido demais', `Você gasta ${brl(A.mediaDia)}/dia, mas cabe ${brl(A.porDia)}/dia. Nesse ritmo faltam ${brl((A.mediaDia - A.porDia) * A.diasRest)} até o fim do mês.`);
+  return out.sort((a2, b2) => b2.nivel - a2.nivel);
+}
+if (typeof window !== 'undefined') window.__lembraFin = { saldoAtual, movimentos, checagens, saldoInfo };
