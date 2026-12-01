@@ -4417,7 +4417,7 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .pfin__b b { font-size: 17px; font-weight: 800; }
 .pfin__b span { font-size: 13px; color: var(--text-2); }
 .fin__mes, .cic__nav { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 12px; }
-.fin__mes strong, .cic__nav strong { font-size: 17px; text-transform: capitalize; }
+.fin__mes strong, .cic__nav strong { font-size: 17px; }
 .fin__saldo { padding: 18px; border-radius: 20px; background: #138A4B; color: #fff; display: grid; gap: 2px; margin-bottom: 12px; }
 .fin__saldo.is-neg { background: #B3261E; }
 .fin__saldo small { opacity: .9; font-weight: 700; }

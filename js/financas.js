@@ -14,7 +14,7 @@ const ultimoDia = (mk) => { const [y, m] = mk.split('-').map(Number); return new
 const mesDe = (k) => k.slice(0, 7);
 export const somaMes = (mk, d) => { const [y, m] = mk.split('-').map(Number); const x = new Date(y, m - 1 + d, 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`; };
 const NOMES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-const nomeMes = (mk) => `${NOMES[Number(mk.slice(5)) - 1]} de ${mk.slice(0, 4)}`;
+const nomeMes = (mk) => { const n = NOMES[Number(mk.slice(5)) - 1]; return `${n[0].toUpperCase()}${n.slice(1)} de ${mk.slice(0, 4)}`; };
 
 /* recebimento das empresas: { valor, freq: 'mensal'|'quinzenal'|'semanal'|'avulso', dia, dia2, data, desde } */
 export const FREQS = { mensal: 'Todo mês', quinzenal: 'A cada 15 dias (2x no mês)', semanal: 'Toda semana', avulso: 'Uma vez (freela)' };
