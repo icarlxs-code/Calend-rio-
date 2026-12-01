@@ -20,6 +20,7 @@ import { tidyTitle } from '../tidy.js';
 import { onDone } from '../reward.js';
 import { platformIcons } from '../platforms.js';
 import { openCompanyEditor } from './companies.js';
+import { levarHtml, ligaLevar, levarLista } from '../levar.js';
 
 /* ======================== DETALHE ======================== */
 export function openEventDetail(id) {
@@ -64,6 +65,7 @@ function detailHtml(id) {
     </ul>
 
     ${e.description ? `<div class="textbox"><h4>${esc(WORK.form.desc[0])}</h4><p>${esc(e.description)}</p></div>` : ''}
+    ${e.levar?.length ? `<div data-llista>${levarLista(e.levar)}</div>` : ''}
     ${e.internalNote ? `<div class="textbox textbox--note"><h4>${icon('eyeoff', 13)} ${esc(WORK.form.note[0])} (${noteTag()})</h4><p>${esc(e.internalNote)}</p></div>` : ''}
 
     <div class="actions">
@@ -78,6 +80,8 @@ function detailHtml(id) {
 
 function mountDetail(api, id) {
   const el = api.el;
+  const ll = el.querySelector('[data-llista]');
+  if (ll) ll.onclick = async (ev) => { const b = ev.target.closest('[data-li]'); if (!b) return; const e = store.event(id); const L = (e.levar || []).map((x, i) => (i === +b.dataset.li ? { ...x, ok: !x.ok } : x)); ll.innerHTML = levarLista(L); await store.upsert('events', { ...e, levar: L }); if (L.every((x) => x.ok)) toast('Tudo na bolsa! 🎒'); };
   el.querySelectorAll('[data-status]').forEach((b) => (b.onclick = async () => {
     const e = store.event(id);
     const at = b.getBoundingClientRect();
@@ -265,6 +269,7 @@ function editorHtml(d, editing, rep) {
       <label class="flabel" for="f-desc">${esc(WORK.form.desc[0])}${WORK.clientLike ? ` <em class="tag">${icon('eye', 12)} cliente vê</em>` : ''}</label>
       <textarea id="f-desc" class="input" name="description" rows="3" placeholder="${esc(WORK.form.desc[1])}">${esc(d.description || '')}</textarea>
     </div>
+    ${levarHtml()}
     <div class="fgroup">
       <label class="flabel" for="f-note">${esc(WORK.form.note[0])} <em class="tag tag--note">${icon('eyeoff', 12)} ${noteTag()}</em></label>
       <textarea id="f-note" class="input" name="internalNote" rows="2" placeholder="${esc(WORK.form.note[1])}">${esc(d.internalNote || '')}</textarea>
@@ -299,6 +304,7 @@ function mountEditor(api, d, original, rep) {
   const $ = (s) => el.querySelector(s);
 
   if (!original) ajudante(el, form);
+  const levarDe = ligaLevar(el, form.title, d.levar || []);
   const refreshHint = () => {
     const box = $('[data-hint]');
     box.innerHTML = assistantPanel(d, !original);
@@ -410,6 +416,7 @@ function mountEditor(api, d, original, rep) {
     d.location = needsLocation(d.type) ? form.location.value.trim() : '';
     d.description = form.description.value.trim();
     d.internalNote = form.internalNote.value.trim();
+    d.levar = levarDe().map((x) => ({ ...x, ok: !!(original?.levar || []).find((y) => y.t === x.t)?.ok }));
     d.reminder = Number(form.reminder.value);
     d.visibleToClient = form.visibleToClient.checked;
     if (form.status) d.status = form.status.value;
@@ -615,7 +622,7 @@ function repeatDates(start, rep) {
   return out;
 }
 
-const SERIES_FIELDS = ['type', 'companyId', 'title', 'time', 'duration', 'assignees', 'location', 'description', 'internalNote', 'reminder', 'visibleToClient'];
+const SERIES_FIELDS = ['type', 'companyId', 'title', 'time', 'duration', 'assignees', 'location', 'description', 'internalNote', 'levar', 'reminder', 'visibleToClient'];
 
 async function saveEdit(d, original) {
   const changed = SERIES_FIELDS.filter((f) => JSON.stringify(d[f]) !== JSON.stringify(original[f]));

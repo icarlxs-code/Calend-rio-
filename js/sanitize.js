@@ -35,6 +35,7 @@ export function sanitizeItem(col, x) {
       title: str(x.title, 200),
       description: str(x.description),
       internalNote: str(x.internalNote),
+      levar: Array.isArray(x.levar) ? x.levar.slice(0, 30).map((l) => ({ t: str(l && l.t, 60), ok: !!(l && l.ok) })).filter((l) => l.t) : [],
       location: str(x.location, 300),
       assignees: ids(x.assignees),
       companyId: safeId(x.companyId),

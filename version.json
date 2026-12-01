@@ -1,15 +1,13 @@
 {
-  "version": "2.35.0",
-  "build": "thnmka7z",
+  "version": "2.36.0",
+  "build": "mxow5cgy",
   "date": "2026-12-01",
   "min": "2.34.0",
-  "title": "Financeiro, Meu ciclo e horário por dia",
+  "title": "Financeiro mais completo e “o que levar”",
   "notes": [
-    "Novo Financeiro no Pessoal: quanto entra, quanto já pagou, quanto falta e quanto ainda pode gastar no mês.",
-    "Recebimentos por empresa (fixo, mensal, quinzenal, semanal ou avulso) — só você vê, nunca o cliente.",
-    "Meu ciclo: registre a menstruação, sintomas e relações; veja previsão da próxima, ovulação e período fértil.",
-    "Horário diferente por dia da semana (ex.: sábado reduzido) na sua ficha.",
-    "O Lembra avisa de conta vencendo, valor a receber e do seu ciclo."
+    "Financeiro: saldo total das contas, “Entrou agora” e “Gastei agora” (Pix, compras), salário/renda fixa que cai sozinha (ex.: dias 15 e 30) e contas que repetem.",
+    "Ao criar um compromisso, o app sugere o que levar (entrevista: RG, CPF, currículo; futebol: chuteira, meião; dentista: documentos, exames; filmagem: LED, estabilizador…). Marque o que quiser e adicione os seus.",
+    "Na hora de sair, abra o compromisso e vá marcando o que já está na bolsa."
   ],
-  "builtAt": "2026-12-01T16:24:36.051Z"
+  "builtAt": "2026-12-01T17:04:50.376Z"
 }

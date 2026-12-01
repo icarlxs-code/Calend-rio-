@@ -1,5 +1,6 @@
 /* Modo Pessoal: um "outro app" dentro do Calendário. Visual, telas e menu próprios,
    mesmo login. Só o dono vê o que está aqui (nem o parceiro, nem o trabalho). */
+import { levarHtml, ligaLevar, levarLista } from '../levar.js';
 import { avisaApagado, listaHtml } from '../lixeira.js';
 import { numeroBR, reaisTxt } from '../frase-conta.js';
 import { cartaoFinancas, openFinancas } from '../financas.js';
@@ -45,7 +46,7 @@ const row = (it, date, done, { showDate = false, selo = '' } = {}) => {
   const when = showDate ? `${dayLabel(date)}${it.time ? ' · ' + fmtTime(it.time) : ''}` : it.time ? fmtTime(it.time) : 'Qualquer hora';
   return `<div class="prow${done ? ' is-done' : ''}" style="--pc:${c.color}" data-action="p-open" data-id="${it.id}" data-date="${date}">
     ${itemTile(it, 40)}
-    <div class="prow__body"><strong>${esc(it.title)}</strong><small>${esc(when)}${esc(age)}${Number(it.valor) > 0 ? ` · ${esc(reaisTxt(it.valor))}` : ''}${it.repeat && it.repeat !== 'none' && !selo ? ` · ${icon('repeat', 11)}` : ''}${it.note ? ' · ' + esc(it.note.slice(0, 40)) : ''}</small>${selo ? seloHtml(selo) : ''}</div>
+    <div class="prow__body"><strong>${esc(it.title)}</strong><small>${esc(when)}${esc(age)}${Number(it.valor) > 0 ? ` · ${esc(reaisTxt(it.valor))}` : ''}${it.repeat && it.repeat !== 'none' && !selo ? ` · ${icon('repeat', 11)}` : ''}${it.levar?.length ? ` · ${icon('shoppingbag', 11)} ${it.levar.filter((x) => x.ok).length}/${it.levar.length} pra levar` : ''}${it.note ? ' · ' + esc(it.note.slice(0, 40)) : ''}</small>${selo ? seloHtml(selo) : ''}</div>
     <button class="prow__check${done ? ' is-on' : ''}" data-action="p-done" data-id="${it.id}" data-date="${date}" aria-label="${done ? 'Desmarcar' : 'Feito'}">${icon('check', 15)}</button>
   </div>`;
 };
@@ -517,6 +518,7 @@ export function openPersonalEditor(id = null, preset = {}) {
     className: 'sheet--tall psheet',
     html: `${sheetHead(old ? 'Editar' : 'Anotar', { left: '<button class="btn-text" data-close>Cancelar</button>', right: '<button class="btn btn--primary btn--sm" data-save>Salvar</button>' })}
     <form class="form" onsubmit="return false">
+      ${old?.levar?.length ? `<div data-llista>${levarLista(old.levar)}</div>` : ''}
       ${old ? `<div class="abre" aria-hidden="true"><span class="abre__s">${sininho('feliz', { size: 122 })}</span></div>` : ajudanteHtml()}
       <div class="fgroup"><label class="flabel">Tipo</label><div class="pcats">
         ${Object.entries(CATS).map(([k, c]) => `<button type="button" class="pcat${d.cat === k ? ' is-on' : ''}" style="--pc:${c.color}" data-cat="${k}">${tile(c.ic, c.g, 30)}<span>${esc(c.label)}</span></button>`).join('')}
@@ -531,6 +533,7 @@ export function openPersonalEditor(id = null, preset = {}) {
         <div><label class="flabel" for="p-valor">Valor (opcional)</label><input id="p-valor" class="input" name="valor" inputmode="decimal" autocomplete="off" placeholder="R$ 0,00" value="${d.valor ? esc(String(d.valor).replace('.', ',')) : ''}"></div>
         <div data-by ${d.cat === 'aniversario' ? '' : 'hidden'}><label class="flabel" for="p-year">Ano que nasceu</label><input id="p-year" class="input" type="number" inputmode="numeric" name="birthYear" value="${d.birthYear || ''}" placeholder="opcional" min="1900" max="2100"></div>
       </div>
+      ${levarHtml()}
       <div class="fgroup"><label class="flabel" for="p-note">Observação</label><textarea id="p-note" class="input" name="note" rows="3" placeholder="Endereço, telefone, o que levar, ideia de presente…" maxlength="500">${esc(d.note || '')}</textarea></div>
       <label class="list__row premind"><span><b>Me lembrar no celular</b><small>Com horário: 1h, 30 e 20 min antes, na hora e um “já fez?” depois · Aniversário: na véspera às 20h e no dia às 8h · Sem horário: entra no resumo das 8h</small></span><input type="checkbox" class="switch" name="remind" ${d.remind !== 'none' ? 'checked' : ''}></label>
       ${old ? `<button type="button" class="btn btn--block btn--danger-soft" data-del>${icon('trash', 16)} Apagar</button>` : ''}
@@ -542,6 +545,9 @@ export function openPersonalEditor(id = null, preset = {}) {
       // o ícone muda enquanto a pessoa escreve (cabelo → secador, conta de luz → lâmpada…)
       let catPicked = !!old;
       if (!old) ajudante(el, form);
+      const levarDe = ligaLevar(el, form.title, d.levar || []);
+      const ll = el.querySelector('[data-llista]');
+      if (ll) ll.onclick = (e) => { const b = e.target.closest('[data-li]'); if (!b) return; const L = (d.levar || []).map((x, i) => (i === +b.dataset.li ? { ...x, ok: !x.ok } : x)); d.levar = L; savePersonal({ ...personal.item(old.id), levar: L }); ll.innerHTML = levarLista(L); if (L.every((x) => x.ok)) toast('Tudo na bolsa! 🎒'); };
       const prev = () => { const p = el.querySelector('[data-tprev]'); if (p) p.innerHTML = itemTile({ ...d, title: form.title.value }, 38); };
       form.title.addEventListener('input', () => {
         if (!catPicked && d.cat !== 'aniversario') { const g = guessCat(form.title.value); if (g !== d.cat && g !== 'lembrete') { d.cat = g; el.querySelectorAll('[data-cat]').forEach((x) => x.classList.toggle('is-on', x.dataset.cat === g)); } }
@@ -564,7 +570,7 @@ export function openPersonalEditor(id = null, preset = {}) {
         const pedido = Number(form.dataset.diaMes) || Number(d.diaMes) || 0, ult = new Date(+date.slice(0, 4), +date.slice(5, 7), 0).getDate();
         const diaMes = repeat === 'monthly' ? (pedido && Math.min(pedido, ult) === +date.slice(8) ? pedido : +date.slice(8)) : 0;
         const { diaMes: _dm, valor: _v, ...resto } = d;
-        const ok = savePersonal({ ...resto, title, date, time: form.time.value || null, repeat, ...(diaMes ? { diaMes } : {}), ...(valor > 0 ? { valor } : {}), note: form.note.value.trim(), birthYear: +form.birthYear.value || null, remind: form.remind.checked ? 'auto' : 'none' });
+        const ok = savePersonal({ ...resto, title, date, time: form.time.value || null, repeat, ...(diaMes ? { diaMes } : {}), ...(valor > 0 ? { valor } : {}), note: form.note.value.trim(), levar: levarDe().map((x) => ({ ...x, ok: !!(d.levar || []).find((y) => y.t === x.t)?.ok })), birthYear: +form.birthYear.value || null, remind: form.remind.checked ? 'auto' : 'none' });
         a.close();
         if (ok) { if (!id) okFx({ title: 'Anotado!', sub: `${dayLabel(ok.date || todayKey())}${ok.time ? ' às ' + fmtTime(ok.time) : ''}`, item: ok }); else toast('Salvo ✓'); }
       };
