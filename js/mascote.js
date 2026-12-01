@@ -1174,6 +1174,13 @@ function dinheiroECiclo(out) {
     if (atr.length) out.push({ k: 'fin-atr', t: `${atr.length === 1 ? `A conta “${atr[0].title}” (${FIN.brl(atr[0].valor)}) passou do dia` : `${atr.length} contas passaram do dia (${FIN.brl(atr.reduce((s, x) => s + x.valor, 0))})`}. Já pagou? Marca lá que eu atualizo o saldo.`, m: 'desconfiado', acoes: abre });
     const sai = prox.filter((x) => x.tipo === 'out'), entra = prox.filter((x) => x.tipo === 'in');
     if (sai.length) { const x = sai[0]; out.push({ k: 'fin-vence', t: `${x.date === t ? 'Hoje vence' : `Vence ${x.date === addDays(t, 1) ? 'amanhã' : `dia ${Number(x.date.slice(8))}`}`} “${x.title}”: ${FIN.brl(x.valor)}.${sai.length > 1 ? ` Nos próximos 3 dias saem ${FIN.brl(sai.reduce((s, y) => s + y.valor, 0))}.` : ''}`, m: 'calmo', acoes: abre }); }
+    try {
+      const A = FIN.analise();
+      if (A.atual && A.r.L.length && A.porDia > 0) {
+        if (A.mediaDia > A.porDia * 1.2) out.push({ k: 'fin-ritmo', t: `Psiu… você está gastando ${FIN.brl(A.mediaDia)} por dia, mas o que cabe é ${FIN.brl(A.porDia)}. Segura um pouquinho que o mês fecha no azul 💚`, m: 'desconfiado', acoes: [{ label: 'Ver a conta', go: () => FIN.openComoCalcula() }, { label: 'Ok' }] });
+        else out.push({ k: 'fin-dia', t: `Hoje você pode gastar até ${FIN.brl(A.porDia)} sem apertar o mês${A.apertado ? ` (até o dinheiro do dia ${Number(A.proxIn.date.slice(8))} cair)` : ''} 💸`, m: 'rico', acoes: [{ label: 'Ver a conta', go: () => FIN.openComoCalcula() }, { label: 'Ok' }] });
+      }
+    } catch (e) { console.warn('fin dia', e); }
     if (entra.length) { const x = entra[0]; out.push({ k: 'fin-entra', t: `${x.date === t ? 'Hoje' : x.date === addDays(t, 1) ? 'Amanhã' : `Dia ${Number(x.date.slice(8))}`} você tem ${FIN.brl(x.valor)} para receber de ${x.title} 💰`, m: 'feliz', acoes: abre }); }
   }
   if (CIC) { const f = CIC.falaDoCiclo(); if (f) out.push({ k: 'ciclo', t: f, m: 'amor', acoes: [{ label: 'Abrir meu ciclo', go: () => CIC.openCiclo() }, { label: 'Ok' }] }); }

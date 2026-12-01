@@ -27,8 +27,22 @@ export const TIPOS_RENDA = {
 /* sugestão de frequência por tipo */
 const FREQ_PADRAO = { decimo: { freq: 'anual', mes: 12, dia: 20 }, ferias: { freq: 'anual', mes: 1, dia: 5 }, plr: { freq: 'anual', mes: 3, dia: 30 }, bonus: { freq: 'anual', mes: 12, dia: 15 } };
 /* categorias dos lançamentos na hora */
-export const CAT_IN = { pix: ['Pix recebido', 'cash'], venda: ['Venda', 'store'], servico: ['Serviço / freela', 'briefcase'], salario: ['Salário', 'bank'], presente: ['Presente', 'gift'], reembolso: ['Reembolso', 'repeat'], rendimento: ['Rendimento', 'chart'], outro: ['Outro', 'plus'] };
-export const CAT_OUT = { mercado: ['Mercado', 'cart'], comida: ['Comida / delivery', 'utensils'], transporte: ['Transporte', 'bus'], combustivel: ['Combustível', 'fuel'], casa: ['Casa / aluguel', 'home'], contas: ['Contas (luz, água, net)', 'bolt'], cartao: ['Cartão de crédito', 'card'], saude: ['Saúde / farmácia', 'pill'], lazer: ['Lazer', 'ticket'], compras: ['Compras / roupas', 'shoppingbag'], beleza: ['Beleza', 'lipstick'], educacao: ['Educação', 'gradcap'], pets: ['Pets', 'paw'], assinaturas: ['Assinaturas', 'tv'], igreja: ['Dízimo / oferta', 'church'], outro: ['Outro', 'plus'] };
+export const CAT_IN = { pix: ['Pix recebido', 'cash'], venda: ['Venda', 'store'], servico: ['Serviço / freela', 'briefcase'], salario: ['Salário', 'bank'], comissao: ['Comissão / gorjeta', 'percent'], presente: ['Presente', 'gift'], reembolso: ['Reembolso / devolução', 'repeat'], emprestado: ['Me pagaram o que devia', 'handshake'], rendimento: ['Rendimento', 'chart'], outro: ['Outro (escrever)', 'plus'] };
+export const CAT_OUT = {
+  mercado: ['Mercado', 'cart'], padaria: ['Padaria', 'bread'], comida: ['Comida / delivery', 'utensils'], restaurante: ['Restaurante / lanche', 'pizza'], cafe: ['Café', 'coffee'],
+  luz: ['Conta de luz', 'bolt'], agua: ['Conta de água', 'droplet'], gas: ['Gás', 'flame'], internet: ['Internet', 'wifi'], celular: ['Celular', 'phone'],
+  aluguel: ['Aluguel', 'home'], condominio: ['Condomínio', 'building'], iptu: ['IPTU / impostos', 'receipt'], cartao: ['Cartão de crédito', 'card'], emprestimo: ['Empréstimo / financiamento', 'bank'],
+  transporte: ['Ônibus / metrô', 'bus'], uber: ['Uber / 99 / táxi', 'taxi'], combustivel: ['Combustível', 'fuel'], carro: ['Carro (manutenção, IPVA, seguro)', 'car'], estacionamento: ['Estacionamento / pedágio', 'placa'],
+  barbeiro: ['Barbeiro', 'razor'], cabelo: ['Cabeleireira / salão', 'hairdryer'], unha: ['Unha / manicure', 'nailpolish'], estetica: ['Estética / sobrancelha', 'lipstick'],
+  farmacia: ['Farmácia', 'pill'], saude: ['Plano de saúde / consulta', 'stethoscope'], academia: ['Academia', 'dumbbell'], escola: ['Escola / faculdade / curso', 'gradcap'],
+  roupas: ['Roupas / calçados', 'shirt'], compras: ['Compras', 'shoppingbag'], casa: ['Casa / móveis / limpeza', 'broom'], lazer: ['Lazer / passeio', 'ticket'], bar: ['Bar / bebida', 'wine'], viagem: ['Viagem', 'plane'],
+  streaming: ['Streaming / assinaturas', 'tv'], pets: ['Pets', 'paw'], filhos: ['Filhos', 'baby'], presente: ['Presente', 'gift'], igreja: ['Dízimo / oferta / doação', 'church'], mei: ['DAS / MEI / contador', 'clipboard'],
+  guardar: ['Guardar / investir', 'chart'], outro: ['Outro (escrever)', 'plus'],
+};
+/* nomes antigos continuam valendo (sem aparecer na lista) */
+for (const [v, n] of Object.entries({ contas: 'luz', beleza: 'estetica', educacao: 'escola', assinaturas: 'streaming' })) Object.defineProperty(CAT_OUT, v, { value: CAT_OUT[n], enumerable: false });
+/* tipos de despesa que normalmente viram conta fixa (vão para a agenda com aviso) */
+const FIXAS = new Set(['luz', 'agua', 'gas', 'internet', 'celular', 'aluguel', 'condominio', 'iptu', 'cartao', 'emprestimo', 'academia', 'escola', 'saude', 'streaming', 'mei', 'igreja']);
 const rendas = () => personal.items.filter((x) => x.kind === 'renda');
 export const saldoInfo = () => personal.items.find((x) => x.kind === 'saldo') || null;
 /* dias em que um valor fixo cai no mês (empresa ou renda fixa) */
@@ -117,29 +131,91 @@ export function saldoAtual() {
 /* ---------- análise: saúde financeira, previsão e quanto pode gastar por dia ---------- */
 const DIAS_SEM = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 export function analise(mk = mesDe(todayKey())) {
-  const r = resumo(mk), t = todayKey(), atual = mk === mesDe(t);
+  const r = resumo(mk), t = todayKey(), atual = mk === mesDe(t), fim = `${mk}-${String(ultimoDia(mk)).padStart(2, '0')}`;
   const si = saldoInfo(), sa = si ? saldoAtual() : null;
   const atras = r.L.filter((x) => x.tipo === 'out' && !x.done && x.date < t).length;
-  const comp = r.entra > 0 ? r.sai / r.entra : r.sai > 0 ? 2 : 0;            // quanto da renda já está comprometido
-  const base = si ? sa : r.emMaos;
-  const fimMes = atual ? base + r.aReceber - r.aPagar : r.saldo;               // como termina o mês se tudo acontecer
+  const comp = r.entra > 0 ? r.sai / r.entra : r.sai > 0 ? 2 : 0;
+  const base = si ? sa : r.emMaos;                                  // dinheiro que existe hoje
+  const fimMes = atual ? base + r.aReceber - r.aPagar : r.saldo;   // como termina o mês se tudo acontecer
   const diasRest = atual ? ultimoDia(mk) - Number(t.slice(8)) + 1 : ultimoDia(mk);
-  const livre = Math.max(0, base - r.aPagar);
-  const porDia = atual ? livre / diasRest : 0;
+  const diasPassados = atual ? Number(t.slice(8)) : ultimoDia(mk);
+  // 1) o mês inteiro: o que tem + o que vai entrar − o que falta pagar, dividido pelos dias que faltam
+  const livreMes = Math.max(0, fimMes);
+  const porDiaMes = atual ? livreMes / diasRest : 0;
+  // 2) o caixa até o próximo dinheiro cair: não adianta ter salário dia 15 se hoje é dia 1 e a conta vence dia 10
+  const pend = r.L.filter((x) => !x.done && x.date >= (atual ? t : `${mk}-01`));
+  const proxIn = atual ? pend.find((x) => x.tipo === 'in' && x.date > t) : null;
+  let porDiaCaixa = porDiaMes, livreCaixa = livreMes, diasCaixa = diasRest, pagarAntes = 0;
+  if (proxIn) {
+    pagarAntes = pend.filter((x) => x.tipo === 'out' && x.date < proxIn.date).reduce((s2, x) => s2 + x.valor, 0) + r.L.filter((x) => x.tipo === 'out' && !x.done && x.date < t).reduce((s2, x) => s2 + x.valor, 0);
+    livreCaixa = Math.max(0, base - pagarAntes); diasCaixa = Math.max(1, diffDias(t, proxIn.date));
+    porDiaCaixa = livreCaixa / diasCaixa;
+  }
+  const porDia = atual ? Math.min(porDiaMes, proxIn ? porDiaCaixa : porDiaMes) : 0;
+  const apertado = !!proxIn && porDiaCaixa < porDiaMes * 0.6;
+  // 3) seu ritmo: gastos do dia a dia (o que não é conta fixa) até hoje
+  const varia = r.L.filter((x) => x.tipo === 'out' && x.done && x.date <= (atual ? t : fim) && !(x.item && x.item.repeat && x.item.repeat !== 'none'));
+  const gastoVar = varia.reduce((s2, x) => s2 + x.valor, 0), mediaDia = diasPassados ? gastoVar / diasPassados : 0;
+  // 4) média dos últimos 3 meses (quanto costuma sair e entrar por mês)
+  const hist = [1, 2, 3].map((n) => resumo(somaMes(mk, -n))).filter((h) => h.L.length);
+  const mediaSai = hist.length ? hist.reduce((s2, h) => s2 + h.sai, 0) / hist.length : null, mediaEntra = hist.length ? hist.reduce((s2, h) => s2 + h.entra, 0) / hist.length : null;
   let nota = 100;
   if (comp > 1) nota -= 55; else if (comp > 0.9) nota -= 35; else if (comp > 0.7) nota -= 18; else if (comp > 0.5) nota -= 6;
   nota -= Math.min(30, atras * 10);
   if (!si) nota -= 5;
   if (fimMes < 0) nota -= 15;
+  if (atual && porDia > 0 && mediaDia > porDia * 1.2) nota -= 10;
+  if (apertado) nota -= 5;
   if (!r.L.length) nota = null; else nota = Math.max(0, Math.min(100, Math.round(nota)));
   const nivel = nota == null ? null : nota >= 80 ? { k: 'ok', t: 'Organizada', d: 'Suas contas cabem na sua renda. Continue assim!' }
-    : nota >= 55 ? { k: 'atencao', t: 'No controle, com atenção', d: 'Dá pra fechar o mês, mas fique de olho nos gastos.' }
+    : nota >= 55 ? { k: 'atencao', t: 'No controle, com atenção', d: apertado ? 'O mês fecha, mas o dinheiro aperta até a próxima entrada.' : 'Dá pra fechar o mês, mas fique de olho nos gastos.' }
     : nota >= 30 ? { k: 'alto', t: 'Gastando muito', d: 'Seus gastos estão perto (ou acima) do que você ganha.' }
     : { k: 'vermelho', t: 'No vermelho', d: 'O que sai está maior do que o que entra. Hora de cortar alguma coisa.' };
-  // para onde foi o dinheiro (despesas por categoria)
   const cats = {}; r.L.filter((x) => x.tipo === 'out').forEach((x) => { const k = x.finCat || (x.item?.cat === 'pagar' ? 'contas' : 'outro'); cats[k] = (cats[k] || 0) + x.valor; });
-  const porCat = Object.entries(cats).map(([k, v]) => ({ k, v, nome: CAT_OUT[k]?.[0] || 'Outro', ic: CAT_OUT[k]?.[1] || 'plus' })).sort((a, b) => b.v - a.v);
-  return { r, si, sa, atras, comp, fimMes, diasRest, livre, porDia, nota, nivel, porCat, atual, base };
+  const porCat = Object.entries(cats).map(([k, v]) => ({ k, v, nome: CAT_OUT[k]?.[0]?.replace(' (escrever)', '') || 'Outro', ic: CAT_OUT[k]?.[1] || 'plus' })).sort((a2, b2) => b2.v - a2.v);
+  return { r, si, sa, atras, comp, fimMes, diasRest, diasPassados, livreMes, porDiaMes, porDiaCaixa, livreCaixa, diasCaixa, pagarAntes, proxIn, apertado, porDia, gastoVar, mediaDia, mediaSai, mediaEntra, nota, nivel, porCat, atual, base, livre: livreMes };
+}
+const diffDias = (a, b) => Math.round((new Date(`${b}T12:00`) - new Date(`${a}T12:00`)) / 864e5);
+
+/* "por que eu posso gastar isso?" — a conta inteira, passo a passo */
+export function openComoCalcula(mk = mesDe(todayKey())) {
+  const A = analise(mk), { r } = A, t = todayKey();
+  const ln = (l, v, cls = '', sub = '') => `<div class="fcc__l ${cls}"><span>${l}${sub ? `<small>${sub}</small>` : ''}</span><b>${v}</b></div>`;
+  const vaiEntrar = r.L.filter((x) => x.tipo === 'in' && !x.done), faltaPagar = r.L.filter((x) => x.tipo === 'out' && !x.done);
+  const lista = (L) => L.slice(0, 8).map((x) => `<div class="fcc__i"><span>${Number(x.date.slice(8))}/${x.date.slice(5, 7)} · ${esc(x.title)}</span><b>${brl(x.valor)}</b></div>`).join('') + (L.length > 8 ? `<div class="fcc__i"><span>+ ${L.length - 8} outros</span></div>` : '');
+  const ritmo = A.porDia > 0 && A.mediaDia > 0 ? (A.mediaDia > A.porDia * 1.1 ? { k: 'out', t: `Você está gastando ${brl(A.mediaDia)} por dia no dia a dia — acima do que cabe (${brl(A.porDia)}). Se continuar assim, falta ${brl((A.mediaDia - A.porDia) * A.diasRest)} no fim do mês.` } : { k: 'in', t: `Você está gastando ${brl(A.mediaDia)} por dia no dia a dia — dentro do que cabe (${brl(A.porDia)}). Se continuar assim, sobra ${brl((A.porDia - A.mediaDia) * A.diasRest)}.` }) : null;
+  openSheet({
+    className: 'sheet--tall',
+    html: `${sheetHead('Quanto posso gastar?')}
+    <div class="page page--sheet fcc">
+      <div class="fcc__res"><small>Você pode gastar</small><b>${brl(A.porDia)}<em>/dia</em></b><span>${brl(A.porDia * 7)} por semana${A.proxIn && A.porDiaCaixa < A.porDiaMes ? ` · até o dia ${Number(A.proxIn.date.slice(8))}; depois sobe` : ` · ${brl(A.porDia * A.diasRest)} até ${ultimoDia(mk)}/${mk.slice(5)}`}</span></div>
+      <h3 class="fin__h">${icon('calcl', 15)} A conta do mês</h3>
+      <div class="fin__card fcc__conta">
+        ${ln(A.si ? 'Saldo nas contas hoje' : 'Em mãos (recebido − pago)', brl(A.base), '', A.si ? 'o que você informou + o que entrou − o que saiu' : 'informe seu saldo para ficar mais preciso')}
+        ${ln('+ Ainda vai entrar este mês', brl(r.aReceber), 'is-in')}${lista(vaiEntrar)}
+        ${ln('− Ainda falta pagar este mês', brl(r.aPagar), 'is-out')}${lista(faltaPagar)}
+        ${ln('= Livre até o fim do mês', brl(A.livreMes), 'is-total')}
+        ${ln(`÷ ${A.diasRest} ${A.diasRest === 1 ? 'dia' : 'dias'} que faltam`, `${brl(A.porDiaMes)}/dia`, 'is-total')}
+      </div>
+      ${A.proxIn ? `<h3 class="fin__h">${icon('clock', 15)} Até o próximo dinheiro cair</h3>
+      <div class="fin__card fcc__conta${A.apertado ? ' is-aperto' : ''}">
+        ${ln(`Próxima entrada: ${esc(A.proxIn.title)}`, `dia ${Number(A.proxIn.date.slice(8))}`, '', `daqui ${A.diasCaixa} ${A.diasCaixa === 1 ? 'dia' : 'dias'}`)}
+        ${ln('Dinheiro de hoje', brl(A.base))}
+        ${ln('− Contas que vencem antes disso', brl(A.pagarAntes), 'is-out')}
+        ${ln(`= Livre até dia ${Number(A.proxIn.date.slice(8))}`, brl(A.livreCaixa), 'is-total')}
+        ${ln(`÷ ${A.diasCaixa} ${A.diasCaixa === 1 ? 'dia' : 'dias'}`, `${brl(A.porDiaCaixa)}/dia`, 'is-total')}
+        <p class="fhelp">${A.porDiaCaixa < A.porDiaMes ? `Por isso o valor de hoje é <b>${brl(A.porDia)}</b>: o mês fecha bem, mas até o dia ${Number(A.proxIn.date.slice(8))} o dinheiro é curto. Depois que entrar, o valor por dia sobe.` : 'O dinheiro de hoje já cobre as contas até a próxima entrada.'}</p>
+      </div>` : ''}
+      <h3 class="fin__h">${icon('pulse', 15)} Seu ritmo de gastos</h3>
+      <div class="fin__card">
+        ${ln('Gastos do dia a dia neste mês', brl(A.gastoVar), '', `em ${A.diasPassados} ${A.diasPassados === 1 ? 'dia' : 'dias'} (sem contar contas fixas)`)}
+        ${ln('Média por dia', brl(A.mediaDia))}${ln('Média por semana', brl(A.mediaDia * 7))}${ln('No ritmo de agora, no mês', brl(A.mediaDia * ultimoDia(mk)))}
+        ${A.mediaSai != null ? ln('Média de saídas dos últimos meses', `${brl(A.mediaSai)}/mês`, '', `entradas: ${brl(A.mediaEntra)}/mês`) : ''}
+        ${ritmo ? `<div class="fcc__ritmo is-${ritmo.k}">${icon(ritmo.k === 'in' ? 'check' : 'alert', 15)} ${ritmo.t}</div>` : `<p class="fhelp">Lance seus gastos em “Gastei” (mercado, barbeiro, Uber…) para eu calcular seu ritmo.</p>`}
+      </div>
+      <p class="fhelp">${icon('info', 12)} O cálculo usa só o que você lançou aqui. Quanto mais completo (saldo, salário, contas fixas e gastos do dia a dia), mais certo fica.</p>
+    </div>`,
+  });
 }
 
 /* números que sobem/descem animados (como app de banco) */
@@ -209,7 +285,7 @@ export function openFinancas() {
         <div><small>Saúde financeira</small><strong>${A.nivel.t}</strong><p>${A.nivel.d}</p></div></div>
         <div class="fin__met">
           <div><small>Da renda comprometida</small><b>${r.entra ? pct(Math.min(A.comp, 9.99)) : '—'}</b>${barra(Math.min(1, A.comp), A.comp > 0.9 ? 'is-out' : A.comp > 0.7 ? 'is-warn' : 'is-in')}<em>ideal: até 70%</em></div>
-          ${A.atual ? `<div><small>Pode gastar por dia</small><b>${num('dia', A.porDia)}</b><em>${A.diasRest} ${A.diasRest === 1 ? 'dia' : 'dias'} até o fim do mês</em></div>` : `<div><small>Sobra do mês</small><b>${num('sobra', r.saldo)}</b><em>entra − sai</em></div>`}
+          ${A.atual ? `<button class="fin__met-b" data-como><small>Pode gastar por dia</small><b>${num('dia', A.porDia)}</b><em>${A.apertado ? `até dia ${Number(A.proxIn.date.slice(8))} · ` : ''}${brl(A.porDia * 7)}/semana</em><u>Ver a conta ${icon('right', 12)}</u></button>` : `<div><small>Sobra do mês</small><b>${num('sobra', r.saldo)}</b><em>entra − sai</em></div>`}
         </div>
         ${A.atras ? `<div class="fin__alerta">${icon('alert', 15)} ${A.atras} ${A.atras === 1 ? 'conta atrasada' : 'contas atrasadas'} — marque como paga ou pague hoje</div>` : ''}
       </section>` : `<section class="fin__card fin__vazio"><strong>Comece em 1 minuto</strong><p>1. Toque em “informar saldo” e diga quanto tem hoje.<br>2. Cadastre seu salário em <b>Renda fixa</b>.<br>3. Cadastre luz, aluguel, cartão em <b>Conta fixa</b>.<br>Pronto: o app calcula o resto e o Lembra te avisa.</p></section>`}
@@ -251,6 +327,7 @@ export function openFinancas() {
         const rd = s.el.querySelector('[data-renda]'); if (rd) rd.onclick = () => editarRenda(null, re);
         s.el.querySelectorAll('[data-er]').forEach((b) => (b.onclick = () => editarRenda(rendas().find((x) => x.id === b.dataset.er), re)));
         const sd = s.el.querySelector('[data-saldo]'); if (sd) sd.onclick = () => editarSaldo(re);
+        const cc = s.el.querySelector('[data-como]'); if (cc) cc.onclick = () => openComoCalcula(mk);
       };
       bind();
     },
@@ -332,7 +409,7 @@ function editarRenda(r, depois) {
 }
 function novoLancamento(tipo, modo, depois) {
   const t = todayKey(), agora = modo === 'agora', CATS_ = tipo === 'in' ? CAT_IN : CAT_OUT;
-  let cat = tipo === 'in' ? 'pix' : agora ? 'mercado' : 'contas';
+  let cat = tipo === 'in' ? (agora ? 'pix' : 'servico') : agora ? 'mercado' : 'luz';
   const titulo = agora ? (tipo === 'in' ? 'Entrou dinheiro' : 'Gastei') : (tipo === 'in' ? 'Valor a receber' : 'Conta fixa');
   openSheet({
     className: 'sheet--tall',
@@ -341,21 +418,28 @@ function novoLancamento(tipo, modo, depois) {
       <input class="input fin__valor fin__valor--${tipo}" data-v inputmode="decimal" placeholder="R$ 0,00" aria-label="Valor">
       <label class="flabel">${tipo === 'in' ? 'De onde veio' : 'Com o quê'}</label>
       <div class="fin__chips" data-cats>${chips(CATS_, cat, 'ct')}</div>
+      <div data-cout hidden><input class="input" data-co placeholder="Escreva: ex. Conserto do celular, rifa, dentista…" maxlength="60"></div>
+      <p class="fhelp fin__dica" data-dica hidden>${icon('bell', 12)} Isso costuma se repetir. Em <b>Conta fixa</b> o Lembra te avisa todo mês antes de vencer.</p>
       <label class="flabel">Descrição ${agora ? '(opcional)' : ''}</label>
       <input class="input" data-t placeholder="${tipo === 'in' ? 'Ex.: Pix da cliente Ana' : agora ? 'Ex.: Mercado do mês' : 'Ex.: Luz, aluguel, Netflix'}" maxlength="80">
+      ${agora ? '' : `<p class="fhelp">${icon('bell', 12)} Vai para a sua agenda do Pessoal e o Lembra avisa no dia do vencimento (e na véspera no resumo da noite).</p>`}
       <div class="row2"><div><label class="flabel">${agora ? 'Quando' : 'Vence dia'}</label><input class="input" type="date" data-d value="${t}"></div>
       <div><label class="flabel">Repete</label><select class="input" data-r>${agora ? '<option value="none">Não</option>' : ''}<option value="monthly">Todo mês</option><option value="biweekly">A cada 2 semanas</option><option value="weekly">Toda semana</option>${agora ? '' : '<option value="none">Só desta vez</option>'}</select></div></div>
     </div>`,
     onMount: (a) => {
       const $ = (q) => a.el.querySelector(q);
       setTimeout(() => $('[data-v]').focus(), 300);
-      a.el.querySelectorAll('[data-ct]').forEach((b) => (b.onclick = () => { cat = b.dataset.ct; a.el.querySelectorAll('[data-ct]').forEach((x) => x.classList.toggle('is-on', x === b)); }));
+      const mostra = () => { $('[data-cout]').hidden = cat !== 'outro'; $('[data-dica]').hidden = !(agora && tipo === 'out' && FIXAS.has(cat)); };
+      a.el.querySelectorAll('[data-ct]').forEach((b) => (b.onclick = () => { cat = b.dataset.ct; a.el.querySelectorAll('[data-ct]').forEach((x) => x.classList.toggle('is-on', x === b)); mostra(); if (cat === 'outro') $('[data-co]').focus(); }));
+      mostra();
       $('[data-ok]').onclick = () => {
         const valor = numeroBR($('[data-v]').value), date = $('[data-d]').value || t, repeat = $('[data-r]').value;
-        const title = $('[data-t]').value.trim() || CATS_[cat][0];
+        const outroTxt = cat === 'outro' ? $('[data-co]').value.trim().slice(0, 60) : '';
+        if (cat === 'outro' && !outroTxt && !$('[data-t]').value.trim()) { $('[data-co]').focus(); return toast('Escreva o que é.'); }
+        const title = $('[data-t]').value.trim() || outroTxt || CATS_[cat][0];
         if (!(valor > 0)) { $('[data-v]').focus(); return toast('Escreva o valor.'); }
         const jaFoi = agora && date <= t && repeat === 'none';
-        savePersonal({ title, date, time: agora || tipo === 'in' ? null : '09:00', repeat, cat: tipo === 'in' ? 'receber' : 'pagar', fin: tipo, finCat: cat, valor, ...(jaFoi ? { done: true } : {}), ...(repeat === 'monthly' ? { diaMes: Number(date.slice(8)) } : {}) });
+        savePersonal({ title, date, time: agora || tipo === 'in' ? null : '09:00', repeat, cat: tipo === 'in' ? 'receber' : 'pagar', fin: tipo, finCat: cat, ...(outroTxt ? { finOutro: outroTxt } : {}), valor, remind: jaFoi ? 'none' : 'auto', ...(jaFoi ? { done: true } : {}), ...(repeat === 'monthly' ? { diaMes: Number(date.slice(8)) } : {}) });
         toast(`${tipo === 'in' ? 'Entrada salva' : agora ? 'Gasto salvo' : 'Conta salva'}: ${reaisTxt(valor)}`); a.close(); depois && depois();
       };
     },

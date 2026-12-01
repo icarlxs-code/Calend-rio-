@@ -1,13 +1,13 @@
 {
-  "version": "2.37.0",
+  "version": "2.38.0",
   "date": "2026-12-01",
   "min": "2.34.0",
-  "title": "Financeiro com cara de banco",
+  "title": "Quanto posso gastar, explicado",
   "notes": [
-    "Financeiro novo: saldo grande que sobe e desce animado, previsão de quanto vai ter no fim do mês e botão para esconder os valores.",
-    "Saúde financeira: nota de 0 a 100, quanto da renda está comprometida e quanto você pode gastar por dia.",
-    "“Para onde vai seu dinheiro”: gastos por categoria (mercado, transporte, contas, lazer…).",
-    "Muito mais tipos de renda: 13º, férias, PLR, bônus, comissão, freela, pensão, INSS, rendimentos… e “Outro” para escrever o seu. Renda anual (13º) e só uma vez.",
-    "Extrato organizado por dia, com entradas, saídas e pendentes."
+    "“Pode gastar por dia” agora conta o dinheiro que ainda vai entrar e mostra a conta inteira: saldo + o que vai entrar − o que falta pagar, dividido pelos dias.",
+    "Se o dinheiro aperta até o salário cair, o app mostra quanto dá por dia até lá e por quê.",
+    "Seu ritmo: quanto você gasta por dia, por semana e no mês, comparado com o que cabe.",
+    "Mais de 40 tipos de despesa (barbeiro, cabeleireira, água, luz, gás, internet, aluguel, Uber, farmácia…) e “Outro” para escrever.",
+    "Conta fixa vai para a agenda com aviso. O Lembra diz quanto você pode gastar hoje e avisa se estiver gastando acima."
   ]
 }
