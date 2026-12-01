@@ -72,13 +72,45 @@ export function inferCat(title) {
 const ESSENCIAL = new Set(['aluguel', 'condominio', 'luz', 'agua', 'gas', 'emprestimo', 'cartao', 'iptu', 'mei', 'escola', 'saude', 'farmacia']);
 /* o que pagar primeiro: atrasadas, depois o essencial (casa, luz, água, parcelas que cobram juros), depois por data.
    Vai somando com o dinheiro de hoje para dizer o que já dá para pagar e o que espera o próximo dinheiro. */
+/* Custo de viver por dia: comida, passagem/combustível, casa e filhos.
+   1) o que a pessoa definiu; 2) o que ela gasta de verdade (gastos do dia a dia lançados); 3) estimativa pelo perfil. */
+const ROTINA = new Set(['mercado', 'padaria', 'comida', 'restaurante', 'cafe', 'transporte', 'uber', 'combustivel', 'estacionamento', 'farmacia', 'casa', 'filhos', 'pets']);
+export function custoVida(A) {
+  const def = personal.items.find((x) => x.id === 'fin-vida');
+  if (def && Number(def.valor) > 0) return { dia: Number(def.valor), fonte: 'definido', itens: [['Definido por você', Number(def.valor)]] };
+  const p = store.profile || {}, vida = p.vida || {};
+  const filhos = /sim|caminho/.test(String(vida.filhos || '')) ? Math.max(1, Number(vida.qtdFilhos) || 1) : 0;
+  const trabalha = !!p.profession;
+  const itens = [['Comida', 25], ...(trabalha ? [['Passagem / combustível', 15]] : []), ['Casa (mercado, limpeza)', 8], ...(filhos ? [[`Filho${filhos > 1 ? 's' : ''}`, 18 * filhos]] : []), ['Imprevistos', 5]];
+  const est = itens.reduce((t2, [, v]) => t2 + v, 0);
+  // gastos reais do dia a dia (sem contar contas grandes): se já tem uma semana de lançamentos, vale o real
+  const real = A && A.diasPassados >= 7 && A.mediaDia > 0 ? A.mediaDia : 0;
+  if (real) return { dia: Math.max(real, est * 0.6), fonte: 'seus gastos', itens: [['Média dos seus gastos do dia a dia', real]] };
+  return { dia: est, fonte: 'estimativa', itens };
+}
+/* O que pagar primeiro, SEM ficar sem dinheiro pra viver até o próximo salário:
+   1) separa o custo de vida até o próximo dinheiro cair; 2) paga o que vence ANTES dele (atrasadas e essenciais primeiro);
+   3) o que vence DEPOIS espera o próximo dinheiro. */
 export function ordemPagar(A) {
   const t = todayKey();
   const pend = A.r.L.filter((x) => x.tipo === 'out' && !x.done);
-  const pr = (x) => (x.date < t ? 0 : ESSENCIAL.has(x.finCat) ? 1 : 2);
+  const proxIn = A.r.L.find((x) => x.tipo === 'in' && !x.done && x.date > t) || null;
+  const ate = proxIn ? proxIn.date : addDays(`${mesDe(t)}-${String(ultimoDia(mesDe(t))).padStart(2, '0')}`, 1);
+  const dias = Math.max(1, diffDias(t, ate));
+  const cv = custoVida(A);
+  // a rotina que já é lançada como conta (ex.: gasolina toda semana) não entra duas vezes
+  const rotinaLancada = pend.filter((x) => ROTINA.has(x.finCat) && x.date < ate).reduce((t2, x) => t2 + x.valor, 0);
+  const reserva = Math.max(0, cv.dia * dias - rotinaLancada);
+  const pr = (x) => (x.date < t ? 0 : x.date >= ate ? 3 : ESSENCIAL.has(x.finCat) ? 1 : 2);
   const L = pend.slice().sort((a, b) => pr(a) - pr(b) || (a.date < b.date ? -1 : a.date > b.date ? 1 : b.valor - a.valor));
-  let caixa = A.base; const ord = L.map((x) => { const da = caixa >= x.valor; if (da) caixa -= x.valor; return { x, da, motivo: x.date < t ? 'atrasada' : ESSENCIAL.has(x.finCat) ? 'essencial' : 'pode esperar' }; });
-  return { ord, sobra: caixa };
+  let livre = A.base - reserva, caixa = A.base;
+  const ord = L.map((x) => {
+    if (x.date >= ate) return { x, st: 'depois', da: false, motivo: 'depois' };
+    if (livre >= x.valor) { livre -= x.valor; caixa -= x.valor; return { x, st: 'da', da: true, motivo: x.date < t ? 'atrasada' : ESSENCIAL.has(x.finCat) ? 'essencial' : 'normal' }; }
+    if (caixa >= x.valor) { caixa -= x.valor; livre -= x.valor; return { x, st: 'aperta', da: false, motivo: x.date < t ? 'atrasada' : ESSENCIAL.has(x.finCat) ? 'essencial' : 'normal' }; }
+    return { x, st: 'falta', da: false, motivo: 'falta' };
+  });
+  return { ord, sobra: Math.max(0, livre), reserva, dias, ate, proxIn, cv, falta: Math.max(0, -livre) };
 }
 /* tipos de despesa que normalmente viram conta fixa (vão para a agenda com aviso) */
 const FIXAS = new Set(['luz', 'agua', 'gas', 'internet', 'celular', 'aluguel', 'condominio', 'iptu', 'cartao', 'emprestimo', 'academia', 'escola', 'saude', 'streaming', 'mei', 'igreja']);
@@ -363,10 +395,16 @@ export function openFinancas() {
 
       ${(() => { const C = checagens().filter((c) => c.nivel >= 2); return C.length ? `<section class="fz__card fz__alertas"><div class="fz__dh"><span class="fz__masc">${sininho('desconfiado', { size: 64 })}</span><div class="fz__bal"><strong>${C.length === 1 ? 'Uma coisa não bate' : `${C.length} coisas não batem`}</strong><small>Conferi suas contas e achei isso:</small></div></div>${C.slice(0, 3).map((c) => `<div class="fz__al is-n${c.nivel}">${icon(c.ic, 18)}<div><b>${esc(c.titulo)}</b><small>${esc(c.texto)}</small><button class="fz__okb" data-disp="${esc(c.titulo)}">${icon('check', 13)} Está certo assim</button></div></div>`).join('')}${C.length > 3 ? `<button class="fz__mais" data-analise>Ver todos (${C.length}) ${icon('right', 14)}</button>` : ''}</section>` : ''; })()}
       ${!ord.length && A.atual && r.L.length ? `<section class="fz__card fz__dica"><div class="fz__dh"><span class="fz__masc">${sininho('comemora', { size: 64 })}</span><div class="fz__bal"><strong>Tudo pago por aqui!</strong><small>${proxIn ? `O próximo dinheiro cai ${dm(proxIn.date)}. Hoje dá pra gastar até ${V(A.porDia)}.` : 'Nenhuma conta pendente este mês. Que tal guardar uma parte?'}</small></div></div></section>` : ''}
-      ${ord.length && A.atual ? `<section class="fz__card fz__dica">
-        <div class="fz__dh"><span class="fz__masc">${sininho(nEspera ? 'calmo' : 'feliz', { size: 64 })}</span><div class="fz__bal"><strong>O que pagar primeiro</strong><small>${nEspera ? `Com ${V(A.base)} hoje, dá pra pagar ${ord.length - nEspera} de ${ord.length}. O resto espera${proxIn ? ` o dinheiro de ${dm(proxIn.date)}` : ' entrar dinheiro'}.` : `Seu dinheiro de hoje cobre todas. Sobram ${V(sobra)}.`}</small></div></div>
-        <ol>${ord.slice(0, 5).map((o) => `<li><span class="fz__n">${ord.indexOf(o) + 1}</span><span class="fz__dt"><b>${esc(o.x.title)}</b><small>${o.motivo === 'atrasada' ? 'atrasada — pague já' : o.motivo === 'essencial' ? `essencial · vence ${dm(o.x.date)}` : `vence ${dm(o.x.date)}`}</small></span><em class="${o.da ? 'is-da' : 'is-espera'}">${o.da ? 'dá hoje' : 'espere'}</em><b>${V(o.x.valor)}</b></li>`).join('')}</ol>
-      </section>` : ''}
+      ${ord.length && A.atual ? (() => { const O = ordemPagar(A), nDa = O.ord.filter((o) => o.st === 'da').length, nAp = O.ord.filter((o) => o.st === 'aperta' || o.st === 'falta').length;
+        const quando2 = O.proxIn ? `até ${dm(O.proxIn.date)} (${O.dias} ${O.dias === 1 ? 'dia' : 'dias'})` : `até o fim do mês (${O.dias} dias)`;
+        const msg = nAp ? `Separei ${V(O.reserva)} pra você viver ${quando2}: comida, passagem e casa. Com o resto dá pra pagar ${nDa}. ${nAp === 1 ? 'Uma conta aperta' : `${nAp} contas apertam`}: pagar agora deixa você sem dinheiro pro dia a dia.`
+          : `Separei ${V(O.reserva)} pra você viver ${quando2} (comida, passagem e casa). O resto cobre ${nDa ? `${nDa} ${nDa === 1 ? 'conta' : 'contas'}` : 'as contas'}${O.sobra ? ` e ainda sobram ${V(O.sobra)}` : ''}.`;
+        const tag = { da: ['is-da', 'pode pagar'], aperta: ['is-aperta', 'aperta'], falta: ['is-falta', 'não dá'], depois: ['is-espera', O.proxIn ? `após ${dm(O.proxIn.date)}` : 'depois'] };
+        return `<section class="fz__card fz__dica">
+        <div class="fz__dh"><span class="fz__masc">${sininho(nAp ? 'desconfiado' : 'feliz', { size: 64 })}</span><div class="fz__bal"><strong>O que pagar primeiro</strong><small>${msg}</small></div></div>
+        <button class="fz__vida" data-vida>${icon('utensils', 16)}<span>Custo pra viver: <b>${V(O.cv.dia)}/dia</b> <small>(${O.cv.fonte})</small></span><u>ajustar</u></button>
+        <ol>${O.ord.slice(0, 6).map((o, i) => `<li><span class="fz__n">${i + 1}</span><span class="fz__dt"><b>${esc(o.x.title)}</b><small>${o.motivo === 'atrasada' ? 'atrasada — prioridade' : o.st === 'depois' ? `vence ${dm(o.x.date)} · pague com o próximo dinheiro` : o.st === 'aperta' ? `vence ${dm(o.x.date)} · come o dinheiro do dia a dia` : o.st === 'falta' ? `vence ${dm(o.x.date)} · falta dinheiro` : o.motivo === 'essencial' ? `essencial · vence ${dm(o.x.date)}` : `vence ${dm(o.x.date)}`}</small></span><em class="${tag[o.st][0]}">${tag[o.st][1]}</em><b>${V(o.x.valor)}</b></li>`).join('')}</ol>
+      </section>`; })() : ''}
 
       <section class="fz__sec">
         <h3><span>${icon('receipt', 16)} Contas do mês</span><b class="is-out">${V(r.aPagar)} <small>a pagar</small></b></h3>
@@ -410,6 +448,7 @@ export function openFinancas() {
           if (x.renda) return editarRenda(rendas().find((y) => y.id === x.renda.id), re);
           if (x.item) import('./views/personal.js').then((m) => m.openPersonalEditor(x.item.id)).catch(() => {});
         });
+        on('[data-vida]', () => editarCustoVida(re));
         on('[data-disp]', (b) => { dispensa(b.dataset.disp); toast('Ok, não aviso mais disso'); desenha(); });
         on('[data-vp]', () => { verPagas = !verPagas; desenha(); });
         on('[data-vr]', () => { verRecebidas = !verRecebidas; desenha(); });
@@ -479,6 +518,23 @@ function openAnalise(mk, depois) {
   });
 }
 const diasTxt = (r) => (r.freq === 'quinzenal' ? `dias ${r.dia || 15} e ${r.dia2 || 30}` : r.freq === 'semanal' ? `toda ${DIAS_SEM[Number(r.semana ?? 5)]}` : r.freq === 'anual' ? `todo ano em ${r.dia || 20}/${String(r.mes || 12).padStart(2, '0')}` : r.freq === 'avulso' ? `só em ${r.data ? dm(r.data) : '—'}` : `todo dia ${r.dia || 5}`);
+function editarCustoVida(depois) {
+  const A = analise(), cv = custoVida(A);
+  openSheet({
+    className: 'sheet--dialog',
+    html: `<div class="dialog fin__novo"><h3>Quanto você gasta pra viver por dia?</h3>
+      <p class="fhelp">Comida, passagem/combustível, coisas de casa${/sim|caminho/.test(String(store.profile?.vida?.filhos || '')) ? ', filhos' : ''}. O app guarda esse dinheiro antes de mandar pagar contas, pra você não ficar sem nada até o próximo salário.</p>
+      <div class="fz__cvl">${cv.itens.map(([n, v]) => `<div><span>${esc(n)}</span><b>${brl(v)}</b></div>`).join('')}<div class="is-t"><span>Hoje uso</span><b>${brl(cv.dia)}/dia</b></div></div>
+      <input class="input fin__valor" data-v inputmode="decimal" placeholder="${esc(String(cv.dia.toFixed(2)).replace('.', ','))}">
+      <button class="btn btn--primary btn--block" data-ok>Usar este valor</button>
+      <button class="btn btn--ghost btn--block" data-auto>Deixar o app calcular</button>
+      <button class="btn btn--ghost btn--block" data-close>Cancelar</button></div>`,
+    onMount: (a) => {
+      a.el.querySelector('[data-ok]').onclick = () => { const v = numeroBR(a.el.querySelector('[data-v]').value); if (!(v > 0)) return toast('Escreva o valor por dia.'); savePersonal({ id: 'fin-vida', kind: 'vida', valor: v }); a.close(); depois && depois(); };
+      a.el.querySelector('[data-auto]').onclick = () => { removePersonal('fin-vida'); a.close(); depois && depois(); };
+    },
+  });
+}
 function editarSaldo(depois) {
   const si = saldoInfo(), sa = saldoAtual();
   openSheet({

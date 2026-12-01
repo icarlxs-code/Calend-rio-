@@ -1,6 +1,6 @@
 {
   "version": "2.42.1",
-  "build": "aaozhmor",
+  "build": "xrkwgyek",
   "date": "2026-12-01",
   "min": "2.34.0",
   "title": "Meu ciclo novo e ajustes no Financeiro",
@@ -13,5 +13,5 @@
     "Conta paga não pede mais foto/story.",
     "Renda nova: “Vale / auxílio da empresa”. Salário em 2 partes não é mais tratado como erro, e qualquer aviso pode ser marcado como “Está certo assim”."
   ],
-  "builtAt": "2026-12-01T23:47:19.598Z"
+  "builtAt": "2026-12-01T23:49:50.946Z"
 }
