@@ -1,3 +1,4 @@
+import { MS, BR } from './icons-ms.js';
 /* Ícones em SVG (traço, estilo iOS/Lucide) */
 const P = {
   bible: '<path d="M5 19.5v-15A2 2 0 0 1 7 2.5h12v15H7a2 2 0 0 0-2 2 2 2 0 0 0 2 2h12"/><path d="M12 6v8M9.2 8.8h5.6"/>',
@@ -221,4 +222,7 @@ const P = {
 export const iconPaths = (name) => P[name] || P.dot;
 export const hasIcon = (name) => !!P[name];
 export const icon = (name, size = 20, cls = '') =>
-  `<svg class="ic ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || P.dot}</svg>`;
+  BR[name] ? `<svg class="ic ic--br ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${BR[name]}"/></svg>`
+  : MS[name] ? `<svg class="ic ic--ms ${cls}" width="${size}" height="${size}" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="${MS[name]}"/></svg>`
+  : `<svg class="ic ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || P.dot}</svg>`;
+export const hasIconMS = (name) => !!(MS[name] || BR[name]);

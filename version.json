@@ -1,15 +1,16 @@
 {
-  "version": "2.39.0",
-  "build": "jcomdofe",
+  "version": "2.40.0",
+  "build": "wklgpbzp",
   "date": "2026-12-01",
   "min": "2.34.0",
-  "title": "Financeiro direto ao ponto",
+  "title": "Ícones novos no app todo",
   "notes": [
+    "Todos os ícones do app trocados pelos ícones oficiais do Google (Material Symbols), no mesmo estilo arredondado — mais claros de reconhecer só de olhar.",
+    "Logos de Instagram, WhatsApp, TikTok, YouTube e Pix com o desenho oficial.",
     "Financeiro redesenhado nas cores do Lembra: saldo, quanto pode gastar hoje, próximo dinheiro, próxima conta, maior e menor gasto — tudo de bate-pronto.",
     "O Lembra diz o que pagar primeiro (atrasadas e essenciais antes) e o que já dá pra pagar com o que você tem hoje.",
     "Categorias em grade de ícones coloridos: os mais usados primeiro e “Mais” para o resto.",
-    "Contas antigas ganham categoria automática pelo nome (aluguel, parcela, luz…).",
-    "Pergunte ao Lembra “quais contas tenho pra pagar?”, “quanto tenho?” ou “quanto posso gastar?”: a resposta vem num cartão organizado com a lista e botões para marcar como pago."
+    "Contas antigas ganham categoria automática pelo nome (aluguel, parcela, luz…)."
   ],
-  "builtAt": "2026-12-01T22:18:57.550Z"
+  "builtAt": "2026-12-01T22:22:44.062Z"
 }
