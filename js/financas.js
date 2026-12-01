@@ -17,8 +17,18 @@ const NOMES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julh
 const nomeMes = (mk) => { const n = NOMES[Number(mk.slice(5)) - 1]; return `${n[0].toUpperCase()}${n.slice(1)} de ${mk.slice(0, 4)}`; };
 
 /* recebimento das empresas: { valor, freq: 'mensal'|'quinzenal'|'semanal'|'avulso', dia, dia2, data, desde } */
-export const FREQS = { mensal: 'Todo mês', quinzenal: 'A cada 15 dias (2x no mês)', semanal: 'Toda semana', avulso: 'Uma vez (freela)' };
-export const TIPOS_RENDA = { clt: 'Salário (carteira assinada)', prolabore: 'Pró-labore / empresa', autonomo: 'Autônomo / MEI', aposentadoria: 'Aposentadoria / benefício', aluguel: 'Aluguel que recebo', outro: 'Outra renda fixa' };
+export const FREQS = { mensal: 'Todo mês', quinzenal: 'A cada 15 dias (2x no mês)', semanal: 'Toda semana', anual: 'Uma vez por ano', avulso: 'Uma vez (freela)' };
+export const TIPOS_RENDA = {
+  clt: 'Salário (carteira assinada)', decimo: '13º salário', ferias: 'Férias', plr: 'PLR / participação nos lucros', bonus: 'Bônus', comissao: 'Comissão',
+  prolabore: 'Pró-labore / empresa', autonomo: 'Autônomo / MEI', freela: 'Freela fixo', vendas: 'Vendas', aposentadoria: 'Aposentadoria / INSS',
+  pensao: 'Pensão', beneficio: 'Benefício do governo', aluguel: 'Aluguel que recebo', rendimento: 'Rendimentos / investimentos', bolsa: 'Bolsa de estudos / estágio',
+  vale: 'Vale-alimentação / refeição', mesada: 'Mesada / ajuda da família', outro: 'Outro (escrever)',
+};
+/* sugestão de frequência por tipo */
+const FREQ_PADRAO = { decimo: { freq: 'anual', mes: 12, dia: 20 }, ferias: { freq: 'anual', mes: 1, dia: 5 }, plr: { freq: 'anual', mes: 3, dia: 30 }, bonus: { freq: 'anual', mes: 12, dia: 15 } };
+/* categorias dos lançamentos na hora */
+export const CAT_IN = { pix: ['Pix recebido', 'cash'], venda: ['Venda', 'store'], servico: ['Serviço / freela', 'briefcase'], salario: ['Salário', 'bank'], presente: ['Presente', 'gift'], reembolso: ['Reembolso', 'repeat'], rendimento: ['Rendimento', 'chart'], outro: ['Outro', 'plus'] };
+export const CAT_OUT = { mercado: ['Mercado', 'cart'], comida: ['Comida / delivery', 'utensils'], transporte: ['Transporte', 'bus'], combustivel: ['Combustível', 'fuel'], casa: ['Casa / aluguel', 'home'], contas: ['Contas (luz, água, net)', 'bolt'], cartao: ['Cartão de crédito', 'card'], saude: ['Saúde / farmácia', 'pill'], lazer: ['Lazer', 'ticket'], compras: ['Compras / roupas', 'shoppingbag'], beleza: ['Beleza', 'lipstick'], educacao: ['Educação', 'gradcap'], pets: ['Pets', 'paw'], assinaturas: ['Assinaturas', 'tv'], igreja: ['Dízimo / oferta', 'church'], outro: ['Outro', 'plus'] };
 const rendas = () => personal.items.filter((x) => x.kind === 'renda');
 export const saldoInfo = () => personal.items.find((x) => x.kind === 'saldo') || null;
 /* dias em que um valor fixo cai no mês (empresa ou renda fixa) */
@@ -26,6 +36,7 @@ function diasDe(p, mk) {
   const fim = ultimoDia(mk), dias = [];
   const dd = (n) => `${mk}-${String(Math.min(fim, Math.max(1, Number(n) || 1))).padStart(2, '0')}`;
   if (p.freq === 'avulso') { if (p.data && mesDe(p.data) === mk) dias.push(p.data); }
+  else if (p.freq === 'anual') { if (Number(p.mes || 12) === Number(mk.slice(5))) dias.push(dd(p.dia || 20)); }
   else if (p.freq === 'quinzenal') { dias.push(dd(p.dia || 15)); dias.push(dd(p.dia2 || 30)); }
   else if (p.freq === 'semanal') { const wd = Number(p.semana ?? 5); for (let d = 1; d <= fim; d++) { const k = dd(d); if (new Date(`${k}T12:00`).getDay() === wd) dias.push(k); } }
   else dias.push(dd(p.dia || 5));
@@ -39,7 +50,7 @@ function recebimentosEmpresas(mk) {
   }
   for (const r of rendas()) {
     if (!(Number(r.valor) > 0)) continue;
-    for (const k of diasDe(r, mk)) out.push({ tipo: 'in', id: `renda:${r.id}:${k}`, renda: r, title: r.title || TIPOS_RENDA[r.tipoRenda] || 'Renda fixa', date: k, valor: Number(r.valor), done: (r.recebidos || []).includes(k), fonte: `${TIPOS_RENDA[r.tipoRenda] || 'Renda fixa'} · ${FREQS[r.freq] || 'Todo mês'}` });
+    for (const k of diasDe(r, mk)) out.push({ tipo: 'in', id: `renda:${r.id}:${k}`, renda: r, title: r.title || (r.tipoRenda === 'outro' ? r.outro : TIPOS_RENDA[r.tipoRenda]) || 'Renda fixa', date: k, valor: Number(r.valor), done: (r.recebidos || []).includes(k), fonte: `${r.tipoRenda === 'outro' ? (r.outro || 'Renda') : TIPOS_RENDA[r.tipoRenda] || 'Renda fixa'} · ${FREQS[r.freq] || 'Todo mês'}` });
   }
   return out;
 }
@@ -48,7 +59,7 @@ const ehReceita = (it) => it.fin === 'in' || (it.fin !== 'out' && it.cat === 're
 export function resumo(mk = mesDe(todayKey())) {
   const occ = occurrences(`${mk}-01`, `${mk}-${String(ultimoDia(mk)).padStart(2, '0')}`).filter((o) => Number(o.item.valor) > 0);
   const L = [
-    ...occ.map((o) => ({ tipo: ehReceita(o.item) ? 'in' : 'out', id: o.item.id, item: o.item, title: o.item.title, date: o.date, valor: Number(o.item.valor), done: o.done, fonte: o.item.cat === 'receber' ? 'A receber' : 'Conta / despesa' })),
+    ...occ.map((o) => ({ tipo: ehReceita(o.item) ? 'in' : 'out', id: o.item.id, item: o.item, title: o.item.title, date: o.date, valor: Number(o.item.valor), done: o.done, fonte: (ehReceita(o.item) ? CAT_IN : CAT_OUT)[o.item.finCat]?.[0] || (ehReceita(o.item) ? 'Entrada' : 'Conta / despesa'), finCat: o.item.finCat || (ehReceita(o.item) ? 'outro' : 'outro') })),
     ...recebimentosEmpresas(mk),
   ].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const soma = (f) => L.filter(f).reduce((s, x) => s + x.valor, 0);
@@ -103,54 +114,136 @@ export function saldoAtual() {
   return total;
 }
 
+/* ---------- análise: saúde financeira, previsão e quanto pode gastar por dia ---------- */
+const DIAS_SEM = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+export function analise(mk = mesDe(todayKey())) {
+  const r = resumo(mk), t = todayKey(), atual = mk === mesDe(t);
+  const si = saldoInfo(), sa = si ? saldoAtual() : null;
+  const atras = r.L.filter((x) => x.tipo === 'out' && !x.done && x.date < t).length;
+  const comp = r.entra > 0 ? r.sai / r.entra : r.sai > 0 ? 2 : 0;            // quanto da renda já está comprometido
+  const base = si ? sa : r.emMaos;
+  const fimMes = atual ? base + r.aReceber - r.aPagar : r.saldo;               // como termina o mês se tudo acontecer
+  const diasRest = atual ? ultimoDia(mk) - Number(t.slice(8)) + 1 : ultimoDia(mk);
+  const livre = Math.max(0, base - r.aPagar);
+  const porDia = atual ? livre / diasRest : 0;
+  let nota = 100;
+  if (comp > 1) nota -= 55; else if (comp > 0.9) nota -= 35; else if (comp > 0.7) nota -= 18; else if (comp > 0.5) nota -= 6;
+  nota -= Math.min(30, atras * 10);
+  if (!si) nota -= 5;
+  if (fimMes < 0) nota -= 15;
+  if (!r.L.length) nota = null; else nota = Math.max(0, Math.min(100, Math.round(nota)));
+  const nivel = nota == null ? null : nota >= 80 ? { k: 'ok', t: 'Organizada', d: 'Suas contas cabem na sua renda. Continue assim!' }
+    : nota >= 55 ? { k: 'atencao', t: 'No controle, com atenção', d: 'Dá pra fechar o mês, mas fique de olho nos gastos.' }
+    : nota >= 30 ? { k: 'alto', t: 'Gastando muito', d: 'Seus gastos estão perto (ou acima) do que você ganha.' }
+    : { k: 'vermelho', t: 'No vermelho', d: 'O que sai está maior do que o que entra. Hora de cortar alguma coisa.' };
+  // para onde foi o dinheiro (despesas por categoria)
+  const cats = {}; r.L.filter((x) => x.tipo === 'out').forEach((x) => { const k = x.finCat || (x.item?.cat === 'pagar' ? 'contas' : 'outro'); cats[k] = (cats[k] || 0) + x.valor; });
+  const porCat = Object.entries(cats).map(([k, v]) => ({ k, v, nome: CAT_OUT[k]?.[0] || 'Outro', ic: CAT_OUT[k]?.[1] || 'plus' })).sort((a, b) => b.v - a.v);
+  return { r, si, sa, atras, comp, fimMes, diasRest, livre, porDia, nota, nivel, porCat, atual, base };
+}
+
+/* números que sobem/descem animados (como app de banco) */
+const ultimos = {};
+let oculto = (() => { try { return localStorage.getItem('lembra.fin.oculto') === '1'; } catch { return false; } })();
+const ease = (x) => 1 - Math.pow(1 - x, 3);
+function animaNumeros(root) {
+  root.querySelectorAll('[data-num]').forEach((el) => {
+    const k = el.dataset.k, alvo = Number(el.dataset.num) || 0, de = ultimos[k] ?? (el.dataset.zero ? 0 : alvo);
+    ultimos[k] = alvo;
+    if (oculto) { el.textContent = 'R$ •••••'; return; }
+    if (de === alvo || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = brl(alvo); return; }
+    const t0 = performance.now(), dur = Math.min(1400, 600 + Math.abs(alvo - de) / 20);
+    if (el.dataset.delta !== undefined) { const d = alvo - de; const ch = document.createElement('span'); ch.className = `fin__delta ${d > 0 ? 'is-up' : 'is-down'}`; ch.textContent = `${d > 0 ? '+' : '−'} ${brl(Math.abs(d))}`; el.parentElement.appendChild(ch); setTimeout(() => ch.remove(), 2200); el.classList.add(d > 0 ? 'is-sobe' : 'is-desce'); setTimeout(() => el.classList.remove('is-sobe', 'is-desce'), 1200); }
+    const passo = (now) => { const p = Math.min(1, (now - t0) / dur); el.textContent = brl(de + (alvo - de) * ease(p)); if (p < 1) requestAnimationFrame(passo); };
+    requestAnimationFrame(passo);
+  });
+}
+const num = (k, v, extra = '') => `<span data-num="${v}" data-k="${k}" ${extra}>${oculto ? 'R$ •••••' : brl(v)}</span>`;
+const pct = (v) => `${Math.round(v * 100)}%`;
+const barra = (v, cls = '') => `<div class="fin__bar ${cls}"><i style="width:${Math.max(0, Math.min(100, v * 100))}%"></i></div>`;
+const dataLonga = (k) => { const t = todayKey(); if (k === t) return 'Hoje'; if (k === addDays(t, 1)) return 'Amanhã'; if (k === addDays(t, -1)) return 'Ontem'; const d = new Date(`${k}T12:00`); return `${DIAS_SEM[d.getDay()]}, ${d.getDate()} de ${NOMES[d.getMonth()]}`; };
+
 /* tela do Financeiro */
 export function openFinancas() {
-  let mk = mesDe(todayKey()), filtro = 'tudo';
-  const linha = (x) => `<div class="fin__row${x.done ? ' is-done' : ''}">
-      <button class="fin__chk" data-mark="${esc(x.id)}" data-d="${x.date}" aria-label="${x.tipo === 'in' ? 'Marcar como recebido' : 'Marcar como pago'}">${x.done ? icon('check', 16) : ''}</button>
-      <div class="fin__txt"><strong>${esc(x.title)}</strong><small>${Number(x.date.slice(8))}/${x.date.slice(5, 7)} · ${esc(x.fonte)}${x.done ? (x.tipo === 'in' ? ' · recebido' : ' · pago') : x.date < todayKey() ? (x.tipo === 'in' ? ' · ainda não marcou' : ' · atrasado') : ''}</small></div>
-      <b class="fin__v fin__v--${x.tipo}">${x.tipo === 'in' ? '+' : '−'} ${brl(x.valor)}</b>
-    </div>`;
-  const diasTxt = (r) => (r.freq === 'quinzenal' ? `dias ${r.dia || 15} e ${r.dia2 || 30}` : r.freq === 'semanal' ? `toda ${['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][Number(r.semana ?? 5)]}` : `todo dia ${r.dia || 5}`);
-  const html = () => {
-    const r = resumo(mk), si = saldoInfo(), sa = saldoAtual();
-    const vis = r.L.filter((x) => filtro === 'tudo' || (filtro === 'in' ? x.tipo === 'in' : x.tipo === 'out'));
-    const rs = rendas();
-    return `${sheetHead('Financeiro')}
-    <div class="page page--sheet fin">
-      ${si ? `<button class="fin__conta${sa < 0 ? ' is-neg' : ''}" data-saldo><small>${icon('bank', 13)} Tenho nas contas agora</small><b>${brl(sa)}</b><span>Você informou ${brl(si.valor)} em ${Number(si.date.slice(8))}/${si.date.slice(5, 7)} · toque para ajustar</span></button>`
-        : `<button class="fin__conta fin__conta--vazio" data-saldo><small>${icon('bank', 13)} Saldo das contas</small><b>Quanto você tem hoje?</b><span>Some todas as suas contas e informe aqui. O app vai somando e tirando sozinho.</span></button>`}
-      <div class="fin__acoes">
-        <button data-agora="in"><i class="is-in">${icon('plus', 18)}</i>Entrou agora<small>Pix, venda, dinheiro</small></button>
-        <button data-agora="out"><i class="is-out">${icon('receipt', 18)}</i>Gastei agora<small>compra, Pix enviado</small></button>
-        <button data-renda><i class="is-in">${icon('briefcase', 18)}</i>Salário / renda fixa<small>cai sozinho todo mês</small></button>
-        <button data-fixa><i class="is-out">${icon('calendar', 18)}</i>Conta que repete<small>luz, aluguel, cartão</small></button>
-      </div>
-      ${rs.length ? `<h3 class="fx__h">${icon('briefcase', 16)} Minhas rendas fixas</h3><div class="fin__rendas">${rs.map((x) => `<button data-er="${esc(x.id)}"><span><strong>${esc(x.title || TIPOS_RENDA[x.tipoRenda] || 'Renda fixa')}</strong><small>${esc(diasTxt(x))}</small></span><b>${brl(x.valor)}</b></button>`).join('')}</div>` : ''}
-      <div class="fin__mes"><button class="iconbtn" data-m="-1" aria-label="Mês anterior">${icon('left', 20)}</button><strong>${esc(nomeMes(mk))}</strong><button class="iconbtn" data-m="1" aria-label="Próximo mês">${icon('right', 20)}</button></div>
-      <div class="fin__saldo${r.saldo < 0 ? ' is-neg' : ''}"><small>Sobra no mês (entra − sai)</small><b>${brl(r.saldo)}</b><span>${icon('lock', 11)} Só você vê</span></div>
-      <div class="fin__grid">
-        <div class="fin__k fin__k--in"><small>Vai entrar</small><b>${brl(r.entra)}</b><span>já recebeu ${brl(r.recebido)} · falta ${brl(r.aReceber)}</span></div>
-        <div class="fin__k fin__k--out"><small>Vai sair</small><b>${brl(r.sai)}</b><span>já pagou ${brl(r.pago)} · falta ${brl(r.aPagar)}</span></div>
-        <div class="fin__k"><small>${si ? 'Livre nas contas' : 'Em mãos no mês'}</small><b>${brl(si ? sa - r.aPagar : r.emMaos)}</b><span>${si ? 'saldo menos o que falta pagar' : 'recebido − pago'}</span></div>
-        <div class="fin__k fin__k--ok"><small>Pode gastar</small><b>${brl(Math.max(0, si ? sa - r.aPagar : r.podeGastar))}</b><span>já guardando o que falta pagar</span></div>
-      </div>
-      ${r.porEmpresa.length ? `<h3 class="fx__h">${icon('building', 16)} A receber por empresa</h3><div class="fin__emp">${r.porEmpresa.map((e) => `<div><span>${esc(e.nome)}</span><b>${brl(e.total)}</b><small>${e.falta ? `falta ${brl(e.falta)}` : 'tudo recebido'}</small></div>`).join('')}</div>` : ''}
-      <div class="fxtabs">${[['tudo', 'Tudo'], ['out', 'Contas'], ['in', 'Entradas']].map(([k, l]) => `<button class="${filtro === k ? 'is-on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
-      ${vis.length ? vis.map(linha).join('') : `<p class="fhelp center">Nada com valor neste mês ainda. Use os botões lá em cima.</p>`}
-      <p class="fhelp">Toque no círculo para marcar como pago/recebido. Dica: no Pessoal, escreva “luz R$ 200 dia 10” e o valor entra aqui sozinho. O Lembra avisa antes de vencer e quando tiver dinheiro pra receber.</p>
+  let mk = mesDe(todayKey()), filtro = 'tudo', primeira = true;
+  const linha = (x) => {
+    const ic = x.empresa ? 'building' : x.renda ? 'briefcase' : ((x.tipo === 'in' ? CAT_IN : CAT_OUT)[x.finCat]?.[1] || (x.tipo === 'in' ? 'cash' : 'receipt'));
+    const atrasado = !x.done && x.date < todayKey();
+    return `<div class="fin__row${x.done ? ' is-done' : ''}">
+      <span class="fin__ric fin__ric--${x.tipo}">${icon(ic, 18)}</span>
+      <div class="fin__txt"><strong>${esc(x.title)}</strong><small>${esc(x.fonte)}${atrasado ? ` · <em class="${x.tipo === 'out' ? 'is-late' : 'is-wait'}">${x.tipo === 'out' ? 'atrasada' : 'confirmar'}</em>` : ''}</small></div>
+      <div class="fin__vr"><b class="fin__v fin__v--${x.tipo}">${x.tipo === 'in' ? '+' : '−'} ${oculto ? '•••' : brl(x.valor)}</b>
+      <button class="fin__chk${x.done ? ' is-on' : ''}" data-mark="${esc(x.id)}" data-d="${x.date}">${x.done ? `${icon('check', 12)} ${x.tipo === 'in' ? 'recebido' : 'pago'}` : x.tipo === 'in' ? 'marcar recebido' : 'marcar pago'}</button></div>
     </div>`;
   };
+  const html = () => {
+    const A = analise(mk), { r, si } = A, t = todayKey();
+    const vis = r.L.filter((x) => filtro === 'tudo' || (filtro === 'in' ? x.tipo === 'in' : filtro === 'out' ? x.tipo === 'out' : !x.done));
+    const grupos = []; vis.forEach((x) => { const g = grupos[grupos.length - 1]; if (g && g.d === x.date) g.L.push(x); else grupos.push({ d: x.date, L: [x] }); });
+    const prox = A.atual ? r.L.filter((x) => !x.done && x.date >= t && x.date <= addDays(t, 7)) : [];
+    const rs = rendas();
+    const sobe = A.fimMes >= A.base;
+    return `${sheetHead('Financeiro', { right: `<button class="iconbtn" data-olho aria-label="${oculto ? 'Mostrar valores' : 'Esconder valores'}">${icon(oculto ? 'eyeoff' : 'eye', 20)}</button>` })}
+    <div class="page page--sheet fin">
+      <div class="fin__mes"><button class="iconbtn" data-m="-1" aria-label="Mês anterior">${icon('left', 20)}</button><strong>${esc(nomeMes(mk))}</strong><button class="iconbtn" data-m="1" aria-label="Próximo mês">${icon('right', 20)}</button></div>
+
+      <section class="fin__hero${A.base < 0 ? ' is-neg' : ''}">
+        <button class="fin__hero-top" data-saldo><small>${icon('bank', 14)} ${si ? 'Saldo nas contas' : A.atual ? 'Em mãos no mês' : 'Sobra do mês'}</small><span class="fin__edit">${si ? 'ajustar' : 'informar saldo'} ${icon('edit', 12)}</span></button>
+        <div class="fin__big">${num('saldo', A.atual ? A.base : r.saldo, 'data-delta data-zero="1"')}</div>
+        ${A.atual ? `<div class="fin__prev ${sobe ? 'is-up' : 'is-down'}">${icon(sobe ? 'chevrons' : 'down', 14)} Previsão para ${ultimoDia(mk)}/${mk.slice(5)}: <b>${num('fim', A.fimMes)}</b></div>` : ''}
+        <div class="fin__io">
+          <div><span class="fin__io-ic is-in">${icon('plus', 14)}</span><small>Receitas</small><b>${num('entra', r.entra)}</b>${barra(r.entra ? r.recebido / r.entra : 0, 'is-in')}<em>recebido ${oculto ? '•••' : brl(r.recebido)}</em></div>
+          <div><span class="fin__io-ic is-out">${icon('receipt', 14)}</span><small>Despesas</small><b>${num('sai', r.sai)}</b>${barra(r.sai ? r.pago / r.sai : 0, 'is-out')}<em>pago ${oculto ? '•••' : brl(r.pago)}</em></div>
+        </div>
+      </section>
+
+      <div class="fin__acoes">
+        <button data-agora="in"><i class="is-in">${icon('plus', 20)}</i><span>Entrou</span></button>
+        <button data-agora="out"><i class="is-out">${icon('receipt', 20)}</i><span>Gastei</span></button>
+        <button data-renda><i class="is-in">${icon('briefcase', 20)}</i><span>Renda fixa</span></button>
+        <button data-fixa><i class="is-out">${icon('calendar', 20)}</i><span>Conta fixa</span></button>
+      </div>
+
+      ${A.nivel ? `<section class="fin__card fin__saude is-${A.nivel.k}">
+        <div class="fin__saude-top"><div class="fin__nota" style="--n:${A.nota}"><b>${A.nota}</b><small>/100</small></div>
+        <div><small>Saúde financeira</small><strong>${A.nivel.t}</strong><p>${A.nivel.d}</p></div></div>
+        <div class="fin__met">
+          <div><small>Da renda comprometida</small><b>${r.entra ? pct(Math.min(A.comp, 9.99)) : '—'}</b>${barra(Math.min(1, A.comp), A.comp > 0.9 ? 'is-out' : A.comp > 0.7 ? 'is-warn' : 'is-in')}<em>ideal: até 70%</em></div>
+          ${A.atual ? `<div><small>Pode gastar por dia</small><b>${num('dia', A.porDia)}</b><em>${A.diasRest} ${A.diasRest === 1 ? 'dia' : 'dias'} até o fim do mês</em></div>` : `<div><small>Sobra do mês</small><b>${num('sobra', r.saldo)}</b><em>entra − sai</em></div>`}
+        </div>
+        ${A.atras ? `<div class="fin__alerta">${icon('alert', 15)} ${A.atras} ${A.atras === 1 ? 'conta atrasada' : 'contas atrasadas'} — marque como paga ou pague hoje</div>` : ''}
+      </section>` : `<section class="fin__card fin__vazio"><strong>Comece em 1 minuto</strong><p>1. Toque em “informar saldo” e diga quanto tem hoje.<br>2. Cadastre seu salário em <b>Renda fixa</b>.<br>3. Cadastre luz, aluguel, cartão em <b>Conta fixa</b>.<br>Pronto: o app calcula o resto e o Lembra te avisa.</p></section>`}
+
+      ${prox.length ? `<section class="fin__card"><h3 class="fin__h">${icon('clock', 15)} Próximos 7 dias</h3>${prox.slice(0, 6).map((x) => `<div class="fin__px"><span>${esc(dataLonga(x.date))}</span><strong>${esc(x.title)}</strong><b class="fin__v--${x.tipo}">${x.tipo === 'in' ? '+' : '−'} ${oculto ? '•••' : brl(x.valor)}</b></div>`).join('')}</section>` : ''}
+
+      ${A.porCat.length ? `<section class="fin__card"><h3 class="fin__h">${icon('chart', 15)} Para onde vai seu dinheiro</h3>${A.porCat.slice(0, 6).map((c) => `<div class="fin__cat"><span class="fin__ric fin__ric--out">${icon(c.ic, 15)}</span><div><div class="fin__cat-t"><strong>${esc(c.nome)}</strong><b>${oculto ? '•••' : brl(c.v)}</b></div>${barra(r.sai ? c.v / r.sai : 0, 'is-cat')}</div><small>${r.sai ? pct(c.v / r.sai) : ''}</small></div>`).join('')}</section>` : ''}
+
+      ${rs.length || r.porEmpresa.length ? `<section class="fin__card"><h3 class="fin__h">${icon('briefcase', 15)} Rendas fixas</h3>
+        ${rs.map((x) => `<button class="fin__rf" data-er="${esc(x.id)}"><span><strong>${esc(x.title || (x.tipoRenda === 'outro' ? x.outro : TIPOS_RENDA[x.tipoRenda]) || 'Renda fixa')}</strong><small>${esc(TIPOS_RENDA[x.tipoRenda] && x.tipoRenda !== 'outro' && x.title ? TIPOS_RENDA[x.tipoRenda] + ' · ' : '')}${esc(diasTxt(x))}</small></span><b>${oculto ? '•••' : brl(x.valor)}</b>${icon('right', 16)}</button>`).join('')}
+        ${r.porEmpresa.map((e) => `<div class="fin__rf"><span><strong>${esc(e.nome)}</strong><small>${e.falta ? `falta receber ${oculto ? '•••' : brl(e.falta)}` : 'tudo recebido'} · empresa</small></span><b>${oculto ? '•••' : brl(e.total)}</b></div>`).join('')}
+      </section>` : ''}
+
+      <h3 class="fin__h fin__h--ext">Extrato do mês</h3>
+      <div class="fxtabs">${[['tudo', 'Tudo'], ['in', 'Entradas'], ['out', 'Saídas'], ['falta', 'Pendentes']].map(([k, l]) => `<button class="${filtro === k ? 'is-on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
+      ${grupos.length ? grupos.map((g) => `<div class="fin__dia"><h4>${esc(dataLonga(g.d))}</h4>${g.L.map(linha).join('')}</div>`).join('') : `<p class="fhelp center">Nada aqui neste mês.</p>`}
+      <p class="fhelp">${icon('lock', 12)} Só você vê. O Lembra avisa antes de cada conta vencer e quando tiver dinheiro pra receber.</p>
+    </div>`;
+  };
+  const diasTxt = (r) => (r.freq === 'quinzenal' ? `dias ${r.dia || 15} e ${r.dia2 || 30}` : r.freq === 'semanal' ? `toda ${DIAS_SEM[Number(r.semana ?? 5)]}` : r.freq === 'anual' ? `todo ano em ${r.dia || 20}/${String(r.mes || 12).padStart(2, '0')}` : r.freq === 'avulso' ? `só em ${r.data ? `${Number(r.data.slice(8))}/${r.data.slice(5, 7)}` : '—'}` : `todo dia ${r.dia || 5}`);
   openSheet({
+    className: 'sheet--tall',
     html: html(),
     onMount: (s) => {
-      const re = () => setTimeout(() => { s.set(html()); bind(); }, 200);
+      const desenha = () => { s.set(html()); bind(); };
+      const re = () => setTimeout(desenha, 200);
       const bind = () => {
-        s.el.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { mk = somaMes(mk, Number(b.dataset.m)); s.set(html()); bind(); }));
-        s.el.querySelectorAll('[data-f]').forEach((b) => (b.onclick = () => { filtro = b.dataset.f; s.set(html()); bind(); }));
+        animaNumeros(s.el); primeira = false;
+        s.el.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { mk = somaMes(mk, Number(b.dataset.m)); Object.keys(ultimos).forEach((k) => delete ultimos[k]); desenha(); }));
+        s.el.querySelectorAll('[data-f]').forEach((b) => (b.onclick = () => { filtro = b.dataset.f; desenha(); }));
+        const olho = s.el.querySelector('[data-olho]'); if (olho) olho.onclick = () => { oculto = !oculto; try { localStorage.setItem('lembra.fin.oculto', oculto ? '1' : '0'); } catch { /* ok */ } desenha(); };
         s.el.querySelectorAll('[data-mark]').forEach((b) => (b.onclick = async () => {
           const x = resumo(mk).L.find((y) => y.id === b.dataset.mark && y.date === b.dataset.d); if (!x) return;
-          await marcar(x); toast(x.done ? 'Desmarcado' : x.tipo === 'in' ? `Recebido: ${brl(x.valor)} 💰` : `Pago: ${brl(x.valor)} ✓`);
+          await marcar(x); toast(x.done ? 'Desmarcado' : x.tipo === 'in' ? `Recebido: ${brl(x.valor)}` : `Pago: ${brl(x.valor)}`);
           re();
         }));
         s.el.querySelectorAll('[data-agora]').forEach((b) => (b.onclick = () => novoLancamento(b.dataset.agora, 'agora', re)));
@@ -167,87 +260,115 @@ function editarSaldo(depois) {
   const si = saldoInfo(), sa = saldoAtual();
   openSheet({
     className: 'sheet--dialog',
-    html: `<div class="dialog fin__novo"><h3>Quanto você tem nas contas?</h3>
-      <p class="fhelp">Some o saldo de todas as suas contas (banco, carteira digital, dinheiro em casa). Daqui pra frente o app soma o que entra e tira o que sai.</p>
-      <label class="flabel">Total hoje</label><input class="input" data-v inputmode="decimal" placeholder="R$ 0,00" value="${si ? esc(String(sa.toFixed(2)).replace('.', ',')) : ''}">
+    html: `<div class="dialog fin__novo"><h3>Quanto você tem hoje?</h3>
+      <p class="fhelp">Some todas as suas contas: banco, carteira digital, poupança que usa no dia a dia e dinheiro em casa. Daqui pra frente o app soma o que entra e tira o que sai.</p>
+      <input class="input fin__valor" data-v inputmode="decimal" placeholder="R$ 0,00" value="${si ? esc(String(sa.toFixed(2)).replace('.', ',')) : ''}">
       <button class="btn btn--primary btn--block" data-ok>Salvar saldo</button>
       ${si ? '<button class="btn btn--ghost btn--block" data-del>Não quero usar saldo</button>' : ''}
       <button class="btn btn--ghost btn--block" data-close>Cancelar</button></div>`,
     onMount: (a) => {
       a.el.querySelector('[data-v]').focus();
       a.el.querySelector('[data-ok]').onclick = () => {
-        const v = numeroBR(a.el.querySelector('[data-v]').value);
-        if (!(v >= 0) || a.el.querySelector('[data-v]').value.trim() === '') return toast('Escreva o valor.');
+        const raw = a.el.querySelector('[data-v]').value.trim(), v = numeroBR(raw);
+        if (!raw || !(v >= 0)) return toast('Escreva o valor.');
         savePersonal({ id: 'fin-saldo', kind: 'saldo', valor: v, date: todayKey(), at: Date.now() });
-        toast(`Saldo salvo: ${brl(v)}`); a.close(); depois && depois();
+        a.close(); depois && depois();
       };
       const d = a.el.querySelector('[data-del]'); if (d) d.onclick = () => { removePersonal('fin-saldo'); a.close(); depois && depois(); };
     },
   });
 }
+const chips = (o, sel, attr) => Object.entries(o).map(([k, v]) => `<button type="button" class="chip fin__ch${k === sel ? ' is-on' : ''}" data-${attr}="${k}">${Array.isArray(v) ? `${icon(v[1], 14)} ${esc(v[0])}` : esc(v)}</button>`).join('');
 function editarRenda(r, depois) {
-  const v = r || { tipoRenda: 'clt', freq: 'mensal', dia: 5, dia2: 20, semana: 5 };
-  const opt = (o, sel) => Object.entries(o).map(([k, l]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(l)}</option>`).join('');
+  const v = r || { tipoRenda: 'clt', freq: 'mensal', dia: 5, dia2: 20, semana: 5, mes: 12 };
+  let tipo = v.tipoRenda, freq = v.freq;
+  const MESES = NOMES.map((n) => n[0].toUpperCase() + n.slice(1));
   openSheet({
-    className: 'sheet--dialog',
-    html: `<div class="dialog fin__novo"><h3>${r ? 'Renda fixa' : 'Salário / renda fixa'}</h3>
-      <label class="flabel">O que é</label><select class="input" data-tipo>${opt(TIPOS_RENDA, v.tipoRenda)}</select>
-      <label class="flabel">Nome (opcional)</label><input class="input" data-t placeholder="Ex.: Salário Padaria Central" value="${esc(r?.title || '')}">
-      <label class="flabel">Valor que cai ${v.freq === 'quinzenal' ? 'em cada parte' : 'cada vez'}</label><input class="input" data-v inputmode="decimal" placeholder="R$ 0,00" value="${r ? esc(String(r.valor).replace('.', ',')) : ''}">
-      <label class="flabel">Quando cai</label><select class="input" data-fq>${opt({ mensal: 'Uma vez por mês', quinzenal: 'Duas vezes por mês (ex.: 15 e 30)', semanal: 'Toda semana' }, v.freq)}</select>
-      <div class="row2" data-dias><div><label class="flabel" data-l1>Dia</label><input class="input" data-d1 type="number" min="1" max="31" inputmode="numeric" value="${v.dia || 5}"></div><div data-w2><label class="flabel">2º dia</label><input class="input" data-d2 type="number" min="1" max="31" inputmode="numeric" value="${v.dia2 || 20}"></div></div>
-      <div data-sem><label class="flabel">Dia da semana</label><select class="input" data-ws>${opt({ 1: 'Segunda', 2: 'Terça', 3: 'Quarta', 4: 'Quinta', 5: 'Sexta', 6: 'Sábado', 0: 'Domingo' }, String(v.semana ?? 5))}</select></div>
-      <button class="btn btn--primary btn--block" data-ok>Salvar</button>
-      ${r ? '<button class="btn btn--ghost btn--block fin__del" data-del>Apagar esta renda</button>' : ''}
-      <button class="btn btn--ghost btn--block" data-close>Cancelar</button></div>`,
+    className: 'sheet--tall',
+    html: `${sheetHead(r ? 'Renda fixa' : 'Nova renda fixa', { left: '<button class="btn-text" data-close>Cancelar</button>', right: '<button class="btn btn--primary btn--sm" data-ok>Salvar</button>' })}
+    <div class="page page--sheet fin__novo">
+      <label class="flabel">Valor ${'<small data-vparte>' + (freq === 'quinzenal' ? '(de cada parte)' : '') + '</small>'}</label>
+      <input class="input fin__valor" data-v inputmode="decimal" placeholder="R$ 0,00" value="${r ? esc(String(r.valor).replace('.', ',')) : ''}">
+      <label class="flabel">O que é</label>
+      <div class="fin__chips" data-tipos>${chips(TIPOS_RENDA, tipo, 'tp')}</div>
+      <div data-outro ${tipo === 'outro' ? '' : 'hidden'}><input class="input" data-ot placeholder="Escreva: ex. Venda de bolos, Uber, aluguel da garagem…" maxlength="60" value="${esc(r?.outro || '')}"></div>
+      <label class="flabel">De onde (opcional)</label>
+      <input class="input" data-t placeholder="Ex.: Padaria Central, INSS, Banco X" maxlength="60" value="${esc(r?.title || '')}">
+      <label class="flabel">Quando cai</label>
+      <div class="fin__chips" data-freqs>${chips({ mensal: 'Todo mês', quinzenal: '2x no mês', semanal: 'Toda semana', anual: 'Uma vez por ano', avulso: 'Só uma vez' }, freq, 'fq')}</div>
+      <div class="row2" data-dias><div><label class="flabel" data-l1>Todo dia</label><input class="input" data-d1 type="number" min="1" max="31" inputmode="numeric" value="${v.dia || 5}"></div><div data-w2><label class="flabel">2º dia</label><input class="input" data-d2 type="number" min="1" max="31" inputmode="numeric" value="${v.dia2 || 20}"></div><div data-wm><label class="flabel">Mês</label><select class="input" data-mes>${MESES.map((n, i) => `<option value="${i + 1}"${Number(v.mes || 12) === i + 1 ? ' selected' : ''}>${n}</option>`).join('')}</select></div></div>
+      <div data-sem><label class="flabel">Dia da semana</label><select class="input" data-ws>${[1, 2, 3, 4, 5, 6, 0].map((d) => `<option value="${d}"${Number(v.semana ?? 5) === d ? ' selected' : ''}>${DIAS_SEM[d][0].toUpperCase() + DIAS_SEM[d].slice(1)}</option>`).join('')}</select></div>
+      <div data-av><label class="flabel">Data</label><input class="input" type="date" data-dt value="${v.data || todayKey()}"></div>
+      <p class="fhelp">O valor entra sozinho no seu mês na data certa. Quando cair na conta, é só marcar “recebido”.</p>
+      ${r ? `<button class="btn btn--ghost btn--block fin__del" data-del>${icon('trash', 16)} Apagar esta renda</button>` : ''}
+    </div>`,
     onMount: (a) => {
       const $ = (q) => a.el.querySelector(q);
-      const ajusta = () => { const f = $('[data-fq]').value; $('[data-dias]').hidden = f === 'semanal'; $('[data-w2]').hidden = f !== 'quinzenal'; $('[data-sem]').hidden = f !== 'semanal'; $('[data-l1]').textContent = f === 'quinzenal' ? '1º dia' : 'Todo dia'; };
-      $('[data-fq]').onchange = ajusta; ajusta();
+      const ajusta = () => {
+        a.el.querySelectorAll('[data-tp]').forEach((b) => b.classList.toggle('is-on', b.dataset.tp === tipo));
+        a.el.querySelectorAll('[data-fq]').forEach((b) => b.classList.toggle('is-on', b.dataset.fq === freq));
+        $('[data-outro]').hidden = tipo !== 'outro';
+        $('[data-dias]').hidden = freq === 'semanal' || freq === 'avulso'; $('[data-w2]').hidden = freq !== 'quinzenal'; $('[data-wm]').hidden = freq !== 'anual';
+        $('[data-sem]').hidden = freq !== 'semanal'; $('[data-av]').hidden = freq !== 'avulso';
+        $('[data-l1]').textContent = freq === 'quinzenal' ? '1º dia' : freq === 'anual' ? 'Dia' : 'Todo dia';
+        $('[data-vparte]').textContent = freq === 'quinzenal' ? '(de cada parte)' : '';
+      };
+      a.el.querySelectorAll('[data-tp]').forEach((b) => (b.onclick = () => { tipo = b.dataset.tp; const pd = FREQ_PADRAO[tipo]; if (pd && !r) { freq = pd.freq; $('[data-mes]').value = pd.mes; $('[data-d1]').value = pd.dia; } ajusta(); if (tipo === 'outro') $('[data-ot]').focus(); }));
+      a.el.querySelectorAll('[data-fq]').forEach((b) => (b.onclick = () => { freq = b.dataset.fq; ajusta(); }));
+      ajusta(); if (!r) setTimeout(() => $('[data-v]').focus(), 300);
       $('[data-ok]').onclick = () => {
-        const valor = numeroBR($('[data-v]').value), freq = $('[data-fq]').value;
-        if (!(valor > 0)) return toast('Escreva o valor.');
+        const valor = numeroBR($('[data-v]').value);
+        if (!(valor > 0)) { $('[data-v]').focus(); return toast('Escreva o valor.'); }
+        const outro = $('[data-ot]').value.trim().slice(0, 60);
+        if (tipo === 'outro' && !outro) { $('[data-ot]').focus(); return toast('Escreva que renda é essa.'); }
         const t = todayKey();
-        savePersonal({ ...(r || { kind: 'renda', desde: `${mesDe(t)}-01`, recebidos: [] }), tipoRenda: $('[data-tipo]').value, title: $('[data-t]').value.trim(), valor, freq,
-          dia: Math.min(31, Math.max(1, Number($('[data-d1]').value) || 5)), dia2: Math.min(31, Math.max(1, Number($('[data-d2]').value) || 20)), semana: Number($('[data-ws]').value) });
-        toast(`Renda salva: ${brl(valor)} ✓`); a.close(); depois && depois();
+        savePersonal({ ...(r || { kind: 'renda', desde: `${mesDe(t)}-01`, recebidos: [] }), tipoRenda: tipo, outro: tipo === 'outro' ? outro : '', title: $('[data-t]').value.trim().slice(0, 60), valor, freq,
+          dia: Math.min(31, Math.max(1, Number($('[data-d1]').value) || 5)), dia2: Math.min(31, Math.max(1, Number($('[data-d2]').value) || 20)), semana: Number($('[data-ws]').value), mes: Number($('[data-mes]').value) || 12, data: freq === 'avulso' ? $('[data-dt]').value || t : null });
+        toast(`Renda salva: ${brl(valor)}`); a.close(); depois && depois();
       };
       const d = $('[data-del]'); if (d) d.onclick = () => { removePersonal(r.id); toast('Renda apagada'); a.close(); depois && depois(); };
     },
   });
 }
 function novoLancamento(tipo, modo, depois) {
-  const t = todayKey(), agora = modo === 'agora';
-  const titulo = agora ? (tipo === 'in' ? 'Entrou dinheiro' : 'Gastei') : (tipo === 'in' ? 'Valor a receber' : 'Conta que repete');
+  const t = todayKey(), agora = modo === 'agora', CATS_ = tipo === 'in' ? CAT_IN : CAT_OUT;
+  let cat = tipo === 'in' ? 'pix' : agora ? 'mercado' : 'contas';
+  const titulo = agora ? (tipo === 'in' ? 'Entrou dinheiro' : 'Gastei') : (tipo === 'in' ? 'Valor a receber' : 'Conta fixa');
   openSheet({
-    className: 'sheet--dialog',
-    html: `<div class="dialog fin__novo"><h3>${titulo}</h3>
-      <label class="flabel">Valor</label><input class="input fin__valor" data-v inputmode="decimal" placeholder="R$ 0,00">
-      <label class="flabel">${agora ? (tipo === 'in' ? 'De onde veio' : 'Com o quê') : 'O que é'}</label><input class="input" data-t placeholder="${agora ? (tipo === 'in' ? 'Ex.: Pix da cliente Ana' : 'Ex.: Mercado, gasolina') : 'Ex.: Luz, aluguel, cartão'}">
-      <div class="row2"><div><label class="flabel">${agora ? 'Quando' : 'Próximo vencimento'}</label><input class="input" type="date" data-d value="${t}"></div>
+    className: 'sheet--tall',
+    html: `${sheetHead(titulo, { left: '<button class="btn-text" data-close>Cancelar</button>', right: '<button class="btn btn--primary btn--sm" data-ok>Salvar</button>' })}
+    <div class="page page--sheet fin__novo">
+      <input class="input fin__valor fin__valor--${tipo}" data-v inputmode="decimal" placeholder="R$ 0,00" aria-label="Valor">
+      <label class="flabel">${tipo === 'in' ? 'De onde veio' : 'Com o quê'}</label>
+      <div class="fin__chips" data-cats>${chips(CATS_, cat, 'ct')}</div>
+      <label class="flabel">Descrição ${agora ? '(opcional)' : ''}</label>
+      <input class="input" data-t placeholder="${tipo === 'in' ? 'Ex.: Pix da cliente Ana' : agora ? 'Ex.: Mercado do mês' : 'Ex.: Luz, aluguel, Netflix'}" maxlength="80">
+      <div class="row2"><div><label class="flabel">${agora ? 'Quando' : 'Vence dia'}</label><input class="input" type="date" data-d value="${t}"></div>
       <div><label class="flabel">Repete</label><select class="input" data-r>${agora ? '<option value="none">Não</option>' : ''}<option value="monthly">Todo mês</option><option value="biweekly">A cada 2 semanas</option><option value="weekly">Toda semana</option>${agora ? '' : '<option value="none">Só desta vez</option>'}</select></div></div>
-      <button class="btn btn--primary btn--block" data-ok>Salvar</button><button class="btn btn--ghost btn--block" data-close>Cancelar</button></div>`,
+    </div>`,
     onMount: (a) => {
-      a.el.querySelector('[data-v]').focus();
-      a.el.querySelector('[data-ok]').onclick = () => {
-        const valor = numeroBR(a.el.querySelector('[data-v]').value), date = a.el.querySelector('[data-d]').value || t, repeat = a.el.querySelector('[data-r]').value;
-        const title = a.el.querySelector('[data-t]').value.trim() || (tipo === 'in' ? 'Entrada' : 'Gasto');
-        if (!(valor > 0)) return toast('Escreva o valor.');
+      const $ = (q) => a.el.querySelector(q);
+      setTimeout(() => $('[data-v]').focus(), 300);
+      a.el.querySelectorAll('[data-ct]').forEach((b) => (b.onclick = () => { cat = b.dataset.ct; a.el.querySelectorAll('[data-ct]').forEach((x) => x.classList.toggle('is-on', x === b)); }));
+      $('[data-ok]').onclick = () => {
+        const valor = numeroBR($('[data-v]').value), date = $('[data-d]').value || t, repeat = $('[data-r]').value;
+        const title = $('[data-t]').value.trim() || CATS_[cat][0];
+        if (!(valor > 0)) { $('[data-v]').focus(); return toast('Escreva o valor.'); }
         const jaFoi = agora && date <= t && repeat === 'none';
-        savePersonal({ title, date, time: agora || tipo === 'in' ? null : '09:00', repeat, cat: tipo === 'in' ? 'receber' : 'pagar', fin: tipo, valor, ...(jaFoi ? { done: true } : {}), ...(repeat === 'monthly' ? { diaMes: Number(date.slice(8)) } : {}) });
-        toast(`${tipo === 'in' ? 'Entrada' : agora ? 'Gasto' : 'Conta'} salva: ${reaisTxt(valor)}`); a.close(); depois && depois();
+        savePersonal({ title, date, time: agora || tipo === 'in' ? null : '09:00', repeat, cat: tipo === 'in' ? 'receber' : 'pagar', fin: tipo, finCat: cat, valor, ...(jaFoi ? { done: true } : {}), ...(repeat === 'monthly' ? { diaMes: Number(date.slice(8)) } : {}) });
+        toast(`${tipo === 'in' ? 'Entrada salva' : agora ? 'Gasto salvo' : 'Conta salva'}: ${reaisTxt(valor)}`); a.close(); depois && depois();
       };
     },
   });
 }
 /* cartão para o Início do Pessoal */
 export function cartaoFinancas() {
-  const r = resumo();
-  const prox = proximos(3);
-  return `<button class="pfin" data-action="financas">
-    <span class="pfin__ic">${icon('cash', 20)}</span>
-    <span class="pfin__b"><small>Financeiro · ${esc(NOMES[Number(r.mk.slice(5)) - 1])}</small><b>${saldoInfo() ? `Nas contas ${brl(saldoAtual())}` : r.L.length ? `Sobra ${brl(r.saldo)}` : 'Organize seu dinheiro'}</b>
-    <span>${r.L.length ? `Falta pagar ${brl(r.aPagar)} · a receber ${brl(r.aReceber)}` : 'Contas, recebimentos e quanto pode gastar'}${prox.length ? ` · ${prox.length} nos próximos dias` : ''}</span></span>
+  const A = analise(), r = A.r, prox = proximos(3);
+  if (!r.L.length && !A.si) return `<button class="pfin" data-action="financas"><span class="pfin__ic">${icon('cash', 20)}</span><span class="pfin__b"><small>Financeiro</small><b>Organize seu dinheiro</b><span>Saldo, salário, contas e quanto pode gastar por dia</span></span>${icon('right', 18)}</button>`;
+  return `<button class="pfin pfin--fin" data-action="financas">
+    <span class="pfin__b"><small>${icon('bank', 12)} ${A.si ? 'Saldo nas contas' : 'Em mãos no mês'}</small><b>${oculto ? 'R$ •••••' : brl(A.base)}</b>
+    <span class="pfin__io"><i class="is-in">↑ ${oculto ? '•••' : brl(r.entra)}</i><i class="is-out">↓ ${oculto ? '•••' : brl(r.sai)}</i>${A.nivel ? `<i class="pfin__tag is-${A.nivel.k}">${esc(A.nivel.t)}</i>` : ''}</span>
+    <span>${A.atual && A.porDia ? `Pode gastar ${oculto ? '•••' : brl(A.porDia)}/dia` : `Falta pagar ${oculto ? '•••' : brl(r.aPagar)}`}${prox.length ? ` · ${prox.length} ${prox.length === 1 ? 'conta/entrada' : 'contas/entradas'} em 3 dias` : ''}</span></span>
     ${icon('right', 18)}
   </button>`;
 }

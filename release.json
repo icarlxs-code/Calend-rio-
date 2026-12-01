@@ -1,11 +1,13 @@
 {
-  "version": "2.36.0",
+  "version": "2.37.0",
   "date": "2026-12-01",
   "min": "2.34.0",
-  "title": "Financeiro mais completo e “o que levar”",
+  "title": "Financeiro com cara de banco",
   "notes": [
-    "Financeiro: saldo total das contas, “Entrou agora” e “Gastei agora” (Pix, compras), salário/renda fixa que cai sozinha (ex.: dias 15 e 30) e contas que repetem.",
-    "Ao criar um compromisso, o app sugere o que levar (entrevista: RG, CPF, currículo; futebol: chuteira, meião; dentista: documentos, exames; filmagem: LED, estabilizador…). Marque o que quiser e adicione os seus.",
-    "Na hora de sair, abra o compromisso e vá marcando o que já está na bolsa."
+    "Financeiro novo: saldo grande que sobe e desce animado, previsão de quanto vai ter no fim do mês e botão para esconder os valores.",
+    "Saúde financeira: nota de 0 a 100, quanto da renda está comprometida e quanto você pode gastar por dia.",
+    "“Para onde vai seu dinheiro”: gastos por categoria (mercado, transporte, contas, lazer…).",
+    "Muito mais tipos de renda: 13º, férias, PLR, bônus, comissão, freela, pensão, INSS, rendimentos… e “Outro” para escrever o seu. Renda anual (13º) e só uma vez.",
+    "Extrato organizado por dia, com entradas, saídas e pendentes."
   ]
 }
