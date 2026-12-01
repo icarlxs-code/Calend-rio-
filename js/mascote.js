@@ -536,6 +536,11 @@ function abrePergunta() {
 }
 async function responde(q) {
   busyUntil = 0; lendoAte = 0; atual = { p: -1, ate: 0, id: atual.id };
+  // perguntas de dinheiro: resposta em cartão organizado (lista, totais e botões), não em texto solto
+  try {
+    const F = await import('./financas.js');
+    if (F.intencaoDinheiro(q)) { const f = F.respostaDinheiro(q); if (f) { fala({ t: 'Olha aqui 👇', m: 'feliz', p: PRIO.erro }, 'sim'); conversaMasc = [...conversaMasc, { role: 'user', text: q }, { role: 'assistant', text: f }].slice(-12); return; } }
+  } catch (e) { console.warn('resposta dinheiro', e); }
   fala({ t: 'Hmm… deixa eu pensar 🤔', m: 'calmo', p: PRIO.erro }, 'pensa');
   let texto = '', acoes = null;
   try {
@@ -1102,7 +1107,7 @@ export function start() {
   // no Hoje, com o Foco na tela, ele fica escondido (não cobre nada) — mas aparece quando tem algo a dizer
   // só se esconde com janela/tela cheia por cima; nunca enquanto a pessoa segura ou arrasta (antes ele sumia no Hoje por causa do Foco)
   const guardaJa = () => { guardaT = 0; if (B) B.classList.toggle('is-hidden', blocked() && !arr); };
-  window.__snhGuarda = guardaJa;
+  window.__snhGuarda = guardaJa; window.__lembraPergunta = responde;
   const guarda = () => { if (!guardaT) guardaT = setTimeout(guardaJa, 150); }; // junta as mudanças em 150 ms
   B._mo = new MutationObserver(guarda); B._mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'], characterData: false });
   document.addEventListener('focusin', guarda); document.addEventListener('focusout', () => setTimeout(guarda, 50));

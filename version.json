@@ -1,15 +1,15 @@
 {
-  "version": "2.38.0",
-  "build": "aupci3jw",
+  "version": "2.39.0",
+  "build": "jcomdofe",
   "date": "2026-12-01",
   "min": "2.34.0",
-  "title": "Quanto posso gastar, explicado",
+  "title": "Financeiro direto ao ponto",
   "notes": [
-    "“Pode gastar por dia” agora conta o dinheiro que ainda vai entrar e mostra a conta inteira: saldo + o que vai entrar − o que falta pagar, dividido pelos dias.",
-    "Se o dinheiro aperta até o salário cair, o app mostra quanto dá por dia até lá e por quê.",
-    "Seu ritmo: quanto você gasta por dia, por semana e no mês, comparado com o que cabe.",
-    "Mais de 40 tipos de despesa (barbeiro, cabeleireira, água, luz, gás, internet, aluguel, Uber, farmácia…) e “Outro” para escrever.",
-    "Conta fixa vai para a agenda com aviso. O Lembra diz quanto você pode gastar hoje e avisa se estiver gastando acima."
+    "Financeiro redesenhado nas cores do Lembra: saldo, quanto pode gastar hoje, próximo dinheiro, próxima conta, maior e menor gasto — tudo de bate-pronto.",
+    "O Lembra diz o que pagar primeiro (atrasadas e essenciais antes) e o que já dá pra pagar com o que você tem hoje.",
+    "Categorias em grade de ícones coloridos: os mais usados primeiro e “Mais” para o resto.",
+    "Contas antigas ganham categoria automática pelo nome (aluguel, parcela, luz…).",
+    "Pergunte ao Lembra “quais contas tenho pra pagar?”, “quanto tenho?” ou “quanto posso gastar?”: a resposta vem num cartão organizado com a lista e botões para marcar como pago."
   ],
-  "builtAt": "2026-12-01T21:34:12.382Z"
+  "builtAt": "2026-12-01T22:18:57.550Z"
 }
