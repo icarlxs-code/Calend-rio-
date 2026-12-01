@@ -223,14 +223,14 @@ export function toast(msg, { action, onAction, ms = 2600 } = {}) {
 
 /* ---------- Diálogos ---------- */
 /* html = conteúdo já tratado (ex.: lista do que vai sair); digite = palavra que a pessoa precisa escrever */
-export function confirmDialog({ title, text = '', ok = 'Confirmar', danger = false, html = '', digite = '' }) {
+export function confirmDialog({ title, text = '', ok = 'Confirmar', danger = false, html = '', digite = '', cancel = 'Cancelar' }) {
   return new Promise((resolve) => {
     const s = openSheet({
       className: 'sheet--dialog',
       html: `<div class="dialog">
         <h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}${html}${digite ? `<label class="ddig">Escreva <b>${esc(digite)}</b> para confirmar<input class="input" data-dig autocomplete="off" autocapitalize="characters"></label>` : ''}
         <button class="btn ${danger ? 'btn--danger' : 'btn--primary'} btn--block" data-ok>${esc(ok)}</button>
-        <button class="btn btn--ghost btn--block" data-close>Cancelar</button>
+        <button class="btn btn--ghost btn--block" data-close>${esc(cancel)}</button>
       </div>`,
       onClose: () => resolve(false),
       onMount: (api) => {

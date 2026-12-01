@@ -23,7 +23,7 @@ export const TIPOS_RENDA = {
   clt: 'Salário (carteira assinada)', decimo: '13º salário', ferias: 'Férias', plr: 'PLR / participação nos lucros', bonus: 'Bônus', comissao: 'Comissão',
   prolabore: 'Pró-labore / empresa', autonomo: 'Autônomo / MEI', freela: 'Freela fixo', vendas: 'Vendas', aposentadoria: 'Aposentadoria / INSS',
   pensao: 'Pensão', beneficio: 'Benefício do governo', aluguel: 'Aluguel que recebo', rendimento: 'Rendimentos / investimentos', bolsa: 'Bolsa de estudos / estágio',
-  vale: 'Vale-alimentação / refeição', mesada: 'Mesada / ajuda da família', outro: 'Outro (escrever)',
+  vale: 'Vale / auxílio da empresa (almoço, transporte)', mesada: 'Mesada / ajuda da família', outro: 'Outro (escrever)',
 };
 /* sugestão de frequência por tipo */
 const FREQ_PADRAO = { decimo: { freq: 'anual', mes: 12, dia: 20 }, ferias: { freq: 'anual', mes: 1, dia: 5 }, plr: { freq: 'anual', mes: 3, dia: 30 }, bonus: { freq: 'anual', mes: 12, dia: 15 } };
@@ -156,15 +156,15 @@ function marcar(x) {
    (pagar a luz hoje, mesmo vencendo dia 10, desconta hoje). Desmarcar devolve. */
 const movsItem = () => personal.items.find((x) => x.id === 'fin-movs') || null;
 export const movimentos = () => (movsItem()?.L || []);
-export function registraMov(k, tipo, valor, titulo) {
+export function registraMov(k, tipo, valor, titulo, semSaldo = false) {
   const L = movimentos().filter((m) => m.k !== k);
-  L.push({ k, t: tipo, v: Number(valor) || 0, n: String(titulo || '').slice(0, 60), at: Date.now(), em: todayKey() });
+  L.push({ k, t: tipo, v: Number(valor) || 0, n: String(titulo || '').slice(0, 60), at: Date.now(), em: todayKey(), ...(semSaldo ? { ns: 1 } : {}) });
   return savePersonal({ id: 'fin-movs', kind: 'movs', L: L.slice(-400) });
 }
 export function tiraMov(k) { const L = movimentos(); if (!L.some((m) => m.k === k)) return null; return savePersonal({ id: 'fin-movs', kind: 'movs', L: L.filter((m) => m.k !== k) }); }
 export function saldoAtual() {
   const s = saldoInfo(); if (!s) return null;
-  return movimentos().filter((m) => m.at > (s.at || 0)).reduce((tot, m) => tot + (m.t === 'in' ? m.v : -m.v), Number(s.valor) || 0);
+  return movimentos().filter((m) => m.at > (s.at || 0) && !m.ns).reduce((tot, m) => tot + (m.t === 'in' ? m.v : -m.v), Number(s.valor) || 0);
 }
 /* pergunta se desconta/soma no saldo quando marca pago/recebido (de qualquer lugar do app) */
 export async function perguntaSaldo({ k, tipo, valor, titulo, feito }) {
@@ -174,8 +174,9 @@ export async function perguntaSaldo({ k, tipo, valor, titulo, feito }) {
   const sa = saldoAtual(), novo = tipo === 'in' ? sa + valor : sa - valor;
   const { confirmDialog } = await import('./components.js');
   const alerta = tipo === 'out' && valor > sa ? `<p class="fz__warn">${icon('alert', 14)} Seu saldo é ${brl(sa)} e essa conta é ${brl(valor)}. Pagou mesmo com esse dinheiro? Se usou cartão de crédito, não desconte agora (desconta quando pagar a fatura).</p>` : '';
-  const ok = await confirmDialog({ title: tipo === 'in' ? `Somar ${brl(valor)} ao saldo?` : `Descontar ${brl(valor)} do saldo?`, html: `<p>${esc(titulo)}</p><div class="fz__conta"><span>${brl(sa)}</span>${icon('right', 16)}<b class="${tipo === 'in' ? 'is-in' : 'is-out'}">${brl(novo)}</b></div>${alerta}`, ok: tipo === 'in' ? 'Somar' : 'Descontar' });
-  if (ok) { registraMov(k, tipo, valor, titulo); toast(`Saldo: ${brl(novo)}`); }
+  const ok = await confirmDialog({ title: tipo === 'in' ? `Somar ${brl(valor)} ao saldo?` : `Descontar ${brl(valor)} do saldo?`, html: `<p>${esc(titulo)}</p><div class="fz__conta"><span>${brl(sa)}</span>${icon('right', 16)}<b class="${tipo === 'in' ? 'is-in' : 'is-out'}">${brl(novo)}</b></div>${alerta}`, ok: tipo === 'in' ? 'Somar ao saldo' : 'Descontar do saldo', cancel: tipo === 'in' ? 'Não somar' : 'Não descontar' });
+  if (ok) { registraMov(k, tipo, valor, titulo, false); toast(`Saldo: ${brl(novo)}`); }
+  else { registraMov(k, tipo, valor, titulo, true); toast(tipo === 'in' ? 'Marcado como recebido, sem mexer no saldo' : 'Marcado como pago, sem mexer no saldo. Recalculei o mês.'); }
 }
 
 /* ---------- análise: saúde financeira, previsão e quanto pode gastar por dia ---------- */
@@ -291,7 +292,7 @@ const dataLonga = (k) => { const t = todayKey(); if (k === t) return 'Hoje'; if 
 
 /* ícone colorido de um lançamento */
 const RENDA_IC = { clt: 'bank', decimo: 'gift', ferias: 'sun', plr: 'target', bonus: 'star', comissao: 'percent', prolabore: 'building', autonomo: 'briefcase', freela: 'laptop', vendas: 'store', aposentadoria: 'user', pensao: 'users', beneficio: 'shield', aluguel: 'key', rendimento: 'chart', bolsa: 'gradcap', vale: 'utensils', mesada: 'heart', outro: 'plus' };
-const RENDA_CURTO = { clt: 'Salário', decimo: '13º', ferias: 'Férias', plr: 'PLR', bonus: 'Bônus', comissao: 'Comissão', prolabore: 'Pró-labore', autonomo: 'MEI', freela: 'Freela', vendas: 'Vendas', aposentadoria: 'INSS', pensao: 'Pensão', beneficio: 'Benefício', aluguel: 'Aluguel', rendimento: 'Rendimento', bolsa: 'Bolsa', vale: 'Vale', mesada: 'Mesada', outro: 'Outro' };
+const RENDA_CURTO = { clt: 'Salário', decimo: '13º', ferias: 'Férias', plr: 'PLR', bonus: 'Bônus', comissao: 'Comissão', prolabore: 'Pró-labore', autonomo: 'MEI', freela: 'Freela', vendas: 'Vendas', aposentadoria: 'INSS', pensao: 'Pensão', beneficio: 'Benefício', aluguel: 'Aluguel', rendimento: 'Rendimento', bolsa: 'Bolsa', vale: 'Auxílio/vale', mesada: 'Mesada', outro: 'Outro' };
 function icDe(x) {
   if (x.tipo === 'in') {
     if (x.empresa) return { ic: 'building', c: '#12A150' };
@@ -360,7 +361,7 @@ export function openFinancas() {
         ${destaque('Menor gasto do mês', menor, 'small', '—')}
       </div>
 
-      ${(() => { const C = checagens().filter((c) => c.nivel >= 2); return C.length ? `<section class="fz__card fz__alertas"><div class="fz__dh"><span class="fz__masc">${sininho('desconfiado', { size: 64 })}</span><div class="fz__bal"><strong>${C.length === 1 ? 'Uma coisa não bate' : `${C.length} coisas não batem`}</strong><small>Conferi suas contas e achei isso:</small></div></div>${C.slice(0, 3).map((c) => `<div class="fz__al is-n${c.nivel}">${icon(c.ic, 18)}<div><b>${esc(c.titulo)}</b><small>${esc(c.texto)}</small></div></div>`).join('')}${C.length > 3 ? `<button class="fz__mais" data-analise>Ver todos (${C.length}) ${icon('right', 14)}</button>` : ''}</section>` : ''; })()}
+      ${(() => { const C = checagens().filter((c) => c.nivel >= 2); return C.length ? `<section class="fz__card fz__alertas"><div class="fz__dh"><span class="fz__masc">${sininho('desconfiado', { size: 64 })}</span><div class="fz__bal"><strong>${C.length === 1 ? 'Uma coisa não bate' : `${C.length} coisas não batem`}</strong><small>Conferi suas contas e achei isso:</small></div></div>${C.slice(0, 3).map((c) => `<div class="fz__al is-n${c.nivel}">${icon(c.ic, 18)}<div><b>${esc(c.titulo)}</b><small>${esc(c.texto)}</small><button class="fz__okb" data-disp="${esc(c.titulo)}">${icon('check', 13)} Está certo assim</button></div></div>`).join('')}${C.length > 3 ? `<button class="fz__mais" data-analise>Ver todos (${C.length}) ${icon('right', 14)}</button>` : ''}</section>` : ''; })()}
       ${!ord.length && A.atual && r.L.length ? `<section class="fz__card fz__dica"><div class="fz__dh"><span class="fz__masc">${sininho('comemora', { size: 64 })}</span><div class="fz__bal"><strong>Tudo pago por aqui!</strong><small>${proxIn ? `O próximo dinheiro cai ${dm(proxIn.date)}. Hoje dá pra gastar até ${V(A.porDia)}.` : 'Nenhuma conta pendente este mês. Que tal guardar uma parte?'}</small></div></div></section>` : ''}
       ${ord.length && A.atual ? `<section class="fz__card fz__dica">
         <div class="fz__dh"><span class="fz__masc">${sininho(nEspera ? 'calmo' : 'feliz', { size: 64 })}</span><div class="fz__bal"><strong>O que pagar primeiro</strong><small>${nEspera ? `Com ${V(A.base)} hoje, dá pra pagar ${ord.length - nEspera} de ${ord.length}. O resto espera${proxIn ? ` o dinheiro de ${dm(proxIn.date)}` : ' entrar dinheiro'}.` : `Seu dinheiro de hoje cobre todas. Sobram ${V(sobra)}.`}</small></div></div>
@@ -409,6 +410,7 @@ export function openFinancas() {
           if (x.renda) return editarRenda(rendas().find((y) => y.id === x.renda.id), re);
           if (x.item) import('./views/personal.js').then((m) => m.openPersonalEditor(x.item.id)).catch(() => {});
         });
+        on('[data-disp]', (b) => { dispensa(b.dataset.disp); toast('Ok, não aviso mais disso'); desenha(); });
         on('[data-vp]', () => { verPagas = !verPagas; desenha(); });
         on('[data-vr]', () => { verRecebidas = !verRecebidas; desenha(); });
         on('[data-saldo], [data-saldo2]', () => editarSaldo(re));
@@ -514,7 +516,7 @@ function editarRenda(r, depois) {
   const v = r || { tipoRenda: 'clt', freq: 'mensal', dia: 5, dia2: 20, semana: 5, mes: 12 };
   let tipo = v.tipoRenda, freq = v.freq;
   const MESES = NOMES.map((n) => n[0].toUpperCase() + n.slice(1));
-  const TOP = ['clt', 'decimo', 'ferias', 'comissao', 'autonomo', 'freela', 'vendas'], TODOS = Object.keys(TIPOS_RENDA);
+  const TOP = ['clt', 'vale', 'decimo', 'ferias', 'comissao', 'autonomo', 'freela'], TODOS = Object.keys(TIPOS_RENDA);
   if (!TOP.includes(tipo) && tipo !== 'outro') TOP.splice(6, 1, tipo);
   openSheet({
     className: 'sheet--tall',
@@ -574,8 +576,10 @@ function novoLancamento(tipo, modo, depois) {
       ${grade(TOP, TODOS, cat, 'ct', (k) => curto(k, CATS_), (k) => (tipo === 'in' ? '#12A150' : corCat(k)), (k) => CATS_[k][1])}
       <div data-cout hidden><input class="input" data-co placeholder="O que é? Ex.: conserto do celular" maxlength="60"></div>
       <input class="input" data-t placeholder="${tipo === 'in' ? 'Descrição (opcional) · ex.: Pix da Ana' : agora ? 'Descrição (opcional)' : 'Nome (opcional) · ex.: Luz da casa'}" maxlength="80">
-      <div class="row2"><div><label class="flabel">${agora ? 'Quando' : 'Vence'}</label><input class="input" type="date" data-d value="${t}"></div>
-      <div><label class="flabel">Repete</label><select class="input" data-r>${agora ? '<option value="none">Não</option>' : ''}<option value="monthly">Todo mês</option><option value="biweekly">A cada 2 semanas</option><option value="weekly">Toda semana</option>${agora ? '' : '<option value="none">Só desta vez</option>'}</select></div></div>
+      <label class="flabel">Repete</label>
+      <div class="fz__seg fz__seg4" data-reps>${(agora ? [['none', 'Não'], ['weekly', 'Semanal'], ['biweekly', 'Quinzenal'], ['monthly', 'Mensal']] : [['monthly', 'Mensal'], ['weekly', 'Semanal'], ['biweekly', 'Quinzenal'], ['none', '1 vez']]).map(([k, l], i) => `<button type="button" data-rp="${k}" class="${i === 0 ? 'is-on' : ''}">${l}</button>`).join('')}</div>
+      <div data-wdias hidden><label class="flabel">Em qual dia da semana?</label><div class="fz__wd">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<button type="button" data-wd="${d}">${['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'][d]}</button>`).join('')}</div></div>
+      <div data-dbox><label class="flabel" data-dl>${agora ? 'Quando' : 'Vence'}</label><input class="input" type="date" data-d value="${t}"></div>
       ${agora ? '' : `<p class="fz__aviso">${icon('bell', 14)} Entra na sua agenda e o Lembra avisa no dia.</p>`}
       <p class="fz__aviso" data-dica hidden>${icon('bell', 14)} Isso se repete? Use <b>Conta fixa</b> e o Lembra avisa todo mês.</p>
     </div>`,
@@ -585,8 +589,20 @@ function novoLancamento(tipo, modo, depois) {
       const mostra = () => { $('[data-cout]').hidden = cat !== 'outro'; $('[data-dica]').hidden = !(agora && tipo === 'out' && FIXAS.has(cat)); };
       ligaGrade(a.el, 'ct', (k) => { cat = k; mostra(); if (k === 'outro') $('[data-co]').focus(); });
       mostra();
+      let rep = agora ? 'none' : 'monthly', wd = null;
+      const proxWd = (d) => { let k = t; for (let i = 0; i < 7; i++) { if (new Date(`${k}T12:00`).getDay() === d) return k; k = addDays(k, 1); } return t; };
+      const ajR = () => {
+        a.el.querySelectorAll('[data-rp]').forEach((b) => b.classList.toggle('is-on', b.dataset.rp === rep));
+        const sem = rep === 'weekly' || rep === 'biweekly'; $('[data-wdias]').hidden = !sem;
+        if (sem && wd == null) wd = new Date(`${$('[data-d]').value || t}T12:00`).getDay();
+        a.el.querySelectorAll('[data-wd]').forEach((b) => b.classList.toggle('is-on', Number(b.dataset.wd) === wd));
+        $('[data-dl]').textContent = rep === 'monthly' ? (agora ? 'Quando (o dia repete todo mês)' : 'Vence (o dia repete todo mês)') : sem ? 'Começa em' : (agora ? 'Quando' : 'Vence');
+      };
+      a.el.querySelectorAll('[data-rp]').forEach((b) => (b.onclick = () => { rep = b.dataset.rp; ajR(); }));
+      a.el.querySelectorAll('[data-wd]').forEach((b) => (b.onclick = () => { wd = Number(b.dataset.wd); $('[data-d]').value = proxWd(wd); ajR(); }));
+      ajR();
       $('[data-ok]').onclick = () => {
-        const valor = numeroBR($('[data-v]').value), date = $('[data-d]').value || t, repeat = $('[data-r]').value;
+        const valor = numeroBR($('[data-v]').value), date = $('[data-d]').value || t, repeat = rep;
         const outroTxt = cat === 'outro' ? $('[data-co]').value.trim().slice(0, 60) : '';
         if (!(valor > 0)) { $('[data-v]').focus(); return toast('Escreva o valor.'); }
         if (cat === 'outro' && !outroTxt && !$('[data-t]').value.trim()) { $('[data-co]').focus(); return toast('Escreva o que é.'); }
@@ -709,16 +725,18 @@ export function checagens() {
   for (const x of r.L.filter((y) => y.tipo === 'out' && !y.done && y.date < t)) { const d = diffDias(x.date, t); if (d >= 3) add(3, 'alert', `${x.title} atrasada há ${d} dias`, `Venceu ${dm(x.date)} (${brl(x.valor)}). Se já pagou, marque como pago. Se não, pague logo: atraso gera juros e multa.`); }
   for (const x of r.L.filter((y) => y.tipo === 'in' && !y.done && y.date < t)) add(2, 'info', `${x.title} não marcado`, `Era pra ter caído em ${dm(x.date)} (${brl(x.valor)}). Caiu? Marque como recebido. Se não caiu, cobre.`);
   const rs = personal.items.filter((x) => x.kind === 'renda');
-  for (const x of rs) {
-    const nome = x.title || x.outro || '';
-    if (/^\s*\d+\s*$/.test(nome)) add(2, 'edit', `Renda “${nome}”`, `Esse nome parece um dia do mês. Se é a 2ª parte do salário, apague e use “2x no mês” na renda principal, senão o mês conta salário a mais.`);
-    else if (nome && inferCat(nome) !== 'outro' && !/salario|pagamento/.test(sem(nome))) add(2, 'repeat', `“${nome}” está como renda`, `Parece um gasto (${CAT_OUT[inferCat(nome)]?.[0] || 'despesa'}). Se é dinheiro que sai, apague e lance em Gastei ou Conta fixa.`);
-  }
+  // duas partes do mesmo salário cadastradas separadas: só uma dica (não é erro)
+  const clts = rs.filter((x) => x.tipoRenda === 'clt' && (x.freq || 'mensal') === 'mensal');
+  if (clts.length === 2) add(1, 'info', 'Salário em 2 partes', `Você recebe ${brl(clts[0].valor)} dia ${clts[0].dia} e ${brl(clts[1].valor)} dia ${clts[1].dia}. Está certo assim. Se quiser, dê um nome a cada parte (ex.: “Adiantamento” e “Salário”).`);
   for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) if (rs[i].valor === rs[j].valor && rs[i].freq === rs[j].freq && rs[i].dia === rs[j].dia) add(2, 'copy', 'Renda repetida', `Duas rendas iguais (${brl(rs[i].valor)}, mesmo dia). Se é a mesma, apague uma: senão o app acha que você ganha o dobro.`);
   const vistos = {}; for (const x of r.L.filter((y) => y.tipo === 'out' && y.item)) { const key = `${sem(x.title)}|${x.valor}`; if (vistos[key] && vistos[key] !== x.item.id) add(2, 'copy', `${x.title} lançado 2 vezes?`, `Tem dois lançamentos “${x.title}” de ${brl(x.valor)} neste mês. Se for o mesmo, apague um.`); vistos[key] = x.item.id; }
   if (r.entra > 0 && A.comp > 1) add(3, 'chart', 'Gastando mais do que ganha', `Suas despesas (${brl(r.sai)}) passam da renda (${brl(r.entra)}). Faltam ${brl(r.sai - r.entra)} no mês. Corte algo ou busque renda extra.`);
   else if (A.comp > 0.85) add(2, 'chart', 'Renda quase toda comprometida', `${Math.round(A.comp * 100)}% do que entra já tem destino. O ideal é até 70% para sobrar para imprevistos.`);
   if (A.atual && A.porDia > 0 && A.mediaDia > A.porDia * 1.2) add(2, 'flame', 'Gastando rápido demais', `Você gasta ${brl(A.mediaDia)}/dia, mas cabe ${brl(A.porDia)}/dia. Nesse ritmo faltam ${brl((A.mediaDia - A.porDia) * A.diasRest)} até o fim do mês.`);
-  return out.sort((a2, b2) => b2.nivel - a2.nivel);
+  const ok = dispensadas();
+  return out.filter((c) => !ok.has(c.titulo)).sort((a2, b2) => b2.nivel - a2.nivel);
 }
+const LSD = () => `lembra.fin.ok.${store.user?.uid || 'x'}`;
+export const dispensadas = () => { try { return new Set(JSON.parse(localStorage.getItem(LSD()) || '[]')); } catch { return new Set(); } };
+export const dispensa = (t) => { try { const d = dispensadas(); d.add(t); localStorage.setItem(LSD(), JSON.stringify([...d].slice(-80))); } catch { /* ok */ } };
 if (typeof window !== 'undefined') window.__lembraFin = { saldoAtual, movimentos, checagens, saldoInfo };

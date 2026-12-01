@@ -6,6 +6,7 @@ import { store } from './store.js';
 import { todayKey, addDays, esc, diffDays } from './utils.js';
 import { openSheet, sheetHead, toast, confirmDialog } from './components.js';
 import { icon } from './icons.js';
+import { sininho, vivo, alive } from './sininho.js';
 
 const LS = 'lembra.ciclo.on';
 export function cicloLigado() {
@@ -63,44 +64,94 @@ export function cartaoCiclo() {
   </button>`;
 }
 
+/* histórico: cada ciclo com início, duração do ciclo e dias de menstruação */
+export function historico() {
+  const ini = inicios(), men = new Set(diasMenstru());
+  return ini.map((k, i) => { let d = 0; while (men.has(addDays(k, d))) d++; return { ini: k, dur: d, ciclo: i < ini.length - 1 ? diffDays(k, ini[i + 1]) : null }; }).reverse();
+}
+/* o que merece atenção (não é diagnóstico: é para conversar com o médico) */
+export function alertasCiclo() {
+  const p = previsao(), H = historico(), out = [], t = todayKey();
+  if (p.semDados) return out;
+  if (p.atraso >= 5) out.push({ n: 3, ic: 'alert', t: `Atrasada ${p.atraso} dias`, d: 'Se teve relação sem proteção, faça um teste de farmácia (mais confiável a partir do 1º dia de atraso). Estresse, viagem e mudança de rotina também atrasam.' });
+  else if (p.atraso >= 1) out.push({ n: 2, ic: 'clock', t: `Atraso de ${p.atraso} ${p.atraso === 1 ? 'dia' : 'dias'}`, d: 'Pequenos atrasos são comuns. Se descer, toque em “Menstruei hoje”.' });
+  const curtos = H.filter((h) => h.ciclo && h.ciclo < 21).length, longos = H.filter((h) => h.ciclo && h.ciclo > 35).length;
+  if (curtos) out.push({ n: 2, ic: 'info', t: 'Ciclo curto', d: `${curtos} ${curtos === 1 ? 'ciclo teve' : 'ciclos tiveram'} menos de 21 dias. Se for frequente, vale comentar com o ginecologista.` });
+  if (longos) out.push({ n: 2, ic: 'info', t: 'Ciclo longo', d: `${longos} ${longos === 1 ? 'ciclo passou' : 'ciclos passaram'} de 35 dias. Se for frequente, vale comentar com o ginecologista.` });
+  if (H.some((h) => h.dur > 7)) out.push({ n: 2, ic: 'droplet', t: 'Menstruação longa', d: 'Teve menstruação com mais de 7 dias. Se acontecer de novo ou vier muito forte, procure orientação médica.' });
+  if (p.irregular) out.push({ n: 1, ic: 'chart', t: 'Ciclos irregulares', d: 'A duração varia mais de 7 dias entre um ciclo e outro, então as previsões ficam menos precisas.' });
+  const sexoFert = regs().filter((x) => x.sexo && !x.protegido && x.date >= addDays(t, -10) && x.date >= p.fertilDe && x.date <= p.fertilAte);
+  if (sexoFert.length) out.push({ n: 3, ic: 'heart', t: 'Relação sem proteção no período fértil', d: 'Se não quer engravidar: a pílula do dia seguinte age melhor em até 72 h. Se a menstruação atrasar, faça um teste.' });
+  if (regs().filter((x) => x.menstru).length && diffDays(diasMenstru().slice(-1)[0], t) > 60) out.push({ n: 1, ic: 'edit', t: 'Faz tempo que não anota', d: 'A última menstruação anotada foi há mais de 2 meses. Anote as recentes para as previsões voltarem a ficar certas.' });
+  return out.sort((a2, b2) => b2.n - a2.n);
+}
+const SINT_IC = { colica: 'bolt', humor: 'brain', cabeca: 'pulse', seios: 'heart', inchaco: 'droplet', acne: 'sparkle', cansaco: 'bed', libido: 'heart2', corrimento: 'droplet' };
+const FASES = { 'menstruação': ['#E91E63', 'droplet'], folicular: ['#8E6CD8', 'sprout'], 'período fértil': ['#1E88E5', 'sparkle'], 'ovulação (pico fértil)': ['#1565C0', 'star'], 'lútea': ['#F57C00', 'moon'] };
+
 export function openCiclo() {
   let mes = todayKey().slice(0, 7);
   const html = () => {
-    const p = previsao(), t = todayKey(), hojeReg = regs().filter((x) => x.date === t);
+    const p = previsao(), t = todayKey(), hojeReg = regs().filter((x) => x.date === t), H = historico(), AL = alertasCiclo();
     const [y, m] = mes.split('-').map(Number), first = new Date(y, m - 1, 1), start = addDays(`${mes}-01`, -first.getDay());
     const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i));
     const men = new Set(diasMenstru()), sexo = new Map(regs().filter((x) => x.sexo).map((x) => [x.date, x.protegido]));
     const prevMen = p.semDados ? new Set() : new Set(Array.from({ length: p.dur }, (_, i) => addDays(p.prox, i)));
     const cls = (k) => [men.has(k) ? 'is-men' : prevMen.has(k) ? 'is-prev' : '', !p.semDados && k >= p.fertilDe && k <= p.fertilAte ? 'is-fert' : '', !p.semDados && k === p.ovul ? 'is-ovu' : '', k === t ? 'is-hoje' : '', k.slice(0, 7) !== mes ? 'is-out' : ''].join(' ');
+    const [cor, fic] = FASES[p.fase] || ['#E91E63', 'droplet'];
+    const pct = p.semDados ? 0 : Math.min(1, p.diaCiclo / p.media);
+    const tileC = (ic, c) => `<span class="fz__tile" style="--c:${c}">${icon(ic, 18)}</span>`;
+    const k = (ic, c, lbl, val, sub) => `<div class="fz__k">${`<div class="fz__kt">${tileC(ic, c)}<small>${lbl}</small></div>`}<b style="color:${c}">${val}</b><em>${sub}</em></div>`;
+    const dica = p.semDados ? 'Marque o 1º dia da sua última menstruação no calendário e eu já começo a prever.'
+      : p.atraso ? 'Sua menstruação está atrasada. Se descer, me avisa tocando em “Menstruei hoje”.'
+      : p.menstruando ? 'Dias de menstruação: hidrate-se, bolsa de água quente ajuda na cólica 💗'
+      : t >= p.fertilDe && t <= p.fertilAte ? 'Você está no período fértil. Se não quer engravidar, use proteção.'
+      : `Faltam ${diffDays(t, p.prox)} dias pra próxima menstruação. Deixa o absorvente na bolsa a partir de ${fmt(addDays(p.prox, -2))}.`;
+    const maxC = Math.max(35, ...H.map((h) => h.ciclo || 0));
     return `${sheetHead('Meu ciclo')}
-    <div class="page page--sheet cic">
-      <div class="cic__topo">${p.semDados ? `<b>Vamos começar?</b><span>Marque o primeiro dia da sua última menstruação.</span>`
-        : `<small>Dia ${p.diaCiclo} do ciclo</small><b>${p.atraso ? `Atrasada ${p.atraso} ${p.atraso === 1 ? 'dia' : 'dias'}` : esc(p.fase[0].toUpperCase() + p.fase.slice(1))}</b>
-           <span>Próxima menstruação: <b>${fmt(p.prox)}</b> (${emDias(p.prox)}) · Ovulação: <b>${fmt(p.ovul)}</b> · Fértil: <b>${fmt(p.fertilDe)} a ${fmt(p.fertilAte)}</b></span>
-           <span class="cic__media">Ciclo médio ${p.media} dias${p.ciclosMedidos ? ` (${p.ciclosMedidos} medido${p.ciclosMedidos > 1 ? 's' : ''})` : ' (padrão até você registrar 2 ciclos)'} · menstruação ~${p.dur} dias${p.irregular ? ' · ciclos irregulares: a previsão fica menos precisa' : ''}</span>`}</div>
-      <h3 class="fx__h">Hoje</h3>
-      <div class="cic__btns">
-        <button class="cic__b${hojeReg.some((x) => x.menstru) ? ' is-on' : ''}" data-r="menstru">${icon('droplet', 18)} Menstruei hoje</button>
-        <button class="cic__b" data-r="nao">${icon('x', 18)} Não menstruei</button>
-        <button class="cic__b${hojeReg.some((x) => x.sexo && x.protegido) ? ' is-on' : ''}" data-r="sexo-p">${icon('shield', 18)} Relação com proteção</button>
-        <button class="cic__b${hojeReg.some((x) => x.sexo && !x.protegido) ? ' is-on' : ''}" data-r="sexo-s">${icon('heart', 18)} Relação sem proteção</button>
+    <div class="page page--sheet fz cz">
+      <section class="cz__hero" style="--fc:${cor}">
+        <div class="cz__ring" style="--p:${pct}"><div><small>${p.semDados ? 'Comece' : 'Dia'}</small><b>${p.semDados ? '—' : p.diaCiclo}</b><small>${p.semDados ? '' : `de ~${p.media}`}</small></div></div>
+        <div class="cz__ht"><span class="cz__fase">${icon(fic, 14)} ${p.semDados ? 'Sem dados ainda' : p.atraso ? `Atrasada ${p.atraso} ${p.atraso === 1 ? 'dia' : 'dias'}` : esc(p.fase[0].toUpperCase() + p.fase.slice(1))}</span>
+        <b>${p.semDados ? 'Vamos começar?' : p.atraso ? 'Menstruação atrasada' : `Próxima ${emDias(p.prox)}`}</b>
+        <small>${p.semDados ? 'Anote sua última menstruação' : `${fmt(p.prox)} · ciclo médio ${p.media} dias`}</small></div>
+      </section>
+      <div class="fz__acts cz__acts">
+        <button data-r="menstru" class="${hojeReg.some((x) => x.menstru) ? 'is-on' : ''}"><i>${icon('droplet', 22)}</i><span>Menstruei</span></button>
+        <button data-r="nao"><i>${icon('x', 22)}</i><span>Não desceu</span></button>
+        <button data-r="sexo-p" class="${hojeReg.some((x) => x.sexo && x.protegido) ? 'is-on' : ''}"><i>${icon('shield', 22)}</i><span>Com proteção</span></button>
+        <button data-r="sexo-s" class="${hojeReg.some((x) => x.sexo && !x.protegido) ? 'is-on' : ''}"><i>${icon('heart', 22)}</i><span>Sem proteção</span></button>
       </div>
-      <h3 class="fx__h">Sintomas de hoje</h3>
-      <div class="cic__sint">${Object.entries(SINTOMAS).map(([k, l]) => `<button class="chip${hojeReg.some((x) => (x.sintomas || []).includes(k)) ? ' is-on' : ''}" data-s="${k}">${l}</button>`).join('')}</div>
-      <div class="cic__nav"><button class="iconbtn" data-m="-1">${icon('left', 20)}</button><strong>${['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'][m - 1]} ${y}</strong><button class="iconbtn" data-m="1">${icon('right', 20)}</button></div>
-      <div class="cic__cal"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>${cells.map((k) => `<button class="cic__d ${cls(k)}" data-dia="${k}">${Number(k.slice(8))}${sexo.has(k) ? `<i class="${sexo.get(k) ? 'p' : 's'}"></i>` : ''}</button>`).join('')}</div>
-      <div class="cic__leg"><span><i class="is-men"></i>Menstruação</span><span><i class="is-prev"></i>Prevista</span><span><i class="is-fert"></i>Fértil</span><span><i class="is-ovu"></i>Ovulação</span></div>
-      <p class="fhelp">Toque num dia do calendário para marcar ou desmarcar a menstruação daquele dia. Previsão pelo calendário (ovulação ~14 dias antes da próxima menstruação; fértil = 5 dias antes até 1 dia depois). <b>Não é método anticoncepcional</b> e não substitui o acompanhamento médico. Só você vê.</p>
+      ${p.semDados ? '' : `<div class="fz__grid">
+        ${k('droplet', '#E91E63', 'Próxima menstruação', fmt(p.prox), emDias(p.prox))}
+        ${k('sparkle', '#1E88E5', 'Período fértil', `${fmt(p.fertilDe)}–${fmt(p.fertilAte)}`, t > p.fertilAte ? 'já passou' : t >= p.fertilDe ? 'agora' : emDias(p.fertilDe))}
+        ${k('star', '#1565C0', 'Ovulação', fmt(p.ovul), t > p.ovul ? 'já passou' : emDias(p.ovul))}
+        ${k('calendar', '#8E6CD8', 'Duração', `${p.media} dias`, `menstruação ~${p.dur} dias${p.ciclosMedidos ? '' : ' (estimado)'}`)}
+      </div>`}
+      <section class="fz__card fz__dica cz__dica"><div class="fz__dh"><span class="fz__masc">${sininho(p.atraso >= 3 ? 'desconfiado' : 'amor', { size: 64 })}</span><div class="fz__bal"><strong>Dica do Lembra</strong><small>${esc(dica)}</small></div></div></section>
+      ${AL.length ? `<section class="fz__card fz__alertas">${AL.map((c) => `<div class="fz__al is-n${c.n}">${icon(c.ic, 18)}<div><b>${esc(c.t)}</b><small>${esc(c.d)}</small></div></div>`).join('')}</section>` : ''}
+      <section class="fz__sec"><h3><span>${icon('pulse', 16)} Como você está hoje?</span></h3>
+        <div class="fz__gr">${Object.entries(SINTOMAS).map(([k2, l]) => `<button type="button" class="fz__gi${hojeReg.some((x) => (x.sintomas || []).includes(k2)) ? ' is-on' : ''}" data-s="${k2}">${tileC(SINT_IC[k2] || 'dot', '#D6336C')}<span>${esc(l.replace(/ \(.*\)/, ''))}</span></button>`).join('')}</div>
+      </section>
+      <section class="fz__card">
+        <div class="cic__nav"><button class="iconbtn" data-m="-1" aria-label="Mês anterior">${icon('left', 18)}</button><strong>${['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'][m - 1]} ${y}</strong><button class="iconbtn" data-m="1" aria-label="Próximo mês">${icon('right', 18)}</button></div>
+        <div class="cic__cal"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>${cells.map((k2) => `<button class="cic__d ${cls(k2)}" data-dia="${k2}">${Number(k2.slice(8))}${sexo.has(k2) ? `<i class="${sexo.get(k2) ? 'p' : 's'}"></i>` : ''}</button>`).join('')}</div>
+        <div class="cic__leg"><span><i class="is-men"></i>Menstruação</span><span><i class="is-prev"></i>Prevista</span><span><i class="is-fert"></i>Fértil</span><span><i class="is-ovu"></i>Ovulação</span></div>
+        <p class="fhelp">Toque num dia para marcar ou desmarcar a menstruação.</p>
+      </section>
+      ${H.length ? `<section class="fz__sec"><h3><span>${icon('chart', 16)} Seus ciclos</span></h3>${H.slice(0, 6).map((h) => `<div class="cz__hi"><span>${fmt(h.ini)}</span><div class="cz__bar"><i class="m" style="width:${(h.dur / maxC) * 100}%"></i><i class="c" style="width:${((h.ciclo || p.media) - h.dur) / maxC * 100}%${h.ciclo ? '' : ';opacity:.35'}"></i></div><b>${h.ciclo ? `${h.ciclo} d` : 'atual'}</b></div>`).join('')}<p class="fhelp">Rosa: dias de menstruação · cinza: resto do ciclo.</p></section>` : ''}
+      <p class="fhelp">${icon('lock', 12)} Só você vê. Previsão pelo calendário: <b>não é método anticoncepcional</b> e não substitui o médico.</p>
     </div>`;
   };
   openSheet({
+    className: 'sheet--tall',
     html: html(),
     onMount: (s) => {
       const re = () => setTimeout(() => { s.set(html()); bind(); }, 150);
       const regHoje = (t) => regs().find((x) => x.date === t && !x.menstru && !x.sexo) || null;
       const toggleMen = (k) => { const r = regs().find((x) => x.date === k && x.menstru); if (r) removePersonal(r.id); else savePersonal({ kind: 'ciclo', date: k, menstru: true }); re(); };
       const bind = () => {
-        s.el.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { const [y, m] = mes.split('-').map(Number); const d = new Date(y, m - 1 + Number(b.dataset.m), 1); mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; s.set(html()); bind(); }));
+        const m = s.el.querySelector('.fz__masc [data-snh]'); if (m) { alive(); vivo(m, { gestos: ['pisca', 'sim'], cada: [3, 7] }); }
+        s.el.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { const [y, mm] = mes.split('-').map(Number); const d = new Date(y, mm - 1 + Number(b.dataset.m), 1); mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; s.set(html()); bind(); }));
         s.el.querySelectorAll('[data-dia]').forEach((b) => (b.onclick = () => { if (b.dataset.dia > todayKey()) return toast('Só dá para marcar dias que já chegaram.'); toggleMen(b.dataset.dia); }));
         s.el.querySelectorAll('[data-r]').forEach((b) => (b.onclick = async () => {
           const t = todayKey(), r = b.dataset.r;

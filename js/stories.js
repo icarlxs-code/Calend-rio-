@@ -473,6 +473,7 @@ export async function convidaStory({ ref, kind = 'w' }) {
   const { badgeArt, crest, RARITY } = await import('./badges.js');
   const title = tituloDe(ref);
   if (!title) return;
+  { const [k, id] = ref.split(':'); const it = k === 'p' ? personal.item(id) : null; if (it && (Number(it.valor) > 0 || it.fin || it.cat === 'pagar' || it.cat === 'receber')) return; } // conta paga não vira story
   const P = G.previewStory(kind, ref);
   if (P.ja) return;                                       // já postou desse: nada de pedir de novo
   const snh = mascotOn();

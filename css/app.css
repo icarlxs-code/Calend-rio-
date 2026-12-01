@@ -4698,3 +4698,22 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .fz__al { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
 .fz__al > svg { flex: none; margin-top: 2px; } .fz__al div { display: grid; gap: 2px; } .fz__al b { font-size: 14px; } .fz__al small { font-size: 12.5px; color: var(--text-2); line-height: 1.35; }
 .fz__al.is-n3 > svg { color: #E5484D; } .fz__al.is-n2 > svg { color: #E8890C; } .fz__al.is-n1 > svg { color: #2F6FE4; }
+/* Meu ciclo (mesmo padrão do Financeiro) */
+.cz { --lb1: #D6336C; }
+.cz__hero { display: flex; gap: 16px; align-items: center; padding: 18px; border-radius: 26px; color: #fff; margin-bottom: 12px; background: radial-gradient(120% 100% at 100% 0%, rgba(255, 200, 220, .55), transparent 55%), linear-gradient(150deg, #C2185B, #F06292); box-shadow: 0 16px 34px -18px rgba(194, 24, 91, .7); }
+.cz__ring { --p: 0; flex: none; width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(closest-side, rgba(255, 255, 255, .18) 76%, transparent 78% 100%), conic-gradient(#fff calc(var(--p) * 100%), rgba(255, 255, 255, .25) 0); }
+.cz__ring div { display: grid; text-align: center; line-height: 1.05; } .cz__ring b { font-size: 34px; font-weight: 900; } .cz__ring small { font-size: 11.5px; opacity: .9; font-weight: 700; }
+.cz__ht { display: grid; gap: 4px; min-width: 0; } .cz__ht b { font-size: 21px; font-weight: 900; line-height: 1.15; } .cz__ht small { font-size: 13px; opacity: .92; }
+.cz__fase { display: inline-flex; align-items: center; gap: 5px; width: fit-content; padding: 4px 10px; border-radius: 99px; background: rgba(255, 255, 255, .22); font-size: 12.5px; font-weight: 800; }
+.cz__acts button.is-on i { background: var(--lb1); color: #fff; }
+.cz .fz__grid .fz__k b { font-size: 17px; }
+.cz__dica { background: linear-gradient(180deg, rgba(214, 51, 108, .07), var(--surface)); border-color: rgba(214, 51, 108, .25); }
+.cz .fz__gi.is-on { border-color: var(--lb1); } .cz .fz__gi.is-on .fz__tile { background: var(--c); color: #fff; }
+.cz__hi { display: grid; grid-template-columns: 46px 1fr 48px; gap: 8px; align-items: center; padding: 6px 2px; font-size: 13px; }
+.cz__hi b { text-align: right; font-variant-numeric: tabular-nums; } .cz__hi span { color: var(--text-2); font-weight: 700; }
+.cz__bar { display: flex; height: 12px; border-radius: 99px; overflow: hidden; background: rgba(127, 127, 127, .12); } .cz__bar i { display: block; height: 100%; } .cz__bar .m { background: #E91E63; } .cz__bar .c { background: rgba(127, 127, 127, .35); }
+.fz__seg4 { grid-template-columns: repeat(4, 1fr); }
+.fz__wd { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 4px 0 10px; }
+.fz__wd button { padding: 10px 0; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 800; }
+.fz__wd button.is-on { background: var(--lb1, #F26A1B); border-color: var(--lb1, #F26A1B); color: #fff; }
+.fz__okb { justify-self: start; margin-top: 4px; display: inline-flex; gap: 4px; align-items: center; border: 1px solid var(--line-2); border-radius: 99px; padding: 4px 10px; background: none; color: var(--text-2); font: inherit; font-size: 12px; font-weight: 800; }
