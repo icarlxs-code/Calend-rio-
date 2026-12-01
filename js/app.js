@@ -356,6 +356,8 @@ const actions = {
   ranking: async () => (await import('./views/ranking.js')).openRanking(),
   'install-guide': () => showInstallGuide({ force: true }),
   plans: () => openPlans(),
+  financas: () => import('./financas.js').then((m) => m.openFinancas()),
+  ciclo: () => import('./ciclo.js').then((m) => m.openCiclo()),
   'gratis-info': () => openSheet({ className: 'sheet--dialog', html: `<div class="dialog gratisdlg">
       <span class="gratisdlg__ic">${icon('gift', 30)}</span>
       <h3>O Lembra é grátis até 31 de dezembro de 2026</h3>

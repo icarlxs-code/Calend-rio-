@@ -117,6 +117,7 @@ const agendaAqui = () => A.agendar(TELA.date || todayKey());
 function falas(c) {
   const out = [];
   try { monta(c, out); } catch (e) { console.warn('falas', e); }
+  try { dinheiroECiclo(out); } catch (e) { console.warn('falas fin', e); }
   /* o Lembra lembra de postar story (vale mais pontos que qualquer outra ação) */
   if (Math.random() < 0.35) { const [i, t] = variante('storyxp', ['Poste um story e ganhe 25 XP + 5 pontos no ranking! 📸', 'Quer subir no ranking? Story vale 5 pontos e 25 XP 🔥', 'Hoje tem story? Ele vale 25 XP e 5 pontos. Bora? 📸', 'Story é o jeito mais rápido de ganhar pontos: 25 XP e 5 no ranking 🏆']); out.push({ k: 'storyxp', i, t, m: 'comemora', u: 1, acoes: [{ label: 'Postar agora', go: () => import('./stories.js').then((m) => m.novoStory()) }, { label: 'Depois' }] }); }
   if (!out.some((x) => x.leve)) out.push({ k: 'oi', t: `Oi${c.primeiro}! Quer agendar alguma coisa?`, m: 'acena', leve: 1, acoes: [{ label: 'Sim', go: agendaAqui }, { label: 'Não' }] });
@@ -1161,3 +1162,19 @@ document.addEventListener('click', (ev) => {
   if (!falando() && !arr) act(el(), c[0]);
   if (c[1] && humorOn() && agora - ultimaGraca > 45e3 && !falando()) { const t = piada('', c[1]); if (t) { ultimaGraca = agora; setTimeout(() => fala({ t, m: 'feliz' }, c[0]), 700); } }
 }, true);
+
+/* financeiro e ciclo: o Lembra avisa conta perto de vencer, valor para receber e o ciclo */
+let FIN = null, CIC = null;
+import('./financas.js').then((m) => { FIN = m; }).catch(() => {});
+import('./ciclo.js').then((m) => { CIC = m; }).catch(() => {});
+function dinheiroECiclo(out) {
+  if (FIN) {
+    const t = todayKey(), prox = FIN.proximos(3), atr = FIN.atrasadas();
+    const abre = [{ label: 'Ver financeiro', go: () => FIN.openFinancas() }, { label: 'Depois' }];
+    if (atr.length) out.push({ k: 'fin-atr', t: `${atr.length === 1 ? `A conta “${atr[0].title}” (${FIN.brl(atr[0].valor)}) passou do dia` : `${atr.length} contas passaram do dia (${FIN.brl(atr.reduce((s, x) => s + x.valor, 0))})`}. Já pagou? Marca lá que eu atualizo o saldo.`, m: 'desconfiado', acoes: abre });
+    const sai = prox.filter((x) => x.tipo === 'out'), entra = prox.filter((x) => x.tipo === 'in');
+    if (sai.length) { const x = sai[0]; out.push({ k: 'fin-vence', t: `${x.date === t ? 'Hoje vence' : `Vence ${x.date === addDays(t, 1) ? 'amanhã' : `dia ${Number(x.date.slice(8))}`}`} “${x.title}”: ${FIN.brl(x.valor)}.${sai.length > 1 ? ` Nos próximos 3 dias saem ${FIN.brl(sai.reduce((s, y) => s + y.valor, 0))}.` : ''}`, m: 'calmo', acoes: abre }); }
+    if (entra.length) { const x = entra[0]; out.push({ k: 'fin-entra', t: `${x.date === t ? 'Hoje' : x.date === addDays(t, 1) ? 'Amanhã' : `Dia ${Number(x.date.slice(8))}`} você tem ${FIN.brl(x.valor)} para receber de ${x.title} 💰`, m: 'feliz', acoes: abre }); }
+  }
+  if (CIC) { const f = CIC.falaDoCiclo(); if (f) out.push({ k: 'ciclo', t: f, m: 'amor', acoes: [{ label: 'Abrir meu ciclo', go: () => CIC.openCiclo() }, { label: 'Ok' }] }); }
+}

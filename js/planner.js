@@ -88,7 +88,7 @@ export function validateDraft(d, { isNew = false } = {}) {
     }
 
     // 4) Expediente e almoço (tempo livre)
-    const ws = toMin(r.workStart), we = toMin(r.workEnd);
+    const [ws, we] = expediente(r, d.date);
     const voces = store.team.length > 1 ? 'de vocês' : 'seu';
     // plantão/turno longo define o próprio horário (pode ser à noite e passar da meia-noite)
     const shift = durationOf(d) >= 180 && !isPost(d.type);
@@ -146,8 +146,9 @@ export function bestSlots(d, { limit = 3, people = null } = {}) {
   const who = people || (d.assignees?.length ? d.assignees : []);
   const dur = durationOf(d);
   const post = isPost(d.type);
-  const from = post ? 7 * 60 : toMin(r.workStart);
-  const to = post ? 22 * 60 : toMin(r.workEnd);
+  const [eS, eE] = expediente(r, d.date);
+  const from = post ? 7 * 60 : eS;
+  const to = post ? 22 * 60 : eE;
   const lunch = [toMin(r.lunchStart), toMin(r.lunchEnd)];
   const best = (TYPES[d.type]?.best || []).map(toMin);
   const minStart = d.date === todayKey() ? Math.ceil((nowMin() + 15) / 15) * 15 : 0;
@@ -193,7 +194,7 @@ export function freePeople(d) {
 export function freeTime(person, date) {
   const r = routine();
   if (r.daysOff.includes(fromKey(date).getDay())) return { minutes: null, longest: null, dayOff: true };
-  const ws = toMin(r.workStart), we = toMin(r.workEnd);
+  const [ws, we] = expediente(r, date);
   const blocks = [[toMin(r.lunchStart), toMin(r.lunchEnd)]];
   store.eventsOn(date, { person }).filter((e) => e.time).forEach((e) => {
     const s = spanOf(e);
@@ -268,4 +269,10 @@ export function dayBrief(date, person = 'all') {
     lines.push(`${m.name}: ${parts.join(', ')}.`);
   });
   return lines;
+}
+
+/* expediente do dia: horário próprio (ex.: sábado até 13h) ou o normal */
+function expediente(r, date) {
+  const h = date && r.dayHours ? r.dayHours[fromKey(date).getDay()] : null;
+  return [toMin((h && h.start) || r.workStart), toMin((h && h.end) || r.workEnd)];
 }

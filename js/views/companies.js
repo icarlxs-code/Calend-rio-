@@ -3,6 +3,8 @@ import { avisaApagado, listaHtml } from '../lixeira.js';
 import { novoLote } from '../lixeira-core.js';
 import { nicheOf } from '../coach.js';
 import { store } from '../store.js';
+import { FREQS, brl, openFinancas } from '../financas.js';
+import { numeroBR } from '../frase-conta.js';
 import { TYPES, PALETTE, isPost, WORK, ent, isMarketing, novo, nenhum, entFem } from '../constants.js';
 import { esc, todayKey, addDays, startOfWeek, fmtDayShort, relDay, dayLabel, rgba, textOn, resizeImage, uid, monthKey, fmtMonth } from '../utils.js';
 import { icon } from '../icons.js';
@@ -94,6 +96,7 @@ function companyHtml(id) {
       </div>
     </section>
 
+    ${c.pagamento?.valor ? `<button class="cpaycard" data-act="fin">${icon('cash', 18)}<span><b>Você recebe ${esc(brl(c.pagamento.valor))}</b><small>${esc(FREQS[c.pagamento.freq] || 'Todo mês')}${c.pagamento.freq === 'avulso' ? '' : ` · dia ${c.pagamento.dia}${c.pagamento.freq === 'quinzenal' ? ` e ${c.pagamento.dia2}` : ''}`} · só você vê</small></span>${icon('right', 16)}</button>` : ''}
     ${c.address || c.contact || c.notes ? `<ul class="rows">
       ${c.address ? `<li><span class="rows__k">${icon('pin', 16)} Endereço</span><a class="rows__v link" href="https://maps.apple.com/?q=${encodeURIComponent(c.address)}" target="_blank" rel="noopener">${esc(c.address)}</a></li>` : ''}
       ${c.contact ? `<li><span class="rows__k">${icon('user', 16)} Contato</span><span class="rows__v">${esc(c.contact)}</span></li>` : ''}
@@ -125,6 +128,7 @@ function mountCompany(api, id) {
   on('share', () => openShare(id));
   on('clientview', () => openClientPreview(id));
   on('delete', () => excluirEmpresa(id, { onDone: () => api.close() }));
+  on('fin', () => openFinancas());
   on('delete2', () => excluirEmpresa(id, { onDone: () => api.close() }));
 }
 
@@ -194,6 +198,14 @@ export function openCompanyEditor(id = null, onSaved = null) {
         <div class="seg seg--notify">${[['', store.team.length === 2 ? 'Os dois' : 'Todos'], ...store.team.map((m) => [m.id, m.name])].map(([v, l]) => `<button type="button" class="seg__btn${(d.notifyOnly || '') === v ? ' is-on' : ''}" data-only="${v}">${esc(l)}</button>`).join('')}</div>
         <p class="fhelp">${isMarketing() ? 'Avisos, lembretes, “Já postou?”, cobranças de atraso e dicas desta empresa' : `Avisos, lembretes e cobranças de atraso ${entFem() ? 'desta' : 'deste'} ${esc(ent(false, true))}`} chegam só para quem estiver marcado.</p>
       </div>
+      <div class="fgroup cpay">
+        <label class="flabel">${icon('cash', 14)} Quanto ${entFem() ? 'essa' : 'esse'} ${esc(WORK.entity.one || 'cliente')} me paga <small>(só você vê)</small></label>
+        <div class="row2"><input class="input" name="payValor" inputmode="decimal" placeholder="R$ 0,00" value="${d.pagamento?.valor ? esc(String(d.pagamento.valor).replace('.', ',')) : ''}">
+          <select class="input" name="payFreq">${Object.entries(FREQS).map(([k, l]) => `<option value="${k}"${(d.pagamento?.freq || 'mensal') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+        <div class="row2 cpay__dias"><div><label class="flabel">Dia do pagamento</label><input class="input" name="payDia" type="number" min="1" max="31" placeholder="Ex.: 15" value="${esc(String(d.pagamento?.dia || ''))}"></div>
+          <div><label class="flabel">2º dia (quinzenal) / data (freela)</label><input class="input" name="payDia2" placeholder="Ex.: 30 ou 20/12" value="${esc(d.pagamento?.freq === 'avulso' && d.pagamento?.data ? d.pagamento.data.split('-').reverse().slice(0, 2).join('/') : String(d.pagamento?.dia2 || ''))}"></div></div>
+        <p class="fhelp">Entra sozinho no Financeiro e o Lembra avisa no dia. O cliente não vê nada disso.</p>
+      </div>
       <div class="fgroup"${isMarketing() ? '' : ' hidden'}>
         <label class="flabel" for="c-niche">O que a empresa faz (para as dicas)</label>
         <input id="c-niche" class="input" name="niche" value="${esc(d.niche || nicheOf(d))}" placeholder="Ex.: hamburgueria artesanal, loja de roupas femininas" autocomplete="off" maxlength="160">
@@ -225,6 +237,14 @@ export function openCompanyEditor(id = null, onSaved = null) {
       d.address = form.address.value.trim();
       d.contact = form.contact.value.trim();
       d.notes = form.notes.value.trim();
+      const valor = numeroBR(form.payValor.value), freq = form.payFreq.value, dia = Math.min(31, Math.max(1, parseInt(form.payDia.value, 10) || 0)) || null, d2 = form.payDia2.value.trim();
+      if (valor > 0) {
+        const p = { ...(d.pagamento || {}), valor, freq, dia: dia || 5 };
+        if (freq === 'quinzenal') p.dia2 = Math.min(31, parseInt(d2, 10) || 30);
+        if (freq === 'avulso') { const m = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/.exec(d2); const hj = todayKey(); p.data = m ? `${m[3] ? (m[3].length === 2 ? '20' + m[3] : m[3]) : hj.slice(0, 4)}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : `${hj.slice(0, 8)}${String(dia || Number(hj.slice(8))).padStart(2, '0')}`; }
+        if (!p.desde) p.desde = todayKey().slice(0, 8) + '01';
+        d.pagamento = p;
+      } else delete d.pagamento;
     };
     const preview = () => (el.querySelector('[data-preview]').innerHTML = logo({ ...d, name: form.name.value || '?' }, 88, 24));
     form.name.addEventListener('input', preview);

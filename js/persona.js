@@ -198,7 +198,7 @@ export function computePersona(f) {
   return {
     index, offsets: offs, lateEvery, lateMax, tone,
     routine: {
-      workStart: f.workStart || '08:00', workEnd: f.workEnd || '18:00',
+      workStart: f.workStart || '08:00', workEnd: f.workEnd || '18:00', dayHours: f.dayHours && typeof f.dayHours === 'object' ? f.dayHours : {},
       lunchStart: lunch, lunchEnd: `${String(Math.floor((toMin(lunch) + 60) / 60) % 24).padStart(2, '0')}:${String((toMin(lunch) + 60) % 60).padStart(2, '0')}`,
       daysOff: [0, 1, 2, 3, 4, 5, 6].filter((d) => !workDays.includes(d)), travelMin: 30, maxTasks: volume ? volume.max : journey.max,
     },

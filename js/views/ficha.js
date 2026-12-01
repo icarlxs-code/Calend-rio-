@@ -153,6 +153,9 @@ export function openFicha({ initial = {}, onDone, onClose, required = true } = {
       ${field('volume')}
       <label class="flabel">Dias em que trabalho</label>
       <div class="ficha__days">${WD.map((w, i) => `<button class="ficha__day${f.workDays.includes(i) ? ' is-on' : ''}" data-wd="${i}">${w}</button>`).join('')}</div>
+      <details class="ficha__dh"${Object.keys(f.dayHours || {}).length ? ' open' : ''}><summary>Algum dia com horário diferente? (ex.: sábado até 13h)</summary>
+        ${f.workDays.map((i) => { const h = (f.dayHours || {})[i] || {}; return `<div class="ficha__dhrow"><b>${WD[i]}</b><input class="input" type="time" data-dh="${i}-start" value="${h.start || f.workStart}"><span>às</span><input class="input" type="time" data-dh="${i}-end" value="${h.end || f.workEnd}"></div>`; }).join('')}
+        <p class="fhelp">Só mude o dia que for diferente. O Lembra respeita esse horário nas sugestões e avisos.</p></details>
       <div class="row3"><div><label class="flabel">Acordo</label><input class="input" type="time" data-f="wake" value="${f.wake}"></div><div><label class="flabel">Almoço</label><input class="input" type="time" data-f="lunch" value="${f.lunch}"></div><div><label class="flabel">Durmo</label><input class="input" type="time" data-f="sleep" value="${f.sleep}"></div></div>${nav()}`,
     dificuldades: () => `<h2>O que mais te atrapalha?</h2><p class="ficha__sub">Marque tudo o que acontece com você. Sem julgamento 😉</p>
       ${field('difficulties')}
@@ -392,6 +395,7 @@ export function openFicha({ initial = {}, onDone, onClose, required = true } = {
         if (ws) ws.value = f.workStart; if (we) we.value = f.workEnd;
       }
     })));
+    $('[data-dh]').forEach((el) => (el.onchange = () => { const [d, k] = el.dataset.dh.split('-'); const dh = { ...(f.dayHours || {}) }; dh[d] = { start: f.workStart, end: f.workEnd, ...(dh[d] || {}), [k]: el.value }; if (dh[d].start === f.workStart && dh[d].end === f.workEnd) delete dh[d]; f.dayHours = dh; saveDraft(); }));
     $('[data-wd]').forEach((b) => (b.onclick = () => { const d = +b.dataset.wd; f.workDays = f.workDays.includes(d) ? f.workDays.filter((x) => x !== d) : [...f.workDays, d].sort(); b.classList.toggle('is-on', f.workDays.includes(d)); }));
     $('[data-diff]').forEach((b) => (b.onclick = () => { const d = b.dataset.diff; f.difficulties = f.difficulties.includes(d) ? f.difficulties.filter((x) => x !== d) : [...f.difficulties, d]; b.classList.toggle('is-on'); }));
     $('[data-lead]').forEach((b) => (b.onclick = () => pickOne('lead', b.dataset.lead, (v) => { f.lead = v === '' ? '' : +v; })));
@@ -468,7 +472,7 @@ export async function telUnico(telefone) {
   } catch { return null; }
 }
 /* ---------- salvar e quando pedir a ficha ---------- */
-const KEYS = ['name', 'nickname', 'pronoun', 'gender', 'birth', 'phone', 'profession', 'area', 'arch', 'role', 'workplace', 'journey', 'volume', 'method', 'workStart', 'workEnd', 'workDays',
+const KEYS = ['name', 'nickname', 'pronoun', 'gender', 'birth', 'phone', 'profession', 'area', 'arch', 'role', 'workplace', 'journey', 'volume', 'method', 'workStart', 'workEnd', 'workDays', 'dayHours',
   'wake', 'sleep', 'lunch', 'difficulties', 'forget', 'lead', 'tone', 'freq', 'faith', 'water', 'meals', 'goal',
   'motivationLevel', 'selfesteem', 'anxiety', 'traits', 'focus', 'likes', 'wantsMotivation', 'religion', 'perDay', 'waterEvery', 'teamId', 'teamOther', 'teamAvisos'];
 

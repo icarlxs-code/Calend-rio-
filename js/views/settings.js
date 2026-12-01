@@ -55,6 +55,7 @@ export function renderSettings() {
       </div>
     </section>
     ${cloud && (store.user?.email || '').toLowerCase() === (CONFIG.adminEmail || '').toLowerCase() ? `<section class="block"><div class="glist">${grow({ attrs: 'data-action="admin"', ic: 'chart', c: '#0A84FF', t: 'Painel do dono', s: 'Receita, pessoas e saúde do app' })}</div></section>` : ''}
+    <section class="block"><div class="glist">${grow({ attrs: 'data-action="financas"', ic: 'cash', c: '#17A35C', t: 'Financeiro', s: 'Contas, recebimentos por empresa e quanto você pode gastar' })}</div></section>
     ${cloud && (window.__equipe?.perms?.length || window.__equipe?.confirmar) ? `<section class="block"><div class="glist">${grow({ attrs: 'data-action="staff"', ic: 'shield', c: '#5856D6', t: 'Painel da equipe', s: 'Números, suporte, denúncias e equipe (conforme o seu cargo)' })}</div></section>` : ''}
     <section class="block">
       <h2 class="block__title">${icon('user', 16)} ${cloud ? 'Sua conta' : 'Quem está usando este celular?'}</h2>
