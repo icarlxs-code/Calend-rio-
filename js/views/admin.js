@@ -356,7 +356,7 @@ export async function openAdmin() {
   let stop = null, tick = null, plansAt = Date.now(), raw = null, lastSig = '';
   let users = null, err = null, openUid = null, q = '', plans = {}, errors = null, tab = 'resumo';
   const html = () => {
-    const head = sheetHead('Painel do dono', { right: '<span class="alive"><i></i>Ao vivo</span>' });
+    const head = sheetHead('Painel do dono', { right: '<span class="alive"><i></i>Ao vivo</span>' }) + `<div class="adm__testes"><button class="btn btn--soft btn--sm" data-action="ciclo-liga">Testar Meu ciclo</button><button class="btn btn--soft btn--sm" data-action="financas">Testar Financeiro</button></div>`;
     if (err) return `${head}<div class="page page--sheet"><div class="empty"><h3>Não consegui carregar</h3><p>${esc(err)}</p></div></div>`;
     if (!users) return `${head}<div class="page page--sheet"><p class="fhelp">Carregando…</p></div>`;
     const now = Date.now();

@@ -3,6 +3,7 @@
    É uma estimativa pelo calendário: NÃO serve como método para evitar gravidez. Só a pessoa vê. */
 import { personal, savePersonal, removePersonal } from './personal.js';
 import { store } from './store.js';
+import { CONFIG } from '../config.js';
 import { todayKey, addDays, esc, diffDays } from './utils.js';
 import { openSheet, sheetHead, toast, confirmDialog } from './components.js';
 import { icon } from './icons.js';
@@ -11,6 +12,8 @@ import { sininho, vivo, alive } from './sininho.js';
 const LS = 'lembra.ciclo.on';
 export function cicloLigado() {
   try { const v = localStorage.getItem(`${LS}.${store.user?.uid || 'x'}`); if (v !== null) return v === '1'; } catch { /* ok */ }
+  // o dono da plataforma vê o ciclo na própria conta, para acompanhar como está funcionando
+  if (CONFIG.adminEmail && (store.user?.email || '').toLowerCase() === CONFIG.adminEmail.toLowerCase()) return true;
   return /mulher/.test(store.profile?.gender || '');
 }
 export const ligaCiclo = (on) => { try { localStorage.setItem(`${LS}.${store.user?.uid || 'x'}`, on ? '1' : '0'); } catch { /* ok */ } };
