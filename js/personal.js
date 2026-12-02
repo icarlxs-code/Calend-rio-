@@ -518,6 +518,7 @@ export function buildPersonalSchedule(now = Date.now()) {
     }
   }
   // dinheiro: contas (3 dias antes, véspera, no dia, atrasada) e entradas (véspera e no dia), inclusive salário e empresas
+  if (personal.extraAvisosCiclo) try { for (const a of personal.extraAvisosCiclo(now)) add(a.at, a.title, a.body, a.id, a.tag, a.url); } catch (e) { console.warn('avisos ciclo', e); }
   if (personal.extraAvisos) try { for (const a of personal.extraAvisos(now)) add(a.at, a.title, a.body, a.id, a.tag, a.url); } catch (e) { console.warn('avisos fin', e); }
   // resumo da manhã (o dia de hoje) e da noite (o dia de amanhã)
   for (let i = 0; i <= 14; i++) {

@@ -4728,3 +4728,12 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .cz__nsei.is-on { background: #D6336C; color: #fff; border-color: #D6336C; }
 .cz .flabel small { font-weight: 600; color: var(--text-3); }
 .cz__acts span { font-size: 11.5px; line-height: 1.15; text-align: center; }
+.cz__hoje, .cz__men { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; margin: 0 0 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; text-align: left; }
+.cz__hoje > span:nth-child(2), .cz__men span { flex: 1; display: grid; gap: 2px; } .cz__hoje small, .cz__men small { font-size: 12.5px; color: var(--text-2); }
+.cz__men > svg { color: #D6336C; } .cz__men i { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line-2); display: grid; place-items: center; color: #fff; }
+.cz__men.is-on { border-color: #D6336C; background: rgba(214, 51, 108, .1); } .cz__men.is-on i { background: #D6336C; border-color: #D6336C; }
+.cz__gh { margin: 14px 2px 8px; font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); }
+.cz__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.cz__chip { display: inline-flex; align-items: center; gap: 6px; padding: 9px 13px; border-radius: 99px; border: 1.5px solid color-mix(in srgb, var(--c) 35%, transparent); background: color-mix(in srgb, var(--c) 8%, transparent); color: var(--text); font: inherit; font-size: 14px; font-weight: 700; }
+.cz__chip svg { color: var(--c); } .cz__chip.is-on { background: var(--c); border-color: var(--c); color: #fff; } .cz__chip.is-on svg { color: #fff; }
+.cz__ring { background: radial-gradient(closest-side, #CF2F6E 76%, transparent 78% 100%), conic-gradient(#fff calc(min(var(--p), 1) * 100%), rgba(255, 255, 255, .25) 0) !important; }

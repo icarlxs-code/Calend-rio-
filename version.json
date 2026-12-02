@@ -1,16 +1,14 @@
 {
-  "version": "2.43.0",
-  "build": "idtpge2q",
+  "version": "2.44.0",
+  "build": "mfjcthc7",
   "date": "2026-12-01",
   "min": "2.34.0",
-  "title": "Contas sem te deixar sem dinheiro e ciclo fácil de anotar",
+  "title": "Meu ciclo mais simples e mais inteligente",
   "notes": [
-    "“O que pagar primeiro” agora guarda o dinheiro pra você viver até o próximo salário (comida, passagem, casa, filhos) antes de mandar pagar conta. Contas que vencem depois do salário esperam por ele.",
-    "Ajuste seu custo pra viver por dia, ou deixe o app calcular pelos seus gastos.",
-    "Meu ciclo: registre a menstruação com o dia que começou e o que parou, inclusive do mês passado.",
-    "Relação com data, proteção e se houve ejaculação dentro, com alerta se for período fértil e prazo da pílula do dia seguinte.",
-    "Novos registros: pílula do dia seguinte (a previsão avisa que pode variar até 1 semana) e teste de gravidez.",
-    "Lista dos seus registros, com opção de apagar."
+    "Toque em qualquer dia do calendário ou em “Como você está hoje?” e anote tudo numa tela só: menstruação, dor, fluxo, humor, corpo, corrimento e desejo.",
+    "Padrões ao longo dos meses: o Lembra avisa quando vale procurar um médico (cólica muito forte com dor na relação, ciclos irregulares com acne/pelos, fluxo intenso, escapes, corrimento com cheiro, meses sem menstruar) e reconhece TPM. Não é diagnóstico.",
+    "Notificações do ciclo: 2 dias antes, no dia previsto (“desceu?”), atraso, véspera do período fértil e “como você está?” nos dias de menstruação.",
+    "O mascote comenta seu ciclo e pergunta como você está."
   ],
-  "builtAt": "2026-12-02T00:01:51.744Z"
+  "builtAt": "2026-12-02T00:37:31.225Z"
 }
