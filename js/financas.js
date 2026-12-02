@@ -72,6 +72,29 @@ export function inferCat(title) {
 const ESSENCIAL = new Set(['aluguel', 'condominio', 'luz', 'agua', 'gas', 'emprestimo', 'cartao', 'iptu', 'mei', 'escola', 'saude', 'farmacia']);
 /* o que pagar primeiro: atrasadas, depois o essencial (casa, luz, água, parcelas que cobram juros), depois por data.
    Vai somando com o dinheiro de hoje para dizer o que já dá para pagar e o que espera o próximo dinheiro. */
+/* O mês em períodos: de cada entrada de dinheiro até a próxima. Em cada período:
+   dinheiro que chega (saldo no 1º) − contas que vencem nele = livre; livre ÷ dias = quanto dá por dia NAQUELE período.
+   Se um período fica no vermelho, o anterior guarda o que falta (para não chegar lá sem dinheiro). */
+export function periodos(A) {
+  const t = todayKey(), mk = mesDe(t), fim = `${mk}-${String(ultimoDia(mk)).padStart(2, '0')}`;
+  const prox = resumo(somaMes(mk, 1)).L;
+  const prim = prox.filter((x) => x.tipo === 'in').map((x) => x.date).sort()[0];          // 1º dinheiro do mês que vem
+  const fimP = prim ? addDays(prim, -1) : fim;                                              // o último período vai até ele
+  const pend = [...A.r.L, ...prox.filter((x) => x.date <= fimP)].filter((x) => !x.done && x.date >= t);
+  const atras = A.r.L.filter((x) => x.tipo === 'out' && !x.done && x.date < t).reduce((s2, x) => s2 + x.valor, 0);
+  const marcos = [...new Set(pend.filter((x) => x.tipo === 'in' && x.date > t).map((x) => x.date))].sort();
+  const ini = [t, ...marcos], P = ini.map((d, i) => {
+    const ate = i < ini.length - 1 ? addDays(ini[i + 1], -1) : fimP;
+    const entra = i === 0 ? A.base : pend.filter((x) => x.tipo === 'in' && x.date === d).reduce((s2, x) => s2 + x.valor, 0);
+    const contas = pend.filter((x) => x.tipo === 'out' && x.date >= d && x.date <= ate);
+    const sai = contas.reduce((s2, x) => s2 + x.valor, 0) + (i === 0 ? atras : 0);
+    return { de: d, ate, dias: diffDias(d, ate) + 1, entra, sai, contas, fontes: i === 0 ? [] : pend.filter((x) => x.tipo === 'in' && x.date === d), livre: entra - sai, guarda: 0 };
+  });
+  for (let i = P.length - 1; i > 0; i--) if (P[i].livre < 0) { P[i - 1].livre += P[i].livre; P[i - 1].guarda += -P[i].livre; P[i].livre = 0; }
+  const cv = custoVida(A);
+  P.forEach((p) => { p.porDia = Math.max(0, p.livre) / p.dias; p.ok = p.porDia >= cv.dia; p.falta = p.livre < 0 ? -p.livre : 0; });
+  return { P, cv };
+}
 /* Custo de viver por dia: comida, passagem/combustível, casa e filhos.
    1) o que a pessoa definiu; 2) o que ela gasta de verdade (gastos do dia a dia lançados); 3) estimativa pelo perfil. */
 const ROTINA = new Set(['mercado', 'padaria', 'comida', 'restaurante', 'cafe', 'transporte', 'uber', 'combustivel', 'estacionamento', 'farmacia', 'casa', 'filhos', 'pets']);
@@ -373,7 +396,7 @@ export function openFinancas() {
       <section class="fz__hero${A.base < 0 ? ' is-neg' : ''}">
         <button class="fz__htop" data-saldo>${icon('bank', 15)} ${A.si ? 'Tenho nas contas' : 'Quanto tenho hoje?'} <span>${icon('edit', 12)}</span></button>
         <div class="fz__big">${A.si || r.L.length ? num('saldo', A.atual ? A.base : r.saldo, 'data-delta data-zero="1"') : '<span class="fz__vazio">Toque para informar</span>'}</div>
-        ${A.atual && r.L.length ? `<button class="fz__hoje" data-como>${icon('cash', 15)} Hoje pode gastar <b>${V(A.porDia)}</b> ${icon('right', 14)}</button>` : ''}
+        ${A.atual && r.L.length ? `<button class="fz__hoje" data-como>${icon('cash', 15)} Hoje pode gastar <b>${V(periodos(A).P[0].porDia)}</b> ${icon('right', 14)}</button>` : ''}
       </section>
       <div class="fz__acts">
         <button data-op2="in"><i>${icon('plus', 22)}</i><span>Entrou</span></button>
@@ -394,6 +417,11 @@ export function openFinancas() {
       </div>
 
       ${(() => { const C = checagens().filter((c) => c.nivel >= 2); return C.length ? `<section class="fz__card fz__alertas"><div class="fz__dh"><span class="fz__masc">${sininho('desconfiado', { size: 64 })}</span><div class="fz__bal"><strong>${C.length === 1 ? 'Uma coisa não bate' : `${C.length} coisas não batem`}</strong><small>Conferi suas contas e achei isso:</small></div></div>${C.slice(0, 3).map((c) => `<div class="fz__al is-n${c.nivel}">${icon(c.ic, 18)}<div><b>${esc(c.titulo)}</b><small>${esc(c.texto)}</small><button class="fz__okb" data-disp="${esc(c.titulo)}">${icon('check', 13)} Está certo assim</button></div></div>`).join('')}${C.length > 3 ? `<button class="fz__mais" data-analise>Ver todos (${C.length}) ${icon('right', 14)}</button>` : ''}</section>` : ''; })()}
+      ${A.atual && r.L.length ? (() => { const { P, cv } = periodos(A); return `<section class="fz__card fz__tl"><h3 class="fin__h">${icon('route', 15)} Seu mês, período por período</h3>
+        ${P.map((p, i) => `<div class="fz__per${p.ok ? '' : ' is-baixo'}"><span class="fz__pd"><b>${dm(p.de)}${p.dias > 1 ? `–${dm(p.ate)}` : ''}</b><small>${p.dias} ${p.dias === 1 ? 'dia' : 'dias'}</small></span>
+          <span class="fz__pt"><small>${i === 0 ? `Começa com ${V(p.entra)}` : `Entra ${V(p.entra)} (${esc(p.fontes.map((x) => x.title).join(', '))})`}${p.sai ? ` · contas ${V(p.sai)}` : ''}${p.guarda ? ` · guarda ${V(p.guarda)} pro período seguinte` : ''}</small>
+          <b>${V(p.porDia)}<em>/dia</em></b>${p.ok ? '' : `<small class="is-out">abaixo do seu custo de vida (${V(cv.dia)}/dia)</small>`}</span></div>`).join('')}
+        <p class="fhelp">Cada período começa quando cai um dinheiro. O valor por dia muda conforme o que entra e as contas que vencem nele.</p></section>`; })() : ''}
       ${!ord.length && A.atual && r.L.length ? `<section class="fz__card fz__dica"><div class="fz__dh"><span class="fz__masc">${sininho('comemora', { size: 64 })}</span><div class="fz__bal"><strong>Tudo pago por aqui!</strong><small>${proxIn ? `O próximo dinheiro cai ${dm(proxIn.date)}. Hoje dá pra gastar até ${V(A.porDia)}.` : 'Nenhuma conta pendente este mês. Que tal guardar uma parte?'}</small></div></div></section>` : ''}
       ${ord.length && A.atual ? (() => { const O = ordemPagar(A), nDa = O.ord.filter((o) => o.st === 'da').length, nAp = O.ord.filter((o) => o.st === 'aperta' || o.st === 'falta').length;
         const quando2 = O.proxIn ? `até ${dm(O.proxIn.date)} (${O.dias} ${O.dias === 1 ? 'dia' : 'dias'})` : `até o fim do mês (${O.dias} dias)`;

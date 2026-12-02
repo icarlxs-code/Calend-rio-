@@ -1,12 +1,13 @@
 {
-  "version": "2.44.0",
+  "version": "2.45.0",
   "date": "2026-12-02",
   "min": "2.34.0",
-  "title": "Meu ciclo mais simples e mais inteligente",
+  "title": "Mês por períodos e cuidados de saúde",
   "notes": [
-    "Toque em qualquer dia do calendário ou em “Como você está hoje?” e anote tudo numa tela só: menstruação, dor, fluxo, humor, corpo, corrimento e desejo.",
-    "Padrões ao longo dos meses: o Lembra avisa quando vale procurar um médico (cólica muito forte com dor na relação, ciclos irregulares com acne/pelos, fluxo intenso, escapes, corrimento com cheiro, meses sem menstruar) e reconhece TPM. Não é diagnóstico.",
-    "Notificações do ciclo: 2 dias antes, no dia previsto (“desceu?”), atraso, véspera do período fértil e “como você está?” nos dias de menstruação.",
-    "O mascote comenta seu ciclo e pergunta como você está."
+    "Financeiro: seu mês dividido em períodos (de um dinheiro até o próximo). Cada período mostra quanto entra, as contas que vencem nele e quanto dá pra gastar por dia — o valor muda quando o salário cai.",
+    "Se um período não fecha, o anterior guarda o que falta. O último vai até o primeiro dinheiro do mês seguinte.",
+    "Meu ciclo: novos sinais (sangramento após relação, ardência ao urinar, febre, caroço na mama, ondas de calor, enxaqueca com aura, tontura, insônia, mudança de peso).",
+    "Mais padrões que pedem atenção: anemia, tireoide, infecção urinária, menopausa, corrimento que volta, tristeza frequente (com o CVV 188), caroço na mama e outros.",
+    "Cuidados em dia: consulta ginecológica, preventivo, mamografia (pela idade), exame de sangue e vacina HPV, com lembrete quando atrasar."
   ]
 }

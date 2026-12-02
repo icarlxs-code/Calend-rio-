@@ -4737,3 +4737,12 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .cz__chip { display: inline-flex; align-items: center; gap: 6px; padding: 9px 13px; border-radius: 99px; border: 1.5px solid color-mix(in srgb, var(--c) 35%, transparent); background: color-mix(in srgb, var(--c) 8%, transparent); color: var(--text); font: inherit; font-size: 14px; font-weight: 700; }
 .cz__chip svg { color: var(--c); } .cz__chip.is-on { background: var(--c); border-color: var(--c); color: #fff; } .cz__chip.is-on svg { color: #fff; }
 .cz__ring { background: radial-gradient(closest-side, #CF2F6E 76%, transparent 78% 100%), conic-gradient(#fff calc(min(var(--p), 1) * 100%), rgba(255, 255, 255, .25) 0) !important; }
+.fz__per { display: grid; grid-template-columns: 78px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.fz__per:first-of-type { border-top: 0; }
+.fz__pd { display: grid; align-content: start; } .fz__pd b { font-size: 14px; } .fz__pd small { font-size: 11.5px; color: var(--text-3); }
+.fz__pt { display: grid; gap: 2px; } .fz__pt > small { font-size: 12.5px; color: var(--text-2); }
+.fz__pt > b { font-size: 20px; font-weight: 900; color: #12A150; font-variant-numeric: tabular-nums; } .fz__pt em { font-style: normal; font-size: 13px; opacity: .8; }
+.fz__per.is-baixo .fz__pt > b { color: #E5484D; } .fz__pt .is-out { color: #E5484D; font-weight: 700; }
+.cz__cui { width: 100%; text-align: left; font: inherit; color: var(--text); }
+.cz__st { font-style: normal; font-size: 11.5px; font-weight: 800; padding: 3px 9px; border-radius: 99px; white-space: nowrap; }
+.cz__st.is-ok { background: #DDF8E8; color: #0E7A3C; } .cz__st.is-p { background: #FFF1D6; color: #8A5A00; }

@@ -25,6 +25,7 @@ export const GRUPOS_S = [
   ['Corpo', '#E8890C', { seios: ['Seios sensíveis', 'heart'], inchaco: ['Inchaço', 'droplet'], acne: ['Acne', 'sparkle'], pelos: ['Pelos em excesso', 'scissors'], queda: ['Queda de cabelo', 'brush'], cansaco: ['Cansaço', 'bed'], nausea: ['Enjoo', 'pill'] }],
   ['Corrimento', '#0E8C8A', { corrimento: ['Clara de ovo', 'droplet'], cremoso: ['Cremoso / branco', 'droplet'], odor: ['Com cheiro ou coceira', 'alert'] }],
   ['Desejo', '#F06292', { libido: ['Libido alta', 'heart2'], libidobaixa: ['Libido baixa', 'heart'] }],
+  ['Outros sinais', '#B3261E', { sangrarel: ['Sangrou após a relação', 'droplet'], urina: ['Dor ou ardência ao urinar', 'alert'], febre: ['Febre', 'flame'], nodulo: ['Caroço na mama', 'target'], calor: ['Ondas de calor', 'sun'], aura: ['Enxaqueca com pontos de luz', 'eye'], tontura: ['Tontura / fraqueza', 'refresh'], insonia: ['Insônia', 'moon'], peso: ['Mudança de peso sem motivo', 'scale'] }],
 ];
 export const SINTOMAS = Object.fromEntries(GRUPOS_S.flatMap(([, , o]) => Object.entries(o).map(([k, v]) => [k, v[0]])));
 const regs = () => personal.items.filter((x) => x.kind === 'ciclo').sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -155,6 +156,7 @@ export function openCiclo() {
         <div class="cic__leg"><span><i class="is-men"></i>Menstruação</span><span><i class="is-prev"></i>Prevista</span><span><i class="is-fert"></i>Fértil</span><span><i class="is-ovu"></i>Ovulação</span></div>
         <p class="fhelp">Toque em qualquer dia para ver ou anotar o que aconteceu nele.</p>
       </section>
+      <section class="fz__sec"><h3><span>${icon('shield', 16)} Cuidados em dia</span></h3>${cuidados().map((c) => `<button class="fz__row cz__cui" data-cui="${c.k}">${tileC(c.ic, c.atrasado ? '#E8890C' : '#12A150')}<div class="fz__rt"><strong>${esc(c.t)}</strong><small>${c.feito ? `Feito em ${fmt(c.feito)}${c.vence ? ` · próximo ${fmt(c.vence)}` : ''}` : esc(c.d)}</small></div><em class="cz__st ${c.atrasado ? 'is-p' : 'is-ok'}">${c.atrasado ? (c.feito ? 'atrasado' : 'marcar') : 'em dia'}</em></button>`).join('')}</section>
       ${(() => { const R = regs().filter((x) => x.sexo || x.pilula || x.teste).slice(-8).reverse(); return R.length ? `<section class="fz__sec"><h3><span>${icon('list', 16)} Seus registros</span></h3>${R.map((x) => `<div class="fz__row">${tileC(x.pilula ? 'pill' : x.teste ? 'flask' : x.protegido ? 'shield' : 'heart', x.pilula ? '#7C4DDB' : x.teste ? '#0E8C8A' : x.protegido ? '#12A150' : '#D6336C')}<div class="fz__rt"><strong>${x.pilula ? 'Pílula do dia seguinte' : x.teste ? `Teste de gravidez: ${x.teste === 'pos' ? 'positivo' : 'negativo'}` : `Relação ${x.protegido ? 'com proteção' : 'sem proteção'}`}</strong><small>${fmt(x.date)}${x.sexo && !x.protegido ? (x.dentro ? ' · ejaculação dentro' : x.dentro === false ? ' · não foi dentro' : '') : ''}</small></div><button class="fz__ok" data-apaga="${esc(x.id)}" aria-label="Apagar">${icon('trash', 15)}</button></div>`).join('')}</section>` : ''; })()}
       ${H.length ? `<section class="fz__sec"><h3><span>${icon('chart', 16)} Seus ciclos</span></h3>${H.slice(0, 6).map((h) => `<div class="cz__hi"><span>${fmt(h.ini)}</span><div class="cz__bar"><i class="m" style="width:${(h.dur / maxC) * 100}%"></i><i class="c" style="width:${((h.ciclo || p.media) - h.dur) / maxC * 100}%${h.ciclo ? '' : ';opacity:.35'}"></i></div><b>${h.ciclo ? `${h.ciclo} d` : 'atual'}</b></div>`).join('')}<p class="fhelp">Rosa: dias de menstruação · cinza: resto do ciclo.</p></section>` : ''}
       <p class="fhelp">${icon('lock', 12)} Só você vê. Previsão pelo calendário: <b>não é método anticoncepcional</b> e não substitui o médico.</p>
@@ -171,6 +173,7 @@ export function openCiclo() {
         const m = s.el.querySelector('.fz__masc [data-snh]'); if (m) { alive(); vivo(m, { gestos: ['pisca', 'sim'], cada: [3, 7] }); }
         s.el.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { const [y, mm] = mes.split('-').map(Number); const d = new Date(y, mm - 1 + Number(b.dataset.m), 1); mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; s.set(html()); bind(); }));
         s.el.querySelectorAll('[data-dia]').forEach((b) => (b.onclick = () => { if (b.dataset.dia > todayKey()) return toast('Esse dia ainda não chegou.'); abreDia(b.dataset.dia, re); }));
+        s.el.querySelectorAll('[data-cui]').forEach((b) => (b.onclick = () => { const c = CUIDADOS.find((x) => x.k === b.dataset.cui); openSheet({ className: 'sheet--dialog', html: `<div class="dialog"><h3>${esc(c.t)}</h3><p class="fhelp">${esc(c.d)}</p><label class="flabel">Quando você fez?</label><input class="input" type="date" data-dt max="${todayKey()}" value="${todayKey()}"><button class="btn btn--primary btn--block" data-ok>Salvar</button><button class="btn btn--ghost btn--block" data-close>Cancelar</button></div>`, onMount: (d) => { d.el.querySelector('[data-ok]').onclick = () => { marcaCuidado(c.k, d.el.querySelector('[data-dt]').value || todayKey()); d.close(); toast('Anotado ✓ Eu te lembro do próximo.'); re(); }; } }); }));
         s.el.querySelectorAll('[data-sint]').forEach((b) => (b.onclick = () => abreDia(b.dataset.sint, re)));
         s.el.querySelectorAll('[data-reg]').forEach((b) => (b.onclick = () => registrar(b.dataset.reg, re)));
         s.el.querySelectorAll('[data-apaga]').forEach((b) => (b.onclick = async () => { if (await confirmDialog({ title: 'Apagar este registro?', ok: 'Apagar', danger: true })) { removePersonal(b.dataset.apaga); re(); } }));
@@ -307,6 +310,19 @@ export function padroes() {
   // TPM forte: humor ruim nos dias antes da menstruação em vários ciclos
   const ini = inicios(), tpm = ini.filter((k) => R.some((x) => x.date >= addDays(k, -7) && x.date < k && (x.sintomas || []).some((s2) => ['humor', 'triste', 'ansiosa'].includes(s2)))).length;
   if (tpm >= 2) out.push({ n: 1, ic: 'brain', t: 'Padrão de TPM', d: `Em ${tpm} ciclos seu humor mudou na semana antes da menstruação. É comum! Atividade física, sono e menos sal e açúcar ajudam. Se atrapalha muito sua vida, existe tratamento.` });
+  // sinais que pedem atenção logo (uma vez já basta)
+  const rec = (k, d = 30) => R.some((x) => x.date >= addDays(todayKey(), -d) && (x.sintomas || []).includes(k));
+  if (rec('nodulo', 60)) out.push({ n: 3, ic: 'stethoscope', t: 'Caroço na mama', d: 'A maioria dos caroços não é câncer, mas todo caroço novo precisa ser examinado. Marque uma consulta (ginecologista ou mastologista) o quanto antes.' });
+  if (rec('sangrarel', 60)) out.push({ n: 3, ic: 'stethoscope', t: 'Sangramento depois da relação', d: 'Pode ser algo simples (ressecamento, inflamação no colo do útero), mas precisa ser avaliado, principalmente se repetir. Faça também o preventivo (Papanicolau) se estiver atrasado.' });
+  if (rec('urina', 7) && rec('febre', 7)) out.push({ n: 3, ic: 'alert', t: 'Ardência ao urinar com febre', d: 'Pode ser infecção urinária subindo para os rins. Procure atendimento hoje.' });
+  else if (rec('urina', 7)) out.push({ n: 2, ic: 'alert', t: 'Ardência ao urinar', d: 'Costuma ser infecção urinária, que tem tratamento simples. Beba bastante água e procure a unidade de saúde se não passar em 1–2 dias ou se tiver febre.' });
+  if (rec('aura', 60)) out.push({ n: 2, ic: 'eye', t: 'Enxaqueca com aura', d: 'Quem tem enxaqueca com pontos de luz ou visão embaçada antes da dor NÃO deve usar pílula com estrogênio sem avaliação médica (aumenta o risco de AVC). Conte isso ao seu médico.' });
+  if ((conta('fluxoforte') >= 2 || H.some((h) => h.dur > 7)) && (conta('cansaco') || conta('tontura'))) out.push({ n: 3, ic: 'droplet', t: 'Sinais de possível anemia', d: 'Fluxo intenso junto com cansaço ou tontura pode indicar anemia (falta de ferro). Um exame de sangue simples (hemograma) confirma.' });
+  if (conta('queda') && conta('cansaco') && conta('peso')) out.push({ n: 2, ic: 'stethoscope', t: 'Queda de cabelo, cansaço e mudança de peso', d: 'Juntos, esses sinais podem ter a ver com a tireoide. Vale pedir exames (TSH e T4) ao médico.' });
+  const idade = (() => { const b = store.profile?.birth; if (!b) return null; const d = new Date(b); return Math.floor((Date.now() - d) / 31557600000); })();
+  if (idade && idade >= 40 && (conta('calor') || conta('insonia')) && (irreg || longos)) out.push({ n: 1, ic: 'sun', t: 'Pode ser a transição para a menopausa', d: 'Ciclos irregulares com ondas de calor ou insônia depois dos 40 são comuns no climatério. Existe tratamento para aliviar: converse com seu ginecologista.' });
+  if (conta('triste') >= 3 && conta('libidobaixa')) out.push({ n: 2, ic: 'brain', t: 'Tristeza frequente', d: 'Você marcou tristeza em vários meses. Se está pesando no dia a dia, conversar com um psicólogo ou médico ajuda muito. Se precisar falar agora, ligue 188 (CVV, grátis, 24 h).' });
+  if (conta('cremoso') >= 2 && conta('odor')) out.push({ n: 2, ic: 'alert', t: 'Corrimento que volta', d: 'Corrimento com coceira ou cheiro que se repete pode ser candidíase ou vaginose de repetição. Tem tratamento: procure o ginecologista.' });
   const ult = diasMenstru().slice(-1)[0];
   if (ult && diffDays(ult, todayKey()) > 90 && !R.some((x) => x.teste === 'pos')) out.push({ n: 3, ic: 'stethoscope', t: 'Mais de 3 meses sem menstruar', d: 'Faça um teste de gravidez e procure um médico: ficar 3 meses sem menstruar (sem estar grávida ou usando hormônio) precisa ser investigado.' });
   return out;
@@ -315,6 +331,7 @@ export function padroes() {
 personal.extraAvisosCiclo = (now = Date.now()) => {
   if (!cicloLigado()) return [];
   const p = previsao(), t = todayKey(), out = [], at = (k, h) => new Date(`${k}T${h}:00`).getTime(), url = './#/p/hoje';
+  { const c = cuidados().filter((x) => x.atrasado && x.feito); const d = `${t.slice(0, 8)}10`; if (c.length && d >= t) out.push({ at: at(d, '10:00'), title: '🩺 Cuidado atrasado', body: `${c[0].t}: já passou do prazo. Que tal marcar esse mês?`, id: `cic-cui-${d}`, tag: 'ciclo', url }); }
   if (p.semDados) return out;
   const add = (k, h, title, body, id) => out.push({ at: at(k, h), title, body, id: `cic-${id}-${k}`, tag: 'ciclo', url });
   add(addDays(p.prox, -2), '19:00', '🌸 Sua menstruação deve descer em 2 dias', 'Já deixa o absorvente na bolsa 😉', 'pre2');
@@ -324,3 +341,21 @@ personal.extraAvisosCiclo = (now = Date.now()) => {
   if (p.menstruando) add(t, '18:00', '💗 Como você está hoje?', 'Cólica, fluxo, humor… anota rapidinho que eu acompanho com você.', 'checkin');
   return out.filter((a) => a.at > now - 60e3);
 };
+
+/* ---------- cuidados preventivos (Ministério da Saúde / Febrasgo, simplificado) ---------- */
+const CUIDADOS = [
+  { k: 'gineco', t: 'Consulta ginecológica', cada: 12, ic: 'stethoscope', d: 'Uma vez por ano, mesmo sem sintomas.' },
+  { k: 'preventivo', t: 'Preventivo (Papanicolau)', cada: 36, de: 25, ate: 64, ic: 'microscope', d: 'Dos 25 aos 64 anos: os 2 primeiros com 1 ano de intervalo, depois a cada 3 anos se vierem normais.' },
+  { k: 'mamografia', t: 'Mamografia', cada: 24, de: 50, ate: 69, ic: 'target', d: 'Dos 50 aos 69 anos, a cada 2 anos. Antes disso, se tiver histórico na família, converse com o médico.' },
+  { k: 'sangue', t: 'Exame de sangue (hemograma)', cada: 12, ic: 'blooddrop', d: 'Ajuda a ver anemia, principalmente se o fluxo é intenso.' },
+  { k: 'hpv', t: 'Vacina contra HPV', cada: 0, ate: 45, ic: 'syringe', d: 'Protege contra o vírus que causa a maioria dos cânceres de colo do útero. Pergunte na unidade de saúde se você pode tomar.' },
+];
+export function cuidados() {
+  const reg = personal.items.find((x) => x.id === 'ciclo-cuidados')?.feitos || {};
+  const idade = (() => { const b = store.profile?.birth; return b ? Math.floor((Date.now() - new Date(b)) / 31557600000) : null; })();
+  return CUIDADOS.filter((c) => idade == null || ((!c.de || idade >= c.de - 2) && (!c.ate || idade <= c.ate))).map((c) => {
+    const f = reg[c.k]; const vence = f && c.cada ? addDays(f, Math.round(c.cada * 30.4)) : null;
+    return { ...c, feito: f || null, vence, atrasado: !f || (vence && vence < todayKey()) };
+  });
+}
+export function marcaCuidado(k, data) { const it = personal.items.find((x) => x.id === 'ciclo-cuidados'); savePersonal({ id: 'ciclo-cuidados', kind: 'cuidados', feitos: { ...(it?.feitos || {}), [k]: data } }); }
