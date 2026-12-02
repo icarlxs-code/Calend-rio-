@@ -1,17 +1,16 @@
 {
-  "version": "2.42.1",
-  "build": "xrkwgyek",
+  "version": "2.43.0",
+  "build": "idtpge2q",
   "date": "2026-12-01",
   "min": "2.34.0",
-  "title": "Meu ciclo novo e ajustes no Financeiro",
+  "title": "Contas sem te deixar sem dinheiro e ciclo fácil de anotar",
   "notes": [
-    "Conta do dono: o cartão Meu ciclo aparece sempre no Pessoal, e o Painel do dono tem os botões “Testar Meu ciclo” e “Testar Financeiro”.",
-    "Meu ciclo redesenhado: anel do dia do ciclo, próxima menstruação, período fértil, ovulação, dica do Lembra, sintomas em ícones, histórico dos ciclos e pontos de atenção.",
-    "“Meu ciclo” agora também está nos Ajustes para qualquer pessoa ativar.",
-    "Contas e gastos que repetem: escolha o dia da semana (ex.: toda segunda).",
-    "Ao pagar: “Descontar do saldo” ou “Não descontar”. Os dois marcam como pago e recalculam o mês.",
-    "Conta paga não pede mais foto/story.",
-    "Renda nova: “Vale / auxílio da empresa”. Salário em 2 partes não é mais tratado como erro, e qualquer aviso pode ser marcado como “Está certo assim”."
+    "“O que pagar primeiro” agora guarda o dinheiro pra você viver até o próximo salário (comida, passagem, casa, filhos) antes de mandar pagar conta. Contas que vencem depois do salário esperam por ele.",
+    "Ajuste seu custo pra viver por dia, ou deixe o app calcular pelos seus gastos.",
+    "Meu ciclo: registre a menstruação com o dia que começou e o que parou, inclusive do mês passado.",
+    "Relação com data, proteção e se houve ejaculação dentro, com alerta se for período fértil e prazo da pílula do dia seguinte.",
+    "Novos registros: pílula do dia seguinte (a previsão avisa que pode variar até 1 semana) e teste de gravidez.",
+    "Lista dos seus registros, com opção de apagar."
   ],
-  "builtAt": "2026-12-01T23:49:50.946Z"
+  "builtAt": "2026-12-02T00:01:51.744Z"
 }
