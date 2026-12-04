@@ -99,10 +99,22 @@ export function periodos(A) {
     const sai = contas.reduce((s2, x) => s2 + x.valor, 0) + (i === 0 ? atras : 0);
     return { de: d, ate, dias: diffDias(d, ate) + 1, entra, sai, contas, fontes: i === 0 ? [] : pend.filter((x) => x.tipo === 'in' && x.date === d), livre: entra - sai, guarda: 0 };
   });
-  for (let i = P.length - 1; i > 0; i--) if (P[i].livre < 0) { P[i - 1].livre += P[i].livre; P[i - 1].guarda += -P[i].livre; P[i].livre = 0; }
-  const cv = custoVida(A);
-  P.forEach((p) => { p.reserva = reservaImprevisto(p.livre, p.dias, cv.dia); p.porDia = Math.max(0, p.livre - p.reserva) / p.dias; if (A.atual && A.porDiaMes > 0 && p.porDia > A.porDiaMes) { p.guardaMes = (p.porDia - A.porDiaMes) * p.dias; p.porDia = A.porDiaMes; } p.ok = p.porDia >= cv.dia; p.falta = p.livre < 0 ? -p.livre : 0; });
-  return { P, cv };
+  /* FLUXO DE CAIXA: a sobra de um período passa para o seguinte; a reserva de imprevistos fica guardada à parte;
+     o valor por dia de cada período é o maior que dá pra manter SEM faltar dinheiro em nenhum dia à frente. */
+  const cv = custoVida(A), net = P.map((p) => p.entra - p.sai);
+  const totLivre = net.reduce((t2, v) => t2 + v, 0), totDias = P.reduce((t2, p) => t2 + p.dias, 0);
+  const reserva = reservaImprevisto(Math.min(Math.max(0, A.base), totLivre), totDias, cv.dia); // sobre o dinheiro de agora (não sobre o mês todo)
+  let caixa = -reserva;
+  P.forEach((p, i) => {
+    p.chega = caixa + reserva;                                   // o que vem do período anterior (sem contar a reserva)
+    let acc = caixa, d = 0, melhor = Infinity;
+    for (let k = i; k < P.length; k++) { acc += net[k]; d += P[k].dias; melhor = Math.min(melhor, acc / d); }
+    p.porDia = Math.max(0, melhor);
+    caixa = caixa + net[i] - p.porDia * p.dias;
+    p.livre = p.chega + net[i]; p.passa = Math.max(0, caixa + reserva); p.falta = caixa < -reserva - 0.005 ? -(caixa + reserva) : 0;
+    p.reserva = i === 0 ? reserva : 0; p.guarda = 0; p.ok = p.porDia >= cv.dia;
+  });
+  return { P, cv, reserva };
 }
 /* Custo de viver por dia: comida, passagem/combustível, casa e filhos.
    1) o que a pessoa definiu; 2) o que ela gasta de verdade (gastos do dia a dia lançados); 3) estimativa pelo perfil. */
@@ -291,7 +303,9 @@ export function analise(mk = mesDe(todayKey())) {
     : { k: 'vermelho', t: 'No vermelho', d: 'O que sai está maior do que o que entra. Hora de cortar alguma coisa.' };
   const cats = {}; r.L.filter((x) => x.tipo === 'out').forEach((x) => { const k = x.finCat || (x.item?.cat === 'pagar' ? 'contas' : 'outro'); cats[k] = (cats[k] || 0) + x.valor; });
   const porCat = Object.entries(cats).map(([k, v]) => ({ k, v, nome: CAT_OUT[k]?.[0]?.replace(' (escrever)', '') || 'Outro', ic: CAT_OUT[k]?.[1] || 'plus' })).sort((a2, b2) => b2.v - a2.v);
-  return { reservaMes, reservaCaixa, reserva: proxIn ? reservaCaixa : reservaMes, r, si, sa, atras, comp, fimMes, diasRest, diasPassados, livreMes, porDiaMes, porDiaCaixa, livreCaixa, diasCaixa, pagarAntes, proxIn, apertado, porDia, gastoVar, mediaDia, mediaSai, mediaEntra, nota, nivel, porCat, atual, base, livre: livreMes };
+  const A0 = { reservaMes, reservaCaixa, reserva: proxIn ? reservaCaixa : reservaMes, r, si, sa, atras, comp, fimMes, diasRest, diasPassados, livreMes, porDiaMes, porDiaCaixa, livreCaixa, diasCaixa, pagarAntes, proxIn, apertado, porDia, gastoVar, mediaDia, mediaSai, mediaEntra, nota, nivel, porCat, atual, base, livre: livreMes };
+  if (atual && r.L.length) { const per = periodos(A0); A0.porDia = per.P[0].porDia; A0.reserva = per.reserva; }
+  return A0;
 }
 const diffDias = (a, b) => Math.round((new Date(`${b}T12:00`) - new Date(`${a}T12:00`)) / 864e5);
 
@@ -433,9 +447,9 @@ export function openFinancas() {
       ${(() => { const C = checagens().filter((c) => c.nivel >= 2); return C.length ? `<section class="fz__card fz__alertas"><div class="fz__dh"><span class="fz__masc">${sininho('desconfiado', { size: 64 })}</span><div class="fz__bal"><strong>${C.length === 1 ? 'Uma coisa não bate' : `${C.length} coisas não batem`}</strong><small>Conferi suas contas e achei isso:</small></div></div>${C.slice(0, 3).map((c) => `<div class="fz__al is-n${c.nivel}">${icon(c.ic, 18)}<div><b>${esc(c.titulo)}</b><small>${esc(c.texto)}</small><button class="fz__okb" data-disp="${esc(c.titulo)}">${icon('check', 13)} Está certo assim</button></div></div>`).join('')}${C.length > 3 ? `<button class="fz__mais" data-analise>Ver todos (${C.length}) ${icon('right', 14)}</button>` : ''}</section>` : ''; })()}
       ${A.atual && r.L.length ? (() => { const { P, cv } = periodos(A); return `<section class="fz__card fz__tl"><h3 class="fin__h">${icon('route', 15)} Seu mês, período por período</h3>
         ${P.map((p, i) => `<div class="fz__per${p.ok ? '' : ' is-baixo'}"><span class="fz__pd"><b>${dm(p.de)}${p.dias > 1 ? `–${dm(p.ate)}` : ''}</b><small>${p.dias} ${p.dias === 1 ? 'dia' : 'dias'}</small></span>
-          <span class="fz__pt"><small>${i === 0 ? `Começa com ${V(p.entra)}` : `Entra ${V(p.entra)} (${esc(p.fontes.map((x) => x.title).join(', '))})`}${p.sai ? ` · contas ${V(p.sai)}` : ''}${p.guarda ? ` · guarda ${V(p.guarda)} pro período seguinte` : ''}</small>
-          <b>${V(p.porDia)}<em>/dia</em></b>${p.ok ? '' : `<small class="is-out">abaixo do seu custo de vida (${V(cv.dia)}/dia)</small>`}</span></div>`).join('')}
-        <p class="fhelp">Cada período começa quando cai um dinheiro. O valor por dia muda conforme o que entra e as contas que vencem nele.</p></section>`; })() : ''}
+          <span class="fz__pt"><small>${i === 0 ? `Começa com ${V(p.entra)}` : `Chega com ${V(p.chega)} + entra ${V(p.entra)} (${esc(p.fontes.map((x) => x.title).join(', '))})`}${p.sai ? ` · contas ${V(p.sai)}` : ''}${p.reserva ? ` · ${V(p.reserva)} guardados p/ imprevistos` : ''}${p.passa && i < P.length - 1 ? ` · passa ${V(p.passa)} pro seguinte` : ''}</small>
+          <b>${V(p.porDia)}<em>/dia</em></b>${p.falta ? `<small class="is-out">faltam ${V(p.falta)} para as contas deste período</small>` : p.ok ? '' : `<small class="is-out">abaixo do seu custo de vida (${V(cv.dia)}/dia)</small>`}</span></div>`).join('')}
+        <p class="fhelp">Cada período começa quando cai um dinheiro. O que sobra passa para o seguinte, a reserva de imprevistos fica guardada e o valor por dia é o maior que dá pra manter sem faltar para nenhuma conta até o fim do mês.</p></section>`; })() : ''}
       ${!ord.length && A.atual && r.L.length ? `<section class="fz__card fz__dica"><div class="fz__dh"><span class="fz__masc">${sininho('comemora', { size: 64 })}</span><div class="fz__bal"><strong>Tudo pago por aqui!</strong><small>${proxIn ? `O próximo dinheiro cai ${dm(proxIn.date)}. Hoje dá pra gastar até ${V(A.porDia)}.` : 'Nenhuma conta pendente este mês. Que tal guardar uma parte?'}</small></div></div></section>` : ''}
       ${ord.length && A.atual ? (() => { const O = ordemPagar(A), nDa = O.ord.filter((o) => o.st === 'da').length, nAp = O.ord.filter((o) => o.st === 'aperta' || o.st === 'falta').length;
         const quando2 = O.proxIn ? `até ${dm(O.proxIn.date)} (${O.dias} ${O.dias === 1 ? 'dia' : 'dias'})` : `até o fim do mês (${O.dias} dias)`;
