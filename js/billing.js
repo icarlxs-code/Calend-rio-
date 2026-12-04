@@ -188,7 +188,7 @@ export function openPlans({ blocking = false } = {}) {
     <p>${esc(sub)}</p>
     ${!offline && !prepaid && !isMonthly ? `<ul class="pw-why">
       <li><span style="--c:#34C759">${icon('bell', 16)}</span><b>Nunca mais esqueça um compromisso</b><small>O Lembra avisa na hora certa, mesmo com o celular fechado</small></li>
-      <li><span style="--c:#A06BFF">${icon('sparkles', 16)}</span><b>Um assistente que organiza por você</b><small>Fala o que precisa e ele marca, move e cobra</small></li>
+      <li><span style="--c:#FFA16B">${icon('sparkles', 16)}</span><b>Um assistente que organiza por você</b><small>Fala o que precisa e ele marca, move e cobra</small></li>
       <li><span style="--c:#FF9F0A">${icon('heart', 16)}</span><b>Sua vida pessoal também em dia</b><small>Aniversários, contas, saúde e listas no mesmo lugar</small></li>
     </ul>` : ''}
     ${offline ? `<button class="btn btn--primary btn--block" data-retry>${icon('refresh', 18)} Tentar de novo</button>` : ''}
@@ -204,7 +204,7 @@ export function openPlans({ blocking = false } = {}) {
     <div class="pw-legal" data-legal></div>
     <div class="pw-guar"><span class="pw-guar__seal">${icon('shield', 22)}<b>7</b></span><div><b>Garantia de 7 dias</b><small>Não gostou? Devolvemos 100% do valor, sem perguntas.</small></div></div>
     <div class="pw-team">
-      <div class="pw-team__top"><span class="pw-team__faces"><i style="--c:#7C5CFF">A</i><i style="--c:#0E9F6E">B</i><i style="--c:#D9480F">C</i><i class="pw-team__plus">+</i></span><span class="pw-team__tag">Para quem trabalha com alguém</span></div>
+      <div class="pw-team__top"><span class="pw-team__faces"><i style="--c:#FF6B1A">A</i><i style="--c:#0E9F6E">B</i><i style="--c:#D9480F">C</i><i class="pw-team__plus">+</i></span><span class="pw-team__tag">Para quem trabalha com alguém</span></div>
       <h3>Sócio, equipe ou secretária esquecendo as coisas?</h3>
       <p>Coloque todo mundo <b>na mesma agenda</b>. Você marca “Reunião com cliente · Ana” e <b>a Ana recebe o aviso no celular dela</b>, na hora certa.</p>
       <ul>

@@ -20,6 +20,7 @@ import { professionFor } from '../../functions/catalog.js';
 import { dayBrief, dayBriefRows, freeTime } from '../planner.js';
 import { itensAtrasados } from './atrasados.js';
 import { sininho } from '../sininho.js';
+import { levelInfo, offensive } from '../game.js';
 
 /* ---------- elementos compartilhados ---------- */
 export function personSwitch() {
@@ -47,6 +48,8 @@ export function renderToday() {
   const insights = dayInsights(date, ui.person);
   const flagged = insights.filter((i) => i.level === 'warn' && i.icon !== 'flag').flatMap((i) => i.ids || []);
   const me = store.member(store.me);
+  const hojeEvs = store.eventsOn(today, { person: ui.person });
+  const ofe = (() => { try { return offensive().days; } catch { return 0; } })();
 
   // Semana
   // faixa contínua de dias (rola sem parar e vira o mês sozinha); a janela anda junto com a rolagem
@@ -61,8 +64,9 @@ export function renderToday() {
     ${modoSwitch('work')}
     <div class="hdr__row">
       <div class="hdr__titles">
-        <h1>${esc(relDay(date))}</h1>
-        <p class="hdr__sub">${esc(date === today ? fmtDayShort(date) : fmtDayLong(date))}</p>
+        ${date === today ? `<p class="hdr__sub hdr__sub--v2">${esc(fmtDayShort(date))}${hojeEvs.length ? ` · ${hojeEvs.filter((e) => e.status === 'feito').length} de ${hojeEvs.length} feitas` : ''}</p>
+        <h1 class="hdr__ola">${esc(greeting())},${me ? `<br><span class="l-grad">${esc(me.name.split(' ')[0])}</span>` : ''}</h1>` : `<h1>${esc(relDay(date))}</h1>
+        <p class="hdr__sub">${esc(fmtDayLong(date))}</p>`}
         ${(!isMarketing() && WORK.profession) || store.shared || Object.keys(store.profile?.teams || {}).length ? `<div class="hdr__chips">
           ${!isMarketing() && WORK.profession ? `<button class="profchip" data-action="ficha">${icon(WORK.badge || 'briefcase', 13)} ${esc(professionFor(WORK.profession, store.profile?.pronoun))}</button>` : ''}
           ${store.shared || Object.keys(store.profile?.teams || {}).length ? `<button class="wschip" data-action="share">${icon('users', 13)} ${store.shared ? `Agenda de ${esc(store.shared.ownerName)}` : 'Minha agenda'} ${icon('down', 12)}</button>` : ''}
@@ -70,6 +74,7 @@ export function renderToday() {
       </div>
       <div class="hdr__actions">
         ${date !== today ? `<button class="chip chip--accent" data-action="go-today">Hoje</button>` : ''}
+        ${date === today && ofe ? `<span class="l-streak" title="Ofensiva">${icon('flame', 16)}${ofe}</span>` : ''}
         ${botaoMensagens()}
         <button class="iconbtn iconbtn--ai" data-action="assistant" aria-label="Assistente">${icon('sparkle', 20)}</button>
         <button class="iconbtn iconbtn--me" data-action="profile" aria-label="Seu perfil e conquistas">${me ? meRing(me.id, 32) : icon('user', 20)}</button>
@@ -236,11 +241,37 @@ export function renderToday() {
       const left = r.total - r.done, st = !r.total ? '' : r.late ? 'is-late' : !left ? 'is-ok' : 'is-on';
       return `<span class="agteam__p ${st}" title="${esc(r.name)}: ${!r.total ? 'nada marcado' : r.late ? `${r.late} atrasada(s)` : !left ? 'fez tudo' : `${left} para fazer`}">${avatar(r.id, 20)}</span>`;
     }).join('')}</span>` : '';
+  const semNadaB = !totalGeral;
   const semNada = !totalGeral; // conta nova: só o Foco (sem "Dia livre", dicas e bilhetes)
+  // ---------- V2: cartão "Agora" (ao vivo) e blocos do dia ----------
+  const agora = (() => {
+    if (date !== today || !nUp || !nUp.time) return '';
+    const m = toMin(nUp.time) - nowMin(), dur = Math.max(15, Number(nUp.duration) || 60), c = store.company(nUp.companyId);
+    const p = m > 0 ? Math.max(4, 100 - Math.min(100, (m / 120) * 100)) : Math.min(100, ((-m) / dur) * 100);
+    const lbl = m > 0 ? `Agora · ${fmtCountdown(m)}` : 'Acontecendo agora';
+    const cd = m > 0 ? (m >= 60 ? `${Math.floor(m / 60)}<small>h</small>${m % 60 ? `${m % 60}<small>min</small>` : ''}` : `${m}<small>min</small>`) : '';
+    return `<section class="l-live" style="--p:${p.toFixed(0)}%" aria-label="Agora">
+      <div class="l-live__row"><span class="l-live__top"><i class="l-live__dot"></i>${esc(lbl)}</span>${cd ? `<b class="l-live__cd">${cd}</b>` : ''}</div>
+      <h2 class="l-live__t" data-action="open-event" data-id="${nUp.id}">${esc(nUp.title || TYPES[nUp.type]?.label || '')}</h2>
+      <p class="l-live__m">${esc([fmtTime(nUp.time), c ? c.name : '', nUp.location || ''].filter(Boolean).join(' · '))}</p>
+      <div class="l-live__acts">${nUp.location ? `<a class="l-live__b is-claro" href="https://maps.google.com/?q=${encodeURIComponent(nUp.location)}" target="_blank" rel="noopener">${icon('mappin', 16)} Rota</a>` : ''}<button class="l-live__b" data-action="adiar-1h" data-id="${nUp.id}">Adiar 1 h</button><button class="l-live__ok" data-action="toggle-done" data-id="${nUp.id}" aria-label="Concluir">${icon('check', 18)}</button></div>
+    </section>`;
+  })();
+  const bento = (() => {
+    if (date !== today || semNadaB) return '';
+    const L = (() => { try { return levelInfo(); } catch { return null; } })();
+    const tot = hojeEvs.length, feitos = hojeEvs.filter((e) => e.status === 'feito').length, pp = tot ? Math.round((feitos / tot) * 100) : 0;
+    return `<div class="l-bento">
+      <div class="l-tile l-tile--2" data-action="toggle-types"><span class="l-tile__lab">${icon('target', 14)} Hoje</span>
+        <div class="l-hoje"><span class="l-ring" style="--p:${pp}"></span><span><b class="l-tile__big">${feitos}<small>/${tot}</small></b><small class="l-tile__foot">${tot ? (feitos === tot ? 'tudo feito! 🏆' : `${tot - feitos} para fazer`) : 'nada marcado'}</small></span></div></div>
+      ${L ? `<div class="l-tile l-tile--2 l-tile--glow" data-action="profile"><span class="l-tile__lab">${icon('bolt', 14)} Nível</span><b class="l-tile__big">${L.level}</b><span class="l-xp"><i style="width:${Math.round(L.pct * 100)}%"></i></span><small class="l-tile__foot">${L.need} XP pro nível ${L.level + 1}</small></div>` : ''}
+    </div>`;
+  })();
   return `${header}
   ${weekHtml}
   <div class="page">
-    ${foco}
+    ${agora || foco}
+    ${bento}
     ${store.demo ? demoBanner() : ''}
     <section class="block">
       <h2 class="block__title agtitle">${store.team.length < 2 ? (date === today ? 'Agenda de hoje' : 'Agenda do dia') : ui.person === 'all' ? `Agenda da ${crew()}` : 'Agenda de ' + esc(store.member(ui.person)?.name || '')}</h2>

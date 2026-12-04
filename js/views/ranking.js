@@ -17,7 +17,7 @@ const anel = (p) => { const r = ST && ST.feedCache().rows.find((x) => x.uid === 
 const abre = (p) => (p.uid && p.name !== 'Pessoa anônima' ? ` data-uid="${esc(p.uid)}" role="button" tabindex="0"` : '');
 const face = (p, size) => p.photo
   ? `<span class="rkface${anel(p)}" style="--s:${size}px"><img src="${p.photo}" alt="" loading="lazy"></span>`
-  : `<span class="rkface${anel(p)}" style="--s:${size}px;background:${esc(p.color || '#7C5CFF')}">${esc((p.name || '?').charAt(0).toUpperCase())}</span>`;
+  : `<span class="rkface${anel(p)}" style="--s:${size}px;background:${esc(p.color || '#FF6B1A')}">${esc((p.name || '?').charAt(0).toUpperCase())}</span>`;
 const flame = (n) => (n > 0 ? `<i class="rkfire${n >= 30 ? ' is-blue' : n >= 7 ? ' is-hot' : ''}">${icon('flame', 12)}${n}</i>` : '');
 
 export async function openRanking({ kind = 'month' } = {}) {

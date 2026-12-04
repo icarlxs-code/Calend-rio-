@@ -1,6 +1,6 @@
 {
-  "version": "2.47.0",
-  "build": "awlscnyb",
+  "version": "2.48.0",
+  "build": "oadyvekh",
   "date": "2026-12-04",
   "min": "2.34.0",
   "title": "Mês por períodos e cuidados de saúde",
@@ -11,5 +11,5 @@
     "Mais padrões que pedem atenção: anemia, tireoide, infecção urinária, menopausa, corrimento que volta, tristeza frequente (com o CVV 188), caroço na mama e outros.",
     "Cuidados em dia: consulta ginecológica, preventivo, mamografia (pela idade), exame de sangue e vacina HPV, com lembrete quando atrasar."
   ],
-  "builtAt": "2026-12-04T19:21:10.542Z"
+  "builtAt": "2026-12-04T19:44:29.555Z"
 }

@@ -64,7 +64,7 @@ export async function publishCard() {
     const G = await import('./game.js');
     const st = G.state(), L = G.levelInfo();
     const me = store.member(store.me) || {};
-    const card = { name: me.name || '', photo: me.photo && me.photo.length < 90000 ? me.photo : null, color: me.color || '#7C5CFF', level: L.level, xp: L.xp, tier: L.tier.name(), badges: Object.keys(st.badges || {}), teen: (await import('./teen.js')).isTeen(), hide: (await import('./teen.js')).rankHidden(),
+    const card = { name: me.name || '', photo: me.photo && me.photo.length < 90000 ? me.photo : null, color: me.color || '#FF6B1A', level: L.level, xp: L.xp, tier: L.tier.name(), badges: Object.keys(st.badges || {}), teen: (await import('./teen.js')).isTeen(), hide: (await import('./teen.js')).rankHidden(),
       bio: store.profile?.bio || '', job: store.profile?.profession ? (await import('../functions/catalog.js')).professionFor(store.profile.profession, store.profile.pronoun) : '', role: store.profile?.role || '', place: store.profile?.workplace || '', cidade: store.profile?.mostra?.cidade ? [store.profile.cidade, store.profile.uf].filter(Boolean).join(', ') : '', idade: store.profile?.mostra?.idade ? ageOf(store.profile.birth) : null,
       phoneHash: await hashTel(store.profile?.phone), emailHash: await hashMail(store.user?.email), achavel: achavel(),
       since: store.user.metadata?.creationTime ? Date.parse(store.user.metadata.creationTime) : null };
@@ -78,7 +78,7 @@ export async function publishCard() {
 /* ---------- foto com moldura (lendária para quem é Vitalício) ---------- */
 export function framedPhoto(c, size = 64) {
   const inner = c.photo ? `<img src="${c.photo}" alt="">` : `<span>${esc((c.name || '?').charAt(0).toUpperCase())}</span>`;
-  return `<span class="fpic${c.vip ? ' fpic--vip' : ''}" style="--s:${size}px;--c:${esc(c.color || '#7C5CFF')}"><span class="fpic__in">${inner}</span>${c.vip ? `<i class="fpic__crown">${icon('crown', Math.max(10, Math.round(size / 6)))}</i>` : `<i class="fpic__lv">${c.level || 0}</i>`}</span>`;
+  return `<span class="fpic${c.vip ? ' fpic--vip' : ''}" style="--s:${size}px;--c:${esc(c.color || '#FF6B1A')}"><span class="fpic__in">${inner}</span>${c.vip ? `<i class="fpic__crown">${icon('crown', Math.max(10, Math.round(size / 6)))}</i>` : `<i class="fpic__lv">${c.level || 0}</i>`}</span>`;
 }
 
 /* ---------- pedido de amizade (aparece na conta de quem abriu o link) ---------- */
@@ -128,7 +128,7 @@ export const openFriendProfile = (c, onRemoved) => friendProfile(c, onRemoved);
 async function friendProfile(c, onRemoved) { return openPublicProfile(c.uid, c, onRemoved); }
 
 /* ---------- lista de amigos + pedidos + convidar ---------- */
-const foto = (c) => `<span class="fxava__in">${c.photo ? `<img src="${esc(c.photo)}" alt="">` : `<span style="background:${esc(c.color || '#7C5CFF')}">${esc((c.name || '?').charAt(0).toUpperCase())}</span>`}</span>`;
+const foto = (c) => `<span class="fxava__in">${c.photo ? `<img src="${esc(c.photo)}" alt="">` : `<span style="background:${esc(c.color || '#FF6B1A')}">${esc((c.name || '?').charAt(0).toUpperCase())}</span>`}</span>`;
 const sugCard = (c) => `<div class="fsug" data-sug="${esc(c.uid)}">
     ${c.rel === 'amigo' ? '' : `<button class="fsug__x" data-dis="${esc(c.uid)}" aria-label="Dispensar">${icon('x', 14)}</button>`}
     <button class="fsug__pp" data-pp="${esc(c.uid)}"><span class="fsug__ava">${foto(c)}${c.online && isOnline(c.online) ? '<i class="fxava__on"></i>' : ''}</span><b>${esc((c.name || '').split(' ').slice(0, 2).join(' '))}</b><small>${esc(c.motivo || (c.job || `Nível ${c.level || 0}`))}</small></button>

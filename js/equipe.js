@@ -42,7 +42,7 @@ const hex = (c, d) => (/^#[0-9a-fA-F]{6}$/.test(c || '') ? c : d);
 const nm = (n, d) => (typeof n === 'string' && n.trim() ? n.trim().slice(0, 40) : d);
 export function teamPeople(t, owner, mine = null) {
   const lv = (v) => (Number.isFinite(v) && v >= 0 && v <= 100 ? Math.round(v) : null); // nível de conquistas (placar da equipe)
-  const out = [{ id: idOf(owner), name: nm(t.ownerName, 'Dono'), color: hex(t.ownerColor, '#7C5CFF'), photo: null, uid: owner, owner: true, level: lv(t.ownerLevel), vip: t.ownerVip === true }];
+  const out = [{ id: idOf(owner), name: nm(t.ownerName, 'Dono'), color: hex(t.ownerColor, '#FF6B1A'), photo: null, uid: owner, owner: true, level: lv(t.ownerLevel), vip: t.ownerVip === true }];
   (t.members || []).filter((uid) => typeof uid === 'string' && /^[A-Za-z0-9]{6,64}$/.test(uid))
     .forEach((uid, i) => out.push({ id: idOf(uid), name: nm(t.names?.[uid]?.name, 'Convidado'), color: hex(t.names?.[uid]?.color, COLORS[i % COLORS.length]), photo: typeof t.names?.[uid]?.photo === 'string' && t.names[uid].photo.startsWith('data:image/') ? t.names[uid].photo : null, uid, level: lv(t.names?.[uid]?.level), vip: t.names?.[uid]?.vip === true }));
   // a própria pessoa aparece com a foto e a cor do perfil dela
@@ -129,7 +129,7 @@ export async function startTeam() {
   try {
     const cur = await store.backendApi.getTeam(uid);
     if (active || cur) {
-      const want = { ownerUid: uid, ownerName: me.name || 'Dono', ownerColor: me.color || '#7C5CFF', active, seats: active ? ADDONS[addon.plan]?.seats || 1 : 0, plan: addon?.plan || null };
+      const want = { ownerUid: uid, ownerName: me.name || 'Dono', ownerColor: me.color || '#FF6B1A', active, seats: active ? ADDONS[addon.plan]?.seats || 1 : 0, plan: addon?.plan || null };
       if (!cur || cur.active !== want.active || cur.seats !== want.seats || cur.ownerName !== want.ownerName || cur.plan !== want.plan) await store.backendApi.setTeam(uid, { members: cur?.members || [], names: cur?.names || {}, ...want });
     }
   } catch (e) { console.warn('equipe', e); }
@@ -167,7 +167,7 @@ export async function createInvite(label = '') {
   const token = newToken();
   const now = Date.now();
   await store.backendApi.createInvite(token, {
-    owner: store.user.uid, ownerName: (me.name || 'Alguém').slice(0, 40), ownerColor: me.color || '#7C5CFF',
+    owner: store.user.uid, ownerName: (me.name || 'Alguém').slice(0, 40), ownerColor: me.color || '#FF6B1A',
     label: String(label || '').trim().slice(0, 40), createdAt: now, expiresAt: now + INVITE_DAYS * 864e5, used: false, usedBy: null, usedAt: null,
   });
   import('./game.js').then((g) => g.onInvite()).catch(() => {});

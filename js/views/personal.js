@@ -135,7 +135,7 @@ function forYou() {
   const list = suggestions(2);
   if (!list.length) return '';
   return `<section class="block foryou">
-    <h2 class="block__title"><span class="ptitle">${tile('sparkles', ['#C78BFF', '#7C5CFF'], 26)}Feito para você</span></h2>
+    <h2 class="block__title"><span class="ptitle">${tile('sparkles', ['#FFB35C', '#FF6B1A'], 26)}Feito para você</span></h2>
     <p class="foryou__lead">${esc(forYouLead())}</p>
     ${!(store.profile?.likes || []).length ? `<button class="foryou__likes" data-action="p-likes">${icon('heart', 16)}<span><b>Conte o que você curte</b><small>Leitura, academia, música, cozinhar… e as sugestões ficam do seu gosto</small></span>${icon('right', 16)}</button>` : ''}
     <div class="foryou__list">${list.map((x) => `<div class="foryou__item">

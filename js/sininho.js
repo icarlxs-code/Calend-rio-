@@ -126,7 +126,7 @@ function enfeite(c, tipo, t) {
     c.fillStyle = '#FFC21A';
     [[1290, 170, 46, 0], [1350, 280, 30, 0.7], [640, 210, 26, 1.4]].forEach(([x, y, r, f]) => { c.globalAlpha = 0.55 + 0.45 * Math.abs(Math.sin(t * 2.6 + f)); estrela4(c, x, y, r * (0.8 + 0.25 * Math.abs(Math.sin(t * 2.6 + f)))); });
   } else if (tipo === 'confete') {
-    const cores = ['#2F80ED', '#27AE60', '#F2C94C', '#EB5757', '#9B51E0'];
+    const cores = ['#2F80ED', '#27AE60', '#F2C94C', '#EB5757', '#FF8A3D'];
     for (let i = 0; i < 12; i++) { const k = ciclo(t * 0.45 + i * 0.083), x = 600 + ((i * 97) % 740), y = 40 + k * 330; c.globalAlpha = Math.min(1, (1 - k) * 2); c.fillStyle = cores[i % 5]; c.save(); c.translate(x + Math.sin(t * 3 + i) * 20, y); c.rotate(t * 4 + i); c.fillRect(-14, -6, 28, 12); c.restore(); }
   } else if (tipo === 'vento') {
     c.strokeStyle = 'rgba(120,90,70,.55)'; c.lineWidth = 9; const k = ciclo(t * 0.4); c.globalAlpha = Math.sin(k * Math.PI);

@@ -70,7 +70,7 @@ export async function openProfilePage({ tab = 'emblemas' } = {}) {
       const wk = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - (6 - i)); const k = d.toISOString().slice(0, 10); const kk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return { on: days.has(kk) || days.has(k), l: 'DSTQQSS'[d.getDay()], today: i === 6 }; });
       const goal = [3, 7, 14, 30, 60, 100, 365].find((x) => x > off.days) || off.days + 100;
       const T = [['clock', 'No horário', onTime, '#34C759'], ['alert', 'Com atraso', late, '#FF9500'], ['calendar', 'Marcados', m.created || 0, '#0A84FF'], ['star', 'Dias 100%', m.perfectDays || 0, '#FFB800'],
-        ['heart', 'Lembretes do Pessoal', m.personalDone || 0, '#FF2D55'], ['note', 'Bilhetes', m.notes || 0, '#AF52DE'], ['cal2', 'Dias usando o Lembra', m.activeDays || 0, '#5AC8FA'], ['refresh', 'Voltas por cima', m.comebacks || 0, '#30B0C7']];
+        ['heart', 'Lembretes do Pessoal', m.personalDone || 0, '#FF2D55'], ['note', 'Bilhetes', m.notes || 0, '#F08140'], ['cal2', 'Dias usando o Lembra', m.activeDays || 0, '#5AC8FA'], ['refresh', 'Voltas por cima', m.comebacks || 0, '#30B0C7']];
       const snh = mascotOn();
       // cada número tem o Lembra espiando do canto, com a cara do que o número quer dizer
       const PEEK = { 'No horário': ['feliz', '', 'olhaLados'], 'Com atraso': ['sono', '<i class="pn2__zz">z<i>z</i></i>', ''], 'Dias 100%': ['feliz', '<i class="pn2__conf"></i>', 'pisca'], 'Lembretes do Pessoal': ['amor', '', 'timido'], Bilhetes: ['desconfiado', '', 'pensa'] };

@@ -33,7 +33,7 @@ export const LIST_ICONS = {
   gift: { g: ['#FF7A9C', '#E8326A'] },
   note: { g: ['#8E9AAF', '#5B6478'] },
   pulse: { g: ['#3FD0E0', '#0E8FB0'] },
-  sparkles: { g: ['#C78BFF', '#8A4DFF'] },
+  sparkles: { g: ['#FFB35C', '#FF8E4D'] },
   mappin: { g: ['#5AA8FF', '#2F6BFF'] },
 };
 export const LIST_PRESETS = [

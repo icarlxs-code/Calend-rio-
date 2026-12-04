@@ -93,7 +93,7 @@ export function pintaFundo(c, W, H, n, R, bg, { margem = 150, rodape = true } = 
 }
 function brilhos(c, A, R, t) { c.save(); c.scale(A.u, A.u); for (const s of A.S) { c.globalAlpha = 0.75 + 0.25 * Math.sin(t * 2 + s.f); c.fillStyle = R.paleta.brilho[s.q]; estrela(c, s.x, s.y, s.r * (0.9 + 0.14 * Math.sin(t * 2.4 + s.f))); } c.restore(); }
 function boneco(c, A, cv) { if (!cv || !cv.width) return; const k = A.k * A.u; c.drawImage(cv, 540 * A.u - (988 - 238) * k, A.cy * A.u - (558 + 230) * k, 1500 * k, 1310 * k); } // o centro do sino (988) fica no centro da arte
-function zzz(c, A, R, t) { c.save(); c.scale(A.u, A.u); c.fillStyle = R.escuro ? '#FFE9C4' : '#6B4FA8'; c.textAlign = 'center'; for (let i = 0; i < 3; i++) { const k = (t / 3 + i / 3) % 1; c.globalAlpha = Math.sin(k * Math.PI); c.font = `900 ${46 + i * 16}px Nunito, system-ui, sans-serif`; c.fillText('z', 540 + 772 * A.k * (0.46 + k * 0.1), A.cy - 772 * A.k * (0.2 + k * 0.4)); } c.restore(); }
+function zzz(c, A, R, t) { c.save(); c.scale(A.u, A.u); c.fillStyle = R.escuro ? '#FFE9C4' : '#E46013'; c.textAlign = 'center'; for (let i = 0; i < 3; i++) { const k = (t / 3 + i / 3) % 1; c.globalAlpha = Math.sin(k * Math.PI); c.font = `900 ${46 + i * 16}px Nunito, system-ui, sans-serif`; c.fillText('z', 540 + 772 * A.k * (0.46 + k * 0.1), A.cy - 772 * A.k * (0.2 + k * 0.4)); } c.restore(); }
 const T0 = 0.75;
 /** imagem final, em tamanho de publicação: a mesma receita dá sempre a mesma imagem */
 export async function imagem(n, R, fmt) {

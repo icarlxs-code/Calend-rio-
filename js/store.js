@@ -521,7 +521,7 @@ async function splitDupla(cloud, user, founder) {
 /* Pessoa de uma conta própria (nome e foto do perfil) */
 export function soloMember(user, prof = {}) {
   const name = (prof.nickname || prof.name || user.displayName || (user.email || 'Você').split('@')[0]).trim().slice(0, 40);
-  return { id: 'u' + user.uid.replace(/[^A-Za-z0-9]/g, '').slice(0, 24), name: name.charAt(0).toUpperCase() + name.slice(1), email: (user.email || '').toLowerCase(), color: prof.color || '#7C5CFF', photo: prof.photo || null };
+  return { id: 'u' + user.uid.replace(/[^A-Za-z0-9]/g, '').slice(0, 24), name: name.charAt(0).toUpperCase() + name.slice(1), email: (user.email || '').toLowerCase(), color: prof.color || '#FF6B1A', photo: prof.photo || null };
 }
 /* Salva a ficha/perfil da conta (qualquer conta: users/{uid}) */
 /* atualiza só a MINHA linha na equipe (na agenda compartilhada os colegas continuam na lista) */
@@ -561,7 +561,7 @@ function seedDemo() {
   const companies = [
     { id: 'c_puravida', name: 'Pura Vida', color: '#16A34A', instagram: 'puravida', address: 'Rua das Palmeiras, 120 – Centro', contact: '', notes: 'Não postar preços no feed.' },
     { id: 'c_aroma', name: 'Café Aroma', color: '#CA8A04', instagram: 'cafearoma', address: 'Av. Brasil, 845', contact: '', notes: '' },
-    { id: 'c_studiofit', name: 'Studio Fit', color: '#7C3AED', instagram: 'studiofit', address: 'Rua Goiás, 33 – sala 2', contact: '', notes: '' },
+    { id: 'c_studiofit', name: 'Studio Fit', color: '#E8590C', instagram: 'studiofit', address: 'Rua Goiás, 33 – sala 2', contact: '', notes: '' },
     { id: 'c_bella', name: 'Bella Estética', color: '#DB2777', instagram: 'bellaestetica', address: 'Rua XV de Novembro, 410', contact: '', notes: '' },
   ].map((c) => ({ ...c, logo: null, shareToken: null, createdAt: now, updatedAt: now }));
 

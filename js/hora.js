@@ -2,19 +2,19 @@
    Cada cor é misturada minuto a minuto entre os momentos abaixo (nada de pulo de uma cena para outra). */
 const C = ['ceu1', 'ceu2', 'm3', 'm2', 'm1', 'folha', 'folha2', 'tronco', 'astro'];
 const DIA = [ // hora, [céu alto, céu baixo, morro longe, meio, perto, folha, folha 2, tronco, astro], estrelas, nuvens
-  [0, '#0F0B26 #2B1B45 #33224F #291A40 #1E1330 #4A2C4E #573458 #140C22 #FFF0CF', 1, 0],
-  [4.4, '#171033 #3B2552 #3D2955 #301E46 #231636 #53304F #613A58 #180F28 #FFF0CF', 0.9, 0],
-  [5.4, '#5E4A86 #F3A58C #A86E85 #8A5568 #6B3F4C #A2543C #B5643F #4A2436 #FFD9A0', 0.25, 0.3],
+  [0, '#0E0806 #2A140B #33190D #29140A #1E0E07 #4A2412 #572C16 #140A05 #FFF0CF', 1, 0],
+  [4.4, '#160C07 #3A1C0D #3D1F10 #30180C #231108 #532A14 #61331A #180C06 #FFF0CF', 0.9, 0],
+  [5.4, '#8A4A2E #F3A58C #B8705A #9A5848 #74402F #A2543C #B5643F #4A2416 #FFD9A0', 0.25, 0.3],
   [6.4, '#FFB98E #FFE6C4 #FFC9A0 #F7A973 #EC8C4E #DB6A2A #EE8442 #A94E1E #FFC44A', 0, 0.7],
   [9, '#FFDDB0 #FFF5E6 #FFDDBA #FFC994 #FFB066 #F58A3A #FFA45A #C9692A #FFC23D', 0, 0.8],
   [11.5, '#A9DDF7 #FFF3DC #FFDFB4 #FFC888 #FFAC58 #F2852F #FF9F4E #BF6224 #FFD23F', 0, 0.9],
   [14.5, '#B8DDF0 #FFEFD2 #FFD7A6 #FFBC78 #FF9F4C #EC7A28 #FB9446 #B4571C #FFD04A', 0, 0.9],
   [16.6, '#FFCF8F #FFE9C4 #FFC68E #FDA760 #F48A3C #DB661C #EC7C30 #9E4712 #FFC544', 0, 0.8],
   [17.7, '#FF9A78 #FFD0A0 #F79A74 #E5774A #CC5526 #AE4014 #C9521F #74280A #FFB347', 0, 0.6],
-  [18.5, '#7A4A86 #F48E78 #A85A72 #8A4458 #6A3042 #7E3236 #93403C #421B2C #FFD39A', 0.2, 0.35],
-  [19.4, '#2E1F57 #7A4668 #5A3560 #46284D #341C3A #62334C #723F54 #20122E #FFF0CF', 0.75, 0.1],
-  [21.5, '#171033 #43285A #3F2A58 #322048 #251738 #54304F #623A58 #190F2A #FFF0CF', 1, 0],
-  [24, '#0F0B26 #2B1B45 #33224F #291A40 #1E1330 #4A2C4E #573458 #140C22 #FFF0CF', 1, 0],
+  [18.5, '#8C4426 #F48E58 #B05A3E #8E4430 #6C3022 #7E3226 #93402C #421B10 #FFD39A', 0.2, 0.35],
+  [19.4, '#3A1A0C #7A3E24 #5E2E18 #4A2412 #36190C #62301A #723A20 #200F06 #FFF0CF', 0.75, 0.1],
+  [21.5, '#180C07 #43200F #3F2112 #321A0D #251209 #542A14 #62331A #190C06 #FFF0CF', 1, 0],
+  [24, '#0E0806 #2A140B #33190D #29140A #1E0E07 #4A2412 #572C16 #140A05 #FFF0CF', 1, 0],
 ].map(([h, c, e, n]) => ({ h, c: c.split(' ').map((x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16))), e, n }));
 const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
 const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
@@ -29,7 +29,7 @@ export function ceu(h = horaAgora()) {
   const pior = (x) => Math.min(...fundos.map((f) => contraste(x, f)));
   const escuro = pior(claro) > pior(forte);
   // véu atrás do texto: só o necessário para a leitura ficar confortável
-  const tinta = escuro ? [22, 12, 34] : [255, 243, 226], txt = escuro ? claro : forte; let veu = 0, ct = 0;
+  const tinta = escuro ? [24, 12, 6] : [255, 243, 226], txt = escuro ? claro : forte; let veu = 0, ct = 0;
   for (; veu <= 0.9; veu += 0.05) { ct = Math.min(...fundos.map((f) => contraste(txt, f.map((v, j) => v + (tinta[j] - v) * veu)))); if (ct >= 5.2) break; }
   const sol = h >= 5.2 && h < 18.4, p = sol ? (h - 5.2) / 13.2 : ((h + 24 - 18.4) % 24) / 10.8; // 0 nasce, 1 se põe
   return { h, cor, escuro, estrelas: mix(a.e, b.e), nuvens: mix(a.n, b.n), sol, x: 60 + p * 32, veu: `rgba(${tinta.join(',')},${Math.min(0.9, veu).toFixed(2)})`, y: 66 - Math.sin(Math.PI * Math.min(1, Math.max(0, p))) * 55, contraste: ct };

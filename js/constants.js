@@ -118,8 +118,8 @@ export const clientStatus = (ev) => {
 };
 
 export const PALETTE = [
-  '#16A34A', '#0D9488', '#0284C7', '#2563EB', '#4F46E5', '#7C3AED',
-  '#C026D3', '#DB2777', '#E11D48', '#EA580C', '#CA8A04', '#57534E',
+  '#16A34A', '#0D9488', '#0284C7', '#2563EB', '#4F46E5', '#E8590C',
+  '#E66013', '#DB2777', '#E11D48', '#EA580C', '#CA8A04', '#57534E',
 ];
 
 /* durações oferecidas: as de sempre + a duração padrão de cada tipo do catálogo (aula 50 min, plantão 12h…) */

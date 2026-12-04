@@ -48,7 +48,7 @@ const GRUPOS = {
   '#E8890C': ['mercado', 'padaria', 'comida', 'restaurante', 'cafe', 'bar'],
   '#2F6FE4': ['luz', 'agua', 'gas', 'internet', 'celular', 'aluguel', 'condominio', 'iptu', 'casa', 'streaming'],
   '#0E8C8A': ['cartao', 'emprestimo', 'mei', 'guardar'],
-  '#7C4DDB': ['transporte', 'uber', 'combustivel', 'carro', 'estacionamento'],
+  '#E8590C': ['transporte', 'uber', 'combustivel', 'carro', 'estacionamento'],
   '#D6336C': ['barbeiro', 'cabelo', 'unha', 'estetica'],
   '#12A150': ['farmacia', 'saude', 'academia'],
   '#EA580C': ['escola', 'roupas', 'compras', 'lazer', 'viagem', 'pets', 'filhos', 'presente', 'igreja'],
@@ -474,7 +474,7 @@ export function openFinancas() {
         ${eRec.length ? `<button class="fz__mais" data-vr>${verRecebidas ? 'Esconder' : 'Ver'} recebidas (${eRec.length} · ${V(r.recebido)}) ${icon(verRecebidas ? 'down' : 'right', 14)}</button>${verRecebidas ? eRec.map(linha).join('') : ''}` : ''}
       </section>
 
-      <button class="fz__analise" data-analise>${tile('chart', '#7C4DDB', 18)}<span><b>Análise do mês</b><small>${A.nivel ? `${esc(A.nivel.t)} · nota ${A.nota}` : 'saúde financeira'} · para onde vai o dinheiro</small></span>${icon('right', 16)}</button>`}
+      <button class="fz__analise" data-analise>${tile('chart', '#E8590C', 18)}<span><b>Análise do mês</b><small>${A.nivel ? `${esc(A.nivel.t)} · nota ${A.nota}` : 'saúde financeira'} · para onde vai o dinheiro</small></span>${icon('right', 16)}</button>`}
       <p class="fhelp center">${icon('lock', 12)} Só você vê</p>
 
     </div>

@@ -18,13 +18,13 @@ export const METALS = {
   bronze: ['#FFE1C2', '#D9935C', '#8A4B22', '#C47C46', '#F6C796'],
   silver: ['#FFFFFF', '#D8DDE4', '#8A93A1', '#C5CCD5', '#F8FAFC'],
   gold: ['#FFF7CF', '#F6C844', '#A8700A', '#E4AA2A', '#FFE89A'],
-  prism: ['#FFFFFF', '#BDE3FF', '#B6A4FF', '#FFC2E4', '#D9FFF1'],
+  prism: ['#FFFFFF', '#BDE3FF', '#FFC5A4', '#FFC2E4', '#D9FFF1'],
 };
 export const RARITY = {
   comum: { metal: 'bronze', label: 'Comum', fem: 'comum', xp: 20, color: '#C47C46' },
   raro: { metal: 'silver', label: 'Raro', fem: 'rara', xp: 50, color: '#8A93A1' },
   epico: { metal: 'gold', label: 'Épico', fem: 'épica', xp: 120, color: '#D99A12' },
-  lendario: { metal: 'prism', label: 'Lendário', fem: 'lendária', xp: 300, color: '#9B7BFF' },
+  lendario: { metal: 'prism', label: 'Lendário', fem: 'lendária', xp: 300, color: '#FFAB7B' },
 };
 
 /* ---------- formatos (todos centrados em 60,60 numa caixa de 120) ---------- */
@@ -97,7 +97,7 @@ export function medal(o, size = 96, { locked = false, cls = '' } = {}) {
     ? `<text x="60" y="${o.text.length > 2 ? 70 : 72}" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,Arial,sans-serif" font-weight="900" font-size="${o.text.length > 2 ? 27 : 34}" fill="${dark(hue, 0.55)}" opacity=".45" transform="translate(0 1.6)">${o.text}</text>
        <text x="60" y="${o.text.length > 2 ? 70 : 72}" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,Arial,sans-serif" font-weight="900" font-size="${o.text.length > 2 ? 27 : 34}" fill="url(#${id}i)">${o.text}</text>`
     : `<svg x="36" y="36" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">
-        <g stroke="${dark(o.rainbow ? '#5B3FD9' : hue, 0.55)}" stroke-width="2.6" opacity=".5" transform="translate(0 .55)">${iconPaths(o.icon)}</g>
+        <g stroke="${dark(o.rainbow ? '#EE722A' : hue, 0.55)}" stroke-width="2.6" opacity=".5" transform="translate(0 .55)">${iconPaths(o.icon)}</g>
         <g stroke="url(#${id}i)" stroke-width="2.3">${iconPaths(o.icon)}</g></svg>`;
   return `<svg class="bdg ${locked ? 'is-locked' : ''} ${o.sparkles ? 'is-legend' : ''} ${cls}" width="${size}" height="${size}" viewBox="0 0 120 120" aria-hidden="true">
     <defs>
@@ -116,7 +116,7 @@ export function medal(o, size = 96, { locked = false, cls = '' } = {}) {
     </g>
     <path d="${d}" fill="url(#${id}f)" transform="${scaleAt(0.79 * k)}"/>
     ${rays ? `<g clip-path="url(#${id}c)" fill="#fff" opacity=".09">${rays}</g>` : ''}
-    <path d="${d}" fill="none" stroke="${dark(o.rainbow ? '#5B3FD9' : hue, 0.5)}" stroke-opacity=".35" stroke-width="2" transform="${scaleAt(0.79 * k)}"/>
+    <path d="${d}" fill="none" stroke="${dark(o.rainbow ? '#EE722A' : hue, 0.5)}" stroke-opacity=".35" stroke-width="2" transform="${scaleAt(0.79 * k)}"/>
     ${center}
     <g clip-path="url(#${id}c)"><ellipse cx="46" cy="22" rx="62" ry="40" fill="url(#${id}g)"/></g>
     ${crown}${sparkles}
@@ -162,7 +162,7 @@ export const CATS = {
   nivel: { name: 'Níveis', hue: '#E85A0C', shape: 'crest' },
   equipe: { name: 'Equipe', hue: '#16A3B8', shape: 'hex' },
   ranking: { name: 'Ranking', hue: '#FF9F0A', shape: 'star' },
-  especial: { name: 'Especiais', hue: '#BF5AF2', shape: 'diamond' },
+  especial: { name: 'Especiais', hue: '#F2925A', shape: 'diamond' },
 };
 const rarityAt = (i, n) => (n === 1 ? 'raro' : i / (n - 1) < 0.3 ? 'comum' : i / (n - 1) < 0.65 ? 'raro' : i / (n - 1) < 0.95 ? 'epico' : 'lendario');
 const BADGES = [];

@@ -77,7 +77,7 @@ export function abreAchar({ onDone, inicial = '', conversa = false } = {}) {
           q('[data-conv]').onclick = () => { x.close(); F.openShareChoice(); }; return;
         }
         const c = r.row;
-        res.innerHTML = `<button class="fxrow achar__row" data-pp><span class="fxava"><span class="fxava__in">${c.photo ? `<img src="${esc(c.photo)}" alt="">` : `<span style="background:${esc(c.color || '#7C5CFF')}">${esc((c.name || '?').charAt(0))}</span>`}</span></span><span class="fxrow__id"><b>${esc(c.name)}</b><small>${c.rel === 'amigo' ? 'Vocês já são amigos' : c.rel === 'enviado' ? 'Pedido enviado' : c.rel === 'recebido' ? 'Quer ser seu amigo' : esc(c.job || `Nível ${c.level || 0}`)}</small></span><span class="fx__ver">Ver</span></button>`;
+        res.innerHTML = `<button class="fxrow achar__row" data-pp><span class="fxava"><span class="fxava__in">${c.photo ? `<img src="${esc(c.photo)}" alt="">` : `<span style="background:${esc(c.color || '#FF6B1A')}">${esc((c.name || '?').charAt(0))}</span>`}</span></span><span class="fxrow__id"><b>${esc(c.name)}</b><small>${c.rel === 'amigo' ? 'Vocês já são amigos' : c.rel === 'enviado' ? 'Pedido enviado' : c.rel === 'recebido' ? 'Quer ser seu amigo' : esc(c.job || `Nível ${c.level || 0}`)}</small></span><span class="fx__ver">Ver</span></button>`;
         q('[data-pp]').onclick = () => { x.close(); if (conversa && c.rel === 'amigo') { import('./privado.js').then((P) => P.openConversa(c.uid, c)); return; } F.openPublicProfile(c.uid).then(() => onDone && onDone()); };
       } catch (er) { if (minha === vez) nada(er.message || 'Não consegui agora.'); }
     };
