@@ -4746,3 +4746,17 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .cz__cui { width: 100%; text-align: left; font: inherit; color: var(--text); }
 .cz__st { font-style: normal; font-size: 11.5px; font-weight: 800; padding: 3px 9px; border-radius: 99px; white-space: nowrap; }
 .cz__st.is-ok { background: #DDF8E8; color: #0E7A3C; } .cz__st.is-p { background: #FFF1D6; color: #8A5A00; }
+/* ===== Financeiro: histórico com editar, excluir e desfazer ===== */
+.fh__row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.fh__t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.fh__t b { font: 800 15px/1.25 Nunito, system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fh__t small { color: var(--text-3); font: 600 12.5px/1.3 Nunito, system-ui, sans-serif; }
+.fh__v { font: 900 15px Nunito, system-ui, sans-serif; white-space: nowrap; }
+.fh__v.is-in { color: #12A150; } .fh__v.is-out { color: #E5484D; }
+.fh__a { width: 100%; display: flex; gap: 8px; justify-content: flex-end; }
+.fh__a button { height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: 800 13.5px Nunito, system-ui, sans-serif; cursor: pointer; }
+.fh__a button.is-del { color: #E5484D; border-color: rgba(229,72,77,.35); }
+.fh__undo { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; margin-bottom: 12px; border-radius: 16px; border: 0; background: #FF6A1A; color: #fff; font: 700 14.5px/1.3 Nunito, system-ui, sans-serif; text-align: left; cursor: pointer; }
+.fh__zera { margin-top: 18px; border: 1px solid rgba(229,72,77,.35); }
+.fh__zera h3 { display: flex; align-items: center; gap: 8px; color: #E5484D; margin: 0 0 6px; font: 900 16px Nunito, system-ui, sans-serif; }
+.fh__bz { background: #E5484D !important; color: #fff !important; }

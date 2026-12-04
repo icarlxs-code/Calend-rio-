@@ -2,7 +2,8 @@
    - Despesas = lembretes do Pessoal com valor (categoria "Pagar conta"/despesa).
    - Receitas = lembretes "A receber" + o que as EMPRESAS pagam (cadastrado na empresa: valor, mensal/quinzenal/avulso, dia).
    Só a pessoa vê: nada disso vai para a página do cliente. */
-import { personal, occurrences, toggleDone, savePersonal, removePersonal } from './personal.js';
+import { personal, occurrences, toggleDone, savePersonal, removePersonal, restorePersonal } from './personal.js';
+import { novoLote } from './lixeira-core.js';
 import { store } from './store.js';
 import { todayKey, addDays, esc } from './utils.js';
 import { openSheet, sheetHead, toast } from './components.js';
@@ -75,6 +76,14 @@ const ESSENCIAL = new Set(['aluguel', 'condominio', 'luz', 'agua', 'gas', 'empre
 /* O mês em períodos: de cada entrada de dinheiro até a próxima. Em cada período:
    dinheiro que chega (saldo no 1º) − contas que vencem nele = livre; livre ÷ dias = quanto dá por dia NAQUELE período.
    Se um período fica no vermelho, o anterior guarda o que falta (para não chegar lá sem dinheiro). */
+/* RESERVA PARA IMPREVISTOS: o que sobra depois das contas NÃO é dinheiro livre.
+   Sempre fica guardado um pedaço para passagem extra, remédio, consulta, conserto…: 25% do que sobra,
+   e nunca menos que 3 dias do custo de viver (nem que R$ 50). Só o resto vira "pode gastar". */
+export function reservaImprevisto(livre, dias, cvDia) {
+  if (!(livre > 0)) return 0;
+  const r = Math.max(livre * 0.25, (cvDia || 0) * Math.min(3, Math.max(1, dias)), 50);
+  return Math.round(Math.min(livre, r) * 100) / 100;
+}
 export function periodos(A) {
   const t = todayKey(), mk = mesDe(t), fim = `${mk}-${String(ultimoDia(mk)).padStart(2, '0')}`;
   const prox = resumo(somaMes(mk, 1)).L;
@@ -92,7 +101,7 @@ export function periodos(A) {
   });
   for (let i = P.length - 1; i > 0; i--) if (P[i].livre < 0) { P[i - 1].livre += P[i].livre; P[i - 1].guarda += -P[i].livre; P[i].livre = 0; }
   const cv = custoVida(A);
-  P.forEach((p) => { p.porDia = Math.max(0, p.livre) / p.dias; p.ok = p.porDia >= cv.dia; p.falta = p.livre < 0 ? -p.livre : 0; });
+  P.forEach((p) => { p.reserva = reservaImprevisto(p.livre, p.dias, cv.dia); p.porDia = Math.max(0, p.livre - p.reserva) / p.dias; if (A.atual && A.porDiaMes > 0 && p.porDia > A.porDiaMes) { p.guardaMes = (p.porDia - A.porDiaMes) * p.dias; p.porDia = A.porDiaMes; } p.ok = p.porDia >= cv.dia; p.falta = p.livre < 0 ? -p.livre : 0; });
   return { P, cv };
 }
 /* Custo de viver por dia: comida, passagem/combustível, casa e filhos.
@@ -247,15 +256,18 @@ export function analise(mk = mesDe(todayKey())) {
   const diasPassados = atual ? Number(t.slice(8)) : ultimoDia(mk);
   // 1) o mês inteiro: o que tem + o que vai entrar − o que falta pagar, dividido pelos dias que faltam
   const livreMes = Math.max(0, fimMes);
-  const porDiaMes = atual ? livreMes / diasRest : 0;
+  const cvDia = custoVida({ diasPassados, mediaDia: 0 }).dia;
+  const reservaMes = reservaImprevisto(livreMes, diasRest, cvDia);
+  const porDiaMes = atual ? Math.max(0, livreMes - reservaMes) / diasRest : 0;
   // 2) o caixa até o próximo dinheiro cair: não adianta ter salário dia 15 se hoje é dia 1 e a conta vence dia 10
   const pend = r.L.filter((x) => !x.done && x.date >= (atual ? t : `${mk}-01`));
   const proxIn = atual ? pend.find((x) => x.tipo === 'in' && x.date > t) : null;
-  let porDiaCaixa = porDiaMes, livreCaixa = livreMes, diasCaixa = diasRest, pagarAntes = 0;
+  let porDiaCaixa = porDiaMes, livreCaixa = livreMes, diasCaixa = diasRest, pagarAntes = 0, reservaCaixa = reservaMes;
   if (proxIn) {
     pagarAntes = pend.filter((x) => x.tipo === 'out' && x.date < proxIn.date).reduce((s2, x) => s2 + x.valor, 0) + r.L.filter((x) => x.tipo === 'out' && !x.done && x.date < t).reduce((s2, x) => s2 + x.valor, 0);
     livreCaixa = Math.max(0, base - pagarAntes); diasCaixa = Math.max(1, diffDias(t, proxIn.date));
-    porDiaCaixa = livreCaixa / diasCaixa;
+    reservaCaixa = reservaImprevisto(livreCaixa, diasCaixa, cvDia);
+    porDiaCaixa = Math.max(0, livreCaixa - reservaCaixa) / diasCaixa;
   }
   const porDia = atual ? Math.min(porDiaMes, proxIn ? porDiaCaixa : porDiaMes) : 0;
   const apertado = !!proxIn && porDiaCaixa < porDiaMes * 0.6;
@@ -279,7 +291,7 @@ export function analise(mk = mesDe(todayKey())) {
     : { k: 'vermelho', t: 'No vermelho', d: 'O que sai está maior do que o que entra. Hora de cortar alguma coisa.' };
   const cats = {}; r.L.filter((x) => x.tipo === 'out').forEach((x) => { const k = x.finCat || (x.item?.cat === 'pagar' ? 'contas' : 'outro'); cats[k] = (cats[k] || 0) + x.valor; });
   const porCat = Object.entries(cats).map(([k, v]) => ({ k, v, nome: CAT_OUT[k]?.[0]?.replace(' (escrever)', '') || 'Outro', ic: CAT_OUT[k]?.[1] || 'plus' })).sort((a2, b2) => b2.v - a2.v);
-  return { r, si, sa, atras, comp, fimMes, diasRest, diasPassados, livreMes, porDiaMes, porDiaCaixa, livreCaixa, diasCaixa, pagarAntes, proxIn, apertado, porDia, gastoVar, mediaDia, mediaSai, mediaEntra, nota, nivel, porCat, atual, base, livre: livreMes };
+  return { reservaMes, reservaCaixa, reserva: proxIn ? reservaCaixa : reservaMes, r, si, sa, atras, comp, fimMes, diasRest, diasPassados, livreMes, porDiaMes, porDiaCaixa, livreCaixa, diasCaixa, pagarAntes, proxIn, apertado, porDia, gastoVar, mediaDia, mediaSai, mediaEntra, nota, nivel, porCat, atual, base, livre: livreMes };
 }
 const diffDias = (a, b) => Math.round((new Date(`${b}T12:00`) - new Date(`${a}T12:00`)) / 864e5);
 
@@ -300,7 +312,8 @@ export function openComoCalcula(mk = mesDe(todayKey())) {
         ${ln(A.si ? 'Saldo nas contas hoje' : 'Em mãos (recebido − pago)', brl(A.base), '', A.si ? 'o que você informou + o que entrou − o que saiu' : 'informe seu saldo para ficar mais preciso')}
         ${ln('+ Ainda vai entrar este mês', brl(r.aReceber), 'is-in')}${lista(vaiEntrar)}
         ${ln('− Ainda falta pagar este mês', brl(r.aPagar), 'is-out')}${lista(faltaPagar)}
-        ${ln('= Livre até o fim do mês', brl(A.livreMes), 'is-total')}
+        ${ln('= Sobra depois das contas', brl(A.livreMes), 'is-total')}
+        ${ln('− Reserva para imprevistos', brl(A.reservaMes), 'is-out', 'passagem extra, remédio, consulta, conserto — não é para gastar')}
         ${ln(`÷ ${A.diasRest} ${A.diasRest === 1 ? 'dia' : 'dias'} que faltam`, `${brl(A.porDiaMes)}/dia`, 'is-total')}
       </div>
       ${A.proxIn ? `<h3 class="fin__h">${icon('clock', 15)} Até o próximo dinheiro cair</h3>
@@ -308,7 +321,8 @@ export function openComoCalcula(mk = mesDe(todayKey())) {
         ${ln(`Próxima entrada: ${esc(A.proxIn.title)}`, `dia ${Number(A.proxIn.date.slice(8))}`, '', `daqui ${A.diasCaixa} ${A.diasCaixa === 1 ? 'dia' : 'dias'}`)}
         ${ln('Dinheiro de hoje', brl(A.base))}
         ${ln('− Contas que vencem antes disso', brl(A.pagarAntes), 'is-out')}
-        ${ln(`= Livre até dia ${Number(A.proxIn.date.slice(8))}`, brl(A.livreCaixa), 'is-total')}
+        ${ln(`= Sobra até dia ${Number(A.proxIn.date.slice(8))}`, brl(A.livreCaixa), 'is-total')}
+        ${ln('− Reserva para imprevistos', brl(A.reservaCaixa), 'is-out', 'fica guardada até o dinheiro cair')}
         ${ln(`÷ ${A.diasCaixa} ${A.diasCaixa === 1 ? 'dia' : 'dias'}`, `${brl(A.porDiaCaixa)}/dia`, 'is-total')}
         <p class="fhelp">${A.porDiaCaixa < A.porDiaMes ? `Por isso o valor de hoje é <b>${brl(A.porDia)}</b>: o mês fecha bem, mas até o dia ${Number(A.proxIn.date.slice(8))} o dinheiro é curto. Depois que entrar, o valor por dia sobe.` : 'O dinheiro de hoje já cobre as contas até a próxima entrada.'}</p>
       </div>` : ''}
@@ -389,14 +403,14 @@ export function openFinancas() {
       return `<div class="fz__k is-${tipo}"><div class="fz__kt">${tile(ic, c, 16)}<small>${lbl}</small></div><b>${V(x.valor)}</b><span>${esc(x.title)}</span><em>${dm(x.date)} · ${quando(x.date)}</em></div>`;
     };
     const vazio = !r.L.length && !A.si;
-    return `${sheetHead('Financeiro', { right: `<button class="iconbtn" data-olho aria-label="${oculto ? 'Mostrar valores' : 'Esconder valores'}">${icon(oculto ? 'eyeoff' : 'eye', 20)}</button>` })}
+    return `${sheetHead('Financeiro', { left: `<button class="btn-text" data-hist>${icon('clock', 18)} Histórico</button>`, right: `<button class="iconbtn" data-olho aria-label="${oculto ? 'Mostrar valores' : 'Esconder valores'}">${icon(oculto ? 'eyeoff' : 'eye', 20)}</button>` })}
     <div class="page page--sheet fz">
       <div class="fz__mes"><button class="iconbtn" data-m="-1" aria-label="Mês anterior">${icon('left', 18)}</button><strong>${esc(nomeMes(mk))}</strong><button class="iconbtn" data-m="1" aria-label="Próximo mês">${icon('right', 18)}</button></div>
 
       <section class="fz__hero${A.base < 0 ? ' is-neg' : ''}">
         <button class="fz__htop" data-saldo>${icon('bank', 15)} ${A.si ? 'Tenho nas contas' : 'Quanto tenho hoje?'} <span>${icon('edit', 12)}</span></button>
         <div class="fz__big">${A.si || r.L.length ? num('saldo', A.atual ? A.base : r.saldo, 'data-delta data-zero="1"') : '<span class="fz__vazio">Toque para informar</span>'}</div>
-        ${A.atual && r.L.length ? `<button class="fz__hoje" data-como>${icon('cash', 15)} Hoje pode gastar <b>${V(periodos(A).P[0].porDia)}</b> ${icon('right', 14)}</button>` : ''}
+        ${A.atual && r.L.length ? `<button class="fz__hoje" data-como>${icon('cash', 15)} Hoje pode gastar <b>${V(A.porDia)}</b> ${icon('right', 14)}</button>` : ''}
       </section>
       <div class="fz__acts">
         <button data-op2="in"><i>${icon('plus', 22)}</i><span>Entrou</span></button>
@@ -477,6 +491,7 @@ export function openFinancas() {
           if (x.item) import('./views/personal.js').then((m) => m.openPersonalEditor(x.item.id)).catch(() => {});
         });
         on('[data-vida]', () => editarCustoVida(re));
+        on('[data-hist]', () => openHistorico(re));
         on('[data-disp]', (b) => { dispensa(b.dataset.disp); toast('Ok, não aviso mais disso'); desenha(); });
         on('[data-vp]', () => { verPagas = !verPagas; desenha(); });
         on('[data-vr]', () => { verRecebidas = !verRecebidas; desenha(); });
@@ -553,7 +568,7 @@ function editarCustoVida(depois) {
     html: `<div class="dialog fin__novo"><h3>Quanto você gasta pra viver por dia?</h3>
       <p class="fhelp">Comida, passagem/combustível, coisas de casa${/sim|caminho/.test(String(store.profile?.vida?.filhos || '')) ? ', filhos' : ''}. O app guarda esse dinheiro antes de mandar pagar contas, pra você não ficar sem nada até o próximo salário.</p>
       <div class="fz__cvl">${cv.itens.map(([n, v]) => `<div><span>${esc(n)}</span><b>${brl(v)}</b></div>`).join('')}<div class="is-t"><span>Hoje uso</span><b>${brl(cv.dia)}/dia</b></div></div>
-      <input class="input fin__valor" data-v inputmode="decimal" placeholder="${esc(String(cv.dia.toFixed(2)).replace('.', ','))}">
+      <input class="input fin__valor" data-v inputmode="numeric" placeholder="${esc(String(cv.dia.toFixed(2)).replace('.', ','))}">
       <button class="btn btn--primary btn--block" data-ok>Usar este valor</button>
       <button class="btn btn--ghost btn--block" data-auto>Deixar o app calcular</button>
       <button class="btn btn--ghost btn--block" data-close>Cancelar</button></div>`,
@@ -569,7 +584,7 @@ function editarSaldo(depois) {
     className: 'sheet--dialog',
     html: `<div class="dialog fin__novo"><h3>Quanto você tem hoje?</h3>
       <p class="fhelp">Some todas as suas contas: banco, carteira digital e dinheiro em casa. Daqui pra frente o app soma o que entra e tira o que sai.</p>
-      <input class="input fin__valor" data-v inputmode="decimal" placeholder="R$ 0,00" value="${si ? esc(String(sa.toFixed(2)).replace('.', ',')) : ''}">
+      <input class="input fin__valor" data-v inputmode="numeric" placeholder="R$ 0,00" value="${si ? esc(String(sa.toFixed(2)).replace('.', ',')) : ''}">
       <button class="btn btn--primary btn--block" data-ok>Salvar saldo</button>
       ${si ? '<button class="btn btn--ghost btn--block" data-del>Não quero usar saldo</button>' : ''}
       <button class="btn btn--ghost btn--block" data-close>Cancelar</button></div>`,
@@ -606,7 +621,7 @@ function editarRenda(r, depois) {
     className: 'sheet--tall',
     html: `${sheetHead(r ? 'Renda fixa' : 'Nova renda fixa', { left: '<button class="btn-text" data-close>Cancelar</button>', right: '<button class="btn btn--primary btn--sm" data-ok>Salvar</button>' })}
     <div class="page page--sheet fin__novo fz">
-      <input class="input fin__valor fin__valor--in" data-v inputmode="decimal" placeholder="R$ 0,00" aria-label="Valor" value="${r ? esc(String(r.valor).replace('.', ',')) : ''}">
+      <input class="input fin__valor fin__valor--in" data-v inputmode="numeric" placeholder="R$ 0,00" aria-label="Valor" value="${r ? esc(String(r.valor).replace('.', ',')) : ''}">
       <p class="fz__vp" data-vparte></p>
       ${grade(TOP, TODOS, tipo, 'tp', (k) => RENDA_CURTO[k], () => '#12A150', (k) => RENDA_IC[k])}
       <div data-outro ${tipo === 'outro' ? '' : 'hidden'}><input class="input" data-ot placeholder="Que renda é essa? Ex.: Uber, bolos, garagem" maxlength="60" value="${esc(r?.outro || '')}"></div>
@@ -656,7 +671,7 @@ function novoLancamento(tipo, modo, depois) {
     className: 'sheet--tall',
     html: `${sheetHead(titulo, { left: '<button class="btn-text" data-close>Cancelar</button>', right: '<button class="btn btn--primary btn--sm" data-ok>Salvar</button>' })}
     <div class="page page--sheet fin__novo fz">
-      <input class="input fin__valor fin__valor--${tipo}" data-v inputmode="decimal" placeholder="R$ 0,00" aria-label="Valor">
+      <input class="input fin__valor fin__valor--${tipo}" data-v inputmode="numeric" placeholder="R$ 0,00" aria-label="Valor">
       ${grade(TOP, TODOS, cat, 'ct', (k) => curto(k, CATS_), (k) => (tipo === 'in' ? '#12A150' : corCat(k)), (k) => CATS_[k][1])}
       <div data-cout hidden><input class="input" data-co placeholder="O que é? Ex.: conserto do celular" maxlength="60"></div>
       <input class="input" data-t placeholder="${tipo === 'in' ? 'Descrição (opcional) · ex.: Pix da Ana' : agora ? 'Descrição (opcional)' : 'Nome (opcional) · ex.: Luz da casa'}" maxlength="80">
@@ -824,3 +839,106 @@ const LSD = () => `lembra.fin.ok.${store.user?.uid || 'x'}`;
 export const dispensadas = () => { try { return new Set(JSON.parse(localStorage.getItem(LSD()) || '[]')); } catch { return new Set(); } };
 export const dispensa = (t) => { try { const d = dispensadas(); d.add(t); localStorage.setItem(LSD(), JSON.stringify([...d].slice(-80))); } catch { /* ok */ } };
 if (typeof window !== 'undefined') window.__lembraFin = { saldoAtual, movimentos, checagens, saldoInfo };
+
+/* ---------- MÁSCARA DE DINHEIRO: digita só números e já sai "R$ 1.234,56" (como app de banco) ---------- */
+export const formataDigitado = (txt) => { const d = String(txt || '').replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 11); if (!d) return ''; const c = Number(d); return brl(c / 100); };
+const comoMascara = (v) => (Number(v) > 0 ? brl(v) : '');
+if (typeof document !== 'undefined' && !window.__finMascara) {
+  window.__finMascara = true;
+  document.addEventListener('input', (e) => { const el = e.target; if (!(el && el.classList && el.classList.contains('fin__valor'))) return; el.value = formataDigitado(el.value); try { el.setSelectionRange(el.value.length, el.value.length); } catch { /* ok */ } });
+  document.addEventListener('focusin', (e) => { const el = e.target; if (el && el.classList && el.classList.contains('fin__valor') && el.value && !/^R\$/.test(el.value)) el.value = comoMascara(numeroBR(el.value)); });
+}
+
+/* ---------- HISTÓRICO: tudo que foi lançado, com desfazer, editar, excluir e zerar ---------- */
+const ehLancamento = (x) => x && Number(x.valor) > 0 && !x.kind && (x.fin || x.cat === 'pagar' || x.cat === 'receber');
+export function lancamentos() { return personal.items.filter(ehLancamento).sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0)); }
+/* exclui um lançamento e o que ele mexeu no saldo; devolve uma função que desfaz */
+export function excluiLancamento(id) {
+  const it = personal.items.find((x) => x.id === id); if (!it) return null;
+  const movs = movimentos().filter((m) => String(m.k).startsWith(`${id}|`) || m.k === id);
+  if (movs.length) savePersonal({ id: 'fin-movs', kind: 'movs', L: movimentos().filter((m) => !movs.includes(m)) });
+  removePersonal(id, { via: 'financeiro' });
+  return () => { restorePersonal([id]); if (movs.length) savePersonal({ id: 'fin-movs', kind: 'movs', L: [...movimentos(), ...movs].slice(-400) }); };
+}
+/* zera o financeiro inteiro (vai para a lixeira, dá para desfazer) */
+export function zeraFinanceiro() {
+  const lote = novoLote(), movs = movimentos().slice();
+  const ids = [...lancamentos().map((x) => x.id), ...rendas().map((x) => x.id), ...['fin-saldo', 'fin-vida', 'fin-movs'].filter((k) => personal.items.some((x) => x.id === k))];
+  ids.forEach((id) => removePersonal(id, { via: 'financeiro', lote }));
+  return { n: ids.length, desfaz: () => { restorePersonal(ids); if (movs.length && !movimentos().length) savePersonal({ id: 'fin-movs', kind: 'movs', L: movs }); } };
+}
+const quandoFoi = (ms) => { if (!ms) return ''; const d = new Date(ms); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+export function openHistorico(depois) {
+  const desfazer = [];
+  const lembra = (txt, fn) => { desfazer.push({ txt, fn }); };
+  const linha = (ic, c, tit, sub, v, tipo, acoes) => `<div class="fh__row">${tile(ic, c, 18)}<div class="fh__t"><b>${esc(tit)}</b><small>${sub}</small></div><b class="fh__v is-${tipo}">${tipo === 'out' ? '−' : tipo === 'in' ? '+' : ''}${brl(v)}</b><div class="fh__a">${acoes}</div></div>`;
+  const html = () => {
+    const L = lancamentos(), R = rendas(), M = movimentos().slice().reverse(), si = saldoInfo(), vida = personal.items.find((x) => x.id === 'fin-vida');
+    const vazio = !L.length && !R.length && !M.length && !si && !vida;
+    return `${sheetHead('Histórico', { left: '<button class="btn-text" data-close>Fechar</button>' })}
+    <div class="page page--sheet fz fh">
+      ${desfazer.length ? `<button class="fh__undo" data-undo>${icon('refresh', 18)}<span>Desfazer: <b>${esc(desfazer[desfazer.length - 1].txt)}</b></span></button>` : ''}
+      <p class="fhelp">Lançou algo errado? Toque em <b>Editar</b> para corrigir o valor ou em <b>Excluir</b> para tirar. O saldo e o "pode gastar" se ajustam na hora.</p>
+      ${vazio ? `<p class="fz__nada">Nada lançado ainda.</p>` : ''}
+      ${si ? `<section class="fz__sec"><h3><span>${icon('bank', 16)} Saldo informado</span></h3>${linha('bank', '#0E8C8A', 'Quanto você tinha', `informado em ${quandoFoi(si.at)}`, Number(si.valor) || 0, 'neutro', `<button data-esaldo>Editar</button><button class="is-del" data-xsaldo>Excluir</button>`)}</section>` : ''}
+      ${L.length ? `<section class="fz__sec"><h3><span>${icon('receipt', 16)} Lançamentos</span><b>${L.length}</b></h3>${L.map((x) => { const tp = ehReceita(x) ? 'in' : 'out', { ic, c } = icDe({ tipo: tp, finCat: x.finCat, item: x }); return linha(ic, c, x.title || 'Sem nome', `${tp === 'in' ? 'Entrada' : 'Saída'} · ${dm(x.date)}${x.repeat && x.repeat !== 'none' ? ' · repete' : ''}`, Number(x.valor), tp, `<button data-ed="${esc(x.id)}">Editar</button><button class="is-del" data-ex="${esc(x.id)}">Excluir</button>`); }).join('')}</section>` : ''}
+      ${R.length ? `<section class="fz__sec"><h3><span>${icon('briefcase', 16)} Rendas fixas</span></h3>${R.map((r) => linha('briefcase', '#12A150', r.title || TIPOS_RENDA[r.tipoRenda] || 'Renda', FREQS[r.freq] || 'Todo mês', Number(r.valor) || 0, 'in', `<button data-er="${esc(r.id)}">Editar</button><button class="is-del" data-xr="${esc(r.id)}">Excluir</button>`)).join('')}</section>` : ''}
+      ${M.length ? `<section class="fz__sec"><h3><span>${icon('cash', 16)} Movimentos do saldo</span></h3>${M.slice(0, 60).map((m) => linha(m.t === 'in' ? 'plus' : 'cart', m.t === 'in' ? '#12A150' : '#E5484D', m.n || (m.t === 'in' ? 'Entrada' : 'Saída'), `${quandoFoi(m.at)}${m.ns ? ' · não mexeu no saldo' : ''}`, m.v, m.t, `<button class="is-del" data-xm="${esc(m.k)}">Desfazer</button>`)).join('')}</section>` : ''}
+      ${vazio ? '' : `<section class="fz__card fh__zera"><h3>${icon('alert', 16)} Começar do zero</h3><p class="fhelp">Apaga saldo, lançamentos, rendas e movimentos do Financeiro (a agenda continua). Fica na lixeira por 24 h e dá para desfazer.</p>
+        <button class="btn btn--block fh__bz" data-zera>Zerar e recadastrar tudo</button></section>`}
+    </div>`;
+  };
+  let solta = null;
+  openSheet({
+    className: 'sheet--tall', html: html(), onClose: () => { solta && solta(); depois && depois(); },
+    onMount: (s) => {
+      let tm; solta = personal.on(() => { clearTimeout(tm); tm = setTimeout(() => { if (s.el.isConnected) desenha(); }, 120); });
+      const desenha = () => { s.set(html()); bind(); };
+      const on = (q, f) => s.el.querySelectorAll(q).forEach((b) => (b.onclick = (e) => { e.stopPropagation(); f(b); }));
+      const bind = () => {
+        on('[data-undo]', () => { const u = desfazer.pop(); if (u) { u.fn(); toast('Desfeito ✓'); } desenha(); });
+        on('[data-ex]', async (b) => {
+          const it = personal.items.find((x) => x.id === b.dataset.ex); if (!it) return;
+          const { confirmDialog } = await import('./components.js');
+          if (!(await confirmDialog({ title: `Excluir ${brl(it.valor)}?`, text: `${it.title || 'Lançamento'}. O saldo volta a ficar como antes dele.`, ok: 'Excluir', danger: true }))) return;
+          const d = excluiLancamento(it.id); if (d) lembra(`excluir ${it.title || 'lançamento'} (${brl(it.valor)})`, d); toast(`Excluído: ${brl(it.valor)}`); desenha();
+        });
+        on('[data-ed]', (b) => editaValor(personal.items.find((x) => x.id === b.dataset.ed), lembra, desenha));
+        on('[data-er]', (b) => editarRenda(rendas().find((y) => y.id === b.dataset.er), desenha));
+        on('[data-xr]', (b) => { const r = rendas().find((y) => y.id === b.dataset.xr); if (!r) return; removePersonal(r.id, { via: 'financeiro' }); lembra(`excluir renda ${r.title || ''}`, () => restorePersonal([r.id])); toast('Renda excluída'); desenha(); });
+        on('[data-xm]', (b) => { const m = movimentos().find((y) => y.k === b.dataset.xm); if (!m) return; tiraMov(m.k); lembra(`desfazer ${m.n || 'movimento'} (${brl(m.v)})`, () => savePersonal({ id: 'fin-movs', kind: 'movs', L: [...movimentos(), m].slice(-400) })); toast(`${m.t === 'in' ? 'Tirei' : 'Devolvi'} ${brl(m.v)} ${m.t === 'in' ? 'do' : 'ao'} saldo`); desenha(); });
+        on('[data-esaldo]', () => editarSaldo(desenha));
+        on('[data-xsaldo]', () => { const si = saldoInfo(); if (!si) return; removePersonal('fin-saldo', { via: 'financeiro' }); lembra('excluir o saldo informado', () => restorePersonal(['fin-saldo'])); toast('Saldo excluído'); desenha(); });
+        on('[data-zera]', async () => {
+          const { confirmDialog } = await import('./components.js');
+          if (!(await confirmDialog({ title: 'Zerar todo o Financeiro?', text: 'Saldo, lançamentos, rendas e movimentos saem. Você pode desfazer logo em seguida ou pela lixeira em até 24 h.', ok: 'Zerar tudo', danger: true }))) return;
+          const z = zeraFinanceiro(); lembra('zerar tudo', z.desfaz); toast(`Financeiro zerado (${z.n} itens). Vamos recadastrar?`);
+          s.close(); setTimeout(() => editarSaldo(depois), 350);
+        });
+      };
+      bind();
+    },
+  });
+}
+/* corrigir o valor de um lançamento (e o que ele já mexeu no saldo) */
+function editaValor(it, lembra, depois) {
+  if (!it) return;
+  openSheet({
+    className: 'sheet--dialog',
+    html: `<div class="dialog fin__novo"><h3>Corrigir valor</h3><p class="fhelp">${esc(it.title || 'Lançamento')}</p>
+      <input class="input fin__valor" data-v inputmode="numeric" value="${esc(brl(it.valor))}">
+      <button class="btn btn--primary btn--block" data-ok>Salvar</button><button class="btn btn--ghost btn--block" data-close>Cancelar</button></div>`,
+    onMount: (a) => {
+      const inp = a.el.querySelector('[data-v]'); setTimeout(() => inp.focus(), 200);
+      a.el.querySelector('[data-ok]').onclick = () => {
+        const v = numeroBR(inp.value); if (!(v > 0)) return toast('Escreva o valor.');
+        const antes = { ...it }, movAntes = movimentos().slice();
+        savePersonal({ ...it, valor: v });
+        const L = movimentos().map((m) => (String(m.k).startsWith(`${it.id}|`) ? { ...m, v } : m));
+        if (L.some((m, i) => m !== movAntes[i])) savePersonal({ id: 'fin-movs', kind: 'movs', L });
+        lembra(`corrigir ${it.title || 'valor'} (${brl(antes.valor)} → ${brl(v)})`, () => { savePersonal(antes); savePersonal({ id: 'fin-movs', kind: 'movs', L: movAntes }); });
+        toast(`Corrigido: ${brl(antes.valor)} → ${brl(v)}`); a.close(); depois && depois();
+      };
+    },
+  });
+}
