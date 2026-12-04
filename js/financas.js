@@ -112,7 +112,7 @@ export function periodos(A) {
     p.porDia = Math.max(0, melhor);
     caixa = caixa + net[i] - p.porDia * p.dias;
     p.livre = p.chega + net[i]; p.passa = Math.max(0, caixa + reserva); p.falta = caixa < -reserva - 0.005 ? -(caixa + reserva) : 0;
-    p.reserva = i === 0 ? reserva : 0; p.guarda = 0; p.ok = p.porDia >= cv.dia;
+    p.reserva = i === 0 ? reserva : 0; p.guarda = 0; p.ok = p.porDia >= cv.dia; p.essencial = Math.min(p.porDia, cv.dia); p.livreDia = Math.max(0, p.porDia - cv.dia);
   });
   return { P, cv, reserva };
 }
@@ -125,7 +125,7 @@ export function custoVida(A) {
   const p = store.profile || {}, vida = p.vida || {};
   const filhos = /sim|caminho/.test(String(vida.filhos || '')) ? Math.max(1, Number(vida.qtdFilhos) || 1) : 0;
   const trabalha = !!p.profession;
-  const itens = [['Comida', 25], ...(trabalha ? [['Passagem / combustível', 15]] : []), ['Casa (mercado, limpeza)', 8], ...(filhos ? [[`Filho${filhos > 1 ? 's' : ''}`, 18 * filhos]] : []), ['Imprevistos', 5]];
+  const itens = [['Comida', 25], ...(trabalha ? [['Passagem / combustível', 15]] : []), ['Casa (mercado, limpeza)', 8], ['Cuidados (remédio, água, higiene, cabelo)', 8], ...(filhos ? [[`Filho${filhos > 1 ? 's' : ''}`, 18 * filhos]] : []), ['Imprevistos', 5]];
   const est = itens.reduce((t2, [, v]) => t2 + v, 0);
   // gastos reais do dia a dia (sem contar contas grandes): se já tem uma semana de lançamentos, vale o real
   const real = A && A.diasPassados >= 7 && A.mediaDia > 0 ? A.mediaDia : 0;
@@ -304,7 +304,7 @@ export function analise(mk = mesDe(todayKey())) {
   const cats = {}; r.L.filter((x) => x.tipo === 'out').forEach((x) => { const k = x.finCat || (x.item?.cat === 'pagar' ? 'contas' : 'outro'); cats[k] = (cats[k] || 0) + x.valor; });
   const porCat = Object.entries(cats).map(([k, v]) => ({ k, v, nome: CAT_OUT[k]?.[0]?.replace(' (escrever)', '') || 'Outro', ic: CAT_OUT[k]?.[1] || 'plus' })).sort((a2, b2) => b2.v - a2.v);
   const A0 = { reservaMes, reservaCaixa, reserva: proxIn ? reservaCaixa : reservaMes, r, si, sa, atras, comp, fimMes, diasRest, diasPassados, livreMes, porDiaMes, porDiaCaixa, livreCaixa, diasCaixa, pagarAntes, proxIn, apertado, porDia, gastoVar, mediaDia, mediaSai, mediaEntra, nota, nivel, porCat, atual, base, livre: livreMes };
-  if (atual && r.L.length) { const per = periodos(A0); A0.porDia = per.P[0].porDia; A0.reserva = per.reserva; }
+  if (atual && r.L.length) { const per = periodos(A0); A0.porDia = per.P[0].porDia; A0.reserva = per.reserva; A0.livreDia = per.P[0].livreDia; A0.essencialDia = per.P[0].essencial; A0.cvDia = per.cv.dia; }
   return A0;
 }
 const diffDias = (a, b) => Math.round((new Date(`${b}T12:00`) - new Date(`${a}T12:00`)) / 864e5);
@@ -320,7 +320,7 @@ export function openComoCalcula(mk = mesDe(todayKey())) {
     className: 'sheet--tall',
     html: `${sheetHead('Quanto posso gastar?')}
     <div class="page page--sheet fcc">
-      <div class="fcc__res"><small>Você pode gastar</small><b>${brl(A.porDia)}<em>/dia</em></b><span>${brl(A.porDia * 7)} por semana${A.proxIn && A.porDiaCaixa < A.porDiaMes ? ` · até o dia ${Number(A.proxIn.date.slice(8))}; depois sobe` : ` · ${brl(A.porDia * A.diasRest)} até ${ultimoDia(mk)}/${mk.slice(5)}`}</span></div>
+      <div class="fcc__res"><small>Livre de verdade (vontades, lazer)</small><b>${brl(A.livreDia || 0)}<em>/dia</em></b><span>+ ${brl(A.essencialDia || 0)}/dia separados pro dia a dia: comida, passagem, remédio, água, higiene, cabelo · ${brl(A.reserva || 0)} guardados para imprevistos</span><span>${brl(A.porDia * 7)} por semana${A.proxIn && A.porDiaCaixa < A.porDiaMes ? ` · até o dia ${Number(A.proxIn.date.slice(8))}; depois sobe` : ` · ${brl(A.porDia * A.diasRest)} até ${ultimoDia(mk)}/${mk.slice(5)}`}</span></div>
       <h3 class="fin__h">${icon('calcl', 15)} A conta do mês</h3>
       <div class="fin__card fcc__conta">
         ${ln(A.si ? 'Saldo nas contas hoje' : 'Em mãos (recebido − pago)', brl(A.base), '', A.si ? 'o que você informou + o que entrou − o que saiu' : 'informe seu saldo para ficar mais preciso')}
@@ -424,7 +424,7 @@ export function openFinancas() {
       <section class="fz__hero${A.base < 0 ? ' is-neg' : ''}">
         <button class="fz__htop" data-saldo>${icon('bank', 15)} ${A.si ? 'Tenho nas contas' : 'Quanto tenho hoje?'} <span>${icon('edit', 12)}</span></button>
         <div class="fz__big">${A.si || r.L.length ? num('saldo', A.atual ? A.base : r.saldo, 'data-delta data-zero="1"') : '<span class="fz__vazio">Toque para informar</span>'}</div>
-        ${A.atual && r.L.length ? `<button class="fz__hoje" data-como>${icon('cash', 15)} Hoje pode gastar <b>${V(A.porDia)}</b> ${icon('right', 14)}</button>` : ''}
+        ${A.atual && r.L.length ? `<button class="fz__hoje" data-como>${icon('cash', 15)} <span class="fz__hl"><span>Livre hoje <b>${V(A.livreDia || 0)}</b></span><small>+ ${V(A.essencialDia || 0)}/dia separados pro dia a dia</small></span> ${icon('right', 14)}</button>` : ''}
       </section>
       <div class="fz__acts">
         <button data-op2="in"><i>${icon('plus', 22)}</i><span>Entrou</span></button>
@@ -448,7 +448,7 @@ export function openFinancas() {
       ${A.atual && r.L.length ? (() => { const { P, cv } = periodos(A); return `<section class="fz__card fz__tl"><h3 class="fin__h">${icon('route', 15)} Seu mês, período por período</h3>
         ${P.map((p, i) => `<div class="fz__per${p.ok ? '' : ' is-baixo'}"><span class="fz__pd"><b>${dm(p.de)}${p.dias > 1 ? `–${dm(p.ate)}` : ''}</b><small>${p.dias} ${p.dias === 1 ? 'dia' : 'dias'}</small></span>
           <span class="fz__pt"><small>${i === 0 ? `Começa com ${V(p.entra)}` : `Chega com ${V(p.chega)} + entra ${V(p.entra)} (${esc(p.fontes.map((x) => x.title).join(', '))})`}${p.sai ? ` · contas ${V(p.sai)}` : ''}${p.reserva ? ` · ${V(p.reserva)} guardados p/ imprevistos` : ''}${p.passa && i < P.length - 1 ? ` · passa ${V(p.passa)} pro seguinte` : ''}</small>
-          <b>${V(p.porDia)}<em>/dia</em></b>${p.falta ? `<small class="is-out">faltam ${V(p.falta)} para as contas deste período</small>` : p.ok ? '' : `<small class="is-out">abaixo do seu custo de vida (${V(cv.dia)}/dia)</small>`}</span></div>`).join('')}
+          <b>${V(p.livreDia)}<em>/dia livre</em></b><small>+ ${V(p.essencial)}/dia pro dia a dia (comida, passagem, remédio, higiene)</small>${p.falta ? `<small class="is-out">faltam ${V(p.falta)} para as contas deste período</small>` : p.ok ? '' : `<small class="is-out">abaixo do seu custo de vida (${V(cv.dia)}/dia)</small>`}</span></div>`).join('')}
         <p class="fhelp">Cada período começa quando cai um dinheiro. O que sobra passa para o seguinte, a reserva de imprevistos fica guardada e o valor por dia é o maior que dá pra manter sem faltar para nenhuma conta até o fim do mês.</p></section>`; })() : ''}
       ${!ord.length && A.atual && r.L.length ? `<section class="fz__card fz__dica"><div class="fz__dh"><span class="fz__masc">${sininho('comemora', { size: 64 })}</span><div class="fz__bal"><strong>Tudo pago por aqui!</strong><small>${proxIn ? `O próximo dinheiro cai ${dm(proxIn.date)}. Hoje dá pra gastar até ${V(A.porDia)}.` : 'Nenhuma conta pendente este mês. Que tal guardar uma parte?'}</small></div></div></section>` : ''}
       ${ord.length && A.atual ? (() => { const O = ordemPagar(A), nDa = O.ord.filter((o) => o.st === 'da').length, nAp = O.ord.filter((o) => o.st === 'aperta' || o.st === 'falta').length;
@@ -553,7 +553,7 @@ function openAnalise(mk, depois) {
           <div><small>Sobra do mês</small><b>${V(r.saldo)}</b><em>entra ${V(r.entra)} − sai ${V(r.sai)}</em></div>
         </div></section>` : ''}
       ${(() => { const C = checagens(); return `<section class="fin__card"><h3 class="fin__h">${icon('search', 15)} Pontos de atenção</h3>${C.length ? C.map((c) => `<div class="fz__al is-n${c.nivel}">${icon(c.ic, 18)}<div><b>${esc(c.titulo)}</b><small>${esc(c.texto)}</small></div></div>`).join('') : `<p class="fhelp">${icon('check', 13)} Conferi tudo: nada fora do lugar.</p>`}</section>`; })()}
-      ${A.atual ? `<button class="fz__analise" data-como>${tile('calcl', '#0E8C8A', 18)}<span><b>Pode gastar ${V(A.porDia)}/dia</b><small>ver a conta, seu ritmo e médias</small></span>${icon('right', 16)}</button>` : ''}
+      ${A.atual ? `<button class="fz__analise" data-como>${tile('calcl', '#0E8C8A', 18)}<span><b>Livre: ${V(A.livreDia || 0)}/dia</b><small>ver a conta, seu ritmo e médias</small></span>${icon('right', 16)}</button>` : ''}
       ${A.porCat.length ? `<section class="fin__card"><h3 class="fin__h">${icon('chart', 15)} Para onde vai seu dinheiro</h3>${A.porCat.slice(0, 8).map((c) => `<div class="fin__cat">${tile(c.ic, corCat(c.k), 15)}<div><div class="fin__cat-t"><strong>${esc(c.nome)}</strong><b>${V(c.v)}</b></div><div class="fin__bar"><i style="width:${r.sai ? (c.v / r.sai) * 100 : 0}%;background:${corCat(c.k)}"></i></div></div><small>${r.sai ? pct(c.v / r.sai) : ''}</small></div>`).join('')}</section>` : ''}
       <section class="fin__card"><h3 class="fin__h">${icon('briefcase', 15)} Rendas fixas</h3>
         ${rs.length ? rs.map((x) => `<button class="fin__rf" data-er="${esc(x.id)}">${tile(RENDA_IC[x.tipoRenda] || 'bank', '#12A150', 16)}<span><strong>${esc(x.title || (x.tipoRenda === 'outro' ? x.outro : TIPOS_RENDA[x.tipoRenda]) || 'Renda')}</strong><small>${esc(diasTxt(x))}</small></span><b>${V(x.valor)}</b>${icon('right', 16)}</button>`).join('') : '<p class="fhelp">Nenhuma ainda.</p>'}
@@ -735,7 +735,7 @@ export function cartaoFinancas() {
   return `<button class="pfin pfin--fin" data-action="financas">
     <span class="pfin__b"><small>${icon('bank', 12)} ${A.si ? 'Saldo nas contas' : 'Em mãos no mês'}</small><b>${oculto ? 'R$ •••••' : brl(A.base)}</b>
     <span class="pfin__io"><i class="is-in">↑ ${oculto ? '•••' : brl(r.entra)}</i><i class="is-out">↓ ${oculto ? '•••' : brl(r.sai)}</i>${A.nivel ? `<i class="pfin__tag is-${A.nivel.k}">${esc(A.nivel.t)}</i>` : ''}</span>
-    <span>${A.atual && A.porDia ? `Pode gastar ${oculto ? '•••' : brl(A.porDia)}/dia` : `Falta pagar ${oculto ? '•••' : brl(r.aPagar)}`}${prox.length ? ` · ${prox.length} ${prox.length === 1 ? 'conta/entrada' : 'contas/entradas'} em 3 dias` : ''}</span></span>
+    <span>${A.atual && A.porDia ? `Livre: ${oculto ? '•••' : brl(A.livreDia || 0)}/dia` : `Falta pagar ${oculto ? '•••' : brl(r.aPagar)}`}${prox.length ? ` · ${prox.length} ${prox.length === 1 ? 'conta/entrada' : 'contas/entradas'} em 3 dias` : ''}</span></span>
     ${icon('right', 18)}
   </button>`;
 }
@@ -771,8 +771,8 @@ export function respostaDinheiro(q) {
     fala = A.si ? `Você tem ${brl(A.base)} nas contas agora. Se tudo cair e tudo for pago, termina o mês com ${brl(A.fimMes)}.` : `Pelo que você lançou, tem ${brl(A.base)} em mãos neste mês. Informe seu saldo no Financeiro para eu ser mais preciso.`;
     corpo = `<div class="lbr__tot"><small>${A.si ? 'Saldo nas contas' : 'Em mãos no mês'}</small><b>${brl(A.base)}</b><span>vai entrar ${brl(r.aReceber)} · falta pagar ${brl(r.aPagar)} · fim do mês ${brl(A.fimMes)}</span></div>${contas.slice(0, 3).map(row).join('')}`;
   } else if (k === 'gastar') {
-    fala = `Hoje você pode gastar até ${brl(A.porDia)}${A.apertado ? `, até o dinheiro de ${dm(A.proxIn.date)} cair` : ''}. Isso dá ${brl(A.porDia * 7)} por semana.`;
-    corpo = `<div class="lbr__tot is-in"><small>Pode gastar hoje</small><b>${brl(A.porDia)}</b><span>seu ritmo: ${brl(A.mediaDia)}/dia</span></div>`;
+    fala = `Pro dia a dia (comida, passagem, remédio, higiene) separei ${brl(A.essencialDia || 0)} por dia. Livre de verdade, pra vontades, sobram ${brl(A.livreDia || 0)} por dia. E ${brl(A.reserva || 0)} ficam guardados para imprevistos.`;
+    corpo = `<div class="lbr__tot is-in"><small>Livre hoje</small><b>${brl(A.livreDia || 0)}</b><span>seu ritmo: ${brl(A.mediaDia)}/dia</span></div>`;
   } else {
     const top = A.porCat.slice(0, 5);
     fala = top.length ? `Seu maior gasto do mês é ${top[0].nome}: ${brl(top[0].v)}.` : 'Você ainda não lançou gastos este mês.';

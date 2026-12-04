@@ -4760,3 +4760,6 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .fh__zera { margin-top: 18px; border: 1px solid rgba(229,72,77,.35); }
 .fh__zera h3 { display: flex; align-items: center; gap: 8px; color: #E5484D; margin: 0 0 6px; font: 900 16px Nunito, system-ui, sans-serif; }
 .fh__bz { background: #E5484D !important; color: #fff !important; }
+.fz__hl { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; flex: 1; min-width: 0; }
+.fz__hl > span { white-space: nowrap; }
+.fz__hl small { font-weight: 700; opacity: .85; font-size: 12.5px; white-space: nowrap; }
