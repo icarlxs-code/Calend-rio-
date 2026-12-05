@@ -1528,6 +1528,10 @@ function startApp() {
   // atualiza o cadastro deste celular para notificações (se já tiver permissão)
   // avisos já liberados neste celular: o aparelho passa a avisar a conta que entrou (também conta nova)
   if (store.mode === 'cloud' && push.permission() === 'granted') { push.register().catch(() => {}); setTimeout(() => push.register().catch(() => {}), 20000); setTimeout(() => push.register().catch(() => {}), 90000); }
+  // a inscrição do iPhone pode vencer sem aviso: recadastra ao voltar para o app (no máximo a cada 6 h) e quando o service worker pedir
+  { const renova = (forca) => { try { const k = 'lembra.push-renovado', t = Number(localStorage.getItem(k)) || 0; if (!forca && Date.now() - t < 6 * 3600e3) return; if (store.mode !== 'cloud' || push.permission() !== 'granted') return; localStorage.setItem(k, String(Date.now())); push.register().catch(() => {}); } catch { /* ok */ } };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') renova(false); });
+    navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.t === 'push-renovar') renova(true); }); }
   setTimeout(() => openDeepLink(), 300);
 }
 

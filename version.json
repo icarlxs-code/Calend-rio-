@@ -1,17 +1,17 @@
 {
-  "version": "2.53.1",
-  "build": "okrwe4i5",
+  "version": "2.53.2",
+  "build": "u5rl5z2k",
   "date": "2026-12-05",
   "min": "2.34.0",
-  "title": "Diário dos avisos sempre visível",
+  "title": "Avisos que não param",
   "notes": [
+    "Avisos mais confiáveis: o celular renova sozinho a inscrição de notificações e o servidor se confere a cada hora e religa quem tinha parado.",
     "\"Ver o que o servidor enviou\" agora aparece sempre em Configurações → Notificações, mesmo sem permissão dada.",
     "Minha saúde redesenhada: no topo só o que importa hoje (um botão), depois o que você acompanha e, por fim, seus dados.",
     "Registrar sintoma em 3 passos: escolher, dizer quanto incomoda e conferir antes de salvar.",
     "Perguntas uma por tela, com Voltar e Pular, e um resumo para conferir antes de salvar.",
     "Tudo tem Desfazer logo depois de salvar. Cada registro e cada resposta podem ser editados ou apagados no próprio sintoma.",
-    "Fase e método em passo a passo; cirurgias, exames e remédios com Apagar em cada item.",
-    "O cartão Minha saúde subiu no Meu ciclo, logo abaixo dos botões rápidos."
+    "Fase e método em passo a passo; cirurgias, exames e remédios com Apagar em cada item."
   ],
-  "builtAt": "2026-12-05T09:33:21.333Z"
+  "builtAt": "2026-12-05T09:37:06.956Z"
 }

@@ -64,21 +64,23 @@ export async function seedTodos(env, now = Date.now()) {
    versículo, água…). Se alguém saiu da fila por qualquer motivo (servidor reiniciou, erro, conta trocada),
    volta agora, em vez de ficar sem mensagens para sempre. */
 export async function garanteFila(env, now = Date.now()) {
-  const dia = new Date(now - 3 * 3600e3).toISOString().slice(0, 10), marca = `fila-ok:${dia}`;
+  // a cada hora (não mais só uma vez por dia): quem saiu da fila volta, e quem ficou parado no passado é destravado
+  const hora = new Date(now).toISOString().slice(0, 13), marca = `fila-ok:${hora}`;
   if (await env.CAL.get(marca)) return 0;
-  await env.CAL.put(marca, String(now), { expirationTtl: 3 * 86400 });
+  await env.CAL.put(marca, String(now), { expirationTtl: 2 * 3600 });
   const D = dueOf(env);
   let n = 0;
   for (const id of Object.keys(await regAll(env))) {
-    if ((await D.get(`amg:${id}`)) !== null) continue;
+    const at = await D.get(`amg:${id}`);
+    if (at !== null && at > now - 60 * 60e3) continue; // na fila e em dia
     if (!(await env.CAL.get(`pprofile:${id}`))) continue; // ainda não abriu o app novo: entra quando abrir
     await D.set(`amg:${id}`, now); n++;
+    try { const c = `nlog:${id}`, L = (await env.CAL.get(c, 'json')) || []; L.push({ at: now, k: 'amigo', r: at === null ? 'religado: tinha saído da fila' : 'religado: checagem estava parada' }); await env.CAL.put(c, JSON.stringify(L.slice(-120)), { expirationTtl: 3 * 86400 }); } catch { /* ok */ }
   }
   if (n) console.log(`fila do amigo: ${n} pessoas voltaram`);
   return n;
 }
 
-/* manda o que venceu de uma lista; devolve quantos e grava o próximo horário */
 async function dueList(env, { itemsKey, sentKey, dueKey, member, send, now, pref }) {
   const raw = await env.CAL.get(itemsKey, 'json');
   const items = Array.isArray(raw) ? raw : (raw && raw.items) || [];

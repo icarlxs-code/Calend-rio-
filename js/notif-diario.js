@@ -1,6 +1,6 @@
 /* "Ver o que o servidor enviou": o diário de entrega dos últimos 3 dias (só tipo e resultado, nunca o texto).
    Mostra se os avisos estão saindo, sendo segurados (limite, tipo desligado) ou se a Apple/Google recusou. */
-import { api } from './avisos.js';
+import { api, permission, deviceRegistered, register } from './avisos.js';
 import { openSheet, sheetHead, toast } from './components.js';
 import { esc } from './utils.js';
 const NOME = { morning: 'Bom dia', night: 'Boa noite', water: 'Água', lunch: 'Almoço', dinner: 'Jantar', motivation: 'Motivação', counsel: 'Conselho', mind: 'Mente', verse: 'Versículo', selfcare: 'Pausa', habit: 'Hábito', agenda: 'Agenda', checkin: 'Algo pra marcar', streak: 'Sequência', rank: 'Ranking', social: 'Pessoas', amigo: 'Mensagens do dia' };
@@ -10,7 +10,13 @@ export async function abreDiario() {
   try { d = await api('/notif/diario', {}); } catch (e) { return toast(e.message || 'Não consegui ver agora.'); }
   const L = (d.diario || []).slice().reverse(), hoje = new Date().toDateString();
   const deHoje = L.filter((x) => new Date(x.at).toDateString() === hoje), ok = deHoje.filter((x) => /^[1-9]/.test(x.r)).length;
-  const resumo = !d.aparelhos.length ? 'Este servidor não tem nenhum aparelho seu com avisos ligados. Toque em "Ativar" nas notificações.'
+  // o estado DESTE celular vem primeiro: sem permissão ou sem cadastro, nada chega aqui, por melhor que o servidor esteja
+  const perm = permission();
+  if (perm === 'granted' && !deviceRegistered()) await register().catch(() => {});
+  const local = perm === 'denied' ? 'Este celular bloqueou as notificações do Lembra. Ligue em Ajustes do iPhone → Notificações → Lembra.'
+    : perm !== 'granted' ? 'Este celular ainda não deu permissão de notificação. Toque em "Ativar" nas notificações.'
+    : !deviceRegistered() ? 'Este celular não conseguiu se cadastrar no servidor. Abra de novo com internet.' : '';
+  const resumo = local ? local : !d.aparelhos.length ? 'Este servidor não tem nenhum aparelho seu com avisos ligados. Toque em "Ativar" nas notificações.'
     : !d.perfil ? 'As mensagens do dia estão paradas: o app ainda não mandou seu perfil. Abra o Lembra uma vez com internet.'
     : `Hoje: ${ok} de ${deHoje.length} tentativas chegaram ao serviço de avisos do celular.`;
   openSheet({

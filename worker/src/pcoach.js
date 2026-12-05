@@ -524,7 +524,7 @@ export async function amigoOne(env, sendToMember, m, now = Date.now(), rankInfo 
   if (!prof) { // ainda não abriu o app novo (o app manda o perfil em /personal): fica anotado no diário de entrega
     if (changed) await env.CAL.put(key, JSON.stringify(st));
     try { const c = `nlog:${m.id}`, L = (await env.CAL.get(c, 'json')) || []; L.push({ at: now, k: 'amigo', r: 'parado: o app ainda não mandou o perfil' }); await env.CAL.put(c, JSON.stringify(L.slice(-120)), { expirationTtl: 3 * 86400 }); } catch { /* ok */ }
-    return { sent: 0, nextAt: null };
+    return { sent: 0, nextAt: now + 60 * 60e3 }; // tenta de novo em 1 h (nunca sai da fila)
   }
   if (!fresh) { st.win = dayWindow(prof.prefs || {}); st.winAt = now; changed = true; }
   if (st.tz !== (prof.tz || TZ0)) { st.tz = prof.tz || TZ0; changed = true; }
