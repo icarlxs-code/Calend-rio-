@@ -1,9 +1,12 @@
 {
-  "version": "2.58.3",
+  "version": "2.58.4",
   "date": "2026-12-05",
   "min": "2.34.0",
   "title": "Meu ciclo que conversa com você e assistente que conhece seus números",
   "notes": [
+    "Seu quadro, dia após dia: o que você sentiu ontem entra em sincronia com o que sente hoje. O Lembra junta o Meu ciclo e a Minha saúde, mostra o que mudou nas possibilidades e por quê, e avisa quando a combinação de dias diferentes pede atenção.",
+    "Sintoma que se arrasta por semanas agora é apontado, mesmo fraco.",
+    "Seu método: nova opção \"Uso anticoncepcional e não menstruo\".",
     "\"Hoje foi o último dia\": agora dá para dizer quando a menstruação parou. O Lembra aprende quanto dura a sua, avisa quando deve parar e a previsão fica mais certa a cada mês (com a precisão mostrada na tela).",
     "Conversa do dia no Meu ciclo: a cólica de ontem melhorou? Ainda está descendo? Como foi a consulta? Você responde com um toque ou escreve do seu jeito, e o Lembra entende e anota os sintomas.",
     "Sintomas sem precisar estar menstruada, \"Estou bem hoje\", escape separado da menstruação e pergunta quando sangrar 2 vezes no mês.",

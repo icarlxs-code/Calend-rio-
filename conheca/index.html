@@ -77,8 +77,6 @@ section{padding:76px 0}
 @media(max-width:860px){.dor .cards{grid-template-columns:1fr}}
 /* como funciona */
 .como{background:#fff}
-.alem .passo::before{display:none}.alem .head p+p{margin-top:6px;font-weight:700}
-.compart{max-width:720px;margin:18px auto 0;text-align:center}
 .passos{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;counter-reset:p}
 .passo{position:relative;background:var(--bg);border-radius:24px;padding:26px 22px 22px}
 .passo::before{counter-increment:p;content:counter(p);position:absolute;top:-14px;left:22px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--o1),var(--o2));color:#fff;font-weight:900}
@@ -170,17 +168,6 @@ footer{padding:26px 0 100px;font-size:14px;color:var(--mute)}footer .wrap{displa
     <div class="passo rv d2"><div class="ic">🎉</div><h3>Você conclui e comemora</h3><p>Cada coisa feita vira XP, nível e emblema. Sua ofensiva cresce a cada dia.</p></div>
   </div>
 </div></section>
-<section class="como alem"><div class="wrap">
-  <div class="head rv"><span class="eyebrow">Sua vida inteira, não só a agenda</span><h2>Muito além da agenda.</h2><p>O Lembra já cuida de outras partes da sua vida — e ele não vai deixar você esquecer nenhuma delas.</p><p>(O sino não pede. Ele cobra. É o trabalho dele.)</p></div>
-  <div class="passos">
-    <div class="passo rv"><div class="ic">💰</div><h3>Finanças</h3><p>Gastos, Pix recebido e um plano até o próximo dinheiro. Ele sabe quanto você gastou antes de você.</p></div>
-    <div class="passo rv d1"><div class="ic">🌸</div><h3>Meu ciclo e Minha saúde</h3><p>Menstruação, sintomas e o preventivo em dia, com uma conversa que entende você. Ele lembra — você só vive.</p></div>
-    <div class="passo rv d2"><div class="ic">💊</div><h3>Remédios</h3><p>Sua lista de remédios com lembrete na hora certa. Pular dose? Não com ele por perto.</p></div>
-    <div class="passo rv"><div class="ic">🔥</div><h3>Hábitos e humor</h3><p>Hábitos que viram rotina. Ele comemora — e cobra quando você some.</p></div>
-    <div class="passo rv d1"><div class="ic">⚽</div><h3>Time do coração</h3><p>Seu time, os jogos ao vivo e a torcida junto. Ele também não deixa você perder o jogo.</p></div>
-    <div class="passo rv d2"><div class="ic">🎆</div><h3>Retrospectiva</h3><p>No fim do ano, ele mostra tudo o que você viveu. E tudo o que você quase esqueceu.</p></div>
-  </div>
-</div></section>
 <section class="vicio"><div class="wrap">
   <div class="head rv"><span class="eyebrow">Viciante do jeito certo</span><h2>Cumprir compromisso nunca foi tão gostoso.</h2><p>Você vai querer abrir o app — e é exatamente por isso que não vai mais esquecer.</p></div>
   <div class="trio">
@@ -196,15 +183,13 @@ footer{padding:26px 0 100px;font-size:14px;color:var(--mute)}footer .wrap{displa
   <div class="dono rv"><img src="../media/lp/snh-amor.webp" alt=""><div><p class="q">“Eu vivia esquecendo cliente, conta e aniversário. As agendas só anotavam — ninguém me cobrava. Então criei o Lembra: uma agenda que avisa, insiste e comemora comigo.”</p><p class="who"><b>Henrique</b> · criador do Lembra</p></div></div>
 </div></section>
 <section class="oferta" id="preco"><div class="wrap">
-  <div class="free rv"><span class="tag gold">Lançamento</span><h3>Tudo grátis até 31 de dezembro de 2026.</h3><p>Todos os recursos liberados pra todo mundo: agenda, modo Pessoal, lembretes, finanças, Meu ciclo, remédios, hábitos, time do coração, retrospectiva, mascote, stories, amigos, ranking e o assistente com IA. Sem cartão, sem pegadinha.</p><div class="vagas on" id="falta"><b></b></div><a class="cta" href="../#/cadastro" data-keep>Criar minha conta grátis →</a></div>
+  <div class="free rv"><span class="tag gold">Lançamento</span><h3>Tudo grátis até 31 de dezembro de 2026.</h3><p>Todos os recursos liberados pra todo mundo: agenda, modo Pessoal, lembretes, mascote, stories, amigos, ranking e o assistente com IA. Sem cartão, sem pegadinha.</p><div class="vagas on" id="falta"><b></b></div><a class="cta" href="../#/cadastro" data-keep>Criar minha conta grátis →</a></div>
   <p class="depois rv">A partir de 2027 o Lembra terá planos pagos (os valores abaixo). A gente avisa antes e ninguém é cobrado sem escolher assinar.</p>
-  <p class="depois rv">E toda conta nova em 2027 começa com 7 dias grátis, com tudo liberado.</p>
   <div class="planos">
     <div class="pl rv"><span class="nm">Essencial</span><div class="v">R$ 9,99<small>/mês</small></div><p>no anual (R$ 119,90) · ou R$ 12,90 no mensal</p></div>
     <div class="pl best rv d1"><span class="tag">Mais escolhido</span><span class="nm">Profissional</span><div class="v">R$ 14,99<small>/mês</small></div><p>no anual (R$ 179,90) · ou R$ 19,90 no mensal<br>assistente com IA, cobrança de atraso e ranking</p></div>
     <div class="pl rv d2"><span class="tag gold">Vagas limitadas</span><span class="nm">Fundadores</span><div class="v">R$ 199<small> uma vez</small></div><p>O Profissional pra sempre, sem mensalidade. Só para as primeiras 200 contas.</p><div class="vagas" id="vagas"><b></b><span><i></i></span></div></div>
   </div>
-  <div class="pl compart rv"><span class="nm">Agenda compartilhada</span><h3>Divida a agenda com quem você quiser.</h3><p>Dupla (+1 pessoa) ou Equipe (+4 pessoas): todo mundo vê os mesmos compromissos e ninguém perde nada. Complemento mensal do plano — valores na tela de planos do app.</p></div>
   <div class="garantia rv"><span>🎁 Grátis até 31/12/2026</span><span>↩︎ 7 dias de garantia em planos pagos</span><span>🔒 Pagamento seguro (Stripe)</span><span>✕ Cancele quando quiser</span><span>🚫 Zero anúncios</span></div>
 </div></section>
 <section class="inst" id="instalar"><div class="wrap">
@@ -226,8 +211,6 @@ footer{padding:26px 0 100px;font-size:14px;color:var(--mute)}footer .wrap{displa
     <details><summary>Funciona no iPhone e no Android?</summary><p>Sim. Abre pelo link e instala na tela de início em segundos, com ícone e notificações.</p></details>
     <details><summary>Alguém vê a minha agenda?</summary><p>Não. Sua agenda e o modo Pessoal são só seus. Amigos veem apenas seu nível, emblemas e os stories que você escolher postar.</p></details>
     <details><summary>E se eu não gostar depois de pagar?</summary><p>Você tem 7 dias para pedir o dinheiro de volta, sem justificar.</p></details>
-    <details><summary>O Lembra também cuida de dinheiro e saúde?</summary><p>Sim. Além da agenda, ele tem finanças (gastos, Pix e simulador), Meu ciclo e Minha saúde, remédios, hábitos e até o seu time do coração — tudo no mesmo app, tudo grátis até 31/12.</p></details>
-    <details><summary>Dá para dividir a agenda com outra pessoa?</summary><p>Dá. Com os planos Dupla e Equipe você compartilha a agenda com 1 ou 4 pessoas — todo mundo vê os mesmos compromissos. É um complemento mensal do plano, e os valores estão na tela de planos do app.</p></details>
   </div>
 </div></section>
 <section class="final"><div class="wrap rv">
