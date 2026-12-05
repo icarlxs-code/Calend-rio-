@@ -81,15 +81,17 @@ export function renderToday() {
       </div>
     </div>
   </header>`;
+  const MESES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   // semana compacta: só os dias (rola) e o mês embaixo (abre o Calendário)
   const weekHtml = `<div class="week week--c">
       <div class="week__days daystrip" data-strip data-sel="${date}">
-        ${week.map((k) => {
+        ${week.map((k, ix) => {
           const d = fromKey(k);
+          const mo = ix === 0 || k.slice(8) === '01' ? `<span class="wday__mo">${MESES_CURTO[d.getMonth()]}</span>` : '';
           const de = store.eventsOn(k, { person: ui.person });
           const pending = de.filter((e) => e.status !== 'feito').length;
           return `<button class="wday${k === date ? ' is-sel' : ''}${k === today ? ' is-today' : ''}${k.slice(8) === '01' ? ' is-first' : ''}" data-action="set-date" data-k="${k}">
-            <span class="wday__l">${WD_SHORT[d.getDay()]}</span>
+            ${mo}<span class="wday__l">${WD_SHORT[d.getDay()]}</span>
             <span class="wday__n">${d.getDate()}</span>
             <span class="wday__dots">${companyDots(de, 3)}${!de.length ? '<i class="none"></i>' : ''}</span>
             ${pending ? `<span class="sr">${pending} pendentes</span>` : ''}

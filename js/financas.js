@@ -359,16 +359,18 @@ export function openComoCalcula(mk = mesDe(todayKey())) {
 
 /* números que sobem/descem animados (como app de banco) */
 const ultimos = {};
+let abertoEm = 0; // quando a tela abriu: o que muda logo em seguida é carregamento, não dinheiro entrando
 let oculto = (() => { try { return localStorage.getItem('lembra.fin.oculto') === '1'; } catch { return false; } })();
 const ease = (x) => 1 - Math.pow(1 - x, 3);
+/* a etiqueta "+ R$" só aparece quando o valor mudou de verdade: abrir a tela não é dinheiro entrando */
 function animaNumeros(root) {
   root.querySelectorAll('[data-num]').forEach((el) => {
-    const k = el.dataset.k, alvo = Number(el.dataset.num) || 0, de = ultimos[k] ?? (el.dataset.zero ? 0 : alvo);
+    const k = el.dataset.k, alvo = Number(el.dataset.num) || 0, mudou = ultimos[k] !== undefined && Date.now() - abertoEm > 1500, de = ultimos[k] ?? (el.dataset.zero ? 0 : alvo);
     ultimos[k] = alvo;
     if (oculto) { el.textContent = 'R$ •••••'; return; }
     if (de === alvo || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = brl(alvo); return; }
     const t0 = performance.now(), dur = Math.min(1400, 600 + Math.abs(alvo - de) / 20);
-    if (el.dataset.delta !== undefined) { const d = alvo - de; const ch = document.createElement('span'); ch.className = `fin__delta ${d > 0 ? 'is-up' : 'is-down'}`; ch.textContent = `${d > 0 ? '+' : '−'} ${brl(Math.abs(d))}`; el.parentElement.appendChild(ch); setTimeout(() => ch.remove(), 2200); el.classList.add(d > 0 ? 'is-sobe' : 'is-desce'); setTimeout(() => el.classList.remove('is-sobe', 'is-desce'), 1200); }
+    if (el.dataset.delta !== undefined && mudou) { const d = alvo - de; const ch = document.createElement('span'); ch.className = `fin__delta ${d > 0 ? 'is-up' : 'is-down'}`; ch.textContent = `${d > 0 ? '+' : '−'} ${brl(Math.abs(d))}`; el.parentElement.appendChild(ch); setTimeout(() => ch.remove(), 2200); el.classList.add(d > 0 ? 'is-sobe' : 'is-desce'); setTimeout(() => el.classList.remove('is-sobe', 'is-desce'), 1200); }
     const passo = (now) => { const p = Math.min(1, (now - t0) / dur); el.textContent = brl(de + (alvo - de) * ease(p)); if (p < 1) requestAnimationFrame(passo); };
     requestAnimationFrame(passo);
   });
@@ -490,6 +492,7 @@ export function openFinancas() {
     html: html(),
     onClose: () => solta && solta(),
     onMount: (s) => {
+      abertoEm = Date.now();
       let tm; solta = personal.on(() => { clearTimeout(tm); tm = setTimeout(() => { if (s.el.isConnected) desenha(); }, 120); });
       const desenha = () => { s.set(html()); bind(); };
       const re = () => setTimeout(desenha, 200);

@@ -4814,3 +4814,10 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 /* faixa do período grátis no tema escuro: sem bloco creme gritando no meio da tela */
 [data-theme="dark"] .trialbar--free { background: linear-gradient(90deg, rgba(255, 107, 26, .16), rgba(255, 107, 26, .08)) !important; color: var(--text) !important; box-shadow: inset 0 0 0 1px rgba(255, 107, 26, .28); }
 [data-theme="dark"] .trialbar--free small { color: var(--text-2); }
+
+/* mês visível na faixa de dias: no primeiro dia mostrado e em cada dia 1 */
+.wday { position: relative; }
+.wday__mo { position: absolute; top: -2px; left: 50%; transform: translateX(-50%); font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--accent, #ff6a1f); line-height: 1; }
+.wday:has(.wday__mo) .wday__l { margin-top: 8px; }
+/* folhas altas ocupam a tela inteira (sem o recorte arredondado debaixo da barra do iPhone) */
+.sheet--tall { height: 100dvh; max-height: 100dvh; border-radius: 0; padding-top: var(--safe-t); }

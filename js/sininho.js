@@ -678,7 +678,7 @@ class Rig {
     const c = this.ctx, s = this.s, L = LAY, e = EMO[this.mood];
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.cv.width, this.cv.height);
     c.setTransform(this.scale, 0, 0, this.scale, -this.vista.x * this.scale, -this.vista.y * this.scale);
-    const img = (n, x, y, w, h) => { const l = !kOf(this.xf || {}, 'body') && LUZ[n]; const i = l || IMG[n]; if (l || (i && i.naturalWidth)) c.drawImage(i, x, y, w, h); };
+    const img = (n, x, y, w, h) => { const l = !kOf(this.xf || {}, 'body') && LUZ[n], i = IMG[n]; if (i && i.naturalWidth) c.drawImage(i, x, y, w, h); if (l) c.drawImage(l, x, y, w, h); }; /* desenho original sempre por baixo: se o iPhone descartar a tela de luz (memória), o corpo não some */
     const at = (n, dx = 0, dy = 0) => { const [x, y, w, h] = L[n]; img(n, x + dx, y + dy, w, h); };
     const X = Object.assign({ eye: 1, eyeDx: 0, eyeDy: 0, pupil: 1, pupilDx: 0, pupilDy: 0, brow: 1, browDy: 0, mouth: 1, mouthDy: 0, body: 1, limbs: 1 }, this.xf || {}); // deformação peça a peça (abertura)
     const breath = this.calm ? 0 : Math.sin((this.t / 3.2) * Math.PI * 2) * 0.012;   // respiração: 1,2%, 3,2 s
