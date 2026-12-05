@@ -11,3 +11,4 @@ app-nativo/www/
 
 # imagens geradas pelo Grok (servidor MCP local)
 grok-imagens/
+.capturas-*/
