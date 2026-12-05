@@ -1014,3 +1014,27 @@ button.cz4-row { cursor: pointer; }
 .cd__fim { margin-top: 16px; }
 .cd__alb { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .cd__alb button { min-height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: 700 13px/1 var(--font-body); cursor: pointer; }
+
+/* 2.58: conversa do dia no Meu ciclo, "foi o último dia" e "com suas palavras" */
+.cv { margin: 4px 0 16px; padding: 14px; border-radius: 20px; background: var(--surface); border: 1px solid color-mix(in srgb, #E91E63 22%, var(--line)); box-shadow: 0 6px 22px -14px rgba(233, 30, 99, .45); }
+.cv__q { display: flex; gap: 12px; align-items: flex-start; }
+.cv__ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: color-mix(in srgb, #E91E63 14%, transparent); color: #E91E63; }
+.cv__q > div { display: grid; gap: 4px; min-width: 0; }
+.cv__q b { font: 750 15.5px/1.25 var(--font-body); color: var(--text); }
+.cv__q small { font: 600 13px/1.45 var(--font-body); color: var(--text-2); }
+.cv__ops { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.cv__ops button { flex: 1 1 calc(50% - 4px); min-height: 42px; padding: 0 12px; border-radius: 14px; border: 1.5px solid color-mix(in srgb, #E91E63 35%, var(--line)); background: none; color: var(--text); font: 700 14px/1.15 var(--font-body); cursor: pointer; }
+.cv__ops button:only-child { flex-basis: 100%; background: #E91E63; border-color: #E91E63; color: #fff; }
+.cv__ops button:active { transform: scale(.97); }
+.cv__mais { margin: 8px 2px 0; font: 600 12px/1.3 var(--font-body); color: var(--text-3, var(--text-2)); }
+.cv__txt { display: flex; gap: 8px; margin-top: 12px; }
+.cv__txt .input { flex: 1; min-width: 0; height: 42px; border-radius: 14px; }
+.cv__txt .btn { flex: none; width: 42px; height: 42px; padding: 0; border-radius: 14px; display: grid; place-items: center; }
+.cd__txt { margin-top: 4px; }
+.cd__notas { margin-top: 8px; display: grid; gap: 6px; }
+.cd__notas p { margin: 0; padding: 9px 12px; border-radius: 12px; background: var(--surface-2); font: 600 13px/1.4 var(--font-body); color: var(--text-2); }
+.cd__ult { display: flex; align-items: center; gap: 12px; width: 100%; margin: 10px 0 0; padding: 12px 14px; border-radius: 16px; border: 1.5px dashed color-mix(in srgb, #E91E63 45%, transparent); background: none; color: var(--text); text-align: left; cursor: pointer; }
+.cd__ult > .ic { flex: none; color: #E91E63; }
+.cd__ult span { display: grid; gap: 2px; } .cd__ult b { font: 750 14.5px/1.2 var(--font-body); } .cd__ult small { font: 600 12.5px/1.35 var(--font-body); color: var(--text-2); }
+.cd__ult.is-on { border-style: solid; border-color: #E91E63; background: color-mix(in srgb, #E91E63 10%, transparent); }
+.fa__v small.fa__seg { margin-top: 4px; font-weight: 750; color: var(--text); }

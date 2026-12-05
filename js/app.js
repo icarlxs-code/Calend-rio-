@@ -904,6 +904,7 @@ function openDeepLink(hash = location.hash, tries = 0) {
     if (store.solo && store.mode === 'cloud') checkBilling().then(() => { render(); import('./vip.js').then((v) => v.maybeShowVip()); }).catch(() => {});
     return true;
   }
+  if (/^#\/ciclo$/.test(hash || '')) { history.replaceState(null, '', location.pathname + location.search); window.PautaIntro && window.PautaIntro.finish(); import('./ciclo.js').then((m) => m.openCiclo()); return true; }
   if (/^#\/saude$/.test(hash || '')) { history.replaceState(null, '', location.pathname + location.search); window.PautaIntro && window.PautaIntro.finish(); import('./saude/tela.js').then((m) => m.openSaude()); return true; }
   if (/^#\/stories$/.test(hash || '')) { history.replaceState(null, '', location.pathname + location.search); import('./stories.js').then((m) => m.openStoriesFeed()); return true; }
   const fr = /^#\/frase\/([A-Za-z0-9-]{3,40})$/.exec(hash || '');
@@ -1376,7 +1377,7 @@ function startApp() {
   Promise.all([import('./financas.js'), import('./ciclo.js')]).then(() => window.dispatchEvent(new Event('lembra:done'))).catch((e) => console.warn('financeiro', e)); // avisos de contas e "descontar do saldo?"
   import('./stories.js').then((m) => m.ligaPuxar()).catch(() => {}); // puxar da esquerda abre a câmera do story
   import('./motion/auto.js').catch((e) => console.warn('animações', e));
-  personal.onSaved = (b, a) => { if (a && (['renda', 'saldo', 'ciclo', 'movs', 'vida', 'cuidados', 'finImport', 'cicloConfirma', 'cicloMetodo'].includes(a.kind) || a.fin || Number(a.valor) > 0 || a.cat === 'pagar' || a.cat === 'receber')) return; /* dinheiro não vira foto/story nem XP */ import('./rank.js').then((r) => r.rankPersonal(b, a)); import('./game.js').then((gm) => gm.onPersonal(b, a)).catch(() => {}); };
+  personal.onSaved = (b, a) => { if (a && (['renda', 'saldo', 'ciclo', 'movs', 'vida', 'cuidados', 'finImport', 'cicloConfirma', 'cicloMetodo', 'cicloConversa'].includes(a.kind) || a.fin || Number(a.valor) > 0 || a.cat === 'pagar' || a.cat === 'receber')) return; /* dinheiro não vira foto/story nem XP */ import('./rank.js').then((r) => r.rankPersonal(b, a)); import('./game.js').then((gm) => gm.onPersonal(b, a)).catch(() => {}); };
   // conquistas: XP, níveis e emblemas (concluir, marcar, bilhetes); começa depois que a agenda carregou
   store.hooks.game = (b, a) => {
     // uso (só contagem): compromisso criado / concluído

@@ -126,7 +126,11 @@ export function abreSimula() {
             : v > (E.base || 0) ? `É mais do que você tem agora (${brl(E.base || 0)}).`
               : R.graves.length ? `Com esse gasto, ${nomes(R.graves)} ${fica(R.graves)} sem dinheiro até ${ate}, e atrasar custa caro ou tem risco de corte. Se puder, espere ${espera}.`
                 : `Daria, mas sobrariam só ${brl(d.porDia)} por dia até ${ate} para comida, transporte e o resto. Se puder, espere ${espera}.`;
-        out.innerHTML = `<div class="fa__v ${cls}"><b>${tit}</b><small>${esc(txt)}</small></div>`;
+        // até quanto dá sem apertar nada (busca binária no plano)
+        let lo = 0, hi = Math.max(0, Math.floor(E.base || 0));
+        if (R.veredito !== 'pode') while (lo < hi) { const mid = Math.ceil((lo + hi) / 2); if (simula(E, mid).veredito === 'pode') lo = mid; else hi = mid - 1; }
+        const seguro = R.veredito !== 'pode' && lo >= 10 ? Math.floor(lo / 10) * 10 : 0;
+        out.innerHTML = `<div class="fa__v ${cls}"><b>${tit}</b><small>${esc(txt)}</small>${seguro ? `<small class="fa__seg">Até ${brl(seguro)} dá para gastar sem atrasar nada.</small>` : ''}</div>`;
       });
     },
   });

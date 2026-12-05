@@ -105,18 +105,9 @@ const QFIN = /\b(gast\w*|despesa\w*|recebi|receb\w*|ganhei|ganho|entrou|entrad\w
  */
 export function respondeFin(q, ctx) {
   const s = sem(q);
+  const g = respondeGastar(s, ctx); if (g) return g;
   if (!PERGUNTA.test(s) || !QFIN.test(s)) return null;
   const { hoje } = ctx;
-  // "posso gastar 200?"
-  const pg = s.match(/posso (gastar|comprar|torrar)[^\d]*(\d[\d.,]*)/);
-  if (pg && ctx.simula) {
-    const v = Number(pg[2].replace(/\./g, '').replace(',', '.'));
-    const r = ctx.simula(v); if (!r) return null;
-    const d = r.depois;
-    return r.veredito === 'pode' ? `Pode sim. Gastando ${brl(v)}, nenhuma conta fica sem dinheiro e você continua com ${brl(d.porDia)} por dia até ${d.ate ? dm(d.ate) : 'o fim do mês'}.`
-      : r.veredito === 'aperta' ? `Dá, mas aperta: sobram ${brl(d.porDia)} por dia até ${d.ate ? dm(d.ate) : 'o fim do mês'} (antes eram ${brl(r.antes.porDia)}).`
-        : `Melhor não agora. ${v > (ctx.base || 0) ? `É mais do que você tem (${brl(ctx.base || 0)}).` : r.graves?.length ? `${lista(r.graves.map((p) => p.c.title))} ficaria sem dinheiro.` : `Sobrariam só ${brl(d.porDia)} por dia.`}`;
-  }
   // "o que pago primeiro?"
   if (/primeiro|prioridade|ordem|devo pagar|qual (conta )?pago/.test(s) && ctx.plano) {
     const p = ctx.plano; if (!p.passos.length) return 'Não tem conta para pagar até o próximo dinheiro cair. 🎉';
@@ -169,6 +160,36 @@ export function respondeFin(q, ctx) {
   return `${cap1(P.nome)} entrou ${brl(tot)}${sobre} (${feito.length} ${feito.length === 1 ? 'entrada' : 'entradas'}).${tf ? ` Ainda deve entrar ${brl(tf)}.` : ''}`;
 }
 const cap1 = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+
+/* ---------- "posso gastar 350?" / "quero sair hoje e gastar 350" ----------
+   Responde com sinceridade: quais contas ficariam sem dinheiro, quanto sobra por dia para comer e pegar
+   condução até o próximo dinheiro cair, e até quanto dá para gastar sem atrasar nada. */
+const QUER_GASTAR = /\b(posso|pode|da pra|daria pra|consigo|quero|queria|vou|to pensando em|tô pensando em|pensando em|se eu|e se eu|tenho como|rola)\b[^?\d]{0,40}?\b(gastar|comprar|torrar|sair|usar|pedir|ir)\b[^\d]{0,40}?(\d[\d.,]*)/;
+function respondeGastar(s, ctx) {
+  const m = s.match(QUER_GASTAR); if (!m || !ctx.simula) return null;
+  if (/\b(paguei|gastei|comprei|pagar (a|o) (conta|boleto|luz|agua|aluguel|fatura))\b/.test(s)) return null;
+  const v = Number(m[3].replace(/\.(?=\d{3}\b)/g, '').replace(',', '.')); if (!(v > 0)) return null;
+  if (ctx.saldo == null && !(ctx.base > 0)) return `Para te dizer se dá para gastar ${brl(v)}, preciso saber quanto você tem hoje. No Financeiro, toque em "Saldo" e informe o valor: daí eu confiro todas as contas que vêm antes do próximo dinheiro cair.`;
+  const r = ctx.simula(v); if (!r) return null;
+  const a = r.antes, d = r.depois, ate = d.ate ? dm(d.ate) : 'o fim do mês', quem = d.proxIn ? ` (quando cai ${d.proxIn.title})` : '';
+  const vd = a.janela ? a.viver / a.janela : 40;
+  const conta = (p) => `${p.c.title} (${brl(p.c.valor)}, dia ${dm(p.c.date)})`;
+  // até quanto dá sem apertar nada
+  let lo = 0, hi = Math.max(0, Math.floor(ctx.base || 0));
+  while (lo < hi) { const mid = Math.ceil((lo + hi) / 2); if (ctx.simula(mid)?.veredito === 'pode') lo = mid; else hi = mid - 1; }
+  const seguro = lo >= 10 ? Math.floor(lo / 10) * 10 : 0;
+  const dica = seguro && seguro < v ? `\n\nSe gastar até ${brl(seguro)}, nada fica sem pagar.` : '';
+  if (r.veredito === 'pode') return `Pode sim 💚 Gastando ${brl(v)} hoje, todas as contas até ${ate} continuam pagas e ainda sobram ${brl(d.porDia)} por dia para comida, passagem e o resto até o dinheiro cair${quem}.`;
+  const apertar = r.novas.filter((p) => p.acao === 'apertar'), segurar = r.novas.filter((p) => p.acao === 'segurar');
+  const linhas = [];
+  if (r.graves?.length) linhas.push(...r.graves.map((p) => `• ${conta(p)} ficaria sem dinheiro${p.custo >= 1 ? ` (atrasar custa ~${brl(p.custo)})` : ''}`));
+  segurar.filter((p) => !r.graves?.includes(p)).forEach((p) => linhas.push(`• ${conta(p)} teria que esperar até ${ate}`));
+  apertar.forEach((p) => linhas.push(`• Para pagar ${p.c.title} em dia, o dinheiro do dia a dia encolhe`));
+  linhas.push(`• Sobrariam ${brl(d.porDia)} por dia até ${ate} para comer e pegar condução${vd ? ` (o seu normal é uns ${brl(vd)})` : ''}`);
+  if (v > (ctx.base || 0)) return `Sinceramente: não dá. ${brl(v)} é mais do que você tem hoje (${brl(ctx.base || 0)}).${dica}`;
+  if (r.veredito === 'aperta') return `Dá, mas vai apertar:\n${linhas.join('\n')}${dica}`;
+  return `Sinceramente: melhor não gastar ${brl(v)} hoje. Se gastar:\n${linhas.join('\n')}${dica}`;
+}
 
 /* ---------- perguntas do ciclo ---------- */
 const QCIC = /\b(menstru\w*|regra|desceu|desce|ciclo|fertil|ovul\w*|atrasad\w*|sintoma\w*|colica\w*|tpm|escape\w*|sangr\w*|fluxo)\b/;
@@ -231,12 +252,19 @@ export function respondeCiclo(q, ctx) {
     const u = I[I.length - 1], dur = ctx.dias.filter((x) => x.menstru && x.date >= u && x.date <= somaDias(u, 14)).length;
     return `Sua última menstruação começou em ${dm(u)}${dur ? ` e durou ${dur} ${dur === 1 ? 'dia' : 'dias'}` : ''}.`;
   }
+  // "quando vai parar?" / "quantos dias dura minha menstruação?"
+  if (/(vai |quando )(parar|acabar|terminar)|para de descer|quanto(s dias)? (dura|ainda)|dura (a |minha )?menstru/.test(s) && /menstru|regra|descer|sangr|parar|acabar|terminar/.test(s)) {
+    if (p.semDados) return nada;
+    const fx = p.estat && p.estat.durMin && p.estat.durMax && p.estat.durMin !== p.estat.durMax ? ` (entre ${p.estat.durMin} e ${p.estat.durMax} dias nos últimos meses)` : '';
+    if (p.aberto && p.fimPrev) return `Pelo seu histórico, sua menstruação dura ${p.dur} dias${fx}. Essa começou em ${dm(p.aberto.ini)}, então deve parar por volta de ${dm(p.fimPrev)}. Quando parar, toque em "Hoje foi o último dia" no Meu ciclo: assim a conta fica cada vez mais certa.`;
+    return `Sua menstruação costuma durar ${p.dur} dias${fx}. A próxima deve vir em ${dm(p.prox)} e parar por volta de ${dm(somaDias(p.prox, p.dur - 1))}.`;
+  }
   if (/atrasad/.test(s)) { if (p.semDados) return nada; return p.atraso ? `Pela previsão, sim: ${p.atraso} ${p.atraso === 1 ? 'dia' : 'dias'} de atraso (era para ${dm(p.prox)}).${p.atraso >= 5 ? ' Se teve relação sem proteção, um teste de farmácia tira a dúvida.' : ''}` : `Não. A próxima está prevista para ${dm(p.prox)}.`; }
   if (/proxima|quando (vem|vou|desce|ela vem)|vai descer|vai vir/.test(s)) {
     if (p.semDados) return nada;
     if (p.pausa) return `Com a sua cartela, a menstruação vem na pausa: ${dm(p.prox)}.`;
     const n = Math.round((D(p.prox) - D(hoje)) / 864e5);
-    return `A próxima menstruação está prevista para ${dm(p.prox)} (${n > 1 ? `daqui a ${n} dias` : n === 1 ? 'amanhã' : n === 0 ? 'hoje' : `${-n} dias atrás`}).`;
+    return `A próxima menstruação está prevista para ${dm(p.prox)} (${n > 1 ? `daqui a ${n} dias` : n === 1 ? 'amanhã' : n === 0 ? 'hoje' : `${-n} dias atrás`}).${p.proxDe && p.confianca && p.confianca !== 'alta' && p.confianca !== 'estimativa' ? ` Como seus ciclos variam, pode vir entre ${dm(p.proxDe)} e ${dm(p.proxAte)}.` : p.confianca === 'alta' ? ' Seus ciclos são regulares: a previsão costuma acertar.' : ''}`;
   }
   if (/ciclo|dura|durou|tamanho/.test(s) && /\b(meu|minha|meus|minhas|eu)\b/.test(s)) { if (p.semDados) return nada; return `Seu ciclo tem em média ${p.media} dias${p.ciclosMedidos ? ` (medi ${p.ciclosMedidos})` : ' (estimado: anote mais meses para ficar exato)'} e a menstruação dura cerca de ${p.dur} dias.${p.irregular ? ' Ele varia bastante, então as previsões ficam menos precisas.' : ''}`; }
   return null;

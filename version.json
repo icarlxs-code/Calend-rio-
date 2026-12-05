@@ -1,15 +1,17 @@
 {
-  "version": "2.57.0",
-  "build": "gtuxygpt",
+  "version": "2.58.0",
+  "build": "afwryyvy",
   "date": "2026-12-05",
   "min": "2.34.0",
-  "title": "Financeiro que pensa junto e traz os gastos do banco",
+  "title": "Meu ciclo que conversa com você e assistente que conhece seus números",
   "notes": [
-    "Seu plano até o próximo dinheiro: o Financeiro diz o que pagar hoje, o que pagar no dia e o que dá para segurar até o salário cair, pensando no que cada atraso custa (juros do cartão, multa do aluguel, corte de luz).",
-    "\"E se eu gastar…?\": digite um valor e veja na hora se cabe sem deixar nenhuma conta sem dinheiro e quanto sobra por dia.",
-    "Trazer do banco sem digitar: importe o extrato ou a fatura em OFX ou CSV (Nubank, Inter, Mercado Pago, Itaú e outros) ou cole a notificação ou o comprovante. Você revisa antes de salvar e nada repete se importar de novo.",
-    "No Android, com o Lembra instalado, compartilhe o comprovante do banco direto para o Lembra.",
-    "A leitura do extrato e das notificações acontece no seu celular: nada é enviado para servidor."
+    "\"Hoje foi o último dia\": agora dá para dizer quando a menstruação parou. O Lembra aprende quanto dura a sua, avisa quando deve parar e a previsão fica mais certa a cada mês (com a precisão mostrada na tela).",
+    "Conversa do dia no Meu ciclo: a cólica de ontem melhorou? Ainda está descendo? Como foi a consulta? Você responde com um toque ou escreve do seu jeito, e o Lembra entende e anota os sintomas.",
+    "Sintomas sem precisar estar menstruada, \"Estou bem hoje\", escape separado da menstruação e pergunta quando sangrar 2 vezes no mês.",
+    "Preventivo (Papanicolau) em destaque: o exame que encontra alterações no colo do útero anos antes de virarem doença. O Lembra lembra de marcar.",
+    "Pergunte ao assistente \"quanto gastei esse mês?\", \"quantas vezes menstruei esse ano?\", \"quando minha menstruação vai parar?\" ou \"quero sair hoje e gastar 350\": ele responde com os seus dados e é sincero sobre o que ficaria sem pagar.",
+    "Diga \"gastei 45 na farmácia\", \"recebi um Pix de 150 da Maria\" ou \"estorno de 30 da Amazon\" e o assistente lança na hora (\"desfaz\" volta atrás).",
+    "Avisos do ciclo discretos na tela bloqueada, e avisos de dinheiro que perguntam se você pagou e se o dinheiro entrou."
   ],
-  "builtAt": "2026-12-05T14:28:32.993Z"
+  "builtAt": "2026-12-05T17:54:27.426Z"
 }

@@ -77,6 +77,7 @@ test('ciclo: quantas vezes menstruei, mês passado, última, próxima, fértil, 
   assert.match(respondeCiclo('estou atrasada?', C), /Não\. A próxima está prevista para 14 dez/);
   assert.match(respondeCiclo('quantos dias dura meu ciclo?', C), /29 dias/);
   assert.match(respondeCiclo('quando vem minha menstruação?', { ...C, prev: { semMenstruar: true } }), /não menstruar é esperado/);
+  assert.match(respondeCiclo('quando minha menstruação vai parar?', { ...C, prev: { ...C.prev, dur: 5, aberto: { ini: '2026-12-03' }, fimPrev: '2026-12-07', estat: { durMin: 4, durMax: 6 } } }), /dura 5 dias \(entre 4 e 6.*parar por volta de 7 dez/);
   assert.match(respondeCiclo('quantas vezes menstruei?', { ...C, ligado: false }), /desligado/);
   assert.equal(respondeCiclo('marcar ginecologista dia 10', C), null);
 });
@@ -85,4 +86,23 @@ test('não sequestra perguntas gerais', () => {
   assert.equal(respondeFin('qual a conta de 2 mais 2?', F), null);
   assert.equal(respondeCiclo('qual o ciclo de vida de uma borboleta?', C), null);
   assert.equal(lancamentoDe('me lembra de pagar a luz dia 10', H), null);
+});
+
+test('"quero sair hoje e gastar 350": resposta sincera com as contas, o dia a dia e até quanto dá', async () => {
+  const { simula } = await import('../js/fin-cerebro.js');
+  const E = { base: 900, hoje: '2026-12-05', viverDia: 30, contas: [{ id: 'l', title: 'Conta de luz', date: '2026-12-08', valor: 180, finCat: 'luz' }, { id: 'c', title: 'Cabelo', date: '2026-12-10', valor: 60, finCat: 'beleza' }], entradas: [{ title: 'Salário', date: '2026-12-15', valor: 2600 }] };
+  const ctx = { hoje: '2026-12-05', L: [], saldo: 900, base: 900, simula: (v) => simula(E, v) };
+  assert.match(respondeFin('quero sair hoje e gastar 350', ctx), /^Pode sim.*R\$ 31,00 por dia/);
+  const r = respondeFin('quero sair hoje e gastar 750', ctx);
+  assert.match(r, /^Sinceramente: melhor não gastar R\$ 750,00 hoje/);
+  assert.match(r, /Conta de luz \(R\$ 180,00, dia 8 dez\) ficaria sem dinheiro/);
+  assert.match(r, /por dia até 15 dez para comer e pegar condução/);
+  assert.match(r, /Se gastar até R\$ \d+,00, nada fica sem pagar/);
+  assert.match(respondeFin('posso gastar 50?', ctx), /^Pode sim/);
+  const ap = respondeFin('e se eu gastar 600 hoje?', ctx);
+  assert.match(ap, /Cabelo \(R\$ 60,00, dia 10 dez\) teria que esperar/);
+  assert.match(ap, /Sobrariam R\$ 12,00 por dia/);
+  assert.match(respondeFin('dá pra comprar um tênis de 2000?', ctx), /não dá\. R\$ 2\.000,00 é mais do que você tem/);
+  assert.equal(lancamentoDe('quero sair hoje e gastar 350', '2026-12-05'), null, 'não lança como gasto');
+  assert.match(respondeFin('posso gastar 100?', { ...ctx, saldo: null, base: 0 }), /preciso saber quanto você tem/);
 });

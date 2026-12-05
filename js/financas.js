@@ -843,9 +843,15 @@ personal.extraAvisos = (now = Date.now()) => {
       out.push({ at: at9(addDays(x.date, -2), '09:00'), title: `💸 Faltam 2 dias: ${x.title}`, body: `Vence ${dm(x.date)} · ${v}.`, id: id('d2'), tag, url });
       out.push({ at: at9(addDays(x.date, -1), '19:00'), title: `⏰ Amanhã vence: ${x.title}`, body: `${v}. Pague hoje ou amanhã cedo pra não ter juros.`, id: id('d1'), tag, url });
       out.push({ at: at9(x.date, '09:00'), title: `🔔 Hoje vence: ${x.title}`, body: `${v}. Pagou? Toque e marque como pago que eu desconto do saldo.`, id: id('d0'), tag, url });
+      // fim do dia e ainda não marcou: pergunta de novo (se marcar antes, este aviso some)
+      out.push({ at: at9(x.date, '20:30'), title: `🤔 Pagou ${x.title}?`, body: `Vencia hoje (${v}). Se já pagou, toque e marque. Se não deu, eu te ajudo a ver a melhor saída.`, id: id('d0b'), tag, url });
+    } else if (x.date < t) {
+      // a entrada passou da data e não foi marcada: o dinheiro entrou?
+      if (diffDias(x.date, t) <= 5) out.push({ at: at9(t, '10:30'), title: `🤔 O dinheiro entrou? ${x.title}`, body: `Era pra cair dia ${dm(x.date)} (${v}). Se já entrou, toque e marque como recebido: assim seu saldo fica certo.`, id: id(`rx-${t}`), tag, url });
     } else if (x.date >= t) {
       out.push({ at: at9(addDays(x.date, -1), '20:00'), title: `💰 Amanhã cai: ${x.title}`, body: `${v} pra entrar.`, id: id('r1'), tag, url });
       out.push({ at: at9(x.date, '09:00'), title: `💰 Hoje cai: ${x.title}`, body: `${v}. Quando entrar, marque como recebido.`, id: id('r0'), tag, url });
+      out.push({ at: at9(x.date, '18:00'), title: `🤔 Entrou? ${x.title}`, body: `${v} era pra cair hoje. Se já entrou, toque e marque como recebido.`, id: id('r0b'), tag, url });
     }
   }
   return out.filter((a) => a.at > now - 60e3);
