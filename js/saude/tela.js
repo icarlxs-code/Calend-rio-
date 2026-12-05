@@ -143,6 +143,7 @@ function hub() {
         <p class="sd3-ent__ia" data-ia>${esc(resumoTexto(an, pontos.length, !!heroA))}</p>
         <small class="sd3-ent__f" data-iaf>${icon('sparkle', 12)} Organizado pelo Lembra · não é diagnóstico</small>
         ${pontos.length ? `<div class="sd3-ent__lista">${pontos.map((p, i) => `<button class="sd3-obs" data-pt="${i}" style="--c:${NIVEL[p.nivel].c}"><i class="sd3-obs__dot"></i><span><b>${esc(p.titulo)}</b><small>${NIVEL[p.nivel].txt}</small></span>${icon('right', 16)}</button>`).join('')}</div>` : ''}
+        <button class="sd3-ger" data-gerencia>${icon('trash', 15)} Ver e apagar registros</button>
       </section>
       <h3 class="sd3__h">Acompanhando ${ativos.length ? `<em>${ativos.length}</em>` : ''}</h3>
       <div class="l-bento sd3-bento">
@@ -171,6 +172,7 @@ function hub() {
         q('[data-sint]').forEach((b) => (b.onclick = () => detalhe(b.dataset.sint, re)));
         q('[data-heroal]').forEach((b) => (b.onclick = () => { const A = D.ve().alertas, a = A.find((x) => x.nivel === 'emergencia') || A.find((x) => x.nivel === 'hoje'); if (a) pontoDetalhe({ nivel: a.nivel, titulo: a.titulo, texto: a.msg, base: a.porque, fontes: a.fontes, regra: a.regra, possibilidades: a.possibilidades, acaoTxt: a.acao }, re); }));
         q('[data-pt]').forEach((b) => (b.onclick = () => pontoDetalhe(pontos[Number(b.dataset.pt)], re)));
+        q('[data-gerencia]').forEach((b) => (b.onclick = () => gerenciar(re)));
         q('[data-perfil]').forEach((b) => (b.onclick = () => perfil(re)));
         q('[data-consulta]').forEach((b) => (b.onclick = () => consulta()));
         q('[data-guia]').forEach((b) => (b.onclick = () => guiaSinais(re)));
@@ -181,6 +183,35 @@ function hub() {
         explicaIa(s);
       };
       liga();
+    },
+  });
+}
+
+/* ver e apagar registros: cada sintoma anotado, com quantos dias e a lixeira (com desfazer) */
+function gerenciar(depois) {
+  const lista = () => {
+    const G = new Map();
+    for (const r of D.estado().registros) { const g = G.get(r.sintoma) || { n: 0, ult: '' }; g.n++; if (r.date > g.ult) g.ult = r.date; G.set(r.sintoma, g); }
+    return [...G.entries()].sort((a, b) => (a[1].ult < b[1].ult ? 1 : -1));
+  };
+  const html = () => { const L = lista(); return casca({ titulo: 'Seus registros', corpo: `
+    <p class="sd2__mini">Apague o que quiser. O que o Lembra entendeu é refeito na hora, só com o que ficou.</p>
+    ${L.length ? `<div class="sd3-gl">${L.map(([id, g]) => `<div class="sd3-gl__r"><button class="sd3-gl__t" data-ver="${esc(id)}"><b>${esc(nomeSintoma(id))}</b><small>${g.n} ${g.n === 1 ? 'registro' : 'registros'} · último ${esc(quando(g.ult))}</small></button><button class="sd3-gl__x" data-x="${esc(id)}" aria-label="Apagar ${esc(nomeSintoma(id))}">${icon('trash', 18)}</button></div>`).join('')}</div>
+      <button class="sd3-ger is-tudo" data-tudo>${icon('trash', 15)} Apagar todos os registros de sintomas</button>` : '<p class="sd2__vazio">Nenhum registro de sintoma.</p>'}` }); };
+  openSheet({
+    className: 'sheet--tall', html: html(), onClose: depois,
+    onMount: (s) => {
+      const re = () => { if (!s.closed) s.set(html()); };
+      s.el.querySelectorAll('[data-ver]').forEach((b) => (b.onclick = () => detalhe(b.dataset.ver, re)));
+      s.el.querySelectorAll('[data-x]').forEach((b) => (b.onclick = async () => {
+        const id = b.dataset.x;
+        if (!(await confirmDialog({ title: `Apagar ${nomeSintoma(id).toLowerCase()}?`, text: 'Todos os registros e respostas deste sintoma saem do seu histórico.', ok: 'Apagar', danger: true }))) return;
+        const volta = D.apagaSintoma(id); re(); desfazToast('Apagado', volta, re);
+      }));
+      const t = s.el.querySelector('[data-tudo]'); if (t) t.onclick = async () => {
+        if (!(await confirmDialog({ title: 'Apagar todos os sintomas?', text: 'Todos os registros de sintomas e respostas saem do histórico. Seu perfil, método e menstruações continuam.', ok: 'Apagar tudo', danger: true }))) return;
+        const voltas = lista().map(([id]) => D.apagaSintoma(id)).filter(Boolean); re(); desfazToast('Registros apagados', () => voltas.forEach((v) => v()), re);
+      };
     },
   });
 }
@@ -199,12 +230,13 @@ function pontoDetalhe(p, depois) {
       ${p.base?.length ? `<h3 class="sd3__h">Com base no que você registrou</h3><ul class="sd3-base">${p.base.map((b) => `<li>${icon('check', 16)}<span>${esc(b)}</span></li>`).join('')}</ul>` : ''}
       ${p.possibilidades?.length ? `<h3 class="sd3__h">O que o profissional costuma investigar</h3><ol class="sd3-hip">${p.possibilidades.map((h, i) => `<li><span>${i + 1}</span>${esc(h)}</li>`).join('')}</ol><p class="sd2__mini">Do mais urgente para o mais comum. São possibilidades, não um diagnóstico: só o exame confirma — e pode ser outra coisa.</p>` : ''}
       ${p.pergunta ? `<h3 class="sd3__h">Para perguntar na consulta</h3><p class="sd3-perg">“${esc(p.pergunta)}”</p><p class="sd2__mini">Essa pergunta já vai no resumo em PDF.</p>` : ''}
-      <p class="sd2__mini">${fontes.length ? `Fonte: ${fontes.map((f) => `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.nome)}</a>`).join(', ')}. ` : ''}É uma orientação para organizar o seu cuidado, não um diagnóstico.</p>`,
+      <p class="sd2__mini">${fontes.length ? `Fonte: ${fontes.map((f) => `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.nome)}</a>`).join(', ')}. ` : ''}É uma orientação para organizar o seu cuidado, não um diagnóstico.</p>
+      <button class="sd3-ger" data-gerencia>${icon('trash', 15)} Apagar os registros que geraram isso</button>`,
     rodape: p.acao === 'metodo' ? '<button class="btn btn--primary btn--block" data-metodo>Confirmar meu método</button>'
       : em ? `<a class="btn btn--primary btn--block sd3-192" href="tel:192">${icon('phone', 16)} Ligar 192</a>`
         : p.regra === 'crise-emocional' ? `<a class="btn btn--primary btn--block" href="tel:188">${icon('phone', 16)} CVV 188</a>`
           : '<button class="btn btn--primary btn--block" data-close>Entendi</button>' }),
-    onMount: (s) => { const m = s.el.querySelector('[data-metodo]'); if (m) m.onclick = () => { s.close(); editaFase(depois); }; },
+    onMount: (s) => { const m = s.el.querySelector('[data-metodo]'); if (m) m.onclick = () => { s.close(); editaFase(depois); }; const g = s.el.querySelector('[data-gerencia]'); if (g) g.onclick = () => { s.close(); gerenciar(depois); }; },
   });
 }
 
@@ -401,7 +433,9 @@ function detalhe(id, depois) {
         <p class="sd2__mini">${x.janelas.d7} ${x.janelas.d7 === 1 ? 'dia' : 'dias'} nos últimos 7 · ${x.janelas.d30} nos últimos 30 · ${x.episodios} ${x.episodios === 1 ? 'episódio' : 'episódios'}</p></section>
       ${vis.length ? `<h3 class="sd3__h">O que você contou <em>toque para alterar</em></h3><div class="sd3-kv">${vis.map(([k, v]) => `<button data-altr="${esc(k)}"><span><small>${esc(rotuloResposta(k))}</small><b>${esc(valorTxt(pergunta(k), v))}</b></span>${icon('edit', 15)}</button>`).join('')}</div>` : ''}
       <h3 class="sd3__h">Linha do tempo</h3>
-      <div class="sd3-tl">${R.map((r) => `<button data-reg="${esc(r.id)}"><span class="sd3-tl__d">${esc(quando(r.date))}</span>${r.intensidade != null && r.status !== 'sumiu' ? `<span class="sd2__int" style="--i:${r.intensidade}">${r.intensidade}</span>` : '<span class="sd2__int is-vazio">–</span>'}<span class="sd3-tl__s">${r.status === 'sumiu' ? 'Passou' : r.status === 'melhorou' ? 'Melhorou' : r.origem === 'checkin' ? 'Respondeu como estava' : 'Registrou'}${respostasVisiveis(r.respostas).length ? `<small>${esc(respostasVisiveis(r.respostas).map(([k, v]) => `${rotuloResposta(k)}: ${valorTxt(pergunta(k), v)}`).join(' · '))}</small>` : ''}</span>${icon('dots', 16)}</button>`).join('')}</div>`,
+      <div class="sd3-tl">${R.map((r) => `<button data-reg="${esc(r.id)}"><span class="sd3-tl__d">${esc(quando(r.date))}</span>${r.intensidade != null && r.status !== 'sumiu' ? `<span class="sd2__int" style="--i:${r.intensidade}">${r.intensidade}</span>` : '<span class="sd2__int is-vazio">–</span>'}<span class="sd3-tl__s">${r.status === 'sumiu' ? 'Passou' : r.status === 'melhorou' ? 'Melhorou' : r.origem === 'checkin' ? 'Respondeu como estava' : 'Registrou'}${respostasVisiveis(r.respostas).length ? `<small>${esc(respostasVisiveis(r.respostas).map(([k, v]) => `${rotuloResposta(k)}: ${valorTxt(pergunta(k), v)}`).join(' · '))}</small>` : ''}</span>${icon('dots', 16)}</button>`).join('')}</div>
+      <p class="sd2__mini">Toque num registro para alterar ou apagar.</p>
+      <button class="sd3-ger" data-apsint>${icon('trash', 15)} Apagar este sintoma e todos os registros</button>`,
     rodape: x.aberto ? '<div class="sd2__dois"><button class="btn btn--soft" data-passou>Já passou</button><button class="btn btn--primary" data-hoje>Atualizar hoje</button></div>' : '<button class="btn btn--primary btn--block" data-hoje>Voltou: anotar hoje</button>' });
   };
   openSheet({
@@ -425,6 +459,10 @@ function detalhe(id, depois) {
             if (!(await confirmDialog({ title: `Apagar o registro de ${quando(r.date)}?`, ok: 'Apagar', danger: true }))) return;
             const volta = D.apagaRegistro(r); re(); if (volta) desfazToast('Registro apagado', volta, re);
           }
+        }));
+        q('[data-apsint]').forEach((b) => (b.onclick = async () => {
+          if (!(await confirmDialog({ title: `Apagar ${nomeSintoma(id).toLowerCase()}?`, text: 'Todos os registros e respostas deste sintoma saem do seu histórico.', ok: 'Apagar', danger: true }))) return;
+          const volta = D.apagaSintoma(id); s.close(); desfazToast('Sintoma apagado', volta, depois);
         }));
         q('[data-menu]').forEach((b) => (b.onclick = async () => {
           const v = await chooseDialog({ title: nomeSintoma(id), options: [{ label: 'Apagar este sintoma e todos os registros', value: 'ap', danger: true }] });
