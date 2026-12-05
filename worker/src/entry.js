@@ -131,9 +131,10 @@ export class Hub extends DurableObject {
     await this.run();
   }
   async run() {
-    if (this.running) return { busy: true };
+    // uma rodada travada (rede que nunca respondeu) não pode parar o relógio para sempre: depois de 3 min, vale outra
+    if (this.running && Date.now() - (this.runningAt || 0) < 3 * 60e3) return { busy: true };
     if (!(await this.kv.get('migrated:kv'))) { await this.migrate(); return { migrating: true }; }
-    this.running = true;
+    this.running = true; this.runningAt = Date.now();
     const t0 = performance.now(), n0 = NET.ms;
     try {
       const r = await cronTick(this.bg, {});

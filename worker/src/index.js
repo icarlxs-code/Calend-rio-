@@ -1212,7 +1212,8 @@ async function handle(req, env) {
         if (!prof.tz && old?.tz) prof.tz = old.tz; // sem fuso válido: vale o último
         await env.CAL.put(`pprofile:${me.id}`, JSON.stringify({ ...prof, updatedAt: Date.now() }));
         // primeiro resumo (ou mudou a rotina): o amigo recalcula logo
-        if (!old || JSON.stringify(old.prefs) !== JSON.stringify(prof.prefs)) await dueOf(env).set(`amg:${me.id}`, Date.now());
+        { const D = dueOf(env), at = await D.get(`amg:${me.id}`); // mudou as escolhas, ou a checagem ficou parada (> 15 min no passado): olha agora
+          if (!old || JSON.stringify(old.prefs) !== JSON.stringify(prof.prefs) || at === null || at < Date.now() - 15 * 60e3) await D.set(`amg:${me.id}`, Date.now()); }
       }
     }
     await registerUser(env, me, plan);
@@ -1297,6 +1298,8 @@ async function handle(req, env) {
   // conversa curtinha do mascote ("vocês estão bem?" → não → o que aconteceu): nada é guardado
   if (url.pathname === '/notif/diario') {
     const devs = await getDevices(env, me.id), D = dueOf(env);
+    // a checagem dos avisos ficou parada no passado (mais de 15 min): recoloca agora e anota no diário
+    { const at = await D.get(`amg:${me.id}`); if (at === null || at < Date.now() - 15 * 60e3) { await D.set(`amg:${me.id}`, Date.now()); await anotaEntrega(env, me.id, 'amigo', at === null ? 'religado: não estava na fila' : 'religado: a checagem estava atrasada'); } }
     return reply(env, req, { aparelhos: Object.values(devs).map((d) => ({ desde: d.at || d.createdAt || null, prefs: d.prefs || {} })), proximo: await D.get(`amg:${me.id}`), perfil: !!(await env.CAL.get(`pprofile:${me.id}`)), diario: ((await env.CAL.get(`nlog:${me.id}`, 'json')) || []).slice(-80) });
   }
   if (url.pathname === '/saude/ia') return reply(env, req, await saudeIa(env, body));

@@ -84,6 +84,7 @@ export async function sendPush(subscription, payload, vapid, { subject = 'mailto
 async function post(subscription, body, auth, ttl, urgency) {
   const res = await fetch(subscription.endpoint, {
     method: 'POST',
+    signal: AbortSignal.timeout(10000), // a Apple/Google não respondeu em 10 s: desiste (nunca trava o relógio)
     headers: {
       Authorization: auth,
       'Content-Encoding': 'aes128gcm',
