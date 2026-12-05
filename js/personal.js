@@ -520,6 +520,9 @@ export function buildPersonalSchedule(now = Date.now()) {
   }
   // dinheiro: contas (3 dias antes, véspera, no dia, atrasada) e entradas (véspera e no dia), inclusive salário e empresas
   if (personal.extraAvisosCiclo) try { for (const a of personal.extraAvisosCiclo(now)) add(a.at, a.title, a.body, a.id, a.tag, a.url); } catch (e) { console.warn('avisos ciclo', e); }
+  // Minha saúde: check-in discreto (a tela bloqueada só mostra "Como você está hoje?"). Frequência adaptativa:
+  // com sintoma ativo, todo dia; sem, a cada 3 dias; se ela não responde há 2 semanas, uma vez por semana.
+  try { for (const a of avisosSaude(t)) add(a.at, a.title, a.body, a.id, 'p-saude', './#/saude'); } catch (e) { console.warn('saúde', e); }
   if (personal.extraAvisos) try { for (const a of personal.extraAvisos(now)) add(a.at, a.title, a.body, a.id, a.tag, a.url); } catch (e) { console.warn('avisos fin', e); }
   // hábitos que a pessoa costuma marcar (cabelo todo dia 15…): um toque perto da data e outro se passar sem marcar
   try {
@@ -548,6 +551,17 @@ export function buildPersonalSchedule(now = Date.now()) {
     if (when > 12 * 60) add(at(t, `${String(Math.floor(when / 60)).padStart(2, '0')}:${String(when % 60).padStart(2, '0')}`), `🔥 ${st.days} dias seguidos`, 'Sua sequência está em jogo. Conclua uma coisa hoje e ela continua crescendo 💪', `streak-${t}`, 'streak', './');
   }
   return out.sort((a, b) => a.at - b.at).slice(0, 300);
+}
+export function avisosSaude(t, itens = personal.items, prefs = personal.prefs) {
+  if (prefs.saudeCheckin === false || !itens.some((x) => x.id === 'saude-consentimento' && x.aceito)) return [];
+  const S = itens.filter((x) => x.kind === 'saude');
+  const dias = new Set(S.filter((x) => x.tipo === 'registro' || x.tipo === 'checkin').map((x) => x.date));
+  const ultimaResp = Object.values(S.find((x) => x.id === 'saude-memoria')?.perguntas || {}).concat([...dias]).sort().pop() || t;
+  const ativo = S.some((x) => x.tipo === 'registro' && x.status !== 'sumiu' && x.date >= addDays(t, -3));
+  const passo = ativo ? 1 : (ultimaResp < addDays(t, -14) ? 7 : 3), hora = /^\d{2}:\d{2}$/.test(prefs.saudeHora || '') ? prefs.saudeHora : '20:00';
+  const out = [];
+  for (let i = 0; i < 7; i += passo) { const d = addDays(t, i); if (dias.has(d)) continue; out.push({ at: at(d, hora), title: 'Como você está hoje?', body: 'Toque para me contar rapidinho 💛', id: `saude-${d}` }); }
+  return out;
 }
 /* Resumo da agenda pessoal para as mensagens de ânimo do servidor */
 const GOAL_TEXT = { lembrar: 'nunca mais esquecer compromissos', produtivo: 'render mais no dia', tempo: 'ter mais tempo livre', saude: 'cuidar melhor de si', carreira: 'crescer na carreira', organizar: 'organizar o trabalho e a equipe' };

@@ -24,6 +24,18 @@ test('regras', { skip: pular && 'sem emulador' }, async (t) => {
     await poe(full('v'), { ...IT, ...marca(u, Date.now() - 25 * H) }); await sim(F.deleteDoc(r('v'))); await poe(full('q'), { ...IT, ...marca(u, Date.now() - 23 * H) }); await nao(F.deleteDoc(r('q'))); await poe(full('f'), { ...IT, deletedAt: Date.now() - 2 * H, purgeAt: Date.now() - H }); await nao(F.deleteDoc(r('f')));
   });
   await t.test('estranho não lê nem apaga', async () => { await poe('ws/ana/events/x', IT); await nao(F.getDoc(F.doc(C, 'ws/ana/events/x'))); await nao(F.deleteDoc(F.doc(C, 'ws/ana/events/x'))); await nao(F.setDoc(F.doc(C, 'ws/ana/events/x'), marca('cic'), { merge: true })); });
+  await t.test('saúde: só a dona lê e escreve (outra conta e sem login, não)', async () => {
+    const SA = { kind: 'saude', tipo: 'registro', sintoma: 'corrimento-odor', date: '2026-12-05', intensidade: 3, respostas: { cor: 'Acinzentado' } };
+    const U = env.unauthenticatedContext().firestore();
+    await sim(F.setDoc(F.doc(A, 'pessoal/ana/itens/s1'), SA)); await sim(F.getDoc(F.doc(A, 'pessoal/ana/itens/s1')));
+    await nao(F.getDoc(F.doc(B, 'pessoal/ana/itens/s1'))); await nao(F.getDocs(F.collection(B, 'pessoal/ana/itens')));
+    await nao(F.setDoc(F.doc(B, 'pessoal/ana/itens/s1'), { ...SA, intensidade: 9 })); await nao(F.setDoc(F.doc(B, 'pessoal/ana/itens/s2'), SA));
+    await nao(F.getDoc(F.doc(U, 'pessoal/ana/itens/s1'))); await nao(F.setDoc(F.doc(U, 'pessoal/ana/itens/s3'), SA));
+    await nao(F.deleteDoc(F.doc(B, 'pessoal/ana/itens/s1'))); await nao(F.setDoc(F.doc(B, 'pessoal/ana/itens/s1'), marca('bia'), { merge: true }));
+    // trocar o uid do caminho não adianta: a bia gravando "como ana"
+    await nao(F.setDoc(F.doc(B, 'pessoal/ana/itens/s4'), { ...SA, uid: 'bia' }));
+    await sim(F.setDoc(F.doc(B, 'pessoal/bia/itens/s1'), SA)); await nao(F.getDoc(F.doc(A, 'pessoal/bia/itens/s1')));
+  });
   await t.test('excluir a conta: só a dona, com marca e login recentes', async () => {
     await poe('ws/ana/events/k', IT); await poe('pessoal/ana/itens/k', IT); await nao(F.deleteDoc(F.doc(A, 'ws/ana/events/k'))); await sim(F.setDoc(F.doc(A, 'users/ana'), { accountDeletion: { at: F.serverTimestamp() } }, { merge: true })); await nao(F.deleteDoc(F.doc(B, 'ws/ana/events/k'))); await sim(F.deleteDoc(F.doc(A, 'ws/ana/events/k'))); await sim(F.deleteDoc(F.doc(A, 'pessoal/ana/itens/k')));
     await poe('ws/ana/events/k2', IT); const V = env.authenticatedContext('ana', { email: 'ana@x.com', auth_time: Math.floor(Date.now() / 1000) - 3600 }).firestore(); await nao(F.deleteDoc(F.doc(V, 'ws/ana/events/k2'))); await poe('users/ana', { accountDeletion: { at: F.Timestamp.fromMillis(Date.now() - 2 * H) } }); await nao(F.deleteDoc(F.doc(A, 'ws/ana/events/k2')));

@@ -176,6 +176,7 @@ export function openCiclo() {
         ${k('calendar', '#F18D53', 'Duração', `${p.media} dias`, `menstruação ~${p.dur} dias${p.ciclosMedidos ? '' : ' (estimado)'}`)}
       </div>`}
       <section class="fz__card fz__dica cz__dica"><div class="fz__dh"><span class="fz__masc">${sininho(p.atraso >= 3 ? 'desconfiado' : 'amor', { size: 64 })}</span><div class="fz__bal"><strong>Dica do Lembra</strong><small>${esc(dica)}</small></div></div></section>
+      <button class="sd__entra" data-saude><span class="sd__entm">${sininho('amor', { size: 56 })}</span><span><small>Novo · só você vê</small><b>Minha saúde</b><em>Sintomas, evolução, alertas e resumo para a consulta</em></span>${icon('right', 18)}</button>
       <button class="cz__met" data-metodo><span class="fz__tile" style="--c:#7A5AF8">${icon('shield', 18)}</span><span><small>Seu método</small><b>${esc(M.nome)}</b><em>${esc(metodoInfo(p.metodo))}</em></span>${icon('right', 18)}</button>
       ${secFunil()}
       ${AL.length ? `<section class="fz__card fz__alertas">${AL.map((c) => `<div class="fz__al is-n${c.n}">${icon(c.ic, 18)}<div><b>${esc(c.t)}</b><small>${esc(c.d)}</small></div></div>`).join('')}</section>` : ''}
@@ -204,6 +205,8 @@ export function openCiclo() {
         s.el.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { const [y, mm] = mes.split('-').map(Number); const d = new Date(y, mm - 1 + Number(b.dataset.m), 1); mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; s.set(html()); bind(); }));
         s.el.querySelectorAll('[data-dia]').forEach((b) => (b.onclick = () => { if (b.dataset.dia > todayKey()) return toast('Esse dia ainda não chegou.'); abreDia(b.dataset.dia, re); }));
         s.el.querySelectorAll('[data-cui]').forEach((b) => (b.onclick = () => { const c = CUIDADOS.find((x) => x.k === b.dataset.cui); openSheet({ className: 'sheet--dialog', html: `<div class="dialog"><h3>${esc(c.t)}</h3><p class="fhelp">${esc(c.d)}</p><label class="flabel">Quando você fez?</label><input class="input" type="date" data-dt max="${todayKey()}" value="${todayKey()}"><button class="btn btn--primary btn--block" data-ok>Salvar</button><button class="btn btn--ghost btn--block" data-close>Cancelar</button></div>`, onMount: (d) => { d.el.querySelector('[data-ok]').onclick = () => { marcaCuidado(c.k, d.el.querySelector('[data-dt]').value || todayKey()); d.close(); toast('Anotado ✓ Eu te lembro do próximo.'); re(); }; } }); }));
+        const sb = s.el.querySelector('[data-saude]'); if (sb) sb.onclick = () => import('./saude/tela.js').then((m) => m.openSaude()).catch((e) => { console.error(e); toast('Não consegui abrir agora. Tente de novo.'); });
+        s.el.querySelectorAll('.sd__entm [data-snh]').forEach((m2) => vivo(m2, { gestos: ['pisca', 'sim'], cada: [4, 8] }));
         const mb = s.el.querySelector('[data-metodo]'); if (mb) mb.onclick = () => abreMetodo(re);
         s.el.querySelectorAll('[data-fq]').forEach((b) => (b.onclick = () => {
           const t = todayKey(), k = b.dataset.fq, sim = b.dataset.v === '1', r = regs().find((x) => x.date === t && !x.menstru && !x.sexo && !x.pilula && !x.teste);

@@ -2,7 +2,7 @@
 /* Importa do HPO (Human Phenotype Ontology) os termos usados pelo catálogo do Lembra.
    Uso:  node tools/saude/importa-hpo.mjs caminho/para/hp.json
    (baixe o hp.json oficial: https://github.com/obophenotype/human-phenotype-ontology/releases/latest/download/hp.json)
-   Gera js/saude/catalogo.json com, para cada sintoma: id HP, rótulo, definição e sinônimos OFICIAIS do HPO
+   Gera js/saude/catalogo.js com, para cada sintoma: id HP, rótulo, definição e sinônimos OFICIAIS do HPO
    (sem alterar o conteúdo), os pais (is_a) até 3 níveis, a versão do HPO e a data da importação.
    Licença: o HPO é distribuído pelo consórcio HPO / Monarch Initiative (https://hpo.jax.org/license);
    o conteúdo é guardado sem modificação, com atribuição e versão, e só o subconjunto usado. */
@@ -39,6 +39,7 @@ const out = {
   fonte: { nome: 'Human Phenotype Ontology', versao, url: 'https://hpo.jax.org', licenca: prop('license'), direitos: prop('rights'), importadoEm: new Date().toISOString() },
   categorias: CATEGORIAS, sintomas, perguntas: PERGUNTAS, conjuntos: CONJUNTOS, hpo,
 };
-fs.writeFileSync(new URL('../../js/saude/catalogo.json', import.meta.url), JSON.stringify(out));
+// módulo JS (não JSON): import com atributo de tipo não funciona em iPhones mais antigos
+fs.writeFileSync(new URL('../../js/saude/catalogo.js', import.meta.url), `/* GERADO por tools/saude/importa-hpo.mjs — não edite à mão. */\nexport default ${JSON.stringify(out)};\n`);
 console.log(`HPO ${versao}: ${sintomas.length} sintomas, ${sintomas.filter((s) => s.hpo).length} ligados ao HPO, ${Object.keys(hpo).length} termos HPO guardados (com pais).`);
 if (faltou.length) console.log('Sem termo HPO exato (ficam sem HPO):', faltou.join(', '));

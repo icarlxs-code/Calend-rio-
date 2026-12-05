@@ -1,17 +1,16 @@
 {
-  "version": "2.51.2",
-  "build": "3h35jifi",
-  "date": "2026-12-04",
+  "version": "2.52.0",
+  "build": "zon5htj7",
+  "date": "2026-12-05",
   "min": "2.34.0",
-  "title": "Mascote inteiro, chat no fim e dinheiro por período",
+  "title": "Minha saúde: acompanhamento inteligente no Meu ciclo",
   "notes": [
-    "Mascote: corrigido o erro que apagava corpo e braços de vez em qualquer tela (cálculo inválido quando o iPhone repetia um quadro).",
-    "Assistente abre na última mensagem, de onde você parou.",
-    "Câmera do story só abre puxando na aba Início, e não a partir da borda da tela.",
-    "\"Quanto dá pra gastar por dia\" mostra em cada período quanto entra, quanto vai pras contas e quanto guardar pro próximo.",
-    "Conserto definitivo do mascote sem corpo: a iluminação agora é guardada como imagem, que o iPhone não apaga ao voltar de outro app.",
-    "Início do Pessoal com cards no estilo novo: anéis animados de tarefas, rotina e listas, e o card de nível.",
-    "O corpo do mascote não some mais no iPhone (antes às vezes apareciam só olhos e pés)."
+    "Minha saúde (dentro do Meu ciclo): registre sintomas entre 121 do catálogo (ligados à ontologia clínica HPO) e o Lembra acompanha a evolução: novo, voltou, piorou, melhorou, passou, recorrente.",
+    "O mascote faz poucas perguntas por dia (sim/não, opções, escala), adaptadas ao que você contou, sem repetir.",
+    "Perfil com método e datas (implante, DIU, injeção com intervalo prescrito, pílula e esquecimentos), cirurgias, exames e remédios.",
+    "Sinais de alerta com orientação de procurar atendimento e a fonte oficial (NHS, CDC, Ministério da Saúde). Não é diagnóstico.",
+    "Preparar minha consulta: resumo em PDF separando o que você informou da organização feita pelo app.",
+    "Aviso discreto \"Como você está hoje?\" com frequência que se adapta; privacidade com baixar e apagar tudo."
   ],
-  "builtAt": "2026-12-05T02:29:01.823Z"
+  "builtAt": "2026-12-05T07:52:49.375Z"
 }

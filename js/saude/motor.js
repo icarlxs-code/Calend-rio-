@@ -11,7 +11,7 @@
      7 comunicacao         — mensagens humanas e o humor do mascote
    NUNCA: diagnóstico, prescrição, mandar parar método, inventar exame, descartar doença por ausência de sintoma.
    Correlação é só "apareceram juntos"; relação com método é só "começou depois de", nunca causa. */
-import CAT from './catalogo.json' with { type: 'json' };
+import CAT from './catalogo.js';
 import { avaliaRegras, VERSAO_REGRAS } from './regras-clinicas.js';
 import { METODOS, metodoDe } from '../ciclo-saude.js';
 

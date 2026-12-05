@@ -58,6 +58,11 @@ const LIGA = {
 const coresDaPessoa = () => { try { return porTime(store.profile?.teamId)?.cores || null; } catch { return null; } };
 
 export const NOVIDADES = {
+  '2.52.0': [
+    { t: 'Minha saúde', s: 'Dentro do Meu ciclo:|me conta o que está sentindo e eu acompanho a evolução com você, dia a dia.', m: 'amor', c: 'assist', arte: '08-saude-remedio', v: 'saude' },
+    { t: 'Eu pergunto, você responde', s: 'Sim, não ou um toque:|poucas perguntas por dia, sem repetir, e eu lembro de tudo.', m: 'feliz', c: 'conversa', arte: '28-calma', v: 'amor' },
+    { t: 'Pronta para a consulta', s: 'Um resumo organizado|com datas, sintomas e método para levar ao médico, em PDF. Só você vê.', m: 'feliz', c: 'perfil', arte: '12-lembrete', v: 'digita' },
+  ],
   '2.51.0': [
     { t: 'Seu dia em anéis', s: 'No Início do Pessoal|três anéis enchem com o que você fez: tarefas, rotina e listas. Do lado, seu nível.', m: 'feliz', c: 'abre', arte: '12-lembrete', v: 'digita' },
     { t: 'Eu apareço inteiro', s: 'Nada de só olhos e pés:|meu corpo não some mais no iPhone. E o calendário mostra o mês em cada virada.', m: 'feliz', c: 'perfil', arte: '28-calma', v: 'amor' },
