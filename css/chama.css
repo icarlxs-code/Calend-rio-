@@ -997,3 +997,20 @@ button.cz4-row { cursor: pointer; }
 .fa__v { --k: #12A150; display: grid; gap: 4px; padding: 12px 14px; margin: 0 0 12px; border-radius: 16px; background: color-mix(in srgb, var(--k) 11%, transparent); }
 .fa__v.is-aperta { --k: #D97706; } .fa__v.is-nao { --k: #E5484D; }
 .fa__v b { color: var(--k); font: 750 15px/1.2 var(--font-body); } .fa__v small { font: 600 13px/1.45 var(--font-body); color: var(--text); }
+/* 2.58 · dia do ciclo: sintomas sem precisar menstruar */
+.cd__intro { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 6px; padding: 11px 12px; border-radius: 14px; background: var(--surface-2); color: var(--text-2); font: 600 13px/1.45 var(--font-body); }
+.cd__intro .ic { flex: none; margin-top: 2px; color: var(--accent); }
+.cd__sg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 16px; background: var(--surface-2); }
+.cd__sg button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 42px; border: 0; border-radius: 12px; background: none; color: var(--text-2); font: 700 13.5px/1 var(--font-body); cursor: pointer; white-space: nowrap; }
+.cd__sg button.is-on { background: var(--surface); color: var(--text); box-shadow: var(--e-1); }
+.cd__sg button[data-sg="men"].is-on .ic, .cd__sg button[data-sg="esc"].is-on .ic { color: #E91E63; }
+.cd__sg button[data-sg="nao"].is-on .ic { color: #12A150; }
+.cd__fluxo { margin: 10px 0 0; }
+.cd__bem { display: flex; align-items: center; gap: 12px; width: 100%; margin: 16px 0 2px; padding: 13px 14px; border-radius: 18px; border: 1.5px dashed color-mix(in srgb, #12A150 45%, transparent); background: none; color: var(--text); text-align: left; cursor: pointer; }
+.cd__bem > .ic { flex: none; color: #12A150; }
+.cd__bem span { display: grid; gap: 2px; } .cd__bem b { font: 750 14.5px/1.2 var(--font-body); } .cd__bem small { font: 600 12.5px/1.35 var(--font-body); color: var(--text-2); }
+.cd__bem.is-on { border-style: solid; border-color: #12A150; background: color-mix(in srgb, #12A150 10%, transparent); }
+.cd__sint.is-off { opacity: .45; }
+.cd__fim { margin-top: 16px; }
+.cd__alb { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.cd__alb button { min-height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: 700 13px/1 var(--font-body); cursor: pointer; }

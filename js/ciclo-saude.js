@@ -46,7 +46,7 @@ export function pausaDoMetodo(cfg, hoje) {
   return { dia: n + 1, ativo, pausa, emPausa: n >= ativo, pausaDe: mais(inicioCiclo, ativo), pausaAte: mais(inicioCiclo, L - 1), proxima: n >= ativo ? mais(inicioCiclo, L) : mais(inicioCiclo, ativo) };
 }
 
-/** avisos do método (a pílula sai com texto discreto: a tela de bloqueio não conta o que é) */
+/** avisos do método: todos discretos (a tela de bloqueio não conta o que é: nada de pílula, anel, adesivo, menstruação) */
 export function avisosDoMetodo(cfg, hoje, dias = 8) {
   const m = metodoDe(cfg?.id), out = [];
   if (!cfg || m.id === 'nenhum') return out;
@@ -57,12 +57,12 @@ export function avisosDoMetodo(cfg, hoje, dias = 8) {
     out.push({ dia: d, hora: cfg.hora, titulo: '💗 Seu cuidado diário', texto: 'Está na hora. Toque para marcar que já fez.', id: `met-dia-${d}` });
   }
   if (p) {
-    out.push({ dia: p.pausaDe, hora: '19:00', titulo: '🌸 Começa sua pausa', texto: m.id === 'anel' ? 'Hoje é dia de tirar o anel. A menstruação costuma vir nesta semana.' : 'Começa a semana de pausa: a menstruação costuma vir nestes dias.', id: `met-pausa-${p.pausaDe}` });
-    out.push({ dia: mais(p.pausaAte, 0), hora: '19:00', titulo: '🌸 Amanhã recomeça', texto: m.id === 'anel' ? 'Amanhã é dia de colocar o anel novo.' : m.id === 'adesivo' ? 'Amanhã é dia de colocar o adesivo novo.' : 'Amanhã começa a cartela nova: não esquece!', id: `met-volta-${p.pausaAte}` });
+    out.push({ dia: p.pausaDe, hora: '19:00', titulo: '💗 Começa sua pausa', texto: 'Hoje começa a semana de pausa do seu cuidado. Toque para ver.', id: `met-pausa-${p.pausaDe}` });
+    out.push({ dia: mais(p.pausaAte, 0), hora: '19:00', titulo: '💗 Amanhã recomeça', texto: 'Amanhã recomeça o seu cuidado. Toque para ver o que fazer.', id: `met-volta-${p.pausaAte}` });
   }
   if (m.semanal && cfg.inicio && p && !p.emPausa) {
     const prox = mais(cfg.inicio, Math.ceil(dd(cfg.inicio, hoje) / 7) * 7);
-    if (prox < p.pausaDe) out.push({ dia: prox, hora: '09:00', titulo: '🌸 Dia de trocar', texto: 'Hoje é dia de trocar o adesivo.', id: `met-troca-${prox}` });
+    if (prox < p.pausaDe) out.push({ dia: prox, hora: '09:00', titulo: '💗 Dia de trocar', texto: 'Hoje é dia de trocar. Toque para marcar.', id: `met-troca-${prox}` });
   }
   if (m.dias && cfg.dose) {
     const prox = mais(cfg.dose, m.dias), antes = m.dias >= 90 ? 7 : 3;
@@ -71,7 +71,7 @@ export function avisosDoMetodo(cfg, hoje, dias = 8) {
   }
   if (m.anos && cfg.colocado) {
     const vence = mais(cfg.colocado, Math.round(m.anos * 365.25));
-    out.push({ dia: mais(vence, -60), hora: '10:00', titulo: '🗓️ Validade chegando', texto: `Seu ${m.nome.toLowerCase()} completa ${m.anos} anos em 2 meses. Marque a consulta para trocar (confirme o prazo do seu modelo).`, id: `met-val-${vence}` });
+    out.push({ dia: mais(vence, -60), hora: '10:00', titulo: '🗓️ Validade chegando', texto: 'Um cuidado seu vence em 2 meses. Toque para ver e marcar a consulta.', id: `met-val-${vence}` });
   }
   return out.filter((a) => a.dia >= hoje);
 }

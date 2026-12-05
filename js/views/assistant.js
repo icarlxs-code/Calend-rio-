@@ -143,11 +143,11 @@ function errText(e) {
   return e?.message || 'Não consegui falar com o assistente.';
 }
 /* Pedidos antigos (de antes do assistente poder agir) que nunca foram feitos na agenda */
-const ORDER = /\b(marc|coloc|agend|cri[ae]|lan[cç]|cadastr|inclu|adicion|bota|põe|poe|p[oô]r\b|mud|mov|remarc|passa|apag|exclu|tira|anot)/i;
+const ORDER = /\b(marc|coloc|agend|cri[ae]|lan[cç]|cadastr|inclu|adicion|bota|põe|poe|p[oô]r\b|mud|mov|remarc|passa(?!d)|apag|exclu|tira|anot)/i;
 function pendingOrders() {
   const out = [];
   chat.forEach((m, i) => {
-    if (m.role !== 'user' || m.redone || chat[i + 1]?.escolha || !ORDER.test(m.text || '')) return;
+    if (m.role !== 'user' || m.redone || chat[i + 1]?.escolha || chat[i + 1]?.desfaz || !ORDER.test(m.text || '') || ehConsulta(m.text || '')) return;
     const next = chat[i + 1];
     if (next && next.role === 'assistant' && !next.error && Array.isArray(next.actions)) return; // já veio com ações
     out.push(i);
@@ -298,6 +298,15 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
           chat.push({ role: 'assistant', text: u ? u.actResult || 'Desfeito. Nada ficou guardado.' : 'Não tem nada pra desfazer agora.' }); saveChat(); redrawChat(a); return;
         }
         if (x0 && x0.intencao === 'qual') { chat.push({ role: 'user', text: q }, { role: 'assistant', text: `O que você quer ${/^desmarc/.test(x0.verbo) ? 'desmarcar' : /^cancel/.test(x0.verbo) ? 'cancelar' : 'tirar'}?` }); saveChat(); redrawChat(a); return; }
+        // com os dados da própria pessoa (dinheiro e ciclo): responde e lança aqui no aparelho, em qualquer plano
+        try {
+          const { respondeComDados } = await import('../dados-ia-app.js');
+          const d = await respondeComDados(q);
+          if (d) {
+            chat.push({ role: 'user', text: q }, { role: 'assistant', text: d.texto, ...(d.desfaz ? { desfaz: d.desfaz, escStatus: 'feito' } : {}) });
+            saveChat(); redrawChat(a); if (d.desfaz) okFx({ title: 'Lançado!' }); return;
+          }
+        } catch (e) { console.warn('dados', e); }
         // conta de empréstimo ou parcela: quem faz é o app, nunca a IA
         const conta = entendeConta(q, todayKey());
         if (conta) { const r = respostaConta(conta); chat.push({ role: 'user', text: q }, { role: 'assistant', text: r.texto, chips: r.chips, actions: r.acoes, actStatus: 'pending' }); saveChat(); redrawChat(a); return; }
@@ -411,7 +420,7 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
     const c = a.el.querySelector('.chat');
     if (c) c.scrollTo({ top: c.scrollHeight, behavior: 'smooth' });
   }
-  async function desfazEscolha(m) { const d = m.desfaz || {}; if (d.pessoal) removePersonal(d.pessoal, { via: 'assistente' }); if (d.trab) await store.removeMany('events', [d.trab], { via: 'assistente' }); if (m.notaLote) { const { restauraLote } = await import('../lixeira.js'); await restauraLote(m.notaLote); m.notaLote = null; } m.escStatus = 'cancelado'; m.desfaz = null; }
+  async function desfazEscolha(m) { const d = m.desfaz || {}; if (d.pessoal) removePersonal(d.pessoal, { via: 'assistente' }); if (d.mov) { const F = await import('../financas.js'); F.tiraMov(d.mov); } if (d.trab) await store.removeMany('events', [d.trab], { via: 'assistente' }); if (m.notaLote) { const { restauraLote } = await import('../lixeira.js'); await restauraLote(m.notaLote); m.notaLote = null; } m.escStatus = 'cancelado'; m.desfaz = null; }
   async function desfazMsg(m, a) {
     if (!m || !m.undo) return;
     const n = await desfaz(m.undo); m.undo = null; m.actStatus = 'undone'; m.actResult = n ? 'Desfeito: voltou como estava.' : 'Não deu para desfazer: já saiu da lixeira.';

@@ -47,6 +47,8 @@ test('avisos do método: pílula todo dia no horário (menos na pausa), injeçã
   assert.ok(!pil.some((a) => a.dia === '2026-12-23' && a.id.startsWith('met-dia')), 'na pausa não lembra a pílula');
   assert.ok(pil.some((a) => a.id.startsWith('met-pausa')));
   assert.ok(pil.every((a) => !/p[ií]lula/i.test(a.titulo + a.texto)), 'tela de bloqueio discreta');
+  const anel = avisosDoMetodo({ id: 'anel', inicio: '2026-12-01', cartela: '21', hora: '21:00' }, '2026-12-19');
+  assert.ok(anel.length && anel.every((a) => !/anel|adesivo|menstrua|cartela|diu|implante/i.test(a.titulo + a.texto)), 'nada íntimo na tela bloqueada');
   const inj = avisosDoMetodo({ id: 'inj-tri', dose: '2026-10-01' }, '2026-12-01');
   assert.ok(inj.some((a) => a.dia === '2026-12-30'));
   const imp = avisosDoMetodo({ id: 'implante', colocado: '2024-03-01' }, '2026-12-01');
