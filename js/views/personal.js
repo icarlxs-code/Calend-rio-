@@ -6,6 +6,7 @@ import { numeroBR, reaisTxt } from '../frase-conta.js';
 import { cartaoFinancas, openFinancas } from '../financas.js';
 import { cartaoCiclo, openCiclo } from '../ciclo.js';
 import { disposicao, acessorios, fraseDaHora } from '../hora.js';
+import { habitosDe, fraseHabito } from '../habitos.js';
 import { botaoMensagens } from '../social.js';
 import { ajudante, ajudanteHtml } from '../ajudante.js';
 import { cena, boneco3d, momento } from '../cena.js';
@@ -46,7 +47,7 @@ const row = (it, date, done, { showDate = false, selo = '' } = {}) => {
   const when = showDate ? `${dayLabel(date)}${it.time ? ' · ' + fmtTime(it.time) : ''}` : it.time ? fmtTime(it.time) : 'Qualquer hora';
   return `<div class="prow${done ? ' is-done' : ''}" style="--pc:${c.color}" data-action="p-open" data-id="${it.id}" data-date="${date}">
     ${itemTile(it, 40)}
-    <div class="prow__body"><strong>${esc(it.title)}</strong><small>${esc(when)}${esc(age)}${Number(it.valor) > 0 ? ` · ${esc(reaisTxt(it.valor))}` : ''}${it.repeat && it.repeat !== 'none' && !selo ? ` · ${icon('repeat', 11)}` : ''}${it.levar?.length ? ` · ${icon('shoppingbag', 11)} ${it.levar.filter((x) => x.ok).length}/${it.levar.length} pra levar` : ''}${it.note ? ' · ' + esc(it.note.slice(0, 40)) : ''}</small>${selo ? seloHtml(selo) : ''}</div>
+    <div class="prow__body"><strong>${esc(it.title)}</strong><small>${esc(when)}${esc(age)}${Number(it.valor) > 0 ? ` · <span class="nowrap">${esc(reaisTxt(it.valor))}</span>` : ''}${it.repeat && it.repeat !== 'none' && !selo ? ` · ${icon('repeat', 11)}` : ''}${it.levar?.length ? ` · ${icon('shoppingbag', 11)} ${it.levar.filter((x) => x.ok).length}/${it.levar.length} pra levar` : ''}${it.note ? ' · ' + esc(it.note.slice(0, 40)) : ''}</small>${selo ? seloHtml(selo) : ''}</div>
     <button class="prow__check${done ? ' is-on' : ''}" data-action="p-done" data-id="${it.id}" data-date="${date}" aria-label="${done ? 'Desmarcar' : 'Feito'}">${icon('check', 15)}</button>
   </div>`;
 };
@@ -95,7 +96,9 @@ function renderHome() {
   <div class="page ppage">
     ${personal.error === 'rules' ? `<div class="palert">${tile('alert', ['#FF8A7A', '#E5341F'], 36)}<div><strong>O Pessoal ainda não está liberado na nuvem</strong><small>O que você anota não fica salvo. No Firebase: Firestore → Regras → cole as regras novas → Publicar. Depois feche e abra o app.</small></div></div>` : personal.error === 'net' ? `<div class="palert">${tile('alert', ['#FFB547', '#FF7A1A'], 36)}<div><strong>Sem conexão com a nuvem</strong><small>Confira a internet. O que você anotar aparece quando a conexão voltar.</small></div></div>` : ''}
     <div class="pfins">${cartaoFinancas()}${cartaoCiclo()}</div>
-    <div class="pcena">${cena()}${(() => { const base = late.length ? 'desconfiado' : !pending && today.length ? 'comemora' : 'feliz', d = disposicao(base); return `<span class="pcena__fig pcena__fig--snh" data-hr-fig data-base="${base}">${sininho(d.mood, { size: 128 })}${acessorios(d)}</span>`; })()}<p class="pcena__bal">${late.length ? (late.length === 1 ? 'Ficou 1 coisa pra trás. Bora juntos?' : `Ficaram ${late.length} pra trás. Bora juntos?`) : !pending && today.length ? 'Tudo feito hoje. Que orgulho!' : pending ? `${pending === 1 ? 'Uma coisa' : `${pending} coisas`} pra hoje. Eu te lembro na hora.` : fraseDaHora()}${(() => { const q = quoteOfDay(t); return q.t.length < 90 ? `<small>“${esc(q.t)}”</small>` : ''; })()}</p></div>
+    <div class="pcena">${cena()}${(() => { const base = late.length ? 'desconfiado' : !pending && today.length ? 'comemora' : 'feliz', d = disposicao(base); return `<span class="pcena__fig pcena__fig--snh" data-hr-fig data-base="${base}">${sininho(d.mood, { size: 128 })}${acessorios(d)}</span>`; })()}<p class="pcena__bal">${late.length ? (late.length === 1 ? 'Ficou 1 coisa pra trás. Bora juntos?' : `Ficaram ${late.length} pra trás. Bora juntos?`) : !pending && today.length ? 'Tudo feito hoje. Que orgulho!' : pending ? `${pending === 1 ? 'Uma coisa' : `${pending} coisas`} pra hoje. Eu te lembro na hora.` : (() => { // o Lembra aprende o ritmo: se esqueceu de marcar algo que sempre marca, ele pergunta
+      try { const h = habitosDe(personal.events, t).find((x) => x.situacao === 'atrasado' || x.situacao === 'chegando'); const f = h && fraseHabito(h, '', t); if (f) return esc(f.texto); } catch { /* ok */ }
+      return fraseDaHora(); })()}${(() => { const q = quoteOfDay(t); return q.t.length < 90 ? `<small>“${esc(q.t)}”</small>` : ''; })()}</p></div>
     <form class="pquick" data-form="pquick" onsubmit="return false">
       ${icon('sparkle', 18)}
       <input name="q" placeholder="Marque, anote ou pergunte…" aria-label="Falar com o assistente" autocomplete="off" enterkeyhint="send" maxlength="400">

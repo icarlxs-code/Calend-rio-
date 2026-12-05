@@ -74,10 +74,15 @@ export function habitosDe(eventos, hoje) {
 
 const dm = (d) => `${+d.slice(8, 10)} de ${MES[+d.slice(5, 7) - 1]}`;
 /** a frase do mascote sobre um hábito (ou null quando está tudo em dia) */
-export function fraseHabito(h, nome = '') {
+export function fraseHabito(h, nome = '', hoje = new Date().toISOString().slice(0, 10)) {
   const n = nome ? `, ${nome}` : '';
   if (h.situacao === 'atrasado') {
-    if (h.dia) return { titulo: `Esqueceu ${h.nome === 'cabelo' ? 'do cabelo' : `de ${h.nome}`}?`, texto: `No mês passado você marcou ${h.titulo.toLowerCase()} no dia ${+h.ultimo.slice(8, 10)}, e este mês ainda não marcou${n}. Aconteceu alguma coisa? Quer marcar agora?` };
+    if (h.dia) {
+      // "mês passado" só quando foi mesmo no mês passado; senão diz o nome do mês
+      const mu = +h.ultimo.slice(5, 7), mp = +hoje.slice(5, 7);
+      const quando = mu === mp - 1 || (mu === 12 && mp === 1) ? 'No mês passado' : `Em ${MES[mu - 1]}`;
+      return { titulo: `Esqueceu ${h.nome === 'cabelo' ? 'do cabelo' : `de ${h.nome}`}?`, texto: `${quando} você marcou ${h.titulo.toLowerCase()} no dia ${+h.ultimo.slice(8, 10)}, e depois disso ainda não marcou${n}. Aconteceu alguma coisa? Quer marcar agora?` };
+    }
     return { titulo: `E ${h.nome}?`, texto: `Você costuma marcar ${h.titulo.toLowerCase()} a cada ${h.intervalo} dias. A última foi em ${dm(h.ultimo)} e ainda não tem a próxima${n}. Tudo certo?` };
   }
   if (h.situacao === 'chegando') {

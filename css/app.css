@@ -4684,7 +4684,7 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .fz__n { background: var(--lb1); color: #fff; }
 .fz__ok.is-on { background: var(--lb1); border-color: var(--lb1); }
 .fz__mes .iconbtn { color: var(--lb1); }
-.pfin--fin { background: linear-gradient(150deg, #F26A1B, #FF9A3D); }
+.pfin--fin { background: radial-gradient(120% 90% at 100% 0%, rgba(255, 196, 120, .3) 0%, transparent 55%), linear-gradient(150deg, #F2701E 0%, #E2551A 55%, #C7431A 100%); } /* mesmo laranja do cartão do Financeiro: letra branca legível */
 .pfin__io i.is-in { color: #fff; } .pfin__io i.is-out { color: #FFE2D0; } .pfin__io i { background: rgba(0, 0, 0, .14); }
 .fz__gi.is-on { border-color: var(--lb1); }
 .fz__seg button.is-on { color: var(--lb1); }
@@ -4810,3 +4810,7 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 [data-theme="dark"] .prof2__btns button { background: var(--surface-2); box-shadow: none; }
 .fcc__res .fcc__lin { display: inline-flex; align-items: center; justify-content: center; gap: 5px; } .fcc__res .fcc__lin small { font-weight: 600; opacity: .8; }
 .fcc__res .fcc__lin:first-of-type { margin-top: 6px; }
+.nowrap { white-space: nowrap; }
+/* faixa do período grátis no tema escuro: sem bloco creme gritando no meio da tela */
+[data-theme="dark"] .trialbar--free { background: linear-gradient(90deg, rgba(255, 107, 26, .16), rgba(255, 107, 26, .08)) !important; color: var(--text) !important; box-shadow: inset 0 0 0 1px rgba(255, 107, 26, .28); }
+[data-theme="dark"] .trialbar--free small { color: var(--text-2); }

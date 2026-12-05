@@ -1,15 +1,14 @@
 {
-  "version": "2.50.0",
-  "build": "67fbabul",
+  "version": "2.50.1",
+  "build": "vyzluxzf",
   "date": "2026-12-04",
   "min": "2.34.0",
-  "title": "Avisos de volta, hábitos e ciclo completo",
+  "title": "Mascote fala do seu ritmo e telas mais limpas",
   "notes": [
-    "Os avisos de bom dia, versículo, motivação e água voltaram a chegar todos os dias (um limitador estava segurando sem querer).",
-    "O Lembra aprende seu ritmo: se você marca cabelo todo dia 15 e este mês esqueceu, ele pergunta se aconteceu alguma coisa.",
-    "Ciclo menstrual com DIU, implante, pílula, injeção, anel e adesivo, avisos de cada método e um guia de sintomas que vai afinando dia a dia.",
-    "Financeiro mais limpo: cartão do saldo com letra branca, cada conta com a etiqueta pode pagar / aperta / não dá, sem repetir as mesmas contas.",
-    "Visual mais sério: fonte nova, a tela inicial rola inteira, a ofensiva saiu de cima do seu nome e as novidades aparecem só uma vez."
+    "No Início do Pessoal, o mascote agora pergunta quando você esquece algo que sempre marca (ex.: cabelo todo dia 15), dizendo o mês certo.",
+    "Calendário sem um caractere solto embaixo do resumo do mês; no seletor da dupla aparece \"Você\" em vez do nome cortado.",
+    "Valores das contas não quebram mais no meio (R$ numa linha e o número na outra).",
+    "Tema escuro: a faixa do período grátis não fica mais clara gritando na tela; cartão do saldo do Pessoal com o mesmo laranja legível do Financeiro."
   ],
-  "builtAt": "2026-12-05T01:32:03.036Z"
+  "builtAt": "2026-12-05T01:40:59.686Z"
 }

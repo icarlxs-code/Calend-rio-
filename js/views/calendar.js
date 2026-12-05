@@ -28,7 +28,7 @@ export function personSwitch() {
   const opts = [{ id: 'all', name: 'Todos' }, ...store.team];
   return `<div class="seg" role="tablist">
     ${opts.map((o) => `<button class="seg__btn${ui.person === o.id ? ' is-on' : ''}" data-action="set-person" data-p="${o.id}">
-      ${o.id === 'all' ? icon('users', 15) : avatar(o.id, 18)}<span>${esc(o.name)}${store.me === o.id ? '<em> (você)</em>' : ''}</span></button>`).join('')}
+      ${o.id === 'all' ? icon('users', 15) : avatar(o.id, 18)}<span>${store.me === o.id ? 'Você' : esc(o.name)}</span></button>`).join('')}
   </div>`;
 }
 
@@ -396,7 +396,6 @@ export function renderMonth() {
       <div><b>${monthEvs.filter((e) => e.status === 'feito').length}/${monthEvs.length}</b><span>concluídos</span></div>
     </div>
     </section>
-}
   </div>`;
 }
 

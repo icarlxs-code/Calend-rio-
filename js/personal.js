@@ -525,8 +525,8 @@ export function buildPersonalSchedule(now = Date.now()) {
   try {
     const nomeH = personal.prefs?.nickname || (store.profile?.name || '').split(' ')[0] || '';
     for (const h of habitosDe(personal.events, t)) {
-      const f = fraseHabito(h, nomeH); if (!f) continue;
       const quando = h.situacao === 'atrasado' ? (h.atraso > 10 ? null : t) : addDays(h.previsto, -2) < t ? t : addDays(h.previsto, -2);
+      const f = fraseHabito(h, nomeH, quando || t); if (!f) continue;
       if (quando) add(at(quando, '10:30'), `🔔 ${f.titulo}`, f.texto, `hab-${h.chave}-${h.previsto}-${h.situacao}`, 'p-habito', './#/p/hoje');
     }
   } catch (e) { console.warn('hábitos', e); }

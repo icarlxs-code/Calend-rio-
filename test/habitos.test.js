@@ -13,8 +13,17 @@ test('cabelo todo dia 15: no dia 20 do mês seguinte sem marcar, pergunta o que 
   const L = [ev('2026-09-15', 'Cabelo'), ev('2026-10-15', 'Cabelo'), ev('2026-11-14', 'Cortar cabelo')];
   const [h] = habitosDe(L, '2026-12-20');
   assert.equal(h.chave, 'cabelo'); assert.equal(h.dia, 15); assert.equal(h.situacao, 'atrasado');
-  const f = fraseHabito(h, 'Ana');
+  const f = fraseHabito(h, 'Ana', '2026-12-20');
   assert.match(f.texto, /mês passado.*dia 14.*Aconteceu alguma coisa/);
+});
+
+test('pulou mais de um mês: diz o nome do mês, não "mês passado"', () => {
+  const L = [ev('2026-08-15', 'Cabelo'), ev('2026-09-15', 'Cabelo'), ev('2026-10-15', 'Cabelo')];
+  const [h] = habitosDe(L, '2026-12-05');
+  assert.equal(h.situacao, 'atrasado');
+  const f = fraseHabito(h, '', '2026-12-05');
+  assert.match(f.texto, /^Em outubro você marcou/);
+  assert.doesNotMatch(f.texto, /mês passado/);
 });
 
 test('já marcou o próximo: não cobra; perto do dia: sugere marcar', () => {
