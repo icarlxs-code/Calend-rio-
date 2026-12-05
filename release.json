@@ -1,9 +1,10 @@
 {
-  "version": "2.51.0",
+  "version": "2.51.1",
   "date": "2026-12-05",
   "min": "2.34.0",
-  "title": "Início com anéis do dia",
+  "title": "Mascote não some mais",
   "notes": [
+    "Conserto definitivo do mascote sem corpo: a iluminação agora é guardada como imagem, que o iPhone não apaga ao voltar de outro app.",
     "Início do Pessoal com cards no estilo novo: anéis animados de tarefas, rotina e listas, e o card de nível.",
     "O corpo do mascote não some mais no iPhone (antes às vezes apareciam só olhos e pés).",
     "A faixa de dias mostra o mês no primeiro dia e em cada virada (DEZ, JAN…).",

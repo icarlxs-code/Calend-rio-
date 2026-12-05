@@ -57,6 +57,16 @@ function iluminaPecas(imgs) {
   } catch { /* sem canvas: fica o desenho original */ }
   return L;
 }
+/* a luz vira IMAGEM comum: o iPhone apaga telas (canvas) guardadas quando falta memória, e aí o corpo sumia
+   (sobravam olhos e pés). Imagem decodificada ele recarrega sozinho. Se algo falhar, fica o desenho original. */
+async function emImagens(L) {
+  const o = {};
+  await Promise.all(Object.entries(L).map(async ([k, cv]) => {
+    if (!cv) return;
+    try { const i = new Image(); i.src = cv.toDataURL('image/png'); await i.decode(); if (i.naturalWidth) o[k] = i; } catch { /* fica sem luz nessa peça */ }
+  }));
+  return o;
+}
 function load() {
   if (loading) return loading;
   loading = fetch(R + 'layout.json').then((r) => r.json()).then(async (lay) => {
@@ -66,7 +76,7 @@ function load() {
     await Promise.all(Object.values(imgs).map((i) => (i.decode ? i.decode().catch(() => {}) : 0)));
     await Promise.all(['corpo-liso', 'badalo'].map((p) => new Promise((res) => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = `${R}${p}.webp`; imgs[p] = i; })));
     try { BAD = await (await fetch(R + 'badalo.json')).json(); } catch { BAD = null; }
-    LUZ = iluminaPecas(imgs);
+    LUZ = await emImagens(iluminaPecas(imgs));
     IMG = imgs;
   }).catch(() => { loading = null; });
   return loading;
@@ -729,7 +739,7 @@ class Rig {
         // BADALO: pendurado dentro da boca, balança solto (aparece por baixo do lábio)
         const [bx0, by0, bw, bh] = BAD.badalo, [pvx, pvy] = BAD.pivo, [mcx, mcy, mrx, mry] = BAD.boca, ox = r[0], oy = r[1], kx = r[2] / 772, ky = r[3] / 816;
         const corpoFaixas = () => {
-          const T = LUZ.corpo, W0 = T.width, H0 = T.height;
+          const T = LUZ.corpo, W0 = T.naturalWidth || T.width, H0 = T.naturalHeight || T.height;
           if (Math.abs(BEND) < 0.6) { c.drawImage(T, ox, oy, r[2], r[3]); return; }
           const N = 18, fh = H0 / N;                                                  // malha: 18 faixas, cada uma desloca conforme a altura
           for (let i = 0; i < N; i++) { const y0 = i * fh, yy = oy + y0 * ky, hh = Math.min(H0 - y0, fh * 2); c.drawImage(T, 0, y0, W0, hh, ox + dobra(yy + fh * ky / 2), yy, r[2], hh * ky); } // cada faixa cobre a metade da seguinte: sem frestas
