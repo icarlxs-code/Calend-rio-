@@ -1,10 +1,11 @@
 {
-  "version": "2.53.0",
-  "build": "vsjnlr66",
+  "version": "2.53.1",
+  "build": "okrwe4i5",
   "date": "2026-12-05",
   "min": "2.34.0",
-  "title": "Minha saúde mais simples",
+  "title": "Diário dos avisos sempre visível",
   "notes": [
+    "\"Ver o que o servidor enviou\" agora aparece sempre em Configurações → Notificações, mesmo sem permissão dada.",
     "Minha saúde redesenhada: no topo só o que importa hoje (um botão), depois o que você acompanha e, por fim, seus dados.",
     "Registrar sintoma em 3 passos: escolher, dizer quanto incomoda e conferir antes de salvar.",
     "Perguntas uma por tela, com Voltar e Pular, e um resumo para conferir antes de salvar.",
@@ -12,5 +13,5 @@
     "Fase e método em passo a passo; cirurgias, exames e remédios com Apagar em cada item.",
     "O cartão Minha saúde subiu no Meu ciclo, logo abaixo dos botões rápidos."
   ],
-  "builtAt": "2026-12-05T09:28:45.381Z"
+  "builtAt": "2026-12-05T09:33:21.333Z"
 }

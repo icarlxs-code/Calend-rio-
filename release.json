@@ -1,9 +1,10 @@
 {
-  "version": "2.53.0",
+  "version": "2.53.1",
   "date": "2026-12-05",
   "min": "2.34.0",
-  "title": "Minha saúde mais simples",
+  "title": "Diário dos avisos sempre visível",
   "notes": [
+    "\"Ver o que o servidor enviou\" agora aparece sempre em Configurações → Notificações, mesmo sem permissão dada.",
     "Minha saúde redesenhada: no topo só o que importa hoje (um botão), depois o que você acompanha e, por fim, seus dados.",
     "Registrar sintoma em 3 passos: escolher, dizer quanto incomoda e conferir antes de salvar.",
     "Perguntas uma por tela, com Voltar e Pular, e um resumo para conferir antes de salvar.",
