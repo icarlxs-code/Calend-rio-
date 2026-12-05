@@ -394,7 +394,7 @@ function icDe(x) {
 const tile = (ic, c, n = 20) => `<span class="fz__tile" style="--c:${c}">${icon(ic, n)}</span>`;
 const quando = (k) => { const n = diffDias(todayKey(), k); return n === 0 ? 'hoje' : n === 1 ? 'amanhã' : n === -1 ? 'ontem' : n > 0 ? `em ${n} dias` : `há ${-n} dias`; };
 const dm = (k) => `${Number(k.slice(8))}/${k.slice(5, 7)}`;
-const V = (v) => (oculto ? 'R$ •••' : brl(v));
+const V = (v) => (oculto ? 'R$\u00a0•••' : brl(v).replace('R$ ', 'R$\u00a0')); // espaço que não quebra: "R$" nunca fica sozinho no fim da linha
 
 /* tela do Financeiro: só o essencial, de bate-pronto */
 export function openFinancas() {
@@ -403,7 +403,7 @@ export function openFinancas() {
     const { ic, c } = icDe(x), t = todayKey(), late = !x.done && x.date < t;
     return `<div class="fz__row${x.done ? ' is-done' : ''}${late ? ' is-late' : ''}" data-abre="${esc(x.id)}" data-d="${x.date}">
       ${tile(ic, c)}
-      <div class="fz__rt"><strong>${esc(x.title)}</strong><small>${tag}${x.done ? (x.tipo === 'in' ? 'recebido' : 'pago') : late ? (x.tipo === 'in' ? 'ainda não marcou' : 'atrasada') : `${tag ? '' : `${x.tipo === 'in' ? 'cai' : 'vence'} `}${dm(x.date)} · ${quando(x.date)}`}</small></div>
+      <div class="fz__rt"><strong>${esc(x.title)}</strong><small>${tag}<span class="nowrap">${x.done ? (x.tipo === 'in' ? 'recebido' : 'pago') : late ? (x.tipo === 'in' ? 'ainda não marcou' : 'atrasada') : `${tag ? '' : `${x.tipo === 'in' ? 'cai' : 'vence'} `}${dm(x.date)} · ${quando(x.date)}`}</span></small></div>
       <b class="fz__rv is-${x.tipo}">${V(x.valor)}</b>
       <button class="fz__ok${x.done ? ' is-on' : ''}" data-mark="${esc(x.id)}" data-d="${x.date}" aria-label="${x.done ? 'Desmarcar' : x.tipo === 'in' ? 'Marcar como recebido' : 'Marcar como pago'}">${icon('check', 16)}</button>
     </div>`;
@@ -448,8 +448,8 @@ export function openFinancas() {
         <button data-renda>${tile('briefcase', '#12A150')}<span><b>Meu salário / renda</b><small>cai sozinho todo mês</small></span>${icon('right', 16)}</button>
         <button data-fixa>${tile('bolt', '#2F6FE4')}<span><b>Minhas contas fixas</b><small>luz, água, aluguel, cartão…</small></span>${icon('right', 16)}</button></section>` : `
       <div class="l-bento fz2-bento">
-        ${destaque('Próximo dinheiro', proxIn, 'in', 'Nenhuma entrada prevista')}
-        ${destaque('Próxima conta', proxOut, 'out', 'Nenhuma conta pendente')}
+        ${destaque('A receber', proxIn, 'in', 'Nenhuma entrada prevista')}
+        ${destaque('A pagar', proxOut, 'out', 'Nenhuma conta pendente')}
       </div>
 
       ${(() => { const C = checagens().filter((c) => c.nivel >= 2); return C.length ? `<section class="fz__card fz__alertas"><div class="fz__dh"><span class="fz__masc">${sininho('desconfiado', { size: 64 })}</span><div class="fz__bal"><strong>${C.length === 1 ? 'Uma coisa não bate' : `${C.length} coisas não batem`}</strong><small>Conferi suas contas e achei isso:</small></div></div>${C.slice(0, 3).map((c) => `<div class="fz__al is-n${c.nivel}">${icon(c.ic, 18)}<div><b>${esc(c.titulo)}</b><small>${esc(c.texto)}</small><button class="fz__okb" data-disp="${esc(c.titulo)}">${icon('check', 13)} Está certo assim</button></div></div>`).join('')}${C.length > 3 ? `<button class="fz__mais" data-analise>Ver todos (${C.length}) ${icon('right', 14)}</button>` : ''}</section>` : ''; })()}

@@ -21,7 +21,7 @@ const dt = (ms) => new Date(ms).toLocaleDateString('pt-BR', { day: '2-digit', mo
 export const openEditProfile = async (after) => (await import('./editar-perfil.js')).openEditProfile(after);
 export function openProfile() { return openEditProfile(); }
 
-export async function openProfilePage({ tab = 'emblemas' } = {}) {
+export async function openProfilePage({ tab = '' } = {}) {
   const G = await import('../game.js');
   const { BADGES, RARITY, badgeArt, crest, TIERS, CATS } = await import('../badges.js');
   let cur = tab, cat = 'todas';
@@ -84,54 +84,47 @@ export async function openProfilePage({ tab = 'emblemas' } = {}) {
         <div class="ofs__goal"><span><i style="width:${Math.max(4, Math.min(100, Math.round((off.days / goal) * 100)))}%"></i></span><small>${off.today ? `Próxima meta: <b>${goal} dias</b>` : '<b>Abra o Lembra hoje</b> para não perder a ofensiva'} · recorde ${Math.max(off.best, m.bestStreak || 0)} dias</small></div>
       </div>
       <div class="xpbig"><span class="xpbig__ic">${icon('sparkles', 22)}</span><div><small>XP total</small><b>${fmt(L.xp)}</b></div><div class="xpbig__m"><small>Este mês</small><b>${fmt(G.monthXp())}</b></div><button class="xpbig__rk" data-action="ranking">Ranking ${icon('right', 14)}</button></div>
-      <div class="pnums2">${T.map(([ic, l, v, c]) => { const pk = snh && PEEK[l]; return `<div class="pn2${pk ? ' has-peek' : ''}${l === 'Marcados' ? ' is-cal' : ''}" style="--c:${c}"><span class="pn2__ic">${icon(ic, 18)}</span><b>${fmt(v)}</b><small>${esc(l)}</small>${pk ? `<span class="pn2__peek" data-g="${pk[2]}">${sininho(pk[0], { size: 58 })}${pk[1]}</span>` : ''}${l === 'Marcados' ? `<span class="pn2__cal">${icon('calendar', 44)}</span>` : ''}</div>`; }).join('')}</div>`;
+      <div class="pnums2">${T.map(([ic, l, v, c]) => { const pk = null; /* 2.56.0: sem mascotes espiando de cada número */ return `<div class="pn2${pk ? ' has-peek' : ''}${l === 'Marcados' ? ' is-cal' : ''}" style="--c:${c}"><span class="pn2__ic">${icon(ic, 18)}</span><b>${fmt(v)}</b><small>${esc(l)}</small>${pk ? `<span class="pn2__peek" data-g="${pk[2]}">${sininho(pk[0], { size: 58 })}${pk[1]}</span>` : ''}${l === 'Marcados' ? `<span class="pn2__cal">${icon('calendar', 44)}</span>` : ''}</div>`; }).join('')}</div>`;
     };
+    /* 2.56.0: perfil direto. Foto, nome, 3 números que importam, 2 botões; o resto abre quando você pede */
+    const ms = meuStory(), o = G.offensive(), vip = store.billing?.plan === 'lifetime' && store.billing?.vip;
+    const sub = [prof.profession ? professionFor(prof.profession, prof.pronoun) : '', prof.role || ''].filter(Boolean).join(' · ');
+    const retro = window.__retro?.cartaoRetro({ perfil: true }) ? `<button class="cz4-row" data-action="retro"><span class="cz4-ic" style="--c:#FF6B1A">${icon('sparkles', 17)}</span><span class="cz4-row__t"><b>Sua retrospectiva de 2026</b><small>Seu ano no Lembra em telas</small></span>${icon('right', 16)}</button>` : '';
+    const TABS = [['emblemas', 'Emblemas'], ['niveis', 'Níveis'], ['numeros', 'Números']];
     return `${sheetHead('Perfil', { left: '<button class="btn-text" data-close>Fechar</button>' })}
-    <div class="prof">
-      ${(() => {
-        const ms = meuStory(), o = G.offensive(), nEmb = Object.keys(st.badges).length;
-        return `<div class="prof2__head">
-        <button class="prof2__pic${ms ? (ms.stories.some((x) => !x.seen) ? ' has-story' : ' has-story is-seen') : ''}${store.billing?.plan === 'lifetime' && store.billing?.vip ? ' is-vip' : ''}" data-pic aria-label="${ms ? 'Ver seu story' : 'Novo story'}">
-          <span class="prof2__ring"><span class="prof2__img">${avatar(store.me, 88)}</span></span><i class="prof2__plus" data-novo role="button" aria-label="Novo story">${icon('plus', 14)}</i></button>
-        <div class="prof2__right">
-          <div class="prof__name prof2__name"><b>${esc(me.name || '')}</b>${prof.phoneVerified ? `<span class="prof__ok" title="Celular confirmado">${icon('check', 11)}</span>` : ''}${mascotOn() ? `<span class="prof2__snh" aria-hidden="true">${sininho('acena', { size: 46 })}</span>` : ''}</div>
-          <div class="prof2__nums">
-            <div><b>${fmt(done)}</b><small>${done === 1 ? 'concluído' : 'concluídos'}</small></div>
-            <div><b>${pct}</b><small>no horário</small></div>
-            <button data-tab="emblemas"><b>${fmt(nEmb)}</b><small>${nEmb === 1 ? 'emblema' : 'emblemas'}</small></button>
-          </div>
+    <div class="prof pf2">
+      <div class="pf2__top">
+        <button class="prof2__pic pf2__pic${ms ? (ms.stories.some((x) => !x.seen) ? ' has-story' : ' has-story is-seen') : ''}${vip ? ' is-vip' : ''}" data-pic aria-label="${ms ? 'Ver seu story' : 'Novo story'}">
+          <span class="prof2__ring"><span class="prof2__img">${avatar(store.me, 76) || `<span class="avatar pf2__ini" style="--s:76px">${icon('user', 32)}</span>`}</span></span><i class="prof2__plus" data-novo role="button" aria-label="Novo story">${icon('plus', 13)}</i></button>
+        <div class="pf2__id">
+          <b>${esc(me.name || 'Você')}${prof.phoneVerified ? `<span class="prof__ok" title="Celular confirmado">${icon('check', 11)}</span>` : ''}</b>
+          ${sub ? `<small>${esc(sub)}</small>` : ''}
+          ${vip ? `<small class="pf2__vip">${icon('crown', 12)} Vitalício · Nº ${String(store.billing.vip.no).padStart(3, '0')}</small>` : ''}
         </div>
       </div>
-      ${store.billing?.plan === 'lifetime' && store.billing?.vip ? `<div class="prof__vipline">${icon('crown', 13)} Lembra Vitalício · Nº ${String(store.billing.vip.no).padStart(3, '0')}</div>` : ''}
-      ${prof.profession ? `<div class="prof2__job">${esc(professionFor(prof.profession, prof.pronoun))}${prof.role ? ' · ' + esc(prof.role) : ''}</div>` : ''}
-      ${prof.bio ? `<div class="prof2__bio">${esc(prof.bio)}</div>` : ''}
-      <div class="prof2__lvrow">
-        <button class="prof2__lv" data-tab="niveis">
-          <span class="prof__crest">${crest(L.level, 46)}</span>
-          <span class="prof__lvtxt"><b>Nível ${L.level} · ${esc(L.tier.name())}</b>
-            <span class="prof__bar"><i style="width:${Math.round(L.pct * 100)}%;background:${L.tier.hue}"></i></span>
-            <small>${L.level >= 100 ? 'Nível máximo! Você é lenda.' : `${fmt(L.xp - L.cur)} / ${fmt(L.next - L.cur)} XP para o nível ${L.level + 1}`}</small></span>
-        </button>
-        <button class="prof2__fire${o.days >= 30 ? ' is-blue' : o.days >= 7 ? ' is-hot' : ''}" data-tab="numeros" aria-label="Ofensiva"><span class="fire fire--sm"><i></i><i></i><i></i><i class="fire__core"></i></span><b>${o.days}</b><small>${o.days === 1 ? 'dia' : 'dias'}</small></button>
+      ${prof.bio ? `<p class="pf2__bio">${esc(prof.bio)}</p>` : ''}
+      <div class="pf2__stats">
+        <button data-tab="niveis" style="--c:${L.tier.hue}"><small>Nível</small><b>${L.level}</b><i class="pf2__bar"><i style="width:${Math.max(3, Math.round(L.pct * 100))}%"></i></i><em>${esc(L.tier.name())}</em></button>
+        <button data-tab="numeros" style="--c:#FF6B1A"><small>Sequência</small><b>${o.days}<span> ${o.days === 1 ? 'dia' : 'dias'}</span></b><em>${o.today ? 'em dia hoje' : 'abra hoje'}</em></button>
+        <button data-tab="numeros" style="--c:#12A150"><small>Concluídos</small><b>${fmt(done)}</b><em>${pct === '—' ? 'no horário: —' : `${pct} no horário`}</em></button>
       </div>
-      <div class="prof2__btns">
-        <button data-edit>Editar perfil</button>
-        <button data-share>Compartilhar perfil</button>
-        <button class="is-ic" data-action="friends" aria-label="Amigos">${icon('users', 19)}</button>
+      <div class="pf2__btns">
+        <button data-edit>${icon('edit', 16)} Editar perfil</button>
+        <button data-share>${icon('share', 16)} Compartilhar</button>
+        <button class="is-ic" data-action="friends" aria-label="Amigos">${icon('users', 18)}</button>
       </div>
-      <div class="prof2__hl">
-        <button class="prof2__hlit" data-meustory><span class="prof2__hlc${ms ? ' has-story' : ''}">${ms ? icon('camera', 24) : icon('plus', 26)}</span><small>${ms ? 'Seu story' : 'Novo story'}</small></button>
-        <button class="prof2__hlit" data-action="ranking"><span class="prof2__hlc is-rk">${icon('trophy', 24)}</span><small>Ranking</small></button>
-        ${earned.slice(0, 8).map((b) => `<button class="prof2__hlit" data-badge="${b.id}"><span class="prof2__hlc">${badgeArt(b, 56)}</span><small>${esc(b.name())}</small></button>`).join('')}
-      </div>`;
-      })()}
-      ${window.__retro?.cartaoRetro({ perfil: true }) || ''}
-      <div class="prof__tabs" role="tablist">
-        <button role="tab" class="${cur === 'emblemas' ? 'is-on' : ''}" data-tab="emblemas" aria-label="Emblemas">${icon('grid', 20)}</button>
-        <button role="tab" class="${cur === 'niveis' ? 'is-on' : ''}" data-tab="niveis" aria-label="Níveis">${icon('trophy', 20)}</button>
-        <button role="tab" class="${cur === 'numeros' ? 'is-on' : ''}" data-tab="numeros" aria-label="Ofensiva e números">${icon('flame', 20)}</button>
+      <section class="pf2__sec">
+        <div class="pf2__sh"><b>Conquistas</b><small>${earned.length} de ${BADGES.length}</small><button data-tab="emblemas">Ver todas ${icon('right', 14)}</button></div>
+        ${earned.length ? `<div class="pf2__bdg">${earned.slice(0, 4).map((b) => `<button data-badge="${b.id}">${badgeArt(b, 52)}<small>${esc(b.name())}</small></button>`).join('')}</div>`
+          : (() => { const nx = locked[0]; return nx ? `<button class="pf2__next" data-badge="${nx.b.id}">${badgeArt(nx.b, 44, { locked: true })}<span><b>Próxima: ${esc(nx.b.name())}</b><i class="pf2__bar"><i style="width:${Math.max(3, Math.round(nx.p.pct * 100))}%"></i></i></span></button>` : ''; })()}
+      </section>
+      <div class="cz4-list pf2__list">
+        <button class="cz4-row" data-meustory><span class="cz4-ic" style="--c:#D6336C">${icon(ms ? 'camera' : 'plus', 17)}</span><span class="cz4-row__t"><b>${ms ? 'Seu story' : 'Postar um story'}</b><small>${ms ? 'Ver o que você postou' : 'Aparece pros seus amigos por 24 horas'}</small></span>${icon('right', 16)}</button>
+        <button class="cz4-row" data-action="ranking"><span class="cz4-ic" style="--c:#E0A800">${icon('trophy', 17)}</span><span class="cz4-row__t"><b>Ranking</b><small>Você e seus amigos no mês</small></span>${icon('right', 16)}</button>
+        ${retro}
       </div>
-      <div class="prof__body">${cur === 'emblemas' ? grid() : cur === 'niveis' ? levels() : nums()}</div>
+      ${cur ? `<div class="pf2__tabs seg" role="tablist">${TABS.map(([k, l]) => `<button role="tab" class="seg__btn${cur === k ? ' is-on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>
+      <div class="prof__body">${cur === 'emblemas' ? grid() : cur === 'niveis' ? levels() : nums()}</div>` : ''}
       ${store.mode === 'cloud' ? `<button class="logoutbig" data-action="logout">${icon('logout', 20)}<span>Sair da conta</span></button><p class="fhelp center">${esc(store.user?.email || '')}</p>` : ''}
     </div>`;
   };
@@ -151,7 +144,8 @@ export async function openProfilePage({ tab = 'emblemas' } = {}) {
         if (one) act(one.querySelector('[data-snh]'), one.dataset.g);
       }, 2600);
       el.addEventListener('click', (ev) => { if (ev.target.closest('[data-replay-streak]')) import('../streak.js').then((m) => m.showStreak(Math.max(1, G.offensive().days))); });
-      el.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { cur = b.dataset.tab; a.set(html()); el.querySelector('.prof__tabs')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }));
+      el.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { cur = b.dataset.tab; a.set(html()); setTimeout(() => el.querySelector('.pf2__tabs')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }));
+      if (cur) setTimeout(() => el.querySelector('.pf2__tabs')?.scrollIntoView({ block: 'start' }), 80);
       el.querySelectorAll('[data-cat]').forEach((b) => (b.onclick = () => { cat = b.dataset.cat; a.set(html()); }));
       el.querySelectorAll('[data-badge]').forEach((b) => (b.onclick = () => badgeDetail(b.dataset.badge)));
       el.querySelectorAll('[data-edit]').forEach((b) => (b.onclick = () => openEditProfile(() => a.set(html()))));

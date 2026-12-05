@@ -1,17 +1,17 @@
 {
-  "version": "2.55.0",
-  "build": "yyrnhybh",
+  "version": "2.56.0",
+  "build": "5q7vibeh",
   "date": "2026-12-05",
   "min": "2.34.0",
-  "title": "Saber quando procurar o médico",
+  "title": "Meu ciclo por fases e um visual mais leve",
   "notes": [
-    "Minha saúde agora usa protocolos oficiais de ginecologia (ACOG, CDC, NICE, NHS, ASRM, MedlinePlus e Ministério da Saúde) para dizer quando algo não é normal e quando procurar atendimento.",
-    "Novo guia \"Quando procurar o médico\": os sinais em três níveis (agora, hoje, em breve). Toque em um sinal para registrar e o Lembra cruza com o seu ciclo, o seu método e o que você já anotou.",
-    "Cada ponto de atenção mostra o que fazer e \"O que o profissional costuma investigar\", do mais urgente para o mais comum, com a fonte. São possibilidades, não diagnóstico.",
-    "Novos sinais de urgência: dor súbita de um lado com enjoo, dor na pelve com febre e corrimento, não conseguir urinar, perda de força nas pernas, barriga inchando durante estimulação ovariana e sinais de alerta na gravidez e no pós-parto.",
-    "O Lembra acompanha a sua evolução: corrimento ou infecção urinária que sempre voltam, cólica que piora a cada mês, dor que acompanha o ciclo, inchaço que não passa, menstruação muito longa ou com coágulos, atraso longo e tempo tentando engravidar conforme a idade.",
-    "Meu ciclo redesenhado: anel com \"Faltam N dias\", previsão, ações rápidas (menstruação, sintomas, pílula do dia seguinte, relação, testes, mais), cartão Minha saúde e \"Quando foi sua última menstruação?\".",
-    "Ajustes no visual novo: cartão de perfil com nível, dias seguidos e o que você guardou, e cada opção com ícone colorido e uma frase explicando o que tem dentro."
+    "Meu ciclo redesenhado: o anel mostra cada fase (menstruação, período fértil e ovulação) com um ponto no dia de hoje. Embaixo, a semana com as fases, as próximas datas e o seu método.",
+    "Registrar ficou mais fácil: escolha vários dias no calendário de uma vez (por exemplo, relação nos dias 5, 7 e 10). Tocou de novo num dia marcado, ele é apagado.",
+    "Cuidados em dia virou um cartão só, com \"X de N em dia\". A lista abre ao tocar e cada exame mostra só o essencial; o detalhe aparece quando você abre.",
+    "Seu método organizado: uma lista por grupo (sem hormônio, pílula, injeção, longa duração…), com nome curto e uma frase. Os detalhes aparecem logo embaixo do escolhido.",
+    "Perfil direto: foto, nome, nível, sequência e concluídos no topo. Emblemas, níveis e números abrem só quando você pede, sem mascotes espalhados.",
+    "Barra de abas, botão + e o seletor Trabalho/Pessoal com acabamento fino, sem o efeito de vidro pesado.",
+    "Financeiro sem quebras feias: rótulos curtos, nomes de contas em até duas linhas e valores que nunca se partem no meio."
   ],
-  "builtAt": "2026-12-05T13:03:52.801Z"
+  "builtAt": "2026-12-05T14:09:30.128Z"
 }

@@ -58,6 +58,13 @@ const LIGA = {
 const coresDaPessoa = () => { try { return porTime(store.profile?.teamId)?.cores || null; } catch { return null; } };
 
 export const NOVIDADES = {
+  '2.56.0': [
+    { t: 'Meu ciclo por fases', s: 'Cada fase no anel:|menstruação, fértil e ovulação, com o ponto de hoje. Embaixo, a semana e as próximas datas.', m: 'feliz', c: 'abre', arte: '12-lembrete', v: 'amor', acao: { label: 'Abrir meu ciclo', go: () => import('./ciclo.js').then((m) => m.openCiclo()) } },
+    { t: 'Vários dias de uma vez', s: 'Marque no calendário:|relação no dia 5, 7 e 10? Toque nos três. Tocou de novo, apaga.', m: 'amor', c: 'arrasta', arte: '28-calma', v: 'digita', acao: { label: 'Experimentar', go: () => import('./ciclo.js').then((m) => m.openCiclo()) } },
+    { t: 'Seu método arrumado', s: 'Uma lista clara:|pílula, injeção, DIU, implante… Escolha o seu e os detalhes aparecem logo embaixo.', m: 'feliz', c: 'limpo', arte: '08-saude-remedio', v: 'saude', acao: { label: 'Ver meu método', go: () => import('./ciclo.js').then((m) => m.abreMetodo()) } },
+    { t: 'Perfil direto', s: 'O que importa no topo:|nível, sequência e concluídos. Emblemas e números só quando você pedir.', m: 'feliz', c: 'perfil', arte: '11-conquista-semana', v: 'conquista', acao: { label: 'Ver meu perfil', go: () => import('./views/profile.js').then((m) => m.openProfilePage()) } },
+    { t: 'Mais leve e legível', s: 'Botões finos, sem vidro grosso,|e no Financeiro os valores e nomes aparecem inteiros.', m: 'feliz', c: 'conversa', arte: '21-contas', v: 'dinheiro', acao: { label: 'Abrir Financeiro', go: () => import('./financas.js').then((m) => m.openFinancas()) } },
+  ],
   '2.55.0': [
     { t: 'Quando procurar o médico', s: 'Sinais que não esperam:|eu cruzo o que você anota com protocolos oficiais e mostro quando é hora de ir.', m: 'amor', c: 'assist', arte: '08-saude-remedio', v: 'saude', acao: { label: 'Ver os sinais', go: () => import('./saude/tela.js').then((m) => m.openGuia()) } },
     { t: 'O que pode ser', s: 'Do mais urgente ao mais comum:|o que o médico costuma investigar, com a fonte. Sem diagnóstico, sem susto.', m: 'feliz', c: 'conversa', arte: '28-calma', v: 'amor', acao: { label: 'Abrir Minha saúde', go: () => import('./saude/tela.js').then((m) => m.openSaude()) } },
