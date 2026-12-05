@@ -1,9 +1,9 @@
 import { regAll } from './registry.js';
-/* Cobrança do Lembra (Stripe) + teste grátis de 24h.
+/* Cobrança do Lembra (Stripe) + teste grátis de 7 dias.
    - Planos: mensal R$ 9,90 (assinatura) e vitalício R$ 150 (pagamento único).
    - Complemento mensal, à parte: Agenda compartilhada Dupla R$ 6,90 (+1 pessoa) ou Equipe R$ 14,90 (+4).
      Exige o plano base pago; quem entra pelo convite fica coberto pelo plano do dono.
-   - Teste: 24h a partir do toque em "Começar meu teste grátis". Um teste por CPF, por aparelho e por
+   - Teste: 7 dias a partir do toque em "Começar meu teste grátis". Um teste por CPF, por aparelho e por
      endereço de internet (IP, 30 dias) — quem já testou não ganha outro criando conta nova.
    - A dupla Henrique + Matheus (equipe do app) não paga.
    Chaves (segredos do Worker, configurados no painel da Cloudflare):

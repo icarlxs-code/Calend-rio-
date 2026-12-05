@@ -1502,7 +1502,7 @@ function startApp() {
     .then(() => setTimeout(() => ensureSeedRoutine().catch((e) => console.warn('rotina', e)), 1500))
     .catch((e) => console.warn('pré-cadastro', e));
   // ficha de cadastro (conta própria: obrigatória antes de começar o teste; dupla: oferecida uma vez)
-  // depois, plano da conta: teste grátis de 24h e depois assinatura (a dupla não paga)
+  // depois, plano da conta: teste grátis de 7 dias e depois assinatura (a dupla não paga)
   import('./views/ficha.js')
     .then((m) => m.ensureFicha())
     .catch((e) => console.warn('ficha', e))

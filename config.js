@@ -13,8 +13,9 @@ export const CONFIG = {
   siteUrl: 'https://meulembra.com.br/',
   // LGPD: quem responde pelos dados (aparece nos Termos e na Política de Privacidade).
   // Se abrir empresa, coloque a razão social e o CNPJ, ex.: 'Lembra Tecnologia LTDA (CNPJ 00.000.000/0001-00)'.
-  // true: sem notificação ativada, o app pede e só abre depois de ligar
-  avisosObrigatorios: true,
+  // Notificações: o app pede, mas NUNCA trava sem elas — dá para dispensar
+  // com "Agora não" e usar tudo normalmente (ver js/avisos-obrigatorio.js).
+  // Não existe mais "avisosObrigatorios": a tela de avisos não bloqueia o app.
   legalName: 'Lembra',
   // Lei do comércio eletrônico (Decreto 7.962/2013): quem vende online mostra CPF ou CNPJ e um endereço.
   // Preencha antes de anunciar, ex.: legalId: '', legalAddress: ''.

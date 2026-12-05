@@ -15,7 +15,7 @@ test('dupla não paga', async () => {
   assert.equal(st.plan, 'team'); assert.equal(st.active, true);
 });
 
-test('teste grátis de 24h e depois expira', async () => {
+test('teste grátis de 7 dias e depois expira', async () => {
   const env = mkEnv(); const now = Date.now();
   const st = await startTrial(env, user('A'), { deviceId: 'dev1', ip: '1.1.1.1', now });
   assert.equal(st.plan, 'trial'); assert.equal(st.trialEndsAt, now + TRIAL_MS);

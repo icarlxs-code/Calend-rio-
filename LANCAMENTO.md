@@ -56,7 +56,7 @@ O Lembra já é um app instalável (PWA). Para a loja, ele é empacotado como **
 3. Já está pronto para a revisão da Apple: exclusão de conta dentro do app, Política de Privacidade e Termos públicos.
 
 ## 6. Teste grátis (regra atual)
-- 24 horas a partir do toque em **Começar meu teste grátis** (nunca começa sozinho).
+- 7 dias a partir do toque em **Começar meu teste grátis** (nunca começa sozinho).
 - Um teste por **CPF**, por **aparelho** e por **endereço de internet (IP)** nos últimos 30 dias. Em celular com IPv6 (a maioria no 4G/5G),
   vale o bloco do aparelho. Efeito colateral: duas pessoas da mesma casa (mesmo Wi-Fi) ou da mesma rede no mesmo mês — só a
   primeira ganha o teste; a segunda vê os planos. Para afrouxar, troque `IP_WINDOW`/`IP_MAX` em `worker/src/billing.js`.
