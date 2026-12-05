@@ -28,6 +28,9 @@ export const SINTOMAS = [
   ['dor-pelvica-subita', 'Dor forte e repentina no pé da barriga', 'gineco', null, 'dor', ['pontada forte de repente', 'dor súbita na pelve']],
   ['peso-pelvico', 'Sensação de peso na pelve', 'gineco', null, 'dor', ['sensação de bola na vagina', 'peso lá embaixo']],
   ['secura-vaginal', 'Secura vaginal', 'gineco', 'Vaginal dryness', 'intimo', ['vagina seca', 'ressecamento']],
+  ['caroco-vulvar-doloroso', 'Caroço dolorido na entrada da vagina', 'gineco', null, 'intimo', ['bartolinite', 'íngua na vagina', 'caroço inflamado na vulva']],
+  ['pele-vulvar-branca', 'Pele da vulva esbranquiçada, fina ou rachando', 'gineco', null, 'intimo', ['mancha branca na vulva', 'líquen', 'pele fina na vagina']],
+  ['barriga-inchando-estimulacao', 'Barriga inchando rápido depois de estimulação ovariana (tratamento para engravidar)', 'gineco', null, 'geral', ['hiperestímulo', 'fertilização in vitro', 'indução de ovulação']],
   // corrimento
   ['corrimento-branco-grumoso', 'Corrimento branco em grumos (tipo nata)', 'corrimento', null, 'corrimento', ['corrimento tipo leite coalhado', 'corrimento tipo queijo']],
   ['corrimento-cinza', 'Corrimento acinzentado e fino', 'corrimento', null, 'corrimento', ['corrimento cinza']],
@@ -72,10 +75,12 @@ export const SINTOMAS = [
   ['sangue-urina', 'Sangue na urina', 'urinario', 'Hematuria', 'urinario', ['xixi com sangue', 'urina vermelha']],
   ['escape-urina', 'Perda de xixi (tosse, espirro, esforço)', 'urinario', 'Urinary incontinence', 'urinario', ['incontinência', 'escapa xixi']],
   ['dor-lombar', 'Dor nas costas, do lado (região dos rins)', 'urinario', 'Flank pain', 'dor', ['dor no rim', 'dor lombar de um lado']],
+  ['nao-consegue-urinar', 'Não consigo fazer xixi (bexiga cheia)', 'urinario', 'Urinary retention', 'urinario', ['retenção urinária', 'xixi não sai', 'bexiga travada']],
   // digestivos
   ['nausea', 'Enjoo', 'digestivo', 'Nausea', 'digestivo', ['náusea', 'estômago embrulhado']],
   ['vomito', 'Vômito', 'digestivo', 'Vomiting', 'digestivo', ['vomitei', 'colocar pra fora']],
   ['estufamento', 'Barriga estufada', 'digestivo', 'Abdominal distention', 'digestivo', ['gases', 'distensão']],
+  ['saciedade-precoce', 'Fico cheia muito rápido, comendo pouco', 'digestivo', 'Early satiety', 'digestivo', ['saciedade precoce', 'estufada com pouca comida']],
   ['diarreia', 'Diarreia', 'digestivo', 'Diarrhea', 'digestivo', ['intestino solto']],
   ['constipacao', 'Intestino preso', 'digestivo', 'Constipation', 'digestivo', ['prisão de ventre']],
   ['dor-evacuar', 'Dor para evacuar', 'digestivo', null, 'dor', ['dor no cocô', 'disquezia']],
@@ -93,6 +98,7 @@ export const SINTOMAS = [
   ['visao-alterada', 'Visão turva ou dupla', 'neuro', 'Blurred vision', 'geral', ['vista embaçada', 'visão dupla']],
   ['convulsao', 'Convulsão', 'neuro', 'Seizure', 'geral', ['ataque', 'crise convulsiva']],
   ['formigamento', 'Formigamento', 'neuro', 'Paresthesia', 'geral', ['dormência', 'agulhadas']],
+  ['perda-controle-pernas', 'Perda de xixi ou cocô nova com fraqueza nas pernas ou dormência entre as pernas', 'neuro', null, 'geral', ['dormência na região da sela', 'cauda equina', 'não seguro o xixi e as pernas fraquejam']],
   ['memoria-concentracao', 'Dificuldade de memória ou concentração', 'neuro', 'Memory impairment', 'humor', ['névoa mental', 'esquecida']],
   // músculos e articulações
   ['dor-muscular', 'Dor no corpo / músculos', 'muscular', 'Myalgia', 'dor', ['corpo doído']],
@@ -157,6 +163,8 @@ export const SINTOMAS = [
   ['fraqueza', 'Fraqueza', 'geral', 'Generalized weakness', 'geral', ['moleza', 'sem força']],
   ['palidez', 'Palidez', 'geral', 'Pallor', 'geral', ['branca demais']],
   ['sede-excessiva', 'Muita sede', 'geral', 'Polydipsia', 'geral', ['sede o tempo todo']],
+  ['hematomas-faceis', 'Manchas roxas com facilidade', 'geral', 'Bruising susceptibility', 'geral', ['roxos sem bater', 'hematoma fácil']],
+  ['sangramento-nariz', 'Sangramento pelo nariz frequente', 'geral', 'Epistaxis', 'geral', ['sangue no nariz', 'epistaxe']],
 ];
 
 /* Perguntas complementares. tipo: sn (sim/não) · escala (0–10) · escolha · varias · dias · texto.
@@ -184,6 +192,7 @@ export const PERGUNTAS = {
   tontura_sangue: { t: 'Está com tontura, fraqueza ou sensação de desmaio?', tipo: 'sn', urg: true },
   pode_gravida: { t: 'Existe chance de você estar grávida?', tipo: 'escolha', op: ['Sim', 'Não', 'Não sei'], urg: true },
   dias_sangrando: { t: 'Há quantos dias está sangrando?', tipo: 'dias' },
+  sangra_relacao: { t: 'O sangramento aparece depois da relação?', tipo: 'sn' },
   // dor
   local_dor: { t: 'Onde dói?', tipo: 'escolha', op: ['Pé da barriga, no meio', 'Pé da barriga, do lado direito', 'Pé da barriga, do lado esquerdo', 'Costas', 'Na relação', 'Outro lugar'] },
   tipo_dor: { t: 'Como é a dor?', tipo: 'escolha', op: ['Cólica (vai e volta)', 'Pontada', 'Constante', 'Em peso', 'Queimação'] },
@@ -192,12 +201,15 @@ export const PERGUNTAS = {
   // triagem em UMA tela: cada opção marcada vira a resposta "sim" da pergunta de alerta correspondente (exp);
   // as não marcadas viram "não". Assim ela não recebe quatro perguntas assustadoras seguidas.
   sinais_dor: { t: 'Junto com a dor, está acontecendo algum destes agora?', tipo: 'varias', urg: true, nenhum: 'Nenhum destes',
-    op: ['Começou de repente e está muito forte', 'Tontura ou sensação de desmaio', 'Dor na ponta do ombro', 'Febre ou calafrio', 'Sangramento forte', 'Falta de ar'],
-    exp: { 'Começou de repente e está muito forte': 'subita', 'Tontura ou sensação de desmaio': 'tontura_sangue', 'Dor na ponta do ombro': 'dor_ombro', 'Febre ou calafrio': 'febre_junto', 'Sangramento forte': 'sangra_forte', 'Falta de ar': 'falta_ar' } },
+    op: ['Começou de repente e está muito forte', 'Tontura ou sensação de desmaio', 'Dor na ponta do ombro', 'Febre ou calafrio', 'Enjoo forte ou vômito', 'Sangramento forte', 'Falta de ar'],
+    exp: { 'Começou de repente e está muito forte': 'subita', 'Tontura ou sensação de desmaio': 'tontura_sangue', 'Dor na ponta do ombro': 'dor_ombro', 'Febre ou calafrio': 'febre_junto', 'Enjoo forte ou vômito': 'vomito_junto', 'Sangramento forte': 'sangra_forte', 'Falta de ar': 'falta_ar' } },
+  vomito_junto: { t: 'Está com enjoo forte ou vômito junto?', tipo: 'sn', urg: true, se: ['subita', 'sim'] },
   dor_ombro: { t: 'Sente dor na ponta do ombro?', tipo: 'sn', urg: true, se: ['subita', 'sim'] },
   febre_junto: { t: 'Está com febre, calafrio ou se sentindo quente e gelada?', tipo: 'sn', urg: true },
   remedio_alivia: { t: 'O remédio que você costuma usar alivia?', tipo: 'escolha', op: ['Sim', 'Pouco', 'Não', 'Não tomei'] },
   atrapalha: { t: 'Atrapalha suas atividades (trabalho, estudo, dormir)?', tipo: 'sn' },
+  dor_ciclica: { t: 'Essa dor costuma vir na época da menstruação?', tipo: 'escolha', op: ['Sim', 'Não', 'Não reparei'] },
+  dor_progressiva: { t: 'Ela está ficando mais forte a cada mês?', tipo: 'escolha', op: ['Sim', 'Não', 'Não sei'] },
   // cabeça
   regiao_cabeca: { t: 'Em que parte da cabeça?', tipo: 'escolha', op: ['Um lado', 'Os dois lados', 'Testa', 'Nuca', 'Em volta dos olhos'] },
   tipo_cabeca: { t: 'Ela é…', tipo: 'escolha', op: ['Latejante (pulsa)', 'Em aperto / pressão', 'Pontada', 'Constante'] },
@@ -251,8 +263,8 @@ export const PERGUNTAS = {
 export const CONJUNTOS = {
   intimo: ['intensidade', 'comecou', 'coceira', 'ardencia', 'dor_urinar', 'evolucao', 'ja_teve'],
   corrimento: ['cor', 'consistencia', 'odor', 'odor_pos', 'quantidade', 'coceira', 'ardencia', 'dor_pelvica', 'febre_junto', 'dor_urinar', 'comecou', 'evolucao', 'ja_teve', 'parceiro_sintoma'],
-  sangramento: ['absorventes', 'tontura_sangue', 'pode_gravida', 'coagulo_grande', 'dias_sangrando', 'dor_pelvica', 'evolucao', 'ja_teve'],
-  dor: ['intensidade', 'sinais_dor', 'local_dor', 'tipo_dor', 'piora_mexer', 'pode_gravida', 'remedio_alivia', 'atrapalha', 'comecou', 'evolucao', 'ja_teve'],
+  sangramento: ['absorventes', 'tontura_sangue', 'pode_gravida', 'coagulo_grande', 'dias_sangrando', 'sangra_relacao', 'dor_pelvica', 'evolucao', 'ja_teve'],
+  dor: ['intensidade', 'sinais_dor', 'local_dor', 'tipo_dor', 'piora_mexer', 'pode_gravida', 'remedio_alivia', 'atrapalha', 'dor_ciclica', 'dor_progressiva', 'comecou', 'evolucao', 'ja_teve'],
   cabeca: ['intensidade', 'pior_vida', 'fraqueza_lado', 'fala_confusa', 'visao_junto', 'regiao_cabeca', 'tipo_cabeca', 'duracao_cabeca', 'nausea_junto', 'luz_incomoda', 'piora_tosse', 'comecou', 'evolucao', 'ja_teve'],
   urinario: ['intensidade', 'febre_junto', 'dor_costas_lado', 'confusa_sonolenta', 'frequencia_xixi', 'sangue_xixi', 'comecou', 'evolucao', 'ja_teve'],
   mama: ['intensidade', 'mama_lado', 'febre_junto', 'mama_ciclo', 'mama_caroco_tempo', 'amamentando_agora', 'comecou', 'evolucao'],

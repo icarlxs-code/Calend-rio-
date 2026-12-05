@@ -418,19 +418,23 @@ export function openFinancas() {
     const { ord, sobra } = ordemPagar(A);
     const nEspera = ord.filter((o) => !o.da).length;
     const destaque = (lbl, x, tipo, vazio) => {
-      if (!x) return `<div class="fz__k is-vazio"><small>${lbl}</small><span>${vazio}</span></div>`;
-      const { ic, c } = icDe(x);
-      return `<div class="fz__k is-${tipo}"><div class="fz__kt">${tile(ic, c, 16)}<small>${lbl}</small></div><b>${V(x.valor)}</b><span>${esc(x.title)}</span><em>${dm(x.date)} · ${quando(x.date)}</em></div>`;
+      const c = tipo === 'in' ? '#12A150' : '#E5484D';
+      if (!x) return `<div class="l-tile l-tile--2 fz2-k is-vazio" style="--c:${c}"><span class="l-tile__lab">${icon(tipo === 'in' ? 'cash' : 'receipt', 14)} ${lbl}</span><span class="l-tile__foot">${vazio}</span></div>`;
+      return `<div class="l-tile l-tile--2 fz2-k is-${tipo}" style="--c:${c}"><span class="l-tile__lab">${icon(tipo === 'in' ? 'cash' : 'receipt', 14)} ${lbl}</span><b class="l-tile__big">${V(x.valor)}</b><span class="l-tile__foot"><b>${esc(x.title)}</b><br>${dm(x.date)} · ${quando(x.date)}</span></div>`;
     };
     const vazio = !r.L.length && !A.si;
-    return `${sheetHead('Financeiro', { left: `<button class="btn-text" data-hist>${icon('clock', 18)} Histórico</button>`, right: `<button class="iconbtn" data-olho aria-label="${oculto ? 'Mostrar valores' : 'Esconder valores'}">${icon(oculto ? 'eyeoff' : 'eye', 20)}</button>` })}
-    <div class="page page--sheet fz">
-      <div class="fz__mes"><button class="iconbtn" data-m="-1" aria-label="Mês anterior">${icon('left', 18)}</button><strong>${esc(nomeMes(mk))}</strong><button class="iconbtn" data-m="1" aria-label="Próximo mês">${icon('right', 18)}</button></div>
+    const [mesN, anoN] = nomeMes(mk).split(' de ');
+    const temSaldo = A.si || r.L.length;
+    return `${sheetHead('', { left: `<button class="btn-text" data-hist>${icon('clock', 18)} Histórico</button>`, right: `<button class="iconbtn" data-olho aria-label="${oculto ? 'Mostrar valores' : 'Esconder valores'}">${icon(oculto ? 'eyeoff' : 'eye', 20)}</button>` })}
+    <div class="page page--sheet fz v2">
+      <div class="sd3-top fz2-top"><small>Financeiro · ${icon('lock', 12)} só você vê</small>
+        <div class="fz2-mes"><h1 class="sd3-top__t">${esc(mesN)} <span>${esc(anoN)}</span></h1><button class="iconbtn" data-m="-1" aria-label="Mês anterior">${icon('left', 18)}</button><button class="iconbtn" data-m="1" aria-label="Próximo mês">${icon('right', 18)}</button></div></div>
 
-      <section class="fz__hero${A.base < 0 ? ' is-neg' : ''}">
-        <button class="fz__htop" data-saldo>${icon('bank', 15)} ${A.si ? 'Tenho nas contas' : 'Quanto tenho hoje?'} <span>${icon('edit', 12)}</span></button>
-        <div class="fz__big">${A.si || r.L.length ? num('saldo', A.atual ? A.base : r.saldo, 'data-delta data-zero="1"') : '<span class="fz__vazio">Toque para informar</span>'}</div>
-        ${A.atual && r.L.length ? `<button class="fz__hoje" data-como>${icon('cash', 15)} <span class="fz__hl"><span>Livre hoje <b>${V(A.livreDia || 0)}</b></span><small>+ ${V(A.essencialDia || 0)}/dia separados pro dia a dia</small></span> ${icon('right', 14)}</button>` : ''}
+      <section class="sd3-hero fz2-hero${A.base < 0 ? ' is-neg' : ''}" style="--g:${A.base < 0 ? '#E5484D' : '#2BD17E'}">
+        <button class="sd3-hero__top fz2-htop" data-saldo><i></i>${A.si ? 'Tenho nas contas' : 'Quanto tenho hoje?'} ${icon('edit', 12)}</button>
+        <div class="fz__big fz2-big">${temSaldo ? num('saldo', A.atual ? A.base : r.saldo, 'data-delta data-zero="1"') : '<button class="fz2-vazio" data-saldo2>Toque para informar</button>'}</div>
+        <p class="sd3-hero__p">${!temSaldo ? 'Some o que você tem no banco e na carteira. Com isso eu calculo quanto dá pra gastar por dia.' : A.atual && r.L.length ? `Livre hoje <b class="fz2-livre">${V(A.livreDia || 0)}</b> · mais ${V(A.essencialDia || 0)}/dia separados pro dia a dia.` : `Saldo previsto para o fim de ${esc(mesN.toLowerCase())}.`}</p>
+        ${A.atual && r.L.length ? `<div class="sd3-hero__acts"><button class="l-live__b is-claro" data-como>${icon('cash', 16)} Como calculei</button></div>` : ''}
       </section>
       <div class="fz__acts">
         <button data-op2="in"><i>${icon('plus', 22)}</i><span>Entrou</span></button>
@@ -443,7 +447,7 @@ export function openFinancas() {
         <button data-saldo2>${tile('bank', '#0E8C8A')}<span><b>Quanto tenho hoje</b><small>some todas as contas</small></span>${icon('right', 16)}</button>
         <button data-renda>${tile('briefcase', '#12A150')}<span><b>Meu salário / renda</b><small>cai sozinho todo mês</small></span>${icon('right', 16)}</button>
         <button data-fixa>${tile('bolt', '#2F6FE4')}<span><b>Minhas contas fixas</b><small>luz, água, aluguel, cartão…</small></span>${icon('right', 16)}</button></section>` : `
-      <div class="fz__grid">
+      <div class="l-bento fz2-bento">
         ${destaque('Próximo dinheiro', proxIn, 'in', 'Nenhuma entrada prevista')}
         ${destaque('Próxima conta', proxOut, 'out', 'Nenhuma conta pendente')}
       </div>

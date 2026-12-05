@@ -12,6 +12,7 @@ import { icon } from '../icons.js';
 import { sininho, vivo, alive } from '../sininho.js';
 import { catalogo, buscaSintomas, nomeSintoma, sintomaInfo, pergunta, SITUACOES, METODOS, fmt, dd, rotuloResposta, respostasVisiveis } from './motor.js';
 import * as D from './dados.js';
+import { FONTES } from './regras-clinicas.js';
 
 const ROSA = '#D6336C';
 const SAUDE = '#FF5C8A';
@@ -74,6 +75,8 @@ function consentimento(depois) {
   });
 }
 export function openSaude() { if (!D.temConsentimento()) return consentimento(openSaude); hub(); }
+/* o guia de sinais pode ser aberto de fora (Meu ciclo → Mais opções); registrar dali pede o consentimento antes */
+export function openGuia() { guiaSinais(() => {}); }
 
 /* ---------- TELA 1: início ---------- */
 /* o que o motor juntou, numa frase (a IA do servidor troca por uma explicação mais rica quando pode) */
@@ -86,7 +89,7 @@ function resumoTexto(an, nItens, comAviso = false) {
 /* tudo que o Lembra entendeu, numa lista só: alertas (que não estão no cartão) e observações de coerência */
 function pontosDe(an, heroA) {
   return [
-    ...an.alertas.filter((a) => a !== heroA).map((a) => ({ nivel: a.nivel, titulo: a.titulo, texto: a.msg, base: a.porque, fontes: a.fontes, regra: a.regra })),
+    ...an.alertas.filter((a) => a !== heroA).map((a) => ({ nivel: a.nivel, titulo: a.titulo, texto: a.msg, base: a.porque, fontes: a.fontes, regra: a.regra, possibilidades: a.possibilidades, acaoTxt: a.acao })),
     ...an.observacoes.map((o) => ({ ...o })),
   ];
 }
@@ -112,7 +115,7 @@ function hub() {
     const anotouHoje = E.registros.some((r) => r.date === t) || E.checkins.some((c) => c.date === t);
     const heroA = A.find((a) => a.nivel === 'emergencia') || A.find((a) => a.nivel === 'hoje') || null;
     pontos = pontosDe(an, heroA);
-    const sobre = P[0] ? (P[0].sintoma ? nomeSintoma(P[0].sintoma) : P[0].tipo === 'perfil' ? 'seu método' : 'você') : '';
+    const sobre = P[0] ? (P[0].sintoma ? nomeSintoma(P[0].sintoma) : P[0].tipo === 'perfil' ? (P[0].k === 'tentandoDesde' ? 'você' : 'seu método') : 'você') : '';
     const responder = P.length ? `<button class="l-live__b${heroA ? '' : ' is-claro'}" data-responder>${heroA ? `Responder ${P.length === 1 ? '1 pergunta' : `${Math.min(P.length, 6)} perguntas`}` : 'Responder'}</button>` : '';
     let hero;
     if (heroA) {
@@ -151,6 +154,7 @@ function hub() {
         <button class="l-tile l-tile--2" data-perfil><span class="l-tile__lab">${icon('shield', 14)} Método</span><b class="sd3-tile__v">${esc(met || P0.situacaoTxt.split(' (')[0])}</b><small class="l-tile__foot">${P0.pendencias.length ? `<span class="is-falta">Falta ${P0.pendencias.length === 1 ? '1 data' : `${P0.pendencias.length} datas`}</span>` : esc(ESPERADO[P0.sangraEsperado] ? `Esperado: ${ESPERADO[P0.sangraEsperado]}` : 'Toque para conferir')}</small></button>
         <button class="l-tile l-tile--2 l-tile--glow" data-consulta><span class="l-tile__lab">${icon('note', 14)} Consulta</span><b class="sd3-tile__v">Resumo em PDF</b><small class="l-tile__foot">Últimos 90 dias, organizado</small></button>
       </div>
+      <button class="sd3-guia" data-guia><span class="sd3-guia__ic">${icon('alert', 18)}</span><span><b>Quando procurar o médico</b><small>Os sinais que não são normais, do mais urgente ao que pode esperar uma consulta</small></span>${icon('right', 16)}</button>
       <p class="sd2__mini sd3-rodape">${icon('lock', 12)} Só você vê · o Lembra organiza, não faz diagnóstico</p>` });
   };
   openSheet({
@@ -165,13 +169,14 @@ function hub() {
         q('[data-responder]').forEach((b) => (b.onclick = () => perguntas(re)));
         q('[data-bem]').forEach((b) => (b.onclick = () => { const { desfaz } = D.comDesfazer(() => D.checkinGeral('bem')); re(); desfazToast('Que bom! Anotado 💛', desfaz, re); }));
         q('[data-sint]').forEach((b) => (b.onclick = () => detalhe(b.dataset.sint, re)));
-        q('[data-heroal]').forEach((b) => (b.onclick = () => { const A = D.ve().alertas, a = A.find((x) => x.nivel === 'emergencia') || A.find((x) => x.nivel === 'hoje'); if (a) pontoDetalhe({ nivel: a.nivel, titulo: a.titulo, texto: a.msg, base: a.porque, fontes: a.fontes, regra: a.regra }, re); }));
+        q('[data-heroal]').forEach((b) => (b.onclick = () => { const A = D.ve().alertas, a = A.find((x) => x.nivel === 'emergencia') || A.find((x) => x.nivel === 'hoje'); if (a) pontoDetalhe({ nivel: a.nivel, titulo: a.titulo, texto: a.msg, base: a.porque, fontes: a.fontes, regra: a.regra, possibilidades: a.possibilidades, acaoTxt: a.acao }, re); }));
         q('[data-pt]').forEach((b) => (b.onclick = () => pontoDetalhe(pontos[Number(b.dataset.pt)], re)));
         q('[data-perfil]').forEach((b) => (b.onclick = () => perfil(re)));
         q('[data-consulta]').forEach((b) => (b.onclick = () => consulta()));
+        q('[data-guia]').forEach((b) => (b.onclick = () => guiaSinais(re)));
         q('[data-menu]').forEach((b) => (b.onclick = async () => {
-          const v = await chooseDialog({ title: 'Minha saúde', options: [{ label: 'Meu perfil e método', value: 'perfil' }, { label: 'Histórico', value: 'hist' }, { label: 'Resumo para a consulta', value: 'cons' }, { label: 'Privacidade e meus dados', value: 'priv' }] });
-          if (v === 'perfil') perfil(re); else if (v === 'hist') historico(re); else if (v === 'cons') consulta(); else if (v === 'priv') privacidade(s);
+          const v = await chooseDialog({ title: 'Minha saúde', options: [{ label: 'Meu perfil e método', value: 'perfil' }, { label: 'Histórico', value: 'hist' }, { label: 'Resumo para a consulta', value: 'cons' }, { label: 'Quando procurar o médico', value: 'guia' }, { label: 'Privacidade e meus dados', value: 'priv' }] });
+          if (v === 'perfil') perfil(re); else if (v === 'hist') historico(re); else if (v === 'cons') consulta(); else if (v === 'guia') guiaSinais(re); else if (v === 'priv') privacidade(s);
         }));
         explicaIa(s);
       };
@@ -190,7 +195,9 @@ function pontoDetalhe(p, depois) {
     html: casca({ titulo: '', corpo: `
       <div class="sd3-top"><span class="sd3-lvl" style="--c:${N.c}"><i></i>${N.txt}</span><h1 class="sd3-top__t sd3-top__t--m">${esc(p.titulo)}</h1></div>
       <p class="sd3-txt">${esc(p.texto)}</p>
+      ${p.acaoTxt ? `<p class="sd3-acao" style="--c:${N.c}">${icon('alert', 16)}<b>${esc(p.acaoTxt)}</b></p>` : ''}
       ${p.base?.length ? `<h3 class="sd3__h">Com base no que você registrou</h3><ul class="sd3-base">${p.base.map((b) => `<li>${icon('check', 16)}<span>${esc(b)}</span></li>`).join('')}</ul>` : ''}
+      ${p.possibilidades?.length ? `<h3 class="sd3__h">O que o profissional costuma investigar</h3><ol class="sd3-hip">${p.possibilidades.map((h, i) => `<li><span>${i + 1}</span>${esc(h)}</li>`).join('')}</ol><p class="sd2__mini">Do mais urgente para o mais comum. São possibilidades, não um diagnóstico: só o exame confirma — e pode ser outra coisa.</p>` : ''}
       ${p.pergunta ? `<h3 class="sd3__h">Para perguntar na consulta</h3><p class="sd3-perg">“${esc(p.pergunta)}”</p><p class="sd2__mini">Essa pergunta já vai no resumo em PDF.</p>` : ''}
       <p class="sd2__mini">${fontes.length ? `Fonte: ${fontes.map((f) => `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.nome)}</a>`).join(', ')}. ` : ''}É uma orientação para organizar o seu cuidado, não um diagnóstico.</p>`,
     rodape: p.acao === 'metodo' ? '<button class="btn btn--primary btn--block" data-metodo>Confirmar meu método</button>'
@@ -198,6 +205,63 @@ function pontoDetalhe(p, depois) {
         : p.regra === 'crise-emocional' ? `<a class="btn btn--primary btn--block" href="tel:188">${icon('phone', 16)} CVV 188</a>`
           : '<button class="btn btn--primary btn--block" data-close>Entendi</button>' }),
     onMount: (s) => { const m = s.el.querySelector('[data-metodo]'); if (m) m.onclick = () => { s.close(); editaFase(depois); }; },
+  });
+}
+
+/* ---------- guia: quando procurar o médico (Compêndio ginecológico avançado + Guia amplo de doenças ginecológicas,
+   que resumem ACOG, CDC, NHS, NICE e Ministério da Saúde). Cada sinal leva direto ao registro: o que ela marca
+   entra no motor e é cruzado com o histórico dela. ---------- */
+const GUIA = [
+  ['emergencia', 'Agora: ligue 192 ou vá ao pronto-socorro', [
+    ['Dor no pé da barriga que começou de repente e muito forte', 'dor-pelvica-subita'],
+    ['Dor repentina de um lado com enjoo ou vômito', 'dor-pelvica-subita'],
+    ['Desmaio, quase desmaio, palidez, confusão ou fraqueza importante', 'desmaio'],
+    ['Sangramento forte com tontura, falta de ar ou dor no peito (encharcar o absorvente a cada hora por mais de 2 horas)', 'sangramento-intenso'],
+    ['Chance de gravidez com dor ou sangramento', 'dor-pelvica'],
+    ['Febre alta com dor no pé da barriga e vômito', 'febre'],
+    ['Falta de ar ou dor no peito depois de estimulação ovariana', 'barriga-inchando-estimulacao'],
+    ['Não conseguir fazer xixi', 'nao-consegue-urinar'],
+    ['Perda de xixi ou cocô nova com fraqueza nas pernas ou dormência entre as pernas', 'perda-controle-pernas'],
+    ['Na gravidez ou depois do parto: dor de cabeça que não passa, visão alterada, falta de ar ou convulsão', 'dor-cabeca'],
+  ]],
+  ['hoje', 'Hoje: atendimento no mesmo dia', [
+    ['Dor no pé da barriga com corrimento diferente e febre, dor na relação ou sangramento fora de hora', 'dor-pelvica'],
+    ['Ferida ou bolha na região íntima', 'ferida-intima'],
+    ['Corrimento com dor, febre ou durante a gravidez', 'corrimento-aumentado'],
+    ['Sangramento que não para', 'sangramento-prolongado'],
+    ['Caroço dolorido na entrada da vagina', 'caroco-vulvar-doloroso'],
+    ['Ardência ao urinar com febre ou dor nas costas de um lado', 'dor-urinar'],
+    ['Seio vermelho e quente com febre', 'mama-vermelha-quente'],
+    ['Reação forte a um remédio', null],
+  ]],
+  ['breve', 'Consulta: marque, sem deixar para depois', [
+    ['Cólica que atrapalha a vida, piora a cada mês ou não alivia com o remédio', 'colica-forte'],
+    ['Sangramento entre as menstruações ou depois da relação', 'sangramento-pos-relacao'],
+    ['Ciclos com mais de 35 dias, ou 3 meses sem menstruar', 'ciclo-irregular'],
+    ['Dor na relação', 'dor-relacao'],
+    ['Secura íntima que não passa', 'secura-vaginal'],
+    ['Coceira íntima que não melhora', 'coceira-intima'],
+    ['Sensação de peso ou de “bola” na vagina', 'peso-pelvico'],
+    ['Infecção urinária que volta', 'dor-urinar'],
+    ['Ferida, caroço ou mancha na vulva que não cicatriza', 'pele-vulvar-branca'],
+    ['Caroço no seio ou líquido saindo do mamilo sem amamentar', 'mama-nodulo'],
+    ['Barriga estufada ou fica cheia rápido por 3 semanas ou mais', 'estufamento'],
+    ['Perda de xixi ao tossir, rir ou fazer esforço', 'escape-urina'],
+    ['Tentando engravidar há 12 meses (6 meses a partir dos 35; logo, depois dos 40)', null],
+  ]],
+];
+const FONTES_GUIA = ['acog-aub', 'cdc-pid', 'cdc-materno', 'nice-ng88', 'ms-endometriose', 'ms-pcdt-ist-2022', 'nhs-pmb', 'asrm-infertilidade'];
+function guiaSinais(depois) {
+  openSheet({
+    className: 'sheet--tall',
+    html: casca({ titulo: '', corpo: `
+      <div class="sd3-top"><small>Minha saúde</small><h1 class="sd3-top__t sd3-top__t--m">Quando procurar o médico</h1></div>
+      <p class="sd3-txt">Nem toda dor é “normal”. Estes são os sinais que os protocolos oficiais mandam não esperar. Está sentindo algum? Toque para registrar: eu cruzo com o seu ciclo, o seu método e o que você já anotou.</p>
+      ${GUIA.map(([nv, tit, L]) => `<h3 class="sd3__h sd3-guia__h" style="--c:${NIVEL[nv].c}"><i></i>${esc(tit)}</h3>
+        <div class="sd3-ent__lista">${L.map(([t, id]) => (id ? `<button class="sd3-obs" data-gs="${esc(id)}" style="--c:${NIVEL[nv].c}"><i class="sd3-obs__dot"></i><span><b>${esc(t)}</b><small>Registrar</small></span>${icon('right', 16)}</button>` : `<div class="sd3-obs" style="--c:${NIVEL[nv].c}"><i class="sd3-obs__dot"></i><span><b>${esc(t)}</b></span></div>`)).join('')}</div>`).join('')}
+      <section class="sd3-especial"><b>${icon('alert', 16)} Regra especial</b><p>Qualquer sangramento depois da menopausa deve ser investigado, mesmo que seja pouco e aconteça uma vez só. E sangramento fora do normal não deve ser atribuído automaticamente a hormônio, mioma ou menopausa sem exame.</p></section>
+      <p class="sd2__mini">Baseado em: ${[...new Map(FONTES_GUIA.map((k) => FONTES[k]).filter(Boolean).map((f) => [f.nome.split(' — ')[0], f])).values()].map((f) => `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.nome.split(' — ')[0])}</a>`).join(', ')}. Material educativo: não é diagnóstico e não substitui a avaliação profissional.</p>` }),
+    onMount: (s) => s.el.querySelectorAll('[data-gs]').forEach((b) => (b.onclick = () => { const vai = () => registrar(depois, b.dataset.gs); s.close(); setTimeout(() => (D.temConsentimento() ? vai() : consentimento(vai)), 220); })),
   });
 }
 
@@ -283,7 +347,7 @@ function ligaControles(root, q, fim) {
     root.querySelector('[data-envv]').onclick = () => { const v = [...box.querySelectorAll('[data-v].is-on')].map((b) => b.dataset.v); if (!v.length) return toast(`Marque o que está acontecendo ou toque em “${q.nenhum || 'Nenhum destes'}”.`); fim(v); };
   }
 }
-const sobreQ = (q) => (q.sintoma ? nomeSintoma(q.sintoma) : q.tipo === 'perfil' ? 'Seu método' : 'Você');
+const sobreQ = (q) => (q.sintoma ? nomeSintoma(q.sintoma) : q.tipo === 'perfil' && q.k !== 'tentandoDesde' ? 'Seu método' : 'Você');
 function perguntas(depois) {
   const pend = [], MAX = 6;
   let revisando = -1; // índice que a pessoa quis alterar no resumo
@@ -554,7 +618,7 @@ export function htmlRelatorio(R, nomeP = '') {
   <div class="r-grid">${kv('Fase', esc(S.perfil || '—'))}${kv('Método', S.metodo ? `${esc(S.metodo)}${S.metodoDesde ? ` · desde ${br(S.metodoDesde)}` : ''}` : 'Nenhum informado')}${kv('Sangramento esperado', esc(S.sangramentoEsperado || '—'))}${kv('Última menstruação marcada', um ? `${br(um.de)}${um.ate !== um.de ? ` a ${br(um.ate)}` : ''}` : '—')}</div>
   ${S.ativos?.length ? `<p class="r-sep" style="margin-top:8px"><b>Em acompanhamento agora:</b> ${S.ativos.map((a) => esc(`${a.nome}${a.intensidadeAtual != null ? ` (${a.intensidadeAtual}/10)` : ''}, desde ${br(a.desde)}`)).join(' · ')}</p>` : ''}
   ${sec('Pontos de atenção')}
-  ${R.pontos?.length ? R.pontos.map((p) => { const [t, c] = NV[p.nivel] || ['Observação', '#55555f']; return `<div class="r-ponto" style="--c:${c}"><span class="r-nivel">${t}</span><b>${esc(p.titulo)}</b><p>${esc(p.texto)}</p>${p.base?.length ? `<div class="r-base">Com base em: ${p.base.map(esc).join(' · ')}</div>` : ''}</div>`; }).join('') : '<p class="r-sep">Nenhum ponto fora do esperado nos registros do período.</p>'}
+  ${R.pontos?.length ? R.pontos.map((p) => { const [t, c] = NV[p.nivel] || ['Observação', '#55555f']; return `<div class="r-ponto" style="--c:${c}"><span class="r-nivel">${t}</span><b>${esc(p.titulo)}</b><p>${esc(p.texto)}</p>${p.base?.length ? `<div class="r-base">Com base em: ${p.base.map(esc).join(' · ')}</div>` : ''}${p.investigar?.length ? `<div class="r-base">Hipóteses a considerar (por ordem de risco, calculadas pelo app — não é diagnóstico): ${p.investigar.map(esc).join(' · ')}</div>` : ''}</div>`; }).join('') : '<p class="r-sep">Nenhum ponto fora do esperado nos registros do período.</p>'}
   ${sec('Sintomas, um por um')}
   ${R.porSintoma?.length ? R.porSintoma.map((s) => `<div class="r-sint"><div class="r-sint__h"><b>${esc(s.nome)}</b><span>${[s.situacao, ...s.marcas.filter((m) => m !== 'sumiu').map((m) => MARCA[m]?.[0] || m)].map((x) => `<span class="r-tag">${esc(x)}</span>`).join('')}</span></div>
     <div class="r-nums"><span><b>${br(s.desde)}</b>início do episódio atual</span><span><b>${s.diasNoPeriodo}</b>dias com registro</span><span><b>${s.episodios}</b>${s.episodios === 1 ? 'episódio' : 'episódios'}</span><span><b>${s.intensidadeMax ?? '—'}${s.intensidadeMax != null ? '/10' : ''}</b>maior intensidade</span></div>

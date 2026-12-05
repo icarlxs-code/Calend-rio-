@@ -5,6 +5,8 @@
    O uid nunca vem do cliente: o caminho é montado a partir da sessão autenticada (cloud.js). */
 import { personal, savePersonal, removePersonal, restorePersonal, savePrefs } from '../personal.js';
 import { todayKey, addDays } from '../utils.js';
+import { store } from '../store.js';
+import { ageOf } from '../persona.js';
 import { analisa, relatorio, catalogo, investigacao, VERSAO_MOTOR } from './motor.js';
 import { periodosDe } from './coerencia.js';
 
@@ -35,7 +37,9 @@ function metodosComLegado() {
 /* dados do Meu ciclo que a análise cruza: períodos de menstruação e pílula do dia seguinte */
 export const periodos = () => periodosDe(personal.items.filter((x) => x.kind === 'ciclo' && x.menstru).map((x) => x.date));
 const emergencias = () => personal.items.filter((x) => x.kind === 'ciclo' && x.pilula).map((x) => x.date);
-const ctxCiclo = () => ({ menstruacoes: menstruacoes(), periodos: periodos(), emergencia: emergencias() });
+/* idade (da ficha, se ela informou a data de nascimento): decide prazos como fertilidade e menopausa precoce */
+const idade = () => { try { return ageOf(store.profile?.birth) ?? null; } catch { return null; } };
+const ctxCiclo = () => ({ menstruacoes: menstruacoes(), periodos: periodos(), emergencia: emergencias(), idade: idade() });
 /* sintomas marcados no Meu ciclo antigo que existem no catálogo entram no histórico também */
 function registrosComLegado() {
   const R = doTipo('registro');
@@ -87,6 +91,7 @@ export function responde(q, valor, hoje = todayKey()) {
     return registra(q.sintoma, { hoje, status: st, origem: 'checkin', intensidade: it == null ? null : valor === 'Piorou' ? Math.min(10, it + 2) : valor === 'Melhorou' ? Math.max(0, it - 2) : it });
   }
   if (q.tipo === 'padrao') return valor === 'Sim' ? registra(q.sintoma, { hoje, origem: 'checkin' }) : null;
+  if (q.tipo === 'perfil' && q.k === 'tentandoDesde') return salvaPerfil({ tentandoDesde: valor });
   if (q.tipo === 'perfil') { // datas do método: grava no método atual
     const m = metodosComLegado().find((x) => x.ativo !== false && !x.fim);
     if (!m) return null;

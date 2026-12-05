@@ -12,11 +12,11 @@
    NUNCA: diagnóstico, prescrição, mandar parar método, inventar exame, descartar doença por ausência de sintoma.
    Correlação é só "apareceram juntos"; relação com método é só "começou depois de", nunca causa. */
 import CAT from './catalogo.js';
-import { avaliaRegras, VERSAO_REGRAS } from './regras-clinicas.js';
+import { avaliaRegras, VERSAO_REGRAS, GRUPOS } from './regras-clinicas.js';
 import { coerencia } from './coerencia.js';
 import { METODOS, metodoDe } from '../ciclo-saude.js';
 
-export const VERSAO_MOTOR = '1.1.0';
+export const VERSAO_MOTOR = '1.2.0';
 const DIA = 864e5;
 const dd = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DIA);
 const mais = (d, n) => new Date(Date.parse(d) + n * DIA).toISOString().slice(0, 10);
@@ -52,7 +52,7 @@ export function buscaSintomas(texto, max = 8) {
 /* ---------- agente 1: perfil reprodutivo ---------- */
 export const SITUACOES = {
   natural: 'Menstruação natural (sem método hormonal)', metodo: 'Uso um método anticoncepcional', perimenopausa: 'Perimenopausa (ciclos mudando)',
-  menopausa: 'Menopausa', gravidez: 'Grávida', posparto: 'Pós-parto', amamentacao: 'Amamentando', 'sem-menstruar': 'Sem menstruar por outra causa', outro: 'Outra situação',
+  menopausa: 'Menopausa', tentando: 'Tentando engravidar', gravidez: 'Grávida', posparto: 'Pós-parto', amamentacao: 'Amamentando', 'sem-menstruar': 'Sem menstruar por outra causa', outro: 'Outra situação',
 };
 export function perfilReprodutivo({ perfil = null, metodos = [] } = {}, hoje) {
   const atual = metodos.filter((m) => m.ativo !== false && !m.fim).sort((a, b) => ((a.inicio || a.insercao || '') < (b.inicio || b.insercao || '') ? 1 : -1))[0] || null;
@@ -77,8 +77,11 @@ export function perfilReprodutivo({ perfil = null, metodos = [] } = {}, hoje) {
       if (esq30) datas.push({ k: 'esquecimentos', txt: `${esq30} esquecimento${esq30 > 1 ? 's' : ''} nos últimos 30 dias`, n: esq30 });
     }
   }
+  // tentando engravidar: a data de início decide quando a avaliação de fertilidade é indicada (ASRM)
+  const tentandoDesde = situacao === 'tentando' ? perfil?.tentandoDesde || null : null;
+  if (situacao === 'tentando' && !tentandoDesde) pendencias.push({ campo: 'tentandoDesde', txt: 'Desde quando você está tentando engravidar? (pode ser aproximado)' });
   const sangraEsperado = situacao === 'gravidez' || situacao === 'menopausa' ? 'nao' : base ? base.sangra : situacao === 'amamentacao' || situacao === 'sem-menstruar' ? 'pode-parar' : 'normal';
-  return { situacao, situacaoTxt: SITUACOES[situacao] || situacao, metodo: atual, metodoBase: base, datas, pendencias, sangraEsperado };
+  return { situacao, situacaoTxt: SITUACOES[situacao] || situacao, metodo: atual, metodoBase: base, datas, pendencias, sangraEsperado, tentandoDesde };
 }
 
 /* ---------- agente 2: episódios de cada sintoma ---------- */
@@ -130,7 +133,14 @@ export function analiseTemporal({ registros = [], metodos = [], menstruacoes = [
     const apos = inicioMetodo.filter(({ d }) => dd(d, prim.de) >= 0 && dd(d, prim.de) <= 90).sort((a, b) => (a.d < b.d ? 1 : -1))[0];
     // padrão do ciclo: episódios que começam até 7 dias antes de uma menstruação, em 2 ciclos ou mais
     const preMenstruais = menstruacoes.filter((m) => L.some((ep) => dd(ep.de, m) >= 0 && dd(ep.de, m) <= 7)).length;
-    out.push({ sintoma, nome: nomeSintoma(sintoma), marcas: [...new Set(marcas)], aberto, semNoticia, episodios: L.length, janelas: jan, atual: { de: atual.de, ate: atual.ate, dias: atual.dias, fechado: atual.fechado, intensidade: I.length ? I[I.length - 1].v : null },
+    // há quanto tempo persiste, mesmo anotando de vez em quando: volta enquanto o intervalo entre registros for ≤ 10 dias
+    // (sem atravessar um "sumiu" que ela marcou)
+    const sumiu = L.map((ep) => ep.sumiuEm).filter(Boolean).sort().pop() || '';
+    const datas = [...new Set(L.flatMap((ep) => ep.regs.map((r) => r.date)))].filter((d) => d > sumiu && dd(d, hoje) >= 0).sort();
+    let ini = datas[datas.length - 1] || null;
+    for (let i = datas.length - 2; i >= 0 && ini; i--) { if (dd(datas[i], ini) <= 10) ini = datas[i]; else break; }
+    const eps = (n) => L.filter((ep) => dd(ep.de, hoje) >= 0 && dd(ep.de, hoje) <= n).length;
+    out.push({ sintoma, nome: nomeSintoma(sintoma), marcas: [...new Set(marcas)], aberto, semNoticia, episodios: L.length, ep180: eps(180), ep365: eps(365), persisteDesde: aberto ? ini : null, persisteDias: aberto && ini ? dd(ini, hoje) + 1 : 0, janelas: jan, atual: { de: atual.de, ate: atual.ate, dias: atual.dias, fechado: atual.fechado, intensidade: I.length ? I[I.length - 1].v : null },
       aposMetodo: apos ? { desde: apos.d, metodo: apos.m.metodo, txt: `começou ${dd(apos.d, prim.de)} dias depois de ${metodoDe(apos.m.metodo).nome.toLowerCase()} (só relação de tempo, não quer dizer que um causou o outro)` } : null,
       perto_menstruacao: preMenstruais >= 2 ? preMenstruais : 0 });
   }
@@ -153,7 +163,10 @@ export function respostasDoDia({ registros = [], checkins = [] }, hoje) {
   for (const c of checkins) if (c.date === hoje && c.respostas) Object.assign(R, c.respostas);
   return R;
 }
-const FAMILIA_REGRA = { 'pelve-emergencia': 'pelve', 'pelve-subita': 'pelve', 'gravidez-urgente': 'gravidez', 'gravidez-dor-sangue': 'gravidez', 'sangramento-intenso': 'sangue', 'sangramento-forte': 'sangue' };
+/* a mesma situação não aparece duas vezes: fica a primeira (a mais grave, e na ordem de REGRAS) de cada família */
+const FAMILIA_REGRA = { 'torcao-sinais': 'pelve', 'pelve-emergencia': 'pelve', 'pelve-subita': 'pelve', 'gravidez-urgente': 'gravidez', 'gravidez-dor-sangue': 'gravidez', 'sangramento-intenso': 'sangue', 'sangramento-forte': 'sangue',
+  'febre-pelve-vomito': 'infeccao', 'febre-pelve': 'infeccao', 'dip-sinais': 'infeccao', 'corrimento-alterado': 'infeccao', 'hiperestimulo-grave': 'ohss', 'hiperestimulo': 'ohss',
+  'gravidez-sinais': 'materno', 'materno-alerta': 'materno', 'materno-febre': 'materno', 'pos-menopausa': 'sangue-fora', 'sangramento-fora-hora': 'sangue-fora' };
 export function seguranca(estado, hoje) {
   const regs = estado.registros || [];
   const ativos = ativosEm(regs, hoje, 1);
@@ -165,13 +178,14 @@ export function seguranca(estado, hoje) {
   const A = avaliaRegras({ ativos, respostas: respostasDoDia(estado, hoje), situacao: p.situacao, intensidade, dias });
   const vistas = new Set();
   return A.filter((a) => { const f = FAMILIA_REGRA[a.regra]; if (!f) return true; if (vistas.has(f)) return false; vistas.add(f); return true; })
-    .map((a) => ({ ...a, porque: a.motivo.map(rotuloItem) }));
+    .map((a) => ({ ...a, porque: a.motivo.map((it) => rotuloItem(it, ativos)) }));
 }
 /* "por que estou vendo isso": cada condição da regra nas palavras dela */
-const CURTO = { subita: 'começou de repente', tontura_sangue: 'tontura ou sensação de desmaio', dor_ombro: 'dor na ponta do ombro', sangra_forte: 'sangramento forte', falta_ar: 'falta de ar', febre_junto: 'febre ou calafrio', pode_gravida: 'chance de gravidez', absorventes: 'troca do absorvente a cada hora', pior_vida: 'a pior dor de cabeça da vida', fraqueza_lado: 'fraqueza de um lado', fala_confusa: 'fala enrolada', confusa_sonolenta: 'confusão ou sonolência', seguranca: 'pensamentos de se machucar', dor_costas_lado: 'dor nas costas de um lado', local_vermelho: 'local vermelho ou com pus', dias_assim: 'há mais de 2 semanas', consegue_beber: 'não consegue beber água' };
-export function rotuloItem(item) {
+const CURTO = { vomito_junto: 'enjoo forte ou vômito junto', sangra_relacao: 'o sangramento aparece depois da relação', dor_progressiva: 'a dor está mais forte a cada mês', atrapalha: 'atrapalha as suas atividades', remedio_alivia: 'o remédio que você usa não alivia', subita: 'começou de repente', tontura_sangue: 'tontura ou sensação de desmaio', dor_ombro: 'dor na ponta do ombro', sangra_forte: 'sangramento forte', falta_ar: 'falta de ar', febre_junto: 'febre ou calafrio', pode_gravida: 'chance de gravidez', absorventes: 'troca do absorvente a cada hora', pior_vida: 'a pior dor de cabeça da vida', fraqueza_lado: 'fraqueza de um lado', fala_confusa: 'fala enrolada', confusa_sonolenta: 'confusão ou sonolência', seguranca: 'pensamentos de se machucar', dor_costas_lado: 'dor nas costas de um lado', local_vermelho: 'local vermelho ou com pus', dias_assim: 'há mais de 2 semanas', consegue_beber: 'não consegue beber água' };
+export function rotuloItem(item, ativos = null) {
   const t = item[0], v = item.slice(2);
   if (t === 's') return `Você registrou: ${nomeSintoma(v).toLowerCase()}`;
+  if (t === 'g') { const L = (GRUPOS[v] || []).filter((x) => !ativos || ativos.has(x)); return `Você registrou: ${L.slice(0, 2).map((x) => nomeSintoma(x).toLowerCase()).join(' e ')}`; }
   if (t === 'p') return `Seu perfil: ${(SITUACOES[v] || v).toLowerCase()}`;
   if (t === 'i') { const [k, n] = v.split('>='); return `${nomeSintoma(k)} com intensidade ${n} ou mais`; }
   if (t === 'd') { const [k, n] = v.split('>='); return `${nomeSintoma(k)} há ${n} dias ou mais`; }
@@ -250,14 +264,16 @@ export function comunicacao(an, { nome = '' } = {}) {
 }
 
 /* ---------- análise completa (os agentes em sequência, cada um com o que precisa) ---------- */
-export function analisa(estado, hoje, { nome = '', menstruacoes = [], proxMenstruacao = null, periodos = [], emergencia = [], metodoCiclo = null } = {}) {
+export function analisa(estado, hoje, { nome = '', menstruacoes = [], proxMenstruacao = null, periodos = [], emergencia = [], metodoCiclo = null, idade = null } = {}) {
   const perfil = perfilReprodutivo(estado, hoje);
   const temporal = analiseTemporal({ registros: estado.registros || [], metodos: estado.metodos || [], menstruacoes }, hoje);
   const alertas = seguranca(estado, hoje);
   const perguntas = investigacao({ ...estado, _temporal: temporal, _proxMenstruacao: proxMenstruacao }, hoje, { alertas });
   // "dor forte hoje" some quando um aviso de dor no pé da barriga já fala dela (sem repetir a mesma coisa duas vezes)
-  const dorCoberta = alertas.some((a) => /^(pelve|gravidez|febre-pelve)/.test(a.regra));
-  const observacoes = coerencia({ perfil, registros: estado.registros || [], metodos: estado.metodos || [], temporal, periodos, emergencia, metodoCiclo }, hoje).filter((o) => !(dorCoberta && o.id === 'dor-forte'));
+  const dorCoberta = alertas.some((a) => /^(pelve|gravidez|febre-pelve|torcao|dip)/.test(a.regra));
+  const infeccaoCoberta = alertas.some((a) => /^(febre-pelve|dip-sinais)/.test(a.regra));
+  const observacoes = coerencia({ perfil, registros: estado.registros || [], metodos: estado.metodos || [], temporal, periodos, emergencia, metodoCiclo, idade }, hoje)
+    .filter((o) => !(dorCoberta && o.id === 'dor-forte') && !(infeccaoCoberta && o.id === 'dor-e-corrimento'));
   const an = { hoje, perfil, temporal, alertas, perguntas, observacoes, correlacoes: correlacoes(estado.registros || []) };
   an.acompanhamento = perfilAcompanhamento(estado, hoje, an);
   an.comunicacao = comunicacao(an, { nome });
@@ -271,7 +287,7 @@ export function analisa(estado, hoje, { nome = '', menstruacoes = [], proxMenstr
    3) evolução de cada sintoma (linha do tempo), 4) ciclo, 5) remédios e procedimentos, 6) perguntas para levar.
    Separa sempre o que ELA informou do que o app calculou. */
 const valorLegivel = (v) => (Array.isArray(v) ? (v.length ? v.join(', ') : 'nenhum') : v === 'sim' ? 'sim' : v === 'nao' || v === 'não' ? 'não' : String(v));
-const ROTULO_CURTO = { cor: 'Cor', consistencia: 'Aspecto', quantidade: 'Quantidade', odor: 'Cheiro diferente', coceira: 'Coceira', ardencia: 'Ardência', dor_urinar: 'Dor ao urinar', local_dor: 'Local', tipo_dor: 'Tipo de dor', comecou: 'Começou', evolucao: 'Evolução', ja_teve: 'Já teve antes', remedio_alivia: 'Remédio alivia', atrapalha: 'Atrapalha atividades', pode_gravida: 'Chance de gravidez', piora_mexer: 'Piora ao se mexer', sinais_dor: 'Sinais junto', dias_sangrando: 'Dias sangrando', absorventes: 'Absorvente a cada hora', coagulo_grande: 'Coágulos grandes', febre_junto: 'Febre', tontura_sangue: 'Tontura', subita: 'Começo súbito', dor_ombro: 'Dor no ombro', parceiro_sintoma: 'Parceria com sintoma', odor_pos: 'Cheiro piora após relação/menstruação', seguimento: 'Como estava' };
+const ROTULO_CURTO = { cor: 'Cor', consistencia: 'Aspecto', quantidade: 'Quantidade', odor: 'Cheiro diferente', coceira: 'Coceira', ardencia: 'Ardência', dor_urinar: 'Dor ao urinar', local_dor: 'Local', tipo_dor: 'Tipo de dor', comecou: 'Começou', evolucao: 'Evolução', ja_teve: 'Já teve antes', remedio_alivia: 'Remédio alivia', atrapalha: 'Atrapalha atividades', pode_gravida: 'Chance de gravidez', piora_mexer: 'Piora ao se mexer', sinais_dor: 'Sinais junto', dias_sangrando: 'Dias sangrando', absorventes: 'Absorvente a cada hora', coagulo_grande: 'Coágulos grandes', febre_junto: 'Febre', tontura_sangue: 'Tontura', subita: 'Começo súbito', dor_ombro: 'Dor no ombro', dor_ciclica: 'Vem na época da menstruação', dor_progressiva: 'Mais forte a cada mês', sangra_relacao: 'Sangra depois da relação', vomito_junto: 'Enjoo ou vômito junto', parceiro_sintoma: 'Parceria com sintoma', odor_pos: 'Cheiro piora após relação/menstruação', seguimento: 'Como estava' };
 export const rotuloResposta = (k) => ROTULO_CURTO[k] || CAT.perguntas[k]?.t || k;
 /* respostas que só repetem uma de várias escolhas ("Sinais junto: nenhum" já diz "tontura: não") não aparecem de novo */
 export function respostasVisiveis(respostas) {
@@ -280,8 +296,8 @@ export function respostasVisiveis(respostas) {
   return Object.entries(R).filter(([k]) => !oculta.has(k));
 }
 const detalhesDe = (respostas) => respostasVisiveis(respostas).map(([k, v]) => `${rotuloResposta(k)}: ${valorLegivel(v)}`);
-export function relatorio(estado, hoje, { nome = '', dias = 90, menstruacoes = [], periodos = [], emergencia = [], metodoCiclo = null } = {}) {
-  const an = analisa(estado, hoje, { nome, menstruacoes, periodos, emergencia, metodoCiclo });
+export function relatorio(estado, hoje, { nome = '', dias = 90, menstruacoes = [], periodos = [], emergencia = [], metodoCiclo = null, idade = null } = {}) {
+  const an = analisa(estado, hoje, { nome, menstruacoes, periodos, emergencia, metodoCiclo, idade });
   const desde = mais(hoje, -dias);
   const regs = (estado.registros || []).filter((r) => r.date >= desde).sort((a, b) => (a.date < b.date ? -1 : 1));
   const linhas = regs.map((r) => ({ data: r.date, sintoma: nomeSintoma(r.sintoma), id: r.sintoma, intensidade: r.intensidade ?? null, status: r.status || 'presente', respostas: Object.entries(r.respostas || {}).map(([k, v]) => [CAT.perguntas[k]?.t || k, v]), detalhes: detalhesDe(r.respostas), nota: r.nota || '' }));
@@ -301,8 +317,8 @@ export function relatorio(estado, hoje, { nome = '', dias = 90, menstruacoes = [
       ativos: porSintoma.filter((x) => x.situacao === 'Em acompanhamento').map((x) => ({ nome: x.nome, desde: x.desde, intensidadeAtual: x.intensidadeAtual, intensidadeMax: x.intensidadeMax, marcas: x.marcas })),
     },
     pontos: [
-      ...an.alertas.map((a) => ({ nivel: a.nivel, titulo: a.titulo, texto: a.msg, base: a.porque })),
-      ...an.observacoes.filter((o) => o.nivel !== 'info').map((o) => ({ nivel: o.nivel, titulo: o.titulo, texto: o.texto, base: o.base })),
+      ...an.alertas.map((a) => ({ nivel: a.nivel, titulo: a.titulo, texto: a.msg, base: a.porque, investigar: a.possibilidades || [] })),
+      ...an.observacoes.filter((o) => o.nivel !== 'info').map((o) => ({ nivel: o.nivel, titulo: o.titulo, texto: o.texto, base: o.base, investigar: o.possibilidades || [] })),
     ],
     relacoes: [...an.observacoes.filter((o) => o.nivel === 'info').map((o) => `${o.titulo}: ${o.texto}`), ...an.correlacoes.slice(0, 4).map((c) => c.txt)],
     porSintoma, ciclo: { periodos: per.map((p) => ({ ...p, dias: dd(p.de, p.ate) + 1 })), emergencia: emergencia.filter((d) => d >= desde) },
