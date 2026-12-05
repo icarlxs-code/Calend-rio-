@@ -40,8 +40,8 @@ export function perguntas({ hoje, regs = [], previsao: p = {}, respostas = {}, c
   if (p.aberto) {
     const ab = p.aberto, dia = dias(ab.ini, hoje) + 1;
     const id = `fim-${ab.ini}-${hoje}`;
-    if (menHoje) out.push({ id, tipo: 'fim', t: `Menstruação · ${dia}º dia`, d: p.fimPrev ? `Pelo seu histórico, costuma durar ${p.dur} dias (deve parar por volta de ${dm(p.fimPrev)}). Quando parar, me avisa aqui: é isso que deixa a previsão certinha.` : 'Quando parar, me avisa aqui: é isso que deixa a previsão certinha.', ops: [['fim-hoje', 'Hoje foi o último dia']] });
-    else if (!ja(id)) out.push({ id, tipo: 'fim', t: 'Ainda está descendo hoje?', d: `Começou ${quando(ab.ini, hoje) === 'ontem' ? 'ontem' : `dia ${dm(ab.ini)}`}${ab.fim !== ab.ini ? ` e você marcou até ${dm(ab.fim)}` : ''}.`, ops: [['desce', 'Sim, ainda desce'], ['parou', 'Já parou']], ultimo: ab.fim, ini: ab.ini });
+    if (menHoje) out.push({ id, ini: ab.ini, tipo: 'fim', t: `Menstruação · ${dia}º dia`, d: p.fimPrev ? `Pelo seu histórico, costuma durar ${p.dur} dias (deve parar por volta de ${dm(p.fimPrev)}). Quando parar, me avisa aqui: é isso que deixa a previsão certinha.` : 'Quando parar, me avisa aqui: é isso que deixa a previsão certinha.', ops: [['fim-hoje', 'Parou hoje'], ...(ab.ini < hoje ? [['fim-ontem', 'Parou ontem']] : []), ['fim-outro', 'Escolher o dia']] });
+    else if (!ja(id)) out.push({ id, tipo: 'fim', t: 'Ainda está descendo hoje?', d: `Começou ${quando(ab.ini, hoje) === 'ontem' ? 'ontem' : `dia ${dm(ab.ini)}`}${ab.fim !== ab.ini ? ` e você marcou até ${dm(ab.fim)}` : ''}.`, ops: [['desce', 'Ainda desce'], ['fim-hoje', 'Parou hoje'], ['fim-ontem', 'Parou ontem'], ['fim-outro', 'Escolher o dia']], ultimo: ab.fim, ini: ab.ini });
   }
 
   // 2) o que ela sentiu nos últimos dias: melhorou? (liga ontem com hoje)

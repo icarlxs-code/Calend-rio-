@@ -1,6 +1,6 @@
 {
-  "version": "2.58.0",
-  "build": "afwryyvy",
+  "version": "2.58.1",
+  "build": "dr4mddex",
   "date": "2026-12-05",
   "min": "2.34.0",
   "title": "Meu ciclo que conversa com você e assistente que conhece seus números",
@@ -13,5 +13,5 @@
     "Diga \"gastei 45 na farmácia\", \"recebi um Pix de 150 da Maria\" ou \"estorno de 30 da Amazon\" e o assistente lança na hora (\"desfaz\" volta atrás).",
     "Avisos do ciclo discretos na tela bloqueada, e avisos de dinheiro que perguntam se você pagou e se o dinheiro entrou."
   ],
-  "builtAt": "2026-12-05T17:54:27.426Z"
+  "builtAt": "2026-12-05T19:17:37.656Z"
 }

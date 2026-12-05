@@ -6,9 +6,9 @@ const H = '2026-12-05';
 test('menstruação aberta: pergunta se ainda desce; se marcou hoje, oferece "hoje foi o último dia"', () => {
   const ab = { ini: '2026-12-03', fim: '2026-12-04' };
   const q = perguntas({ hoje: H, regs: [{ date: '2026-12-03', menstru: true }, { date: '2026-12-04', menstru: true }], previsao: { aberto: ab, fimPrev: '2026-12-07', dur: 5 } });
-  assert.equal(q[0].tipo, 'fim'); assert.deepEqual(q[0].ops.map((o) => o[0]), ['desce', 'parou']);
+  assert.equal(q[0].tipo, 'fim'); assert.deepEqual(q[0].ops.map((o) => o[0]), ['desce', 'fim-hoje', 'fim-ontem', 'fim-outro']);
   const q2 = perguntas({ hoje: H, regs: [{ date: H, menstru: true }], previsao: { aberto: { ini: '2026-12-03', fim: H }, fimPrev: '2026-12-07', dur: 5 } });
-  assert.match(q2[0].t, /3º dia/); assert.equal(q2[0].ops[0][0], 'fim-hoje'); assert.match(q2[0].d, /7 dez/);
+  assert.match(q2[0].t, /3º dia/); assert.deepEqual(q2[0].ops.map((o) => o[0]), ['fim-hoje', 'fim-ontem', 'fim-outro']); assert.match(q2[0].d, /7 dez/);
 });
 
 test('sintoma de ontem: pergunta se melhorou; não pergunta o que ela já anotou hoje nem o que é bom', () => {

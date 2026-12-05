@@ -573,18 +573,15 @@ const lembrete = (title, dias, hora = '09:00') => savePersonal({ title, date: ad
 export async function respondeConversa(q, v, depois) {
   const t = todayKey(), marca = (fn) => salvaConversa((n) => fn(n));
   if (q.tipo === 'fim') {
-    if (v === 'fim-hoje') { parouEm(t); const p = previsao(); toast(`Anotado: parou hoje ✓ Duração média agora: ${p.dur} dias`); }
+    const ini = q.ini || previsao().aberto?.ini || t, ontem = addDays(t, -1);
+    const fecha = (k) => { parouEm(k, ini); marca((n) => { n.r[q.id] = 'parou'; }); const p = previsao(); toast(`Anotado: parou ${k === t ? 'hoje' : k === ontem ? 'ontem' : `dia ${fmt(k)}`} ✓ Duração média: ${p.dur} dias`); };
+    if (v === 'fim-hoje') fecha(t);
+    else if (v === 'fim-ontem') fecha(ontem < ini ? ini : ontem);
     else if (v === 'desce') { aindaDesce(t); marca((n) => { n.r[q.id] = v; }); toast('Anotado: ainda descendo ✓ Quando parar, me avisa aqui.'); }
-    else if (v === 'parou') {
-      const ontem = addDays(t, -1);
-      let k = q.ultimo;
-      if (q.ultimo < ontem) {
-        const ops = []; for (let d = q.ultimo; d <= ontem; d = addDays(d, 1)) ops.push({ label: d === ontem ? `Ontem (${fmt(d)})` : `${fmtLongo(d)}${d === q.ultimo ? ' · último que você marcou' : ''}`, value: d });
-        k = await chooseDialog({ title: 'Qual foi o último dia que desceu?', options: ops.reverse() });
-        if (!k) return depois && depois();
-      }
-      parouEm(k, q.ini); marca((n) => { n.r[q.id] = v; });
-      const p = previsao(); toast(`Anotado: parou ${k === ontem ? 'ontem' : `dia ${fmt(k)}`} ✓ Duração média: ${p.dur} dias`);
+    else if (v === 'fim-outro') {
+      const html = `<div class="dialog"><h3>Em que dia parou?</h3><p class="fhelp">Escolha o último dia em que desceu (começou em ${fmt(ini)}).</p><input class="input" type="date" data-dt min="${ini}" max="${t}" value="${t}"><button class="btn btn--primary btn--block" data-ok>Salvar</button><button class="btn btn--ghost btn--block" data-close>Cancelar</button></div>`;
+      openSheet({ className: 'sheet--dialog', html, onMount: (s) => { s.el.querySelector('[data-ok]').onclick = () => { const k = s.el.querySelector('[data-dt]').value; if (!k || k < ini || k > t) return toast(`Escolha um dia entre ${fmt(ini)} e hoje.`); s.close(); fecha(k); depois && depois(); }; } });
+      return null;
     }
     return depois && depois();
   }
