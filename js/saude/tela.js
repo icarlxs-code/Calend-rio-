@@ -1,263 +1,377 @@
-/* Minha saúde — dentro do Meu ciclo. O mascote faz poucas perguntas por dia (sim/não, opções, escala), cada
-   resposta vai para os dados dela (dados.js) e o motor (motor.js) decide a próxima. Nada aqui diagnostica,
-   prescreve ou manda parar método: só organiza, acompanha e, diante de sinais de alerta, orienta procurar
-   atendimento (regras clínicas determinísticas, com fonte). Funciona sem internet e sem IA. */
-import { personal, savePersonal } from '../personal.js';
+/* Minha saúde — telas (desenho em docs/design/minha-saude.md).
+   Regras: uma ação principal por tela; prioridade de cima pra baixo (segurança → hoje → acompanhando → dados);
+   nada grava sem a pessoa ver o resumo; tudo gravado pode ser desfeito, alterado ou apagado.
+   Nada aqui diagnostica, prescreve ou manda parar método: só organiza e, diante de sinais de alerta (regras
+   determinísticas com fonte), orienta procurar atendimento. Funciona sem internet e sem IA. */
+import { personal, restorePersonal, savePersonal } from '../personal.js';
 import { store } from '../store.js';
-import { todayKey, esc } from '../utils.js';
+import { todayKey, addDays, esc } from '../utils.js';
 import { openSheet, sheetHead, toast, confirmDialog } from '../components.js';
 import { icon } from '../icons.js';
 import { sininho, vivo, alive } from '../sininho.js';
-import { catalogo, buscaSintomas, nomeSintoma, sintomaInfo, SITUACOES, METODOS, fmt } from './motor.js';
+import { catalogo, buscaSintomas, nomeSintoma, sintomaInfo, pergunta, SITUACOES, METODOS, fmt } from './motor.js';
 import * as D from './dados.js';
 
-const HUMOR = { preocupado: 'surpreso', carinho: 'amor', atento: 'feliz', feliz: 'feliz' };
+const ROSA = '#D6336C';
 const MARCA = { novo: ['Novo', '#7A5AF8'], voltou: ['Voltou', '#E8590C'], persistente: ['Persistente', '#C2255C'], piorou: ['Piorou', '#E03131'], melhorou: ['Melhorou', '#12A150'], sumiu: ['Passou', '#12A150'], recorrente: ['Recorrente', '#1971C2'] };
-const NIVEL = { emergencia: ['Procure atendimento agora', '#E03131', 'alert'], hoje: ['Procure atendimento hoje', '#E8590C', 'clock'], breve: ['Marque uma consulta', '#1971C2', 'calendar'] };
+const ORDEM_MARCA = ['piorou', 'voltou', 'persistente', 'melhorou', 'novo', 'recorrente', 'sumiu'];
+const NIVEL = { emergencia: ['Procure atendimento agora', '#E03131', 'alert'], hoje: ['Procure atendimento hoje', '#E8590C', 'clock'], breve: ['Vale marcar uma consulta', '#1971C2', 'calendar'] };
 const CAT_IC = { gineco: 'heart', corrimento: 'droplet', sangramento: 'droplet', menstrual: 'droplet', hormonal: 'sparkle', mama: 'heart', urinario: 'droplet', digestivo: 'pulse', neuro: 'star', muscular: 'pulse', pele: 'sparkle', emocional: 'heart', sono: 'clock', sexual: 'heart', menopausa: 'star', gravidez: 'heart', posparto: 'heart', contraceptivo: 'shield', geral: 'pulse', outro: 'plus' };
+const COMUNS = ['colica', 'dor-cabeca', 'corrimento-aumentado', 'inchaco', 'cansaco', 'ansiedade', 'dor-pelvica', 'escape'];
 const nome = () => (store.user?.displayName || store.me?.name || '').split(' ')[0] || '';
-const tile = (ic, c) => `<span class="fz__tile" style="--c:${c}">${icon(ic, 18)}</span>`;
+const br = (d) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '');
+const quando = (d) => (d === todayKey() ? 'hoje' : d === addDays(todayKey(), -1) ? 'ontem' : fmt(d));
+const tile = (ic, c, n = 18) => `<span class="sd2__ic" style="--c:${c}">${icon(ic, n)}</span>`;
+const chip = (m) => (MARCA[m] ? `<em class="sd2__chip" style="--c:${MARCA[m][1]}">${MARCA[m][0]}</em>` : '');
+const marcaPrincipal = (x) => ORDEM_MARCA.find((m) => x.marcas.includes(m));
+const primeiraFrase = (t) => String(t || '').split(/(?<=[.!])\s/)[0];
+const valorTxt = (q, v) => (v == null ? 'Pulada' : q && q.tipo === 'sn' ? (v === 'sim' ? 'Sim' : v === 'nao' ? 'Não' : v) : q && q.tipo === 'escala' ? `${v}/10` : q && q.tipo === 'dias' ? `${v} dia(s)` : q && q.tipo === 'perfil' && /^\d{4}-/.test(v) ? br(v) : String(v));
+const desfazToast = (msg, desfaz, depois) => toast(msg, { action: 'Desfazer', ms: 6000, onAction: () => { desfaz(); toast('Desfeito'); depois && setTimeout(depois, 120); } });
+const vivoTodos = (el) => el.querySelectorAll('[data-snh]').forEach((m) => { alive(); vivo(m, { gestos: ['pisca', 'sim'], cada: [4, 8] }); });
 
-/* ---------- consentimento (LGPD): antes de guardar qualquer dado de saúde ---------- */
+/* cabeçalho e moldura dos fluxos passo a passo */
+function casca({ titulo, voltar = false, passo = 0, total = 0, corpo, rodape = '' }) {
+  return `<header class="sheet__head"><div class="sheet__head-l">${voltar ? `<button class="btn-text sd2__volta" data-voltar>${icon('left', 16)} Voltar</button>` : '<button class="btn-text" data-close>Fechar</button>'}</div><h2>${esc(titulo)}</h2><div class="sheet__head-r">${voltar ? '<button class="btn-text" data-close>Fechar</button>' : ''}</div></header>
+    ${total ? `<div class="sd2__prog" aria-label="Passo ${passo} de ${total}"><i style="width:${Math.round((passo / total) * 100)}%"></i></div>` : ''}
+    <div class="page page--sheet sd2">${corpo}</div>${rodape ? `<div class="sd2__rod">${rodape}</div>` : ''}`;
+}
+
+/* ---------- consentimento (LGPD) ---------- */
 function consentimento(depois) {
   openSheet({
     className: 'sheet--tall',
     html: `${sheetHead('Minha saúde')}
-    <div class="page page--sheet fz sd">
-      <div class="sd__intro"><span class="sd__masc">${sininho('amor', { size: 120 })}</span>
+    <div class="page page--sheet sd2">
+      <div class="sd2__intro"><span>${sininho('amor', { size: 104 })}</span>
         <h3>Eu acompanho como você se sente</h3>
-        <p>Você me conta sintomas, seu método e consultas. Eu lembro de tudo, pergunto como está nos dias seguintes e preparo um resumo para levar ao médico.</p></div>
-      <ul class="sd__lgpd">
-        <li>${icon('lock', 16)}<span><b>Só você vê.</b> Fica protegido na sua conta; ninguém mais acessa pelo app.</span></li>
-        <li>${icon('shield', 16)}<span><b>Não é diagnóstico.</b> Eu organizo e aviso quando um sinal pede atendimento, com a fonte oficial.</span></li>
-        <li>${icon('download', 16)}<span><b>É seu.</b> Você pode baixar ou apagar tudo quando quiser.</span></li>
-        <li>${icon('bell', 16)}<span><b>Avisos discretos.</b> A notificação só diz “Como você está hoje?”.</span></li>
+        <p>Você me conta o que está sentindo. Eu lembro, pergunto como você está nos dias seguintes e monto um resumo para levar ao médico.</p></div>
+      <ul class="sd2__lgpd">
+        <li>${tile('lock', ROSA, 16)}<span><b>Só você vê.</b> Fica protegido na sua conta.</span></li>
+        <li>${tile('shield', ROSA, 16)}<span><b>Não é diagnóstico.</b> Aviso quando um sinal pede atendimento, com a fonte.</span></li>
+        <li>${tile('download', ROSA, 16)}<span><b>É seu.</b> Baixe ou apague tudo quando quiser.</span></li>
       </ul>
-      <button class="btn btn--primary btn--block" data-ok>Concordo, vamos começar</button>
-      <button class="btn btn--ghost btn--block" data-close>Agora não</button>
-      <p class="fhelp">Usamos esses dados só para cuidar de você (LGPD, art. 11, com seu consentimento). Você pode retirar o consentimento em Privacidade.</p>
-    </div>`,
-    onMount: (s) => { const m = s.el.querySelector('[data-snh]'); if (m) { alive(); vivo(m, { gestos: ['pisca', 'sim'] }); } s.el.querySelector('[data-ok]').onclick = () => { D.daConsentimento(); s.close(); setTimeout(depois, 250); }; },
+    </div>
+    <div class="sd2__rod"><button class="btn btn--primary btn--block" data-ok>Concordo, vamos começar</button><button class="btn btn--ghost btn--block" data-close>Agora não</button><p class="sd2__mini">Uso dos dados só para cuidar de você (LGPD, art. 11). Você pode retirar o consentimento em Privacidade.</p></div>`,
+    onMount: (s) => { vivoTodos(s.el); s.el.querySelector('[data-ok]').onclick = () => { D.daConsentimento(); s.close(); setTimeout(depois, 250); }; },
   });
 }
 export function openSaude() { if (!D.temConsentimento()) return consentimento(openSaude); hub(); }
 
-/* ---------- uma pergunta por vez, no balão do mascote ---------- */
-function campoPergunta(q) {
-  if (q.tipo === 'perfil') return q.k === 'intervaloDias'
-    ? `<div class="sd__in"><input class="input" type="number" min="1" max="400" inputmode="numeric" placeholder="dias" data-val><button class="btn btn--primary" data-env>Ok</button></div>`
-    : `<div class="sd__in"><input class="input" type="date" max="${todayKey()}" data-val><button class="btn btn--primary" data-env>Ok</button></div>`;
-  if (q.tipo === 'escala') return `<div class="sd__esc">${Array.from({ length: 11 }, (_, i) => `<button data-r="${i}" style="--i:${i}">${i}</button>`).join('')}</div><div class="sd__escl"><span>nada</span><span>muito forte</span></div>`;
-  if (q.tipo === 'dias') return `<div class="sd__in"><input class="input" type="number" min="0" max="365" inputmode="numeric" placeholder="dias" data-val><button class="btn btn--primary" data-env>Ok</button></div>`;
-  if (q.tipo === 'texto') return `<div class="sd__in"><input class="input" maxlength="200" placeholder="Escreva aqui" data-val><button class="btn btn--primary" data-env>Ok</button></div>`;
-  const op = q.op || (q.tipo === 'sn' || q.tipo2 === 'sn' ? ['Sim', 'Não'] : []);
-  const v = (o) => (q.tipo === 'sn' ? (o === 'Sim' ? 'sim' : o === 'Não' ? 'nao' : o) : o);
-  return `<div class="sd__ops${op.length === 2 ? ' is-2' : op.length === 4 ? ' is-4' : ''}">${op.map((o) => `<button data-r="${esc(v(o))}">${esc(o)}</button>`).join('')}</div>`;
-}
-function cartaoPergunta(P) {
-  if (!P.length) return '';
-  const q = P[0];
-  return `<section class="sd__q" data-q>
-    <div class="sd__qh"><span class="sd__qm">${sininho('feliz', { size: 58 })}</span><div><small>${P.length > 1 ? `Pergunta rápida · mais ${P.length - 1}` : 'Pergunta rápida'}</small><b>${esc(q.t)}</b></div></div>
-    ${campoPergunta(q)}
-    <button class="sd__pula" data-pula>Prefiro não responder</button>
-  </section>`;
-}
-
-/* ---------- a tela principal ---------- */
+/* ---------- TELA 1: início ---------- */
 function hub() {
-  let busca = '', cat = '';
   const html = () => {
-    const an = D.ve(todayKey(), nome()), c = an.comunicacao, A = an.alertas, T = an.temporal;
+    const an = D.ve(todayKey(), nome()), A = an.alertas, t = todayKey();
     D.guardaAlertas(A);
-    const ativos = T.filter((x) => x.aberto), passados = T.filter((x) => !x.aberto).slice(0, 6);
-    const P = an.perfil, met = P.metodo ? METODOS.find((m) => m.id === P.metodo.metodo) : null;
-    const E = D.estado(), crise = A.some((a) => a.regra === 'crise-emocional');
-    const res = busca ? buscaSintomas(busca, 8) : cat ? catalogo.sintomas.filter((s) => s.cat === cat) : [];
+    const ativos = an.temporal.filter((x) => x.aberto);
+    const P = D.proximasPerguntas([], { max: 6 });
+    const E = D.estado();
+    const anotouHoje = E.registros.some((r) => r.date === t) || E.checkins.some((c) => c.date === t);
+    const sobre = P[0] ? (P[0].sintoma ? nomeSintoma(P[0].sintoma) : P[0].tipo === 'perfil' ? 'seu método' : 'você') : '';
+    const hoje = A.some((a) => a.nivel === 'emergencia') ? ''
+      : P.length ? `<section class="sd2__hoje"><span class="sd2__m">${sininho('feliz', { size: 52 })}</span><div><small>Hoje</small><b>${P.length === 1 ? '1 pergunta' : `${Math.min(P.length, 6)} perguntas`} sobre ${esc(sobre.toLowerCase())}</b><p>Leva menos de 1 minuto.</p></div><button class="btn btn--primary btn--block" data-responder>Responder</button></section>`
+      : anotouHoje ? `<section class="sd2__hoje is-ok"><span class="sd2__m">${sininho('feliz', { size: 52 })}</span><div><small>Hoje</small><b>Tudo anotado ✓</b><p data-ia>${esc(an.comunicacao.titulo)}</p></div><button class="btn btn--soft btn--block" data-novo>Registrar outro sintoma</button></section>`
+      : `<section class="sd2__hoje"><span class="sd2__m">${sininho('amor', { size: 52 })}</span><div><small>Hoje</small><b>Como você está?</b><p>Um toque e eu anoto.</p></div><div class="sd2__dois"><button class="btn btn--soft" data-bem>Estou bem</button><button class="btn btn--primary" data-novo>Sentindo algo</button></div></section>`;
     return `${sheetHead('Minha saúde')}
-    <div class="page page--sheet fz sd">
-      <section class="sd__hero is-${esc(c.humor)}"><span class="sd__masc">${sininho(HUMOR[c.humor] || 'feliz', { size: 96 })}</span>
-        <div><b>${esc(c.titulo)}</b>${A.length ? '' : `<p>${esc(c.texto)}</p>`}<small>${esc(c.apoio)}</small></div></section>
-      ${A.map((a) => { const [t, cor, ic] = NIVEL[a.nivel]; return `<section class="sd__al" style="--c:${cor}">${tile(ic, cor)}<div><small>${t}</small><b>${esc(a.msg)}</b>
-        <div class="sd__alb">${a.nivel === 'emergencia' ? `<a class="btn btn--sm" href="tel:192">${icon('phone', 14)} SAMU 192</a>` : ''}${a.regra === 'crise-emocional' ? `<a class="btn btn--sm" href="tel:188">${icon('phone', 14)} CVV 188</a>` : ''}</div>
-        <em>Fonte: ${a.fontes.filter(Boolean).map((f) => `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.nome)}</a>`).join(', ')} · orientação, não diagnóstico</em></div></section>`; }).join('')}
-      ${crise ? '' : cartaoPergunta(an.perguntas)}
-      <section class="fz__card sd__reg">
-        <h3>${icon('plus', 16)} O que você está sentindo?</h3>
-        <div class="sd__busca">${icon('search', 16)}<input class="input" placeholder="Ex.: cólica, corrimento, dor de cabeça…" data-busca value="${esc(busca)}"></div>
-        ${busca || cat ? `<div class="sd__res">${res.map((s) => `<button data-sint="${esc(s.id)}"><b>${esc(s.nome)}</b>${s.hpo ? '<small>termo clínico ✓</small>' : ''}</button>`).join('') || `<button data-sint="outro:${esc(busca)}"><b>Anotar “${esc(busca)}”</b><small>do seu jeito</small></button>`}</div>` : ''}
-        <div class="sd__cats">${catalogo.categorias.map(([id, n]) => `<button class="${cat === id ? 'is-on' : ''}" data-cat="${id}">${icon(CAT_IC[id] || 'pulse', 14)}${esc(n)}</button>`).join('')}</div>
-      </section>
-      ${ativos.length ? `<section class="fz__sec"><h3><span>${icon('pulse', 16)} Acompanhando agora</span></h3>${ativos.map(linhaSintoma).join('')}</section>` : ''}
-      ${an.correlacoes.length ? `<section class="fz__card sd__cor"><h3>${icon('sparkle', 16)} Aparecem juntos</h3>${an.correlacoes.slice(0, 3).map((x) => `<p>${esc(x.txt)}</p>`).join('')}<small>Isso mostra que aconteceram nos mesmos dias, não que um causa o outro.</small></section>` : ''}
-      <section class="fz__sec"><h3><span>${icon('shield', 16)} Meu perfil</span></h3>
-        <button class="fz__row" data-perfil>${tile('shield', '#7A5AF8')}<div class="fz__rt"><strong>${esc(P.situacaoTxt)}</strong><small>${met ? esc(met.nome) + (P.datas[0] ? ` · ${esc(P.datas[0].txt)}${P.datas[0].data ? ` ${fmt(P.datas[0].data)}` : ''}` : '') : 'Toque para contar seu método ou fase'}</small></div>${P.pendencias.length ? '<em class="cz__st is-p">completar</em>' : icon('right', 18)}</button>
-        <button class="fz__row" data-eventos>${tile('note', '#0E8C8A')}<div class="fz__rt"><strong>Cirurgias, exames e remédios</strong><small>${(E.eventos.length + E.meds.length) ? `${E.eventos.length} eventos · ${E.meds.length} remédios` : 'Laqueadura, cesárea, implante, exames…'}</small></div>${icon('right', 18)}</button>
-      </section>
-      ${passados.length ? `<section class="fz__sec"><h3><span>${icon('chart', 16)} Histórico</span></h3>${passados.map(linhaSintoma).join('')}</section>` : ''}
-      <button class="sd__cons" data-consulta>${icon('note', 22)}<span><b>Preparar minha consulta</b><small>Um resumo organizado para mostrar ao médico (PDF)</small></span>${icon('right', 18)}</button>
-      <button class="fz__row" data-priv>${tile('lock', '#495057')}<div class="fz__rt"><strong>Privacidade</strong><small>Baixar ou apagar meus dados de saúde</small></div>${icon('right', 18)}</button>
-      <p class="fhelp">${icon('lock', 12)} Só você vê. O Lembra não diagnostica nem substitui o médico. Regras de alerta baseadas em fontes oficiais (NHS, CDC, Ministério da Saúde), aguardando validação clínica.</p>
+    <div class="page page--sheet sd2">
+      ${A.map((a, i) => { const [tt, cor, ic] = NIVEL[a.nivel]; return `<section class="sd2__al" style="--c:${cor}"><div class="sd2__alt">${tile(ic, cor)}<div><small>${tt}</small><b>${esc(primeiraFrase(a.msg))}</b></div></div>
+        <div class="sd2__alb">${a.nivel === 'emergencia' ? `<a class="btn btn--sm sd2__cta" href="tel:192">${icon('phone', 14)} Ligar 192</a>` : ''}${a.regra === 'crise-emocional' ? `<a class="btn btn--sm sd2__cta" href="tel:188">${icon('phone', 14)} CVV 188</a>` : ''}<button class="btn-text" data-al="${i}">Saiba mais</button></div></section>`; }).join('')}
+      ${hoje}
+      <h3 class="sd2__h">Acompanhando</h3>
+      ${ativos.length ? `<div class="sd2__lista">${ativos.map(linha).join('')}</div>` : '<p class="sd2__vazio">Nenhum sintoma sendo acompanhado agora.</p>'}
+      <button class="sd2__add" data-novo>${icon('plus', 16)} Registrar sintoma</button>
+      <h3 class="sd2__h">Seus dados</h3>
+      <div class="sd2__grid">
+        <button data-perfil>${tile('shield', '#7A5AF8')}<b>Meu perfil</b><small>${esc(an.perfil.metodo ? (METODOS.find((m) => m.id === an.perfil.metodo.metodo)?.nome || '') : an.perfil.situacaoTxt.split(' (')[0])}</small></button>
+        <button data-hist>${tile('chart', '#1971C2')}<b>Histórico</b><small>${((n) => (n ? `${n} já ${n === 1 ? 'passou' : 'passaram'}` : 'O que já passou'))(an.temporal.filter((x) => !x.aberto).length)}</small></button>
+        <button data-consulta>${tile('note', '#0E8C8A')}<b>Consulta</b><small>Resumo em PDF</small></button>
+        <button data-priv>${tile('lock', '#5F6368')}<b>Privacidade</b><small>Baixar ou apagar</small></button>
+      </div>
+      <p class="sd2__mini">${icon('lock', 12)} Só você vê · o Lembra não faz diagnóstico</p>
     </div>`;
   };
   openSheet({
     className: 'sheet--tall',
     html: html(),
     onMount: (s) => {
-      const re = (foco) => { s.set(html()); bind(); if (foco) { const i = s.el.querySelector('[data-busca]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } };
-      const bind = () => {
-        s.el.querySelectorAll('.sd__masc [data-snh], .sd__qm [data-snh]').forEach((m) => { alive(); vivo(m, { gestos: ['pisca', 'sim', 'olhaLados'] }); });
-        const q = s.el.querySelector('[data-q]');
-        if (q) {
-          const P = D.ve(todayKey(), nome()).perguntas, cur = P[0];
-          const vai = (v) => { if (v === '' || v == null) return toast('Preenche aqui ou toque em “Prefiro não responder”.'); D.responde(cur, v); q.classList.add('is-ok'); if (navigator.vibrate) navigator.vibrate(8); setTimeout(() => re(), 320); };
-          q.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => vai(cur.tipo === 'escala' ? Number(b.dataset.r) : b.dataset.r)));
-          const env = q.querySelector('[data-env]'); if (env) env.onclick = () => vai(q.querySelector('[data-val]').value);
-          q.querySelector('[data-pula]').onclick = () => { D.responde({ ...cur, tipo: 'pulada', sintoma: null }, 'pulou'); q.classList.add('is-ok'); setTimeout(() => re(), 320); };
-        }
-        const bi = s.el.querySelector('[data-busca]'); let t; if (bi) bi.oninput = () => { clearTimeout(t); t = setTimeout(() => { busca = bi.value.trim(); cat = ''; re(true); }, 220); };
-        s.el.querySelectorAll('[data-cat]').forEach((b) => (b.onclick = () => { cat = cat === b.dataset.cat ? '' : b.dataset.cat; busca = ''; re(); }));
-        s.el.querySelectorAll('[data-sint]').forEach((b) => (b.onclick = () => intensidade(b.dataset.sint, () => { busca = ''; cat = ''; re(); s.el.querySelector('.page')?.scrollTo({ top: 0, behavior: 'smooth' }); })));
-        s.el.querySelectorAll('[data-hist]').forEach((b) => (b.onclick = () => detalhe(b.dataset.hist, re)));
-        s.el.querySelector('[data-perfil]').onclick = () => editaPerfil(re);
-        s.el.querySelector('[data-eventos]').onclick = () => eventos(re);
-        s.el.querySelector('[data-consulta]').onclick = () => consulta();
-        s.el.querySelector('[data-priv]').onclick = () => privacidade(s);
-      };
-      bind();
+      const re = () => { if (!s.closed) s.set(html()); };
+      const q = (k) => s.el.querySelectorAll(k);
+      vivoTodos(s.el);
+      q('[data-novo]').forEach((b) => (b.onclick = () => registrar(re)));
+      q('[data-responder]').forEach((b) => (b.onclick = () => perguntas(re)));
+      q('[data-bem]').forEach((b) => (b.onclick = () => { const { desfaz } = D.comDesfazer(() => D.checkinGeral('bem')); re(); desfazToast('Que bom! Anotado 💛', desfaz, re); }));
+      q('[data-sint]').forEach((b) => (b.onclick = () => detalhe(b.dataset.sint, re)));
+      q('[data-al]').forEach((b) => (b.onclick = () => alertaDetalhe(D.ve().alertas[Number(b.dataset.al)])));
+      q('[data-perfil]').forEach((b) => (b.onclick = () => perfil(re)));
+      q('[data-hist]').forEach((b) => (b.onclick = () => historico(re)));
+      q('[data-consulta]').forEach((b) => (b.onclick = () => consulta()));
+      q('[data-priv]').forEach((b) => (b.onclick = () => privacidade(s)));
       fraseIa(s);
     },
   });
 }
-/* frase de apoio da IA (opcional): só com sintomas ativos, sem alerta, uma vez por dia; resumo pseudonimizado.
-   Se a IA falhar, fica a frase do motor — nada depende dela. */
-let iaCache = null;
-async function fraseIa(s) {
-  try {
-    if (store.mode !== 'cloud') return;
-    const an = D.ve(), at = an.temporal.filter((x) => x.aberto);
-    if (an.alertas.length || !at.length) return;
-    const chave = todayKey() + at.map((x) => x.sintoma + x.marcas.join()).join('|');
-    if (!iaCache || iaCache.k !== chave) {
-      const { api } = await import('../avisos.js');
-      const sintomas = at.map((x) => ({ nome: x.nome, marcas: x.marcas, dias: Math.round((Date.parse(todayKey()) - Date.parse(x.atual.de)) / 864e5) }));
-      iaCache = { k: chave, t: (await api('/saude/ia', { sintomas }))?.texto || '' };
-    }
-    const el = s.el.querySelector('.sd__hero small');
-    if (iaCache.t && el) { el.style.transition = 'opacity .3s'; el.style.opacity = 0; setTimeout(() => { el.textContent = iaCache.t; el.style.opacity = 1; }, 300); }
-  } catch { /* sem IA: segue a frase do motor */ }
+function linha(x) {
+  const m = marcaPrincipal(x);
+  return `<button class="sd2__row" data-sint="${esc(x.sintoma)}">${tile(CAT_IC[sintomaInfo(x.sintoma)?.cat] || 'pulse', ROSA)}<span class="sd2__rt"><b>${esc(x.nome)}</b><small>${m ? chip(m) : ''}${x.aberto ? `desde ${quando(x.atual.de)}` : `até ${fmt(x.atual.ate)}`}</small></span>${x.atual.intensidade != null ? `<span class="sd2__int" style="--i:${x.atual.intensidade}">${x.atual.intensidade}</span>` : ''}${icon('right', 16)}</button>`;
 }
-function linhaSintoma(x) {
-  const j = x.janelas, pts = [j.d7, j.d30, j.d90].map((n, i) => `<i style="--h:${Math.min(100, n * [14, 4, 1.4][i])}%"></i>`).join('');
-  return `<button class="fz__row sd__s" data-hist="${esc(x.sintoma)}">${tile(CAT_IC[sintomaInfo(x.sintoma)?.cat] || 'pulse', '#D6336C')}<div class="fz__rt"><strong>${esc(x.nome)}</strong><small>${x.marcas.map((m) => MARCA[m] ? `<em class="sd__m" style="--c:${MARCA[m][1]}">${MARCA[m][0]}</em>` : '').join('')} ${x.aberto ? `desde ${fmt(x.atual.de)}` : `até ${fmt(x.atual.ate)}`}${x.atual.intensidade != null ? ` · ${x.atual.intensidade}/10` : ''}</small></div><span class="sd__sp" title="7, 30 e 90 dias">${pts}</span></button>`;
+function alertaDetalhe(a) {
+  if (!a) return;
+  const [tt, cor] = NIVEL[a.nivel];
+  openSheet({ className: 'sheet--dialog', html: `<div class="dialog"><h3 style="color:${cor}">${tt}</h3><p>${esc(a.msg)}</p><p class="sd2__mini">Fonte: ${a.fontes.filter(Boolean).map((f) => `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.nome)}</a>`).join(', ')}. É uma orientação, não um diagnóstico.</p><button class="btn btn--primary btn--block" data-close>Entendi</button></div>` });
 }
 
-/* ---------- registrar: intensidade rápida (as perguntas específicas vêm depois, no balão) ---------- */
-function intensidade(id, depois) {
+/* ---------- TELA 2: registrar sintoma (3 passos) ---------- */
+function registrar(depois, inicial = null) {
+  const st = { passo: inicial ? 2 : 1, area: null, sintoma: inicial, intensidade: undefined, data: todayKey() };
+  const res = (L) => L.map((x) => `<button class="sd2__op" data-esc="${esc(x.id)}">${esc(x.nome)}${icon('right', 16)}</button>`).join('');
+  const corpo = () => {
+    if (st.passo === 1) {
+      const area = st.area && catalogo.categorias.find((c) => c[0] === st.area);
+      return `<h3 class="sd2__q">O que você está sentindo?</h3>
+        <label class="sd2__busca">${icon('search', 16)}<input class="input" placeholder="Digite: cólica, corrimento…" data-busca autocomplete="off"></label>
+        <div data-res></div>
+        <div data-base>${area ? `<button class="btn-text sd2__volta" data-area="">${icon('left', 14)} Todas as áreas</button><h4 class="sd2__sub">${esc(area[1])}</h4><div class="sd2__ops">${res(catalogo.sintomas.filter((s) => s.cat === st.area))}</div>`
+          : `<h4 class="sd2__sub">Mais comuns</h4><div class="sd2__chips">${COMUNS.map((id) => `<button data-esc="${id}">${esc(nomeSintoma(id))}</button>`).join('')}</div>
+             <h4 class="sd2__sub">Por área do corpo</h4><div class="sd2__areas">${catalogo.categorias.filter(([id]) => id !== 'outro').map(([id, n]) => `<button data-area="${id}">${tile(CAT_IC[id] || 'pulse', ROSA, 16)}<span>${esc(n)}</span></button>`).join('')}</div>`}</div>`;
+    }
+    if (st.passo === 2) return `<p class="sd2__sobre">${esc(nomeSintoma(st.sintoma))}</p><h3 class="sd2__q">Quanto está incomodando?</h3>
+      <div class="sd2__esc">${Array.from({ length: 11 }, (_, i) => `<button data-int="${i}" style="--i:${i}" class="${st.intensidade === i ? 'is-on' : ''}">${i}</button>`).join('')}</div><div class="sd2__escl"><span>Leve</span><span>Muito forte</span></div>
+      <button class="btn btn--ghost btn--block" data-int="">Não sei dizer</button>`;
+    return `<h3 class="sd2__q">Confira antes de salvar</h3>
+      <div class="sd2__resumo">
+        <div><small>Sintoma</small><b>${esc(nomeSintoma(st.sintoma))}</b><button class="btn-text" data-ir="1">Alterar</button></div>
+        <div><small>Intensidade</small><b>${st.intensidade == null ? 'Não informada' : `${st.intensidade} de 10`}</b><button class="btn-text" data-ir="2">Alterar</button></div>
+        <div><small>Quando</small><input class="input sd2__data" type="date" max="${todayKey()}" value="${st.data}" data-data></div>
+      </div>`;
+  };
+  const html = () => casca({ titulo: 'Registrar sintoma', voltar: st.passo > 1, passo: st.passo, total: 3, corpo: corpo(), rodape: st.passo === 3 ? '<button class="btn btn--primary btn--block" data-salvar>Salvar</button>' : '' });
+  openSheet({
+    className: 'sheet--tall',
+    html: html(),
+    onMount: (s) => {
+      const vai = (p) => { st.passo = p; s.set(html()); };
+      const v = s.el.querySelector('[data-voltar]'); if (v) v.onclick = () => vai(st.passo - 1);
+      const escolhe = (id) => { st.sintoma = id; vai(2); };
+      const liga = () => s.el.querySelectorAll('[data-esc]').forEach((b) => (b.onclick = () => escolhe(b.dataset.esc)));
+      liga();
+      s.el.querySelectorAll('[data-area]').forEach((b) => (b.onclick = () => { st.area = b.dataset.area || null; s.set(html()); }));
+      const bi = s.el.querySelector('[data-busca]');
+      if (bi) bi.oninput = () => {
+        const t = bi.value.trim(), out = s.el.querySelector('[data-res]'), base = s.el.querySelector('[data-base]');
+        base.hidden = !!t;
+        out.innerHTML = t ? `<div class="sd2__ops">${res(buscaSintomas(t, 8))}<button class="sd2__op is-livre" data-esc="outro:${esc(t.slice(0, 60))}">Anotar “${esc(t.slice(0, 60))}” do meu jeito${icon('right', 16)}</button></div>` : '';
+        liga();
+      };
+      s.el.querySelectorAll('[data-int]').forEach((b) => (b.onclick = () => { st.intensidade = b.dataset.int === '' ? null : Number(b.dataset.int); b.classList.add('is-on'); setTimeout(() => vai(3), 180); }));
+      s.el.querySelectorAll('[data-ir]').forEach((b) => (b.onclick = () => vai(Number(b.dataset.ir))));
+      const di = s.el.querySelector('[data-data]'); if (di) di.onchange = () => { st.data = di.value || todayKey(); };
+      const sv = s.el.querySelector('[data-salvar]');
+      if (sv) sv.onclick = () => {
+        const { desfaz } = D.comDesfazer(() => D.registra(st.sintoma, { intensidade: st.intensidade, hoje: st.data }));
+        s.close(); depois && depois();
+        desfazToast(`${nomeSintoma(st.sintoma)} anotado`, desfaz, depois);
+      };
+    },
+  });
+}
+
+/* ---------- TELA 3: perguntas (uma por vez, grava só no fim) ---------- */
+function controles(q, atual) {
+  const on = (v) => (String(atual) === String(v) ? ' is-on' : '');
+  if (q.tipo === 'perfil') return `<div class="sd2__in"><input class="input" ${q.k === 'intervaloDias' ? 'type="number" min="1" max="400" inputmode="numeric" placeholder="dias"' : `type="date" max="${todayKey()}"`} value="${esc(atual ?? '')}" data-val><button class="btn btn--primary" data-env>Ok</button></div>`;
+  if (q.tipo === 'escala') return `<div class="sd2__esc">${Array.from({ length: 11 }, (_, i) => `<button data-r="${i}" style="--i:${i}" class="${on(i)}">${i}</button>`).join('')}</div><div class="sd2__escl"><span>Nada</span><span>Muito forte</span></div>`;
+  if (q.tipo === 'dias' || q.tipo === 'texto') return `<div class="sd2__in"><input class="input" ${q.tipo === 'dias' ? 'type="number" min="0" max="365" inputmode="numeric" placeholder="dias"' : 'maxlength="200" placeholder="Escreva aqui"'} value="${esc(atual ?? '')}" data-val><button class="btn btn--primary" data-env>Ok</button></div>`;
+  const op = q.op || ['Sim', 'Não'];
+  const val = (o) => (q.tipo === 'sn' ? (o === 'Sim' ? 'sim' : o === 'Não' ? 'nao' : o) : o);
+  return `<div class="sd2__ops ${op.length === 2 ? 'is-2' : ''}">${op.map((o) => `<button class="sd2__op${on(val(o))}" data-r="${esc(val(o))}">${esc(o)}</button>`).join('')}</div>`;
+}
+const sobreQ = (q) => (q.sintoma ? nomeSintoma(q.sintoma) : q.tipo === 'perfil' ? 'Seu método' : 'Você');
+function perguntas(depois) {
+  const pend = [], MAX = 6;
+  let revisando = -1; // índice que a pessoa quis alterar no resumo
+  const atualQ = () => (revisando >= 0 ? pend[revisando].q : pend.length < MAX ? D.proximasPerguntas(pend, { max: 1 })[0] : null);
+  const html = () => {
+    const q = atualQ();
+    if (!q) {
+      return casca({ titulo: 'Confira', voltar: pend.length > 0, corpo: `<h3 class="sd2__q">Suas respostas</h3><div class="sd2__resumo">${pend.map((p, i) => `<div><small>${esc(sobreQ(p.q))}</small><b>${esc(p.q.t)}</b><em>${esc(valorTxt(p.q, p.v))}</em><button class="btn-text" data-alt="${i}">Alterar</button></div>`).join('') || '<p class="sd2__vazio">Nada para responder agora.</p>'}</div>`, rodape: pend.length ? '<button class="btn btn--primary btn--block" data-salvar>Salvar respostas</button>' : '<button class="btn btn--primary btn--block" data-close>Fechar</button>' });
+    }
+    const resto = revisando >= 0 ? 0 : D.proximasPerguntas(pend, { max: MAX }).length;
+    const total = Math.min(MAX, pend.length + resto), n = revisando >= 0 ? revisando + 1 : pend.length + 1;
+    return casca({ titulo: 'Perguntas rápidas', voltar: n > 1 || revisando >= 0, passo: n, total: Math.max(total, n), corpo: `<p class="sd2__sobre">${esc(sobreQ(q))} · ${n} de ${Math.max(total, n)}</p><h3 class="sd2__q">${esc(q.t)}</h3>${controles(q, revisando >= 0 ? pend[revisando].v : undefined)}<button class="btn-text sd2__pula" data-pula>Pular esta</button>` });
+  };
+  openSheet({
+    className: 'sheet--tall',
+    html: html(),
+    onMount: (s) => {
+      const re = () => s.set(html());
+      const responde = (v) => { const q = atualQ(); if (revisando >= 0) { pend[revisando] = { q, v }; pend.length = revisando + 1; revisando = -1; } else pend.push({ q, v }); setTimeout(re, 160); };
+      s.el.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => { b.classList.add('is-on'); const q = atualQ(); responde(q.tipo === 'escala' ? Number(b.dataset.r) : b.dataset.r); }));
+      const env = s.el.querySelector('[data-env]'); if (env) env.onclick = () => { const v = s.el.querySelector('[data-val]').value.trim(); if (!v) return toast('Preencha ou toque em “Pular esta”.'); responde(v); };
+      const pu = s.el.querySelector('[data-pula]'); if (pu) pu.onclick = () => responde(null);
+      const vo = s.el.querySelector('[data-voltar]'); if (vo) vo.onclick = () => { if (revisando >= 0) revisando = -1; else pend.pop(); re(); };
+      s.el.querySelectorAll('[data-alt]').forEach((b) => (b.onclick = () => { revisando = Number(b.dataset.alt); re(); }));
+      const sv = s.el.querySelector('[data-salvar]');
+      if (sv) sv.onclick = () => { const { desfaz } = D.salvaRespostas(pend); s.close(); depois && depois(); desfazToast('Respostas salvas', desfaz, depois); };
+    },
+  });
+}
+
+/* ---------- TELA 4: detalhe do sintoma ---------- */
+function detalhe(id, depois) {
+  const html = () => {
+    const an = D.ve(), x = an.temporal.find((t) => t.sintoma === id);
+    if (!x) return casca({ titulo: nomeSintoma(id), corpo: '<p class="sd2__vazio">Este sintoma não tem mais registros.</p>' });
+    const R = D.registrosDe(id), t = todayKey(), m = marcaPrincipal(x);
+    const dias = Array.from({ length: 14 }, (_, i) => addDays(t, i - 13));
+    const porDia = new Map(R.map((r) => [r.date, r]));
+    const resp = new Map();
+    for (const r of R.slice().reverse()) for (const [k, v] of Object.entries(r.respostas || {})) if (pergunta(k)) resp.set(k, v);
+    return casca({ titulo: x.nome, corpo: `
+      <div class="sd2__dtop">${m ? chip(m) : ''}<span>${x.aberto ? `desde ${quando(x.atual.de)}` : `passou em ${fmt(x.atual.ate)}`}</span></div>
+      <p class="sd2__mini">${x.janelas.d7} ${x.janelas.d7 === 1 ? 'dia' : 'dias'} nos últimos 7 · ${x.janelas.d30} nos últimos 30</p>
+      <section class="sd2__card"><h4 class="sd2__sub">Últimos 14 dias</h4><div class="sd2__graf">${dias.map((d) => { const r = porDia.get(d); const v = r ? (r.status === 'sumiu' ? 0 : r.intensidade ?? 3) : null; return `<span title="${fmt(d)}"><i class="${r ? (r.intensidade == null ? 'is-sem' : '') : 'is-nada'}" style="--h:${v == null ? 0 : Math.max(8, v * 10)}%"></i><em>${d === t ? 'hoje' : Number(d.slice(8))}</em></span>`; }).join('')}</div></section>
+      ${resp.size ? `<h4 class="sd2__sub">Suas respostas</h4><div class="sd2__resumo">${[...resp].map(([k, v]) => `<div><b>${esc(pergunta(k).t)}</b><em>${esc(valorTxt(pergunta(k), v))}</em><button class="btn-text" data-altr="${esc(k)}">Alterar</button></div>`).join('')}</div>` : ''}
+      <h4 class="sd2__sub">Registros</h4>
+      <div class="sd2__resumo">${R.map((r) => `<div><b>${esc(quando(r.date))}</b><em>${r.status === 'sumiu' ? 'Passou' : r.intensidade != null ? `Intensidade ${r.intensidade}/10` : 'Sentindo'}</em><span class="sd2__acoes"><button class="btn-text" data-edreg="${esc(r.id)}">Editar</button><button class="btn-text is-perigo" data-apreg="${esc(r.id)}">Apagar</button></span></div>`).join('')}</div>
+      <button class="btn-text is-perigo sd2__apagatudo" data-apagasint>Apagar este sintoma e todos os registros</button>`,
+    rodape: `<div class="sd2__dois"><button class="btn btn--soft" data-passou>Já passou</button><button class="btn btn--primary" data-hoje>Atualizar hoje</button></div>` });
+  };
+  openSheet({
+    className: 'sheet--tall',
+    html: html(),
+    onClose: depois,
+    onMount: (s) => {
+      const re = () => { if (!s.closed) s.set(html()); };
+      const q = (k) => s.el.querySelectorAll(k);
+      q('[data-hoje]').forEach((b) => (b.onclick = () => escala(`${nomeSintoma(id)} hoje`, (v) => { const { desfaz } = D.comDesfazer(() => D.registra(id, { intensidade: v })); re(); desfazToast('Atualizado', desfaz, re); })));
+      q('[data-passou]').forEach((b) => (b.onclick = () => { const { desfaz } = D.comDesfazer(() => D.registra(id, { status: 'sumiu' })); re(); desfazToast('Que bom que passou 💛', desfaz, re); }));
+      q('[data-altr]').forEach((b) => (b.onclick = () => alteraResp(id, b.dataset.altr, re)));
+      q('[data-edreg]').forEach((b) => (b.onclick = () => { const r = D.registrosDe(id).find((x) => x.id === b.dataset.edreg); if (!r) return; if (r._cid) return toast('Esse registro veio do Meu ciclo: apague e anote de novo se precisar.'); escala(`${nomeSintoma(id)} · ${quando(r.date)}`, (v) => { const { desfaz } = D.comDesfazer(() => savePersonal({ ...r, intensidade: v, status: 'presente' })); re(); desfazToast('Registro alterado', desfaz, re); }); }));
+      q('[data-apreg]').forEach((b) => (b.onclick = async () => { const r = D.registrosDe(id).find((x) => x.id === b.dataset.apreg); if (!r || !(await confirmDialog({ title: `Apagar o registro de ${quando(r.date)}?`, ok: 'Apagar', danger: true }))) return; const volta = D.apagaRegistro(r); re(); if (volta) desfazToast('Registro apagado', volta, re); }));
+      q('[data-apagasint]').forEach((b) => (b.onclick = async () => { if (!(await confirmDialog({ title: `Apagar ${nomeSintoma(id).toLowerCase()}?`, text: 'Todos os registros e respostas deste sintoma saem do seu histórico.', ok: 'Apagar', danger: true }))) return; const volta = D.apagaSintoma(id); s.close(); desfazToast('Sintoma apagado', volta, depois); }));
+    },
+  });
+}
+function escala(titulo, aoEscolher) {
   openSheet({
     className: 'sheet--dialog',
-    html: `<div class="dialog sd__int"><h3>${esc(nomeSintoma(id))}</h3><p class="fhelp">Quanto está incomodando agora?</p>
-      <div class="sd__esc">${Array.from({ length: 11 }, (_, i) => `<button data-i="${i}" style="--i:${i}">${i}</button>`).join('')}</div><div class="sd__escl"><span>quase nada</span><span>muito forte</span></div>
-      <button class="btn btn--ghost btn--block" data-i="">Não sei dizer</button></div>`,
-    onMount: (d) => d.el.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => { D.registra(id, { intensidade: b.dataset.i === '' ? null : Number(b.dataset.i) }); d.close(); toast('Anotado ✓ Vou te perguntar mais um pouquinho.'); setTimeout(depois, 200); })),
+    html: `<div class="dialog"><h3>${esc(titulo)}</h3><p class="fhelp">Quanto está incomodando?</p><div class="sd2__esc">${Array.from({ length: 11 }, (_, i) => `<button data-i="${i}" style="--i:${i}">${i}</button>`).join('')}</div><div class="sd2__escl"><span>Leve</span><span>Muito forte</span></div><button class="btn btn--ghost btn--block" data-close>Cancelar</button></div>`,
+    onMount: (d) => d.el.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => { d.close(); aoEscolher(Number(b.dataset.i)); })),
   });
 }
-function detalhe(id, depois) {
-  const an = D.ve(), x = an.temporal.find((t) => t.sintoma === id); if (!x) return;
-  const R = D.estado().registros.filter((r) => r.sintoma === id).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 12);
-  const j = x.janelas;
+function alteraResp(id, k, depois) {
+  const q = { ...pergunta(k), sintoma: id };
   openSheet({
-    className: 'sheet--tall',
-    html: `${sheetHead(x.nome)}<div class="page page--sheet fz sd">
-      <div class="fz__grid">${[['Hoje', j.hoje], ['7 dias', j.d7], ['30 dias', j.d30], ['90 dias', j.d90]].map(([l, n]) => `<div class="fz__k"><small>${l}</small><b>${n}</b><em>${n === 1 ? 'dia' : 'dias'}</em></div>`).join('')}</div>
-      <section class="fz__card"><p>${x.marcas.map((m) => MARCA[m] ? `<em class="sd__m" style="--c:${MARCA[m][1]}">${MARCA[m][0]}</em>` : '').join(' ')}</p>
-        <p class="fhelp">${x.episodios} ${x.episodios === 1 ? 'vez' : 'vezes'} no total.${x.perto_menstruacao ? ` ${x.perto_menstruacao}× perto da menstruação.` : ''}</p>
-        ${x.aposMetodo ? `<p class="fhelp">${esc(x.aposMetodo.txt)}</p>` : ''}</section>
-      <section class="fz__sec"><h3><span>Seus registros</span></h3>${R.map((r) => `<div class="fz__row"><div class="fz__rt"><strong>${fmt(r.date)}${r.intensidade != null ? ` · ${r.intensidade}/10` : ''}</strong><small>${r.status === 'sumiu' ? 'passou' : r.status === 'melhorou' ? 'melhorou' : 'sentindo'}${Object.keys(r.respostas || {}).length ? ` · ${Object.keys(r.respostas).length} respostas` : ''}</small></div></div>`).join('')}</section>
-      <button class="btn btn--primary btn--block" data-passou>Já passou</button>
-    </div>`,
-    onMount: (s) => { s.el.querySelector('[data-passou]').onclick = () => { D.registra(id, { status: 'sumiu' }); s.close(); toast('Que bom! 💛'); depois(); }; },
+    className: 'sheet--dialog',
+    html: `<div class="dialog"><h3>${esc(q.t)}</h3>${controles(q)}<button class="btn btn--ghost btn--block" data-close>Cancelar</button></div>`,
+    onMount: (d) => {
+      const fim = (v) => { d.close(); const r = D.alteraResposta(id, k, v); depois(); if (r) desfazToast('Resposta alterada', r.desfaz, depois); };
+      d.el.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => fim(q.tipo === 'escala' ? Number(b.dataset.r) : b.dataset.r)));
+      const env = d.el.querySelector('[data-env]'); if (env) env.onclick = () => { const v = d.el.querySelector('[data-val]').value.trim(); if (v) fim(v); };
+    },
   });
 }
 
-/* ---------- perfil reprodutivo e método, com as datas ---------- */
-function editaPerfil(depois) {
-  const E = D.estado(), at = E.metodos.find((m) => m.ativo !== false && !m.fim) || {};
-  let sit = E.perfil?.situacao || (at.metodo ? 'metodo' : 'natural'), met = at.metodo || '';
-  const campos = () => {
-    const m = METODOS.find((x) => x.id === met);
-    if (sit !== 'metodo' || !m) return '';
-    const v = (k) => esc(at.metodo === met ? at[k] || '' : '');
-    const d = (k, l) => `<label class="flabel">${l}</label><input class="input" type="date" data-f="${k}" value="${v(k)}">`;
-    return `<p class="fhelp">${esc(m.txt)}</p>
-      <label class="flabel">Nome comercial (opcional)</label><input class="input" data-f="nomeComercial" maxlength="60" value="${v('nomeComercial')}">
-      ${m.anos ? `${d('insercao', 'Quando colocou')}${d('retiradaPrevista', 'Retirada/troca prevista (se o médico informou)')}` : ''}
-      ${m.dias ? `${d('ultimaAplicacao', 'Última aplicação')}<label class="flabel">Intervalo prescrito (dias)</label><input class="input" type="number" min="1" max="400" data-f="intervaloDias" placeholder="o usual é ${m.dias}" value="${v('intervaloDias')}">` : ''}
-      ${m.diario || m.ciclo ? d('inicio', 'Quando começou a usar') : ''}
-      ${m.diario ? `<label class="flabel">Esqueceu algum comprimido? Marque o dia</label><div class="sd__in"><input class="input" type="date" max="${todayKey()}" data-esq><button class="btn" data-addesq>Anotar</button></div><p class="fhelp" data-esql>${(at.esquecimentos || []).slice(-5).map(fmt).join(', ')}</p>` : ''}`;
+/* ---------- TELA 5: meu perfil ---------- */
+const CATS_EV = { cirurgia: 'Cirurgia', procedimento: 'Procedimento (DIU, implante…)', exame: 'Exame', consulta: 'Consulta', internacao: 'Internação', diagnostico: 'Diagnóstico dado pelo médico' };
+function perfil(depois) {
+  const html = () => {
+    const E = D.estado(), P = D.ve().perfil, met = P.metodo ? METODOS.find((m) => m.id === P.metodo.metodo) : null;
+    const ev = E.eventos.slice().sort((a, b) => ((a.data || '') < (b.data || '') ? 1 : -1));
+    return casca({ titulo: 'Meu perfil', corpo: `
+      <h4 class="sd2__sub">Fase e método</h4>
+      <div class="sd2__resumo"><div><b>${esc(P.situacaoTxt)}</b><em>${met ? esc(met.nome) + (P.metodo.nomeComercial ? ` · ${esc(P.metodo.nomeComercial)}` : '') : 'Sem método informado'}</em><button class="btn-text" data-editfase>Editar</button></div>
+      ${P.datas.map((d) => `<div><b>${esc(d.txt)}</b><em>${d.data ? br(d.data) : ''}</em></div>`).join('')}
+      ${P.pendencias.map((p) => `<div class="is-falta"><b>${esc(p.txt)}</b><button class="btn-text" data-editfase>Informar</button></div>`).join('')}</div>
+      <h4 class="sd2__sub">Cirurgias, exames e consultas</h4>
+      ${ev.length ? '' : '<p class="sd2__vazio">Nada anotado ainda.</p>'}<div class="sd2__resumo"${ev.length ? '' : ' hidden'}>${ev.map((e) => `<div><b>${esc(e.titulo)}</b><em>${esc(CATS_EV[e.categoria] || '')}${e.data ? ` · ${br(e.data)}` : ''}</em><button class="btn-text is-perigo" data-del="${esc(e.id)}">Apagar</button></div>`).join('')}</div>
+      <button class="sd2__add" data-addev>${icon('plus', 16)} Adicionar</button>
+      <h4 class="sd2__sub">Remédios em uso</h4>
+      ${E.meds.length ? '' : '<p class="sd2__vazio">Nenhum anotado ainda.</p>'}<div class="sd2__resumo"${E.meds.length ? '' : ' hidden'}>${E.meds.map((m) => `<div><b>${esc(m.nome)}</b><em>${esc(m.para || '')}${m.inicio ? ` · desde ${br(m.inicio)}` : ''}</em><button class="btn-text is-perigo" data-del="${esc(m.id)}">Apagar</button></div>`).join('')}</div>
+      <button class="sd2__add" data-addmed>${icon('plus', 16)} Adicionar</button>
+      <p class="sd2__mini">O Lembra não sugere remédios nem doses: só guarda o que você informou, para o resumo da consulta.</p>` });
   };
-  const corpo = () => `<label class="flabel">Sua fase agora</label><div class="cz__chips">${Object.entries(SITUACOES).map(([k, l]) => `<button class="cz__chip${k === sit ? ' is-on' : ''}" style="--c:#7A5AF8" data-sit="${k}">${esc(l)}</button>`).join('')}</div>
-    ${sit === 'metodo' ? `<label class="flabel">Método</label><div class="cz__chips">${METODOS.filter((m) => !['nenhum', 'gestante', 'menopausa', 'amamentando'].includes(m.id)).map((m) => `<button class="cz__chip${m.id === met ? ' is-on' : ''}" style="--c:#D6336C" data-met="${m.id}">${esc(m.nome)}</button>`).join('')}</div>` : ''}
-    <div data-campos>${campos()}</div>`;
-  let esq = [...(at.esquecimentos || [])];
   openSheet({
     className: 'sheet--tall',
-    html: `${sheetHead('Meu perfil', { left: '<button class="btn-text" data-close>Cancelar</button>', right: '<button class="btn btn--primary btn--sm" data-ok>Salvar</button>' })}<div class="page page--sheet fz cz" data-corpo>${corpo()}</div>`,
-    onMount: (s) => {
-      const bind = () => {
-        s.el.querySelectorAll('[data-sit]').forEach((b) => (b.onclick = () => { sit = b.dataset.sit; s.el.querySelector('[data-corpo]').innerHTML = corpo(); bind(); }));
-        s.el.querySelectorAll('[data-met]').forEach((b) => (b.onclick = () => { met = b.dataset.met; s.el.querySelector('[data-corpo]').innerHTML = corpo(); bind(); }));
-        const ae = s.el.querySelector('[data-addesq]'); if (ae) ae.onclick = () => { const v = s.el.querySelector('[data-esq]').value; if (v && !esq.includes(v)) esq.push(v); s.el.querySelector('[data-esql]').textContent = esq.slice(-5).map(fmt).join(', '); };
-      };
-      bind();
-      s.el.querySelector('[data-ok]').onclick = () => {
-        D.salvaPerfil({ situacao: sit });
-        if (sit === 'metodo' && met) {
-          const v = { metodo: met, ativo: true, esquecimentos: esq };
-          s.el.querySelectorAll('[data-f]').forEach((i) => { if (i.value) v[i.dataset.f] = i.dataset.f === 'intervaloDias' ? Number(i.value) : i.value; });
-          if (at.id && !at.legado && at.metodo !== met) D.salva('metodo', { ...at, ativo: false, fim: todayKey() }); // troca de método: o anterior vira histórico
-          D.salva('metodo', { ...(at.id && !at.legado && at.metodo === met ? at : {}), ...v });
-          // mantém as previsões do Meu ciclo em sintonia
-          const leg = personal.items.find((x) => x.id === 'ciclo-metodo') || {};
-          savePersonal({ ...leg, id: 'ciclo-metodo', kind: 'cicloMetodo', metodo: met, ...(v.insercao ? { colocado: v.insercao } : {}), ...(v.ultimaAplicacao ? { dose: v.ultimaAplicacao } : {}), ...(v.inicio ? { inicio: v.inicio } : {}) });
-        } else if (at.id && !at.legado) D.salva('metodo', { ...at, ativo: false, fim: todayKey() });
-        s.close(); toast('Perfil salvo ✓'); depois();
-      };
-    },
-  });
-}
-
-/* ---------- cirurgias, procedimentos, exames, consultas e remédios ---------- */
-const CATS_EV = { cirurgia: 'Cirurgia', procedimento: 'Procedimento (DIU, implante…)', exame: 'Exame', consulta: 'Consulta', internacao: 'Internação', diagnostico: 'Diagnóstico informado pelo médico' };
-function eventos(depois) {
-  const html = () => { const E = D.estado(); return `${sheetHead('Cirurgias, exames e remédios')}<div class="page page--sheet fz sd">
-    <section class="fz__card"><h3>${icon('plus', 16)} Novo evento</h3>
-      <select class="input" data-ec>${Object.entries(CATS_EV).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select>
-      <input class="input" data-et maxlength="80" placeholder="Ex.: Laqueadura, cesárea, ultrassom…"><input class="input" type="date" data-ed max="${todayKey()}">
-      <button class="btn btn--primary btn--block" data-eadd>Adicionar</button></section>
-    <section class="fz__card"><h3>${icon('pill', 16)} Remédio em uso</h3>
-      <input class="input" data-mn maxlength="60" placeholder="Nome"><input class="input" data-mp maxlength="60" placeholder="Para quê (opcional)"><input class="input" type="date" data-mi max="${todayKey()}">
-      <button class="btn btn--primary btn--block" data-madd>Adicionar</button></section>
-    ${E.eventos.length ? `<section class="fz__sec"><h3><span>Eventos</span></h3>${E.eventos.sort((a, b) => ((a.data || '') < (b.data || '') ? 1 : -1)).map((e) => `<div class="fz__row">${tile('note', '#0E8C8A')}<div class="fz__rt"><strong>${esc(e.titulo)}</strong><small>${esc(CATS_EV[e.categoria] || '')}${e.data ? ` · ${fmt(e.data)}/${e.data.slice(0, 4)}` : ''}</small></div><button class="fz__ok" data-del="${esc(e.id)}" aria-label="Apagar">${icon('trash', 15)}</button></div>`).join('')}</section>` : ''}
-    ${E.meds.length ? `<section class="fz__sec"><h3><span>Remédios</span></h3>${E.meds.map((m) => `<div class="fz__row">${tile('pill', '#E8590C')}<div class="fz__rt"><strong>${esc(m.nome)}</strong><small>${esc(m.para || '')}${m.inicio ? ` · desde ${fmt(m.inicio)}` : ''}</small></div><button class="fz__ok" data-del="${esc(m.id)}" aria-label="Apagar">${icon('trash', 15)}</button></div>`).join('')}</section>` : ''}
-    <p class="fhelp">Eu não sugiro remédios nem doses: só guardo o que você informou, para o relatório.</p></div>`; };
-  openSheet({
-    className: 'sheet--tall', html: html(),
-    onMount: (s) => {
-      const bind = () => {
-        const q = (k) => s.el.querySelector(k);
-        q('[data-eadd]').onclick = () => { const t = q('[data-et]').value.trim(); if (!t) return toast('Escreva o que foi.'); D.salva('evento', { categoria: q('[data-ec]').value, titulo: t, data: q('[data-ed]').value || null }); toast('Anotado ✓'); s.set(html()); bind(); };
-        q('[data-madd]').onclick = () => { const n = q('[data-mn]').value.trim(); if (!n) return toast('Escreva o nome.'); D.salva('med', { nome: n, para: q('[data-mp]').value.trim(), inicio: q('[data-mi]').value || null }); toast('Anotado ✓'); s.set(html()); bind(); };
-        s.el.querySelectorAll('[data-del]').forEach((b) => (b.onclick = async () => { if (await confirmDialog({ title: 'Apagar?', ok: 'Apagar', danger: true })) { D.apaga(b.dataset.del); s.set(html()); bind(); } }));
-      };
-      bind();
-    },
+    html: html(),
     onClose: depois,
+    onMount: (s) => {
+      const re = () => { if (!s.closed) s.set(html()); };
+      s.el.querySelectorAll('[data-editfase]').forEach((b) => (b.onclick = () => editaFase(re)));
+      s.el.querySelectorAll('[data-del]').forEach((b) => (b.onclick = async () => { if (!(await confirmDialog({ title: 'Apagar este item?', ok: 'Apagar', danger: true }))) return; const id = b.dataset.del; D.apaga(id); re(); desfazToast('Apagado', () => restorePersonal([id]), re); }));
+      s.el.querySelector('[data-addev]').onclick = () => formulario('Novo evento', [['categoria', 'select', 'Tipo', CATS_EV], ['titulo', 'text', 'O que foi', 'Ex.: cesárea, ultrassom'], ['data', 'date', 'Quando']], (v) => { if (!v.titulo) return 'Escreva o que foi.'; const { desfaz } = D.comDesfazer(() => D.salva('evento', v)); re(); desfazToast('Adicionado', desfaz, re); });
+      s.el.querySelector('[data-addmed]').onclick = () => formulario('Remédio em uso', [['nome', 'text', 'Nome', ''], ['para', 'text', 'Para quê (opcional)', ''], ['inicio', 'date', 'Desde quando']], (v) => { if (!v.nome) return 'Escreva o nome.'; const { desfaz } = D.comDesfazer(() => D.salva('med', v)); re(); desfazToast('Adicionado', desfaz, re); });
+    },
+  });
+}
+function formulario(titulo, campos, salvar) {
+  openSheet({
+    className: 'sheet--dialog',
+    html: `<div class="dialog"><h3>${esc(titulo)}</h3>${campos.map(([k, tipo, l, x]) => `<label class="flabel">${esc(l)}</label>${tipo === 'select' ? `<select class="input" data-f="${k}">${Object.entries(x).map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</select>` : `<input class="input" type="${tipo}" data-f="${k}" maxlength="80" ${tipo === 'date' ? `max="${todayKey()}"` : `placeholder="${esc(x || '')}"`}>`}`).join('')}
+      <button class="btn btn--primary btn--block" data-ok>Salvar</button><button class="btn btn--ghost btn--block" data-close>Cancelar</button></div>`,
+    onMount: (d) => { d.el.querySelector('[data-ok]').onclick = () => { const v = {}; d.el.querySelectorAll('[data-f]').forEach((i) => { if (i.value.trim()) v[i.dataset.f] = i.value.trim(); }); const erro = salvar(v); if (erro) return toast(erro); d.close(); }; },
+  });
+}
+/* editar fase e método: passo a passo com resumo */
+function editaFase(depois) {
+  const E = D.estado(), at = E.metodos.find((m) => m.ativo !== false && !m.fim) || {};
+  const st = { passo: 1, sit: E.perfil?.situacao || (at.metodo ? 'metodo' : 'natural'), met: at.metodo || '', v: at.metodo ? { ...at } : {} };
+  const total = () => (st.sit === 'metodo' ? 4 : 2);
+  const M = () => METODOS.find((m) => m.id === st.met);
+  const camposData = () => { const m = M(); if (!m) return []; const L = [['nomeComercial', 'text', 'Nome comercial (opcional)']]; if (m.anos) L.push(['insercao', 'date', 'Quando colocou'], ['retiradaPrevista', 'date', 'Troca/retirada prevista (se o médico informou)']); if (m.dias) L.push(['ultimaAplicacao', 'date', 'Última aplicação'], ['intervaloDias', 'number', `Intervalo receitado, em dias (o comum é ${m.dias})`]); if (m.diario || m.ciclo) L.push(['inicio', 'date', 'Quando começou a usar']); return L; };
+  const corpo = () => {
+    const passoReal = st.sit !== 'metodo' && st.passo === 2 ? 4 : st.passo;
+    if (passoReal === 1) return `<h3 class="sd2__q">Qual é a sua fase agora?</h3><div class="sd2__ops">${Object.entries(SITUACOES).map(([k, l]) => `<button class="sd2__op${k === st.sit ? ' is-on' : ''}" data-sit="${k}">${esc(l)}${icon('right', 16)}</button>`).join('')}</div>`;
+    if (passoReal === 2) return `<h3 class="sd2__q">Qual método você usa?</h3>${[...new Set(METODOS.map((m) => m.grupo))].filter((g) => g !== 'Fases da vida').map((g) => `<h4 class="sd2__sub">${esc(g)}</h4><div class="sd2__ops">${METODOS.filter((m) => m.grupo === g && m.id !== 'nenhum').map((m) => `<button class="sd2__op${m.id === st.met ? ' is-on' : ''}" data-met="${m.id}">${esc(m.nome)}${icon('right', 16)}</button>`).join('')}</div>`).join('')}`;
+    if (passoReal === 3) return `<small class="sd2__sobre">${esc(M().nome)}</small><h3 class="sd2__q">Quando foram as datas?</h3><p class="sd2__mini">${esc(M().txt)}</p>${camposData().map(([k, tipo, l]) => `<label class="flabel">${esc(l)}</label><input class="input" type="${tipo}" data-f="${k}" ${tipo === 'date' ? `max="${addDays(todayKey(), 3650)}"` : ''} value="${esc(st.v[k] ?? '')}">`).join('')}`;
+    return `<h3 class="sd2__q">Confira antes de salvar</h3><div class="sd2__resumo"><div><small>Fase</small><b>${esc(SITUACOES[st.sit])}</b><button class="btn-text" data-ir="1">Alterar</button></div>
+      ${st.sit === 'metodo' ? `<div><small>Método</small><b>${esc(M()?.nome || '—')}</b><button class="btn-text" data-ir="2">Alterar</button></div>${camposData().filter(([k]) => st.v[k]).map(([k, tipo, l]) => `<div><small>${esc(l)}</small><b>${tipo === 'date' ? br(st.v[k]) : esc(st.v[k])}</b><button class="btn-text" data-ir="3">Alterar</button></div>`).join('')}` : ''}</div>`;
+  };
+  const html = () => casca({ titulo: 'Fase e método', voltar: st.passo > 1, passo: st.passo, total: total(), corpo: corpo(), rodape: st.passo === total() ? '<button class="btn btn--primary btn--block" data-salvar>Salvar</button>' : (st.sit === 'metodo' && st.passo === 3 ? '<button class="btn btn--primary btn--block" data-cont>Continuar</button>' : '') });
+  openSheet({
+    className: 'sheet--tall',
+    html: html(),
+    onClose: depois,
+    onMount: (s) => {
+      const vai = (p) => { st.passo = p; s.set(html()); };
+      const lerCampos = () => s.el.querySelectorAll('[data-f]').forEach((i) => { st.v[i.dataset.f] = i.value ? (i.type === 'number' ? Number(i.value) : i.value) : undefined; });
+      const vo = s.el.querySelector('[data-voltar]'); if (vo) vo.onclick = () => { lerCampos(); vai(st.passo - 1); };
+      s.el.querySelectorAll('[data-sit]').forEach((b) => (b.onclick = () => { st.sit = b.dataset.sit; vai(2); }));
+      s.el.querySelectorAll('[data-met]').forEach((b) => (b.onclick = () => { if (b.dataset.met !== st.met) st.v = {}; st.met = b.dataset.met; vai(3); }));
+      const co = s.el.querySelector('[data-cont]'); if (co) co.onclick = () => { lerCampos(); vai(4); };
+      s.el.querySelectorAll('[data-ir]').forEach((b) => (b.onclick = () => vai(Number(b.dataset.ir))));
+      const sv = s.el.querySelector('[data-salvar]');
+      if (sv) sv.onclick = () => {
+        if (st.sit === 'metodo' && !st.met) return vai(2);
+        const { desfaz } = D.comDesfazer(() => {
+          D.salvaPerfil({ situacao: st.sit });
+          const v = Object.fromEntries(Object.entries(st.v).filter(([k, x]) => x !== undefined && x !== '' && !['id', 'kind', 'tipo', 'legado', 'updatedAt', 'createdAt'].includes(k)));
+          if (st.sit === 'metodo') {
+            if (at.id && !at.legado && at.metodo !== st.met) D.salva('metodo', { ...at, ativo: false, fim: todayKey() }); // troca: o anterior vira histórico
+            D.salva('metodo', { ...(at.id && !at.legado && at.metodo === st.met ? at : {}), ...v, metodo: st.met, ativo: true });
+            const leg = personal.items.find((x) => x.id === 'ciclo-metodo') || {}; // previsões do Meu ciclo em sintonia
+            savePersonal({ ...leg, id: 'ciclo-metodo', kind: 'cicloMetodo', metodo: st.met, ...(v.insercao ? { colocado: v.insercao } : {}), ...(v.ultimaAplicacao ? { dose: v.ultimaAplicacao } : {}), ...(v.inicio ? { inicio: v.inicio } : {}) });
+          } else if (at.id && !at.legado) D.salva('metodo', { ...at, ativo: false, fim: todayKey() });
+        });
+        s.close(); desfazToast('Perfil salvo', desfaz, depois);
+      };
+    },
   });
 }
 
-/* ---------- Preparar minha consulta: relatório em PDF (impressão do navegador) ---------- */
-const br = (d) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '');
+/* ---------- TELA 6: histórico ---------- */
+function historico(depois) {
+  const html = () => {
+    const an = D.ve(), pas = an.temporal.filter((x) => !x.aberto).sort((a, b) => (a.atual.ate < b.atual.ate ? 1 : -1));
+    const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    const grupos = new Map(); for (const x of pas) { const k = x.atual.ate.slice(0, 7); (grupos.get(k) || grupos.set(k, []).get(k)).push(x); }
+    const AL = D.estado().alertas.slice().sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 20);
+    return casca({ titulo: 'Histórico', corpo: `${[...grupos].map(([k, L]) => `<h4 class="sd2__sub">${MESES[Number(k.slice(5)) - 1]} de ${k.slice(0, 4)}</h4><div class="sd2__lista">${L.map(linha).join('')}</div>`).join('') || '<p class="sd2__vazio">Ainda não há sintomas que já passaram.</p>'}
+      ${AL.length ? `<h4 class="sd2__sub">Avisos que eu mostrei</h4><div class="sd2__resumo">${AL.map((a) => `<div><small>${br(a.date)} · ${esc(NIVEL[a.nivel]?.[0] || '')}</small><b>${esc(primeiraFrase(a.msg))}</b></div>`).join('')}</div>` : ''}` });
+  };
+  openSheet({ className: 'sheet--tall', html: html(), onClose: depois, onMount: (s) => s.el.querySelectorAll('[data-sint]').forEach((b) => (b.onclick = () => detalhe(b.dataset.sint, () => !s.closed && s.set(html())))) });
+}
+
+/* ---------- TELA 7: preparar minha consulta ---------- */
 export function htmlRelatorio(R, nomeP = '') {
   const I = R.informado, A = R.analise;
   const li = (a) => a.map((x) => `<li>${x}</li>`).join('') || '<li>—</li>';
@@ -279,32 +393,51 @@ function consulta() {
   const R = D.relat(todayKey(), nome()), corpo = htmlRelatorio(R, nome());
   openSheet({
     className: 'sheet--tall',
-    html: `${sheetHead('Preparar minha consulta')}<div class="page page--sheet fz sd">
-      <div class="sd__doc">${corpo}</div>
-      <button class="btn btn--primary btn--block" data-pdf>${icon('download', 16)} Salvar em PDF</button>
-      ${navigator.share ? `<button class="btn btn--ghost btn--block" data-sh>${icon('share', 16)} Compartilhar</button>` : ''}</div>`,
+    html: casca({ titulo: 'Preparar minha consulta', corpo: `<p class="sd2__mini">Este é o resumo que vai no PDF. Confira e salve.</p><div class="sd2__doc">${corpo}</div>`, rodape: navigator.share ? `<div class="sd2__dois"><button class="btn btn--soft" data-sh>${icon('share', 16)} Compartilhar</button><button class="btn btn--primary" data-pdf>${icon('download', 16)} Salvar PDF</button></div>` : `<button class="btn btn--primary btn--block" data-pdf>${icon('download', 16)} Salvar PDF</button>` }),
     onMount: (s) => {
       s.el.querySelector('[data-pdf]').onclick = () => {
         const w = window.open('', '_blank'); if (!w) return toast('Libere as janelas do navegador para salvar o PDF.');
         w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Resumo para a consulta</title><style>body{font:14px/1.5 system-ui,sans-serif;color:#222;margin:32px;max-width:760px}h1{font-size:22px;margin:0}h2{font-size:17px;margin:22px 0 6px;border-bottom:2px solid #D6336C;padding-bottom:4px}h3{font-size:14px;margin:14px 0 4px}table{width:100%;border-collapse:collapse;font-size:12px}td,th{border:1px solid #ddd;padding:4px 6px;text-align:left}.m{color:#777;font-size:12px}.aviso{background:#fff4e6;padding:10px;border-radius:8px}</style></head><body>${corpo}<script>setTimeout(()=>print(),300)<\/script></body></html>`);
         w.document.close();
       };
-      const sh = s.el.querySelector('[data-sh]'); if (sh) sh.onclick = () => navigator.share({ title: 'Resumo para a consulta', text: s.el.querySelector('.sd__doc').innerText }).catch(() => {});
+      const sh = s.el.querySelector('[data-sh]'); if (sh) sh.onclick = () => navigator.share({ title: 'Resumo para a consulta', text: s.el.querySelector('.sd2__doc').innerText }).catch(() => {});
     },
   });
 }
 
-/* ---------- privacidade (LGPD): portabilidade e exclusão ---------- */
+/* ---------- TELA 8: privacidade ---------- */
 function privacidade(hubSheet) {
+  const html = () => casca({ titulo: 'Privacidade', corpo: `
+    <p class="sd2__mini">Seus dados de saúde ficam só na sua conta. Ninguém mais acessa pelo app.</p>
+    <div class="sd2__lista">
+      <button class="sd2__row" data-av>${tile('bell', '#7A5AF8')}<span class="sd2__rt"><b>Aviso “Como você está hoje?”</b><small>${D.avisosLigados() ? 'Ligado · toque para desligar' : 'Desligado · toque para ligar'}</small></span></button>
+      <button class="sd2__row" data-bx>${tile('download', '#0E8C8A')}<span class="sd2__rt"><b>Baixar meus dados</b><small>Arquivo com tudo que você anotou</small></span></button>
+      <button class="sd2__row" data-ap>${tile('trash', '#E03131')}<span class="sd2__rt"><b>Apagar tudo</b><small>E retirar o consentimento</small></span></button>
+    </div>` });
   openSheet({
-    className: 'sheet--dialog',
-    html: `<div class="dialog"><h3>Seus dados de saúde</h3><p class="fhelp">Ficam só na sua conta. Você pode baixar uma cópia ou apagar tudo (vão para a lixeira e somem de vez em 24 h).</p>
-      <button class="btn btn--block" data-bx>${icon('download', 16)} Baixar meus dados</button>
-      <button class="btn btn--danger btn--block" data-ap>${icon('trash', 16)} Apagar tudo e retirar consentimento</button>
-      <button class="btn btn--ghost btn--block" data-close>Fechar</button></div>`,
-    onMount: (d) => {
-      d.el.querySelector('[data-bx]').onclick = () => { const b = new Blob([D.exporta()], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `lembra-saude-${todayKey()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
-      d.el.querySelector('[data-ap]').onclick = async () => { if (await confirmDialog({ title: 'Apagar todos os dados de saúde?', text: 'Sintomas, perfil, eventos, remédios e respostas. O Meu ciclo (menstruações) continua.', ok: 'Apagar tudo', danger: true })) { D.apagaTudo(); d.close(); hubSheet.close(); toast('Apagado.'); } };
+    className: 'sheet--tall',
+    html: html(),
+    onMount: (s) => {
+      s.el.querySelector('[data-av]').onclick = () => { D.ligaAvisos(!D.avisosLigados()); s.set(html()); toast(D.avisosLigados() ? 'Aviso ligado' : 'Aviso desligado'); };
+      s.el.querySelector('[data-bx]').onclick = () => { const b = new Blob([D.exporta()], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `lembra-saude-${todayKey()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+      s.el.querySelector('[data-ap]').onclick = async () => { if (await confirmDialog({ title: 'Apagar todos os dados de saúde?', text: 'Sintomas, respostas, perfil, eventos e remédios. Suas menstruações no Meu ciclo continuam.', ok: 'Apagar tudo', danger: true, digite: 'APAGAR' })) { D.apagaTudo(); s.close(); hubSheet.close(); toast('Apagado.'); } };
     },
   });
+}
+
+/* frase de apoio da IA (opcional, pseudonimizada): só no estado "tudo anotado", em uma linha. Sem IA, fica a do motor. */
+let iaCache = null;
+async function fraseIa(s) {
+  try {
+    const el = s.el.querySelector('[data-ia]'); if (!el || store.mode !== 'cloud') return;
+    const an = D.ve(), at = an.temporal.filter((x) => x.aberto);
+    if (an.alertas.length || !at.length) return;
+    const chave = todayKey() + at.map((x) => x.sintoma + x.marcas.join()).join('|');
+    if (!iaCache || iaCache.k !== chave) {
+      const { api } = await import('../avisos.js');
+      const sintomas = at.map((x) => ({ nome: x.nome, marcas: x.marcas, dias: Math.round((Date.parse(todayKey()) - Date.parse(x.atual.de)) / 864e5) }));
+      iaCache = { k: chave, t: primeiraFrase((await api('/saude/ia', { sintomas }))?.texto || '').slice(0, 120) };
+    }
+    if (iaCache.t && !s.closed) el.textContent = iaCache.t;
+  } catch { /* sem IA: segue a frase do motor */ }
 }

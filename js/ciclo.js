@@ -168,6 +168,7 @@ export function openCiclo() {
         <button data-reg="pilula"><i>${icon('pill', 22)}</i><span>Pílula do dia seguinte</span></button>
         <button data-reg="teste"><i>${icon('flask', 22)}</i><span>Teste</span></button>
       </div>
+      <button class="sd__entra" data-saude><span class="sd__entm">${sininho('amor', { size: 56 })}</span><span><small>Novo · só você vê</small><b>Minha saúde</b><em>Sintomas, evolução, alertas e resumo para a consulta</em></span>${icon('right', 18)}</button>
       ${p.semDados && modo === 'novo' ? `<button class="cz__start" data-reg="men">${icon('calendar', 20)}<span><b>Quando desceu sua última menstruação?</b><small>Informe o dia que começou e o dia que parou. Só isso já liga as previsões.</small></span>${icon('right', 18)}</button>` : ''}
       ${modo !== 'natural' ? '' : `<div class="fz__grid">
         ${k('droplet', '#E91E63', 'Próxima menstruação', fmt(p.prox), emDias(p.prox))}
@@ -175,8 +176,7 @@ export function openCiclo() {
         ${k('star', '#1565C0', 'Ovulação', fmt(p.ovul), t > p.ovul ? 'já passou' : emDias(p.ovul))}
         ${k('calendar', '#F18D53', 'Duração', `${p.media} dias`, `menstruação ~${p.dur} dias${p.ciclosMedidos ? '' : ' (estimado)'}`)}
       </div>`}
-      <section class="fz__card fz__dica cz__dica"><div class="fz__dh"><span class="fz__masc">${sininho(p.atraso >= 3 ? 'desconfiado' : 'amor', { size: 64 })}</span><div class="fz__bal"><strong>Dica do Lembra</strong><small>${esc(dica)}</small></div></div></section>
-      <button class="sd__entra" data-saude><span class="sd__entm">${sininho('amor', { size: 56 })}</span><span><small>Novo · só você vê</small><b>Minha saúde</b><em>Sintomas, evolução, alertas e resumo para a consulta</em></span>${icon('right', 18)}</button>
+${p.semDados && modo === 'novo' ? '' : `      <section class="fz__card fz__dica cz__dica"><div class="fz__dh"><span class="fz__masc">${sininho(p.atraso >= 3 ? 'desconfiado' : 'amor', { size: 64 })}</span><div class="fz__bal"><strong>Dica do Lembra</strong><small>${esc(dica)}</small></div></div></section>`}
       <button class="cz__met" data-metodo><span class="fz__tile" style="--c:#7A5AF8">${icon('shield', 18)}</span><span><small>Seu método</small><b>${esc(M.nome)}</b><em>${esc(metodoInfo(p.metodo))}</em></span>${icon('right', 18)}</button>
       ${secFunil()}
       ${AL.length ? `<section class="fz__card fz__alertas">${AL.map((c) => `<div class="fz__al is-n${c.n}">${icon(c.ic, 18)}<div><b>${esc(c.t)}</b><small>${esc(c.d)}</small></div></div>`).join('')}</section>` : ''}

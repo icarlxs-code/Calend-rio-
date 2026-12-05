@@ -3,7 +3,7 @@
    campo `tipo`: perfil · metodo · med · evento · registro · checkin · memoria · alerta · consentimento.
    Assim herdam sincronização, fila offline, lixeira e isolamento por conta que já existem — sem serviço novo.
    O uid nunca vem do cliente: o caminho é montado a partir da sessão autenticada (cloud.js). */
-import { personal, savePersonal, removePersonal } from '../personal.js';
+import { personal, savePersonal, removePersonal, restorePersonal, savePrefs } from '../personal.js';
 import { todayKey, addDays } from '../utils.js';
 import { analisa, relatorio, catalogo, investigacao, VERSAO_MOTOR } from './motor.js';
 
@@ -27,7 +27,7 @@ function metodosComLegado() {
 function registrosComLegado() {
   const R = doTipo('registro');
   const tem = new Set(R.map((r) => `${r.sintoma}|${r.date}`));
-  for (const c of personal.items) if (c.kind === 'ciclo' && Array.isArray(c.sintomas)) for (const k of c.sintomas) if (IDS_CATALOGO.has(k) && !tem.has(`${k}|${c.date}`)) R.push({ id: `leg-${c.id}-${k}`, tipo: 'registro', sintoma: k, date: c.date, status: 'presente', origem: 'ciclo' });
+  for (const c of personal.items) if (c.kind === 'ciclo' && Array.isArray(c.sintomas)) for (const k of c.sintomas) if (IDS_CATALOGO.has(k) && !tem.has(`${k}|${c.date}`)) R.push({ id: `leg-${c.id}-${k}`, tipo: 'registro', sintoma: k, date: c.date, status: 'presente', origem: 'ciclo', _cid: c.id });
   return R;
 }
 export function estado() {
@@ -91,3 +91,47 @@ export function guardaAlertas(alertas, hoje = todayKey()) {
 /* LGPD: exportar (portabilidade) e apagar tudo */
 export const exporta = () => JSON.stringify({ exportadoEm: new Date().toISOString(), saude: S() }, null, 2);
 export function apagaTudo() { for (const x of S()) removePersonal(x.id, { via: 'lote' }); }
+
+/* ---------- desfazer: tudo que uma ação gravou volta como estava ---------- */
+export function comDesfazer(fn) {
+  const antes = new Map(personal.items.map((x) => [x.id, x]));
+  const r = fn();
+  const mudou = personal.items.filter((x) => antes.get(x.id) !== x);
+  return { r, desfaz: () => { for (const x of mudou) { const a = antes.get(x.id); if (a) savePersonal(a); else removePersonal(x.id, { via: 'desfazer' }); } } };
+}
+/* apagar um registro (dia) de sintoma; o do Meu ciclo antigo sai de dentro do dia dele */
+export function apagaRegistro(r) {
+  if (r._cid) { const c = um(r._cid); if (!c) return null; const antes = c; savePersonal({ ...c, sintomas: (c.sintomas || []).filter((k) => k !== r.sintoma) }); return () => savePersonal(antes); }
+  removePersonal(r.id); return () => restorePersonal([r.id]);
+}
+/* apagar o sintoma inteiro (todos os dias) */
+export function apagaSintoma(sintoma) {
+  const fs = estado().registros.filter((r) => r.sintoma === sintoma).map(apagaRegistro).filter(Boolean);
+  return () => fs.forEach((f) => f());
+}
+export const registrosDe = (sintoma) => estado().registros.filter((r) => r.sintoma === sintoma).sort((a, b) => (a.date < b.date ? 1 : -1));
+/* alterar uma resposta já dada (no registro mais recente que a tem) */
+export function alteraResposta(sintoma, k, valor) {
+  const r = registrosDe(sintoma).find((x) => x.respostas && k in x.respostas && !x._cid); if (!r) return null;
+  return comDesfazer(() => savePersonal({ ...r, respostas: { ...r.respostas, [k]: valor }, ...(k === 'intensidade' ? { intensidade: Number(valor) } : {}) }));
+}
+/* perguntas do fluxo, sem gravar nada: as respostas ainda não salvas entram num "estado virtual" para o motor
+   decidir a próxima (inclusive as condicionais) */
+export function proximasPerguntas(pendentes, { hoje = todayKey(), max = 6 } = {}) {
+  const E = estado(), mem = { ...(E.memoria || {}), perguntas: { ...((E.memoria || {}).perguntas || {}) } };
+  const regs = E.registros.map((r) => ({ ...r, respostas: { ...(r.respostas || {}) } }));
+  for (const { q, v } of pendentes) {
+    mem.perguntas[q.chave] = hoje;
+    if (v == null || !q.sintoma || q.tipo === 'seguimento' || q.tipo === 'padrao') continue;
+    let r = regs.find((x) => x.sintoma === q.sintoma && x.date === hoje);
+    if (!r) { r = { id: `v-${q.sintoma}`, tipo: 'registro', sintoma: q.sintoma, date: hoje, status: 'presente', respostas: {} }; regs.push(r); }
+    r.respostas[q.k] = v;
+  }
+  return investigacao({ ...E, registros: regs, memoria: mem }, hoje, { max });
+}
+/* grava o fluxo de perguntas de uma vez (com desfazer) */
+export function salvaRespostas(pendentes, hoje = todayKey()) {
+  return comDesfazer(() => { for (const { q, v } of pendentes) { if (v == null) lembraPergunta(q.chave, hoje); else responde(q, v, hoje); } });
+}
+export const avisosLigados = () => personal.prefs.saudeCheckin !== false;
+export const ligaAvisos = (on) => savePrefs({ saudeCheckin: !!on });

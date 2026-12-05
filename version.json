@@ -1,17 +1,16 @@
 {
-  "version": "2.52.1",
-  "build": "3uv7cj6c",
+  "version": "2.53.0",
+  "build": "vsjnlr66",
   "date": "2026-12-05",
   "min": "2.34.0",
-  "title": "Diário dos avisos",
+  "title": "Minha saúde mais simples",
   "notes": [
-    "Novo: \"Ver o que o servidor enviou\" nas notificações mostra cada aviso dos últimos 3 dias e o que aconteceu com ele (chegou, foi segurado ou recusado).",
-    "Minha saúde (dentro do Meu ciclo): registre sintomas entre 121 do catálogo (ligados à ontologia clínica HPO) e o Lembra acompanha a evolução: novo, voltou, piorou, melhorou, passou, recorrente.",
-    "O mascote faz poucas perguntas por dia (sim/não, opções, escala), adaptadas ao que você contou, sem repetir.",
-    "Perfil com método e datas (implante, DIU, injeção com intervalo prescrito, pílula e esquecimentos), cirurgias, exames e remédios.",
-    "Sinais de alerta com orientação de procurar atendimento e a fonte oficial (NHS, CDC, Ministério da Saúde). Não é diagnóstico.",
-    "Preparar minha consulta: resumo em PDF separando o que você informou da organização feita pelo app.",
-    "Aviso discreto \"Como você está hoje?\" com frequência que se adapta; privacidade com baixar e apagar tudo."
+    "Minha saúde redesenhada: no topo só o que importa hoje (um botão), depois o que você acompanha e, por fim, seus dados.",
+    "Registrar sintoma em 3 passos: escolher, dizer quanto incomoda e conferir antes de salvar.",
+    "Perguntas uma por tela, com Voltar e Pular, e um resumo para conferir antes de salvar.",
+    "Tudo tem Desfazer logo depois de salvar. Cada registro e cada resposta podem ser editados ou apagados no próprio sintoma.",
+    "Fase e método em passo a passo; cirurgias, exames e remédios com Apagar em cada item.",
+    "O cartão Minha saúde subiu no Meu ciclo, logo abaixo dos botões rápidos."
   ],
-  "builtAt": "2026-12-05T09:09:36.475Z"
+  "builtAt": "2026-12-05T09:28:45.381Z"
 }

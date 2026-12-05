@@ -58,6 +58,10 @@ const LIGA = {
 const coresDaPessoa = () => { try { return porTime(store.profile?.teamId)?.cores || null; } catch { return null; } };
 
 export const NOVIDADES = {
+  '2.53.0': [
+    { t: 'Minha saúde mais simples', s: 'Um botão por vez:|no topo só o que fazer hoje. O resto fica arrumadinho embaixo.', m: 'feliz', c: 'assist', arte: '08-saude-remedio', v: 'saude', acao: { label: 'Abrir Minha saúde', go: () => import('./saude/tela.js').then((m) => m.openSaude()) } },
+    { t: 'Errou? Tem Desfazer', s: 'Salvou sem querer?|Toque em Desfazer. E dá para editar ou apagar cada registro e cada resposta.', m: 'amor', c: 'conversa', arte: '28-calma', v: 'amor' },
+  ],
   '2.52.0': [
     { t: 'Minha saúde', s: 'Dentro do Meu ciclo:|me conta o que está sentindo e eu acompanho a evolução com você, dia a dia.', m: 'amor', c: 'assist', arte: '08-saude-remedio', v: 'saude' },
     { t: 'Eu pergunto, você responde', s: 'Sim, não ou um toque:|poucas perguntas por dia, sem repetir, e eu lembro de tudo.', m: 'feliz', c: 'conversa', arte: '28-calma', v: 'amor' },
