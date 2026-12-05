@@ -952,3 +952,48 @@ button.cz4-row { cursor: pointer; }
 .pf2__tabs .seg__btn.is-on { background: var(--surface); color: var(--text); }
 @media (max-width: 360px) { .pf2__stats b { font-size: 22px; } .pf2__btns > button { font-size: 13px; padding: 0 10px; } }
 .pf2__ini { display: grid !important; place-items: center; background: var(--surface-3) !important; color: var(--text-2); }
+/* 2.57 · plano do Financeiro ("segundo cérebro") */
+.cb { padding: 16px; display: grid; gap: 12px; }
+.cb__h { display: flex; gap: 12px; align-items: flex-start; }
+.cb__h > div { display: grid; gap: 3px; min-width: 0; }
+.cb__h b { font: 750 16px/1.25 var(--font-body); }
+.cb__h small { font: 600 13px/1.4 var(--font-body); color: var(--text-2); }
+.cb__l { display: grid; border-top: 1px solid var(--line); }
+.cb__r { --k: #12A150; display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.cb__r > i { grid-column: 1; grid-row: 1; justify-self: start; } .cb__r > span { grid-column: 1; grid-row: 2; } .cb__r > em { grid-column: 2; grid-row: 1 / 3; }
+.cb__r.is-apertar { --k: #D97706; } .cb__r.is-segurar { --k: #E5484D; } .cb__r.is-depois { --k: #64748B; }
+.cb__r > i { font: 750 11px/1 var(--font-body); font-style: normal; color: var(--k); background: color-mix(in srgb, var(--k) 13%, transparent); padding: 6px 8px; border-radius: 999px; white-space: nowrap; }
+.cb__r > span { display: grid; gap: 2px; min-width: 0; }
+.cb__r b { font: 700 14.5px/1.25 var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cb__r small { font: 600 12px/1.35 var(--font-body); color: var(--text-2); }
+.cb__r > em { font: 750 14px/1 var(--font-body); font-style: normal; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cb__r.is-depois b, .cb__r.is-depois em { color: var(--text-2); }
+.cb__mais { justify-self: start; border: 0; background: none; color: var(--accent); font: 700 13px/1 var(--font-body); padding: 4px 0; cursor: pointer; }
+.cb__dica { display: flex; gap: 10px; align-items: flex-start; padding: 11px 12px; border-radius: 16px; background: var(--surface-2); }
+.cb__dica > .ic { flex: none; color: var(--accent); margin-top: 1px; }
+.cb__dica span { display: grid; gap: 2px; } .cb__dica b { font: 700 13.5px/1.3 var(--font-body); } .cb__dica small { font: 600 12.5px/1.4 var(--font-body); color: var(--text-2); }
+.cb__acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.cb__acts button { flex: 1 1 140px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: 700 13px/1 var(--font-body); white-space: nowrap; cursor: pointer; }
+.cb__acts button .ic { color: var(--accent); }
+.fz__auto { margin: 12px 0 0; border-radius: 22px; background: var(--surface); border: 1px solid var(--line) !important; }
+/* trazer do banco */
+.fa .mt__intro { margin: 0 0 12px; }
+.fa__op { margin: 0 0 8px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); cursor: pointer; }
+.fa__como { margin: 0 0 6px; font: 600 13px/1.45 var(--font-body); color: var(--text-2); }
+.fa__como summary { cursor: pointer; color: var(--accent); font-weight: 700; padding: 6px 2px; list-style: none; display: flex; gap: 6px; align-items: center; }
+.fa__como summary::-webkit-details-marker { display: none; }
+.fa__como p { margin: 6px 2px 0; }
+.fa__txt { width: 100%; min-height: 96px; resize: vertical; margin: 4px 0 10px; font: 600 14px/1.4 var(--font-body); padding: 12px; box-sizing: border-box; }
+.fa .fhelp { margin: 12px 2px 0; }
+.fa__it { cursor: pointer; opacity: .55; }
+.fa__it.is-on { opacity: 1; }
+.fa__it input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); margin: 0; }
+.fa__it em.is-in { color: #12A150; }
+.fa__bar { position: sticky; bottom: 0; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); }
+.fa__bar .btn { font-size: 16px; min-height: 50px; }
+.fa__sim h3 { margin: 0 0 6px; }
+.fa__sim .input { margin: 12px 0; }
+.fa__res:empty { display: none; }
+.fa__v { --k: #12A150; display: grid; gap: 4px; padding: 12px 14px; margin: 0 0 12px; border-radius: 16px; background: color-mix(in srgb, var(--k) 11%, transparent); }
+.fa__v.is-aperta { --k: #D97706; } .fa__v.is-nao { --k: #E5484D; }
+.fa__v b { color: var(--k); font: 750 15px/1.2 var(--font-body); } .fa__v small { font: 600 13px/1.45 var(--font-body); color: var(--text); }

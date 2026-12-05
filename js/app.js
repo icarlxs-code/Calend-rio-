@@ -890,6 +890,14 @@ function askReinstall() {
 
 /* Abre o lugar certo quando a pessoa toca numa notificação (#/e/ID ou #/d/DATA) */
 function openDeepLink(hash = location.hash, tries = 0) {
+  // compartilhou um comprovante/notificação com o Lembra (menu Compartilhar do Android): vira lançamento no Financeiro
+  if (!tries && /[?&]compartilhado=1/.test(location.search)) {
+    const q = new URLSearchParams(location.search), txt = [q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join('\n');
+    history.replaceState(null, '', location.pathname + (location.hash || ''));
+    window.PautaIntro && window.PautaIntro.finish();
+    import('./fin-auto.js').then((m) => m.abreAuto(null, { texto: txt })).catch(() => {});
+    return true;
+  }
   // veio do aviso "Você recebeu algo raro.": confere o plano de novo e mostra a revelação (uma vez)
   if (/^#\/vitalicio$/.test(hash || '')) {
     history.replaceState(null, '', location.pathname + location.search);
@@ -1368,7 +1376,7 @@ function startApp() {
   Promise.all([import('./financas.js'), import('./ciclo.js')]).then(() => window.dispatchEvent(new Event('lembra:done'))).catch((e) => console.warn('financeiro', e)); // avisos de contas e "descontar do saldo?"
   import('./stories.js').then((m) => m.ligaPuxar()).catch(() => {}); // puxar da esquerda abre a câmera do story
   import('./motion/auto.js').catch((e) => console.warn('animações', e));
-  personal.onSaved = (b, a) => { if (a && (['renda', 'saldo', 'ciclo', 'movs', 'vida', 'cuidados'].includes(a.kind) || a.fin || Number(a.valor) > 0 || a.cat === 'pagar' || a.cat === 'receber')) return; /* dinheiro não vira foto/story nem XP */ import('./rank.js').then((r) => r.rankPersonal(b, a)); import('./game.js').then((gm) => gm.onPersonal(b, a)).catch(() => {}); };
+  personal.onSaved = (b, a) => { if (a && (['renda', 'saldo', 'ciclo', 'movs', 'vida', 'cuidados', 'finImport'].includes(a.kind) || a.fin || Number(a.valor) > 0 || a.cat === 'pagar' || a.cat === 'receber')) return; /* dinheiro não vira foto/story nem XP */ import('./rank.js').then((r) => r.rankPersonal(b, a)); import('./game.js').then((gm) => gm.onPersonal(b, a)).catch(() => {}); };
   // conquistas: XP, níveis e emblemas (concluir, marcar, bilhetes); começa depois que a agenda carregou
   store.hooks.game = (b, a) => {
     // uso (só contagem): compromisso criado / concluído

@@ -67,5 +67,15 @@
       "form_factor": "narrow",
       "label": "Modo Pessoal com sugestões feitas para você"
     }
-  ]
+  ],
+  "share_target": {
+    "action": "./?compartilhado=1",
+    "method": "GET",
+    "enctype": "application/x-www-form-urlencoded",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }

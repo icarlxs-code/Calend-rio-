@@ -1,17 +1,15 @@
 {
-  "version": "2.56.0",
-  "build": "5q7vibeh",
+  "version": "2.57.0",
+  "build": "gtuxygpt",
   "date": "2026-12-05",
   "min": "2.34.0",
-  "title": "Meu ciclo por fases e um visual mais leve",
+  "title": "Financeiro que pensa junto e traz os gastos do banco",
   "notes": [
-    "Meu ciclo redesenhado: o anel mostra cada fase (menstruação, período fértil e ovulação) com um ponto no dia de hoje. Embaixo, a semana com as fases, as próximas datas e o seu método.",
-    "Registrar ficou mais fácil: escolha vários dias no calendário de uma vez (por exemplo, relação nos dias 5, 7 e 10). Tocou de novo num dia marcado, ele é apagado.",
-    "Cuidados em dia virou um cartão só, com \"X de N em dia\". A lista abre ao tocar e cada exame mostra só o essencial; o detalhe aparece quando você abre.",
-    "Seu método organizado: uma lista por grupo (sem hormônio, pílula, injeção, longa duração…), com nome curto e uma frase. Os detalhes aparecem logo embaixo do escolhido.",
-    "Perfil direto: foto, nome, nível, sequência e concluídos no topo. Emblemas, níveis e números abrem só quando você pede, sem mascotes espalhados.",
-    "Barra de abas, botão + e o seletor Trabalho/Pessoal com acabamento fino, sem o efeito de vidro pesado.",
-    "Financeiro sem quebras feias: rótulos curtos, nomes de contas em até duas linhas e valores que nunca se partem no meio."
+    "Seu plano até o próximo dinheiro: o Financeiro diz o que pagar hoje, o que pagar no dia e o que dá para segurar até o salário cair, pensando no que cada atraso custa (juros do cartão, multa do aluguel, corte de luz).",
+    "\"E se eu gastar…?\": digite um valor e veja na hora se cabe sem deixar nenhuma conta sem dinheiro e quanto sobra por dia.",
+    "Trazer do banco sem digitar: importe o extrato ou a fatura em OFX ou CSV (Nubank, Inter, Mercado Pago, Itaú e outros) ou cole a notificação ou o comprovante. Você revisa antes de salvar e nada repete se importar de novo.",
+    "No Android, com o Lembra instalado, compartilhe o comprovante do banco direto para o Lembra.",
+    "A leitura do extrato e das notificações acontece no seu celular: nada é enviado para servidor."
   ],
-  "builtAt": "2026-12-05T14:09:30.128Z"
+  "builtAt": "2026-12-05T14:28:32.993Z"
 }
