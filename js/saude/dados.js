@@ -9,6 +9,7 @@ import { store } from '../store.js';
 import { ageOf } from '../persona.js';
 import { analisa, relatorio, catalogo, investigacao, VERSAO_MOTOR } from './motor.js';
 import { periodosDe } from './coerencia.js';
+import { CICLO_PARA_CATALOGO } from './quadro.js';
 
 const S = () => personal.items.filter((x) => x.kind === 'saude');
 const doTipo = (t) => S().filter((x) => x.tipo === t);
@@ -40,11 +41,18 @@ const emergencias = () => personal.items.filter((x) => x.kind === 'ciclo' && x.p
 /* idade (da ficha, se ela informou a data de nascimento): decide prazos como fertilidade e menopausa precoce */
 const idade = () => { try { return ageOf(store.profile?.birth) ?? null; } catch { return null; } };
 const ctxCiclo = () => ({ menstruacoes: menstruacoes(), periodos: periodos(), emergencia: emergencias(), idade: idade() });
-/* sintomas marcados no Meu ciclo antigo que existem no catálogo entram no histórico também */
+/* UMA linha do tempo só: o que ela marcou no Meu ciclo entra aqui como sintoma do catálogo (cólica → colica,
+   "Dor pélvica" → dor-pelvica…), e o "não tive" do Meu ciclo fecha o sintoma naquele dia. Assim o motor, os
+   alertas e o quadro evolutivo enxergam os dois lugares juntos, dia após dia. */
+const doCiclo = (k) => (IDS_CATALOGO.has(k) ? k : CICLO_PARA_CATALOGO[k] && IDS_CATALOGO.has(CICLO_PARA_CATALOGO[k]) ? CICLO_PARA_CATALOGO[k] : null);
 function registrosComLegado() {
   const R = doTipo('registro');
   const tem = new Set(R.map((r) => `${r.sintoma}|${r.date}`));
-  for (const c of personal.items) if (c.kind === 'ciclo' && Array.isArray(c.sintomas)) for (const k of c.sintomas) if (IDS_CATALOGO.has(k) && !tem.has(`${k}|${c.date}`)) R.push({ id: `leg-${c.id}-${k}`, tipo: 'registro', sintoma: k, date: c.date, status: 'presente', origem: 'ciclo', _cid: c.id });
+  for (const c of personal.items) {
+    if (c.kind !== 'ciclo' || !c.date) continue;
+    for (const k0 of Array.isArray(c.sintomas) ? c.sintomas : []) { const k = doCiclo(k0); if (k && !tem.has(`${k}|${c.date}`)) { tem.add(`${k}|${c.date}`); R.push({ id: `leg-${c.id}-${k0}`, tipo: 'registro', sintoma: k, date: c.date, status: 'presente', origem: 'ciclo', _cid: c.id, _ck: k0 }); } }
+    for (const k0 of Array.isArray(c.nega) ? c.nega : []) { const k = doCiclo(k0); if (k && !tem.has(`${k}|${c.date}`)) { tem.add(`${k}|${c.date}`); R.push({ id: `leg-n-${c.id}-${k0}`, tipo: 'registro', sintoma: k, date: c.date, status: 'sumiu', origem: 'ciclo', _cid: c.id, _ck: k0, _neg: true }); } }
+  }
   return R;
 }
 export function estado() {
@@ -126,7 +134,7 @@ export function comDesfazer(fn) {
 }
 /* apagar um registro (dia) de sintoma; o do Meu ciclo antigo sai de dentro do dia dele */
 export function apagaRegistro(r) {
-  if (r._cid) { const c = um(r._cid); if (!c) return null; const antes = c; savePersonal({ ...c, sintomas: (c.sintomas || []).filter((k) => k !== r.sintoma) }); return () => savePersonal(antes); }
+  if (r._cid) { const c = um(r._cid); if (!c) return null; const antes = c; const ck = r._ck || r.sintoma; savePersonal(r._neg ? { ...c, nega: (c.nega || []).filter((k) => k !== ck) } : { ...c, sintomas: (c.sintomas || []).filter((k) => k !== ck) }); return () => savePersonal(antes); }
   removePersonal(r.id); return () => restorePersonal([r.id]);
 }
 /* apagar o sintoma inteiro (todos os dias) */

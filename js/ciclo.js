@@ -8,9 +8,11 @@ import { todayKey, addDays, esc, diffDays } from './utils.js';
 import { openSheet, sheetHead, toast, confirmDialog, chooseDialog } from './components.js';
 import { icon } from './icons.js';
 import { sininho, vivo, alive } from './sininho.js';
-import { METODOS, metodoDe, semMenstruarOk, pausaDoMetodo, avisosDoMetodo, funil, nomeSinal } from './ciclo-saude.js';
+import { METODOS, metodoDe, semMenstruarOk, pausaDoMetodo, avisosDoMetodo, nomeSinal } from './ciclo-saude.js';
 import { estatCiclo, textoConfianca } from './ciclo-calc.js';
 import { perguntas, conselhoEvolucao, lerTexto, INCOMODA } from './ciclo-conversa.js';
+import { estado as estadoSaude } from './saude/dados.js';
+import { quadro } from './saude/quadro.js';
 
 const LS = 'lembra.ciclo.on';
 export function cicloLigado() {
@@ -75,11 +77,15 @@ export function previsao(hoje = todayKey()) {
 }
 /** a fase no idioma do funil de sintomas */
 const faseFunil = (p, t = todayKey()) => (p.menstruando ? 'menstru' : p.fertilDe && t >= p.fertilDe && t <= p.fertilAte ? 'fertil' : p.prox && diffDays(t, p.prox) >= 0 && diffDays(t, p.prox) <= 7 ? 'pre' : null);
-/** o funil com os dias anotados (sintomas e "não tive") */
-export function funilDoCiclo(hoje = todayKey()) {
+/** o quadro evolutivo: Meu ciclo + Minha saúde numa linha do tempo só, com o funil sobre todos os dias juntos */
+export function quadroDeHoje(hoje = todayKey()) {
   const p = previsao(hoje);
-  const dias = regs().filter((x) => (x.sintomas && x.sintomas.length) || (x.nega && x.nega.length)).map((x) => ({ date: x.date, sintomas: x.sintomas || [], nega: x.nega || [] }));
-  return funil(dias, { hoje, fase: faseFunil(p, hoje), metodo: p.metodo?.id || 'nenhum', atraso: p.atraso || 0 });
+  return quadro(estadoSaude().registros, { hoje, fase: faseFunil(p, hoje), metodo: p.metodo?.id || 'nenhum', atraso: p.atraso || 0 });
+}
+/** o funil (mesmo formato de antes), agora sobre o quadro inteiro */
+export function funilDoCiclo(hoje = todayKey()) {
+  const Q = quadroDeHoje(hoje);
+  return { ...Q.funil, quadro: Q };
 }
 const fmt = (k) => `${Number(k.slice(8))}/${k.slice(5, 7)}`;
 const emDias = (k) => { const n = diffDays(todayKey(), k); return n === 0 ? 'hoje' : n === 1 ? 'amanhã' : n > 0 ? `em ${n} dias` : `há ${-n} dias`; };
@@ -387,14 +393,23 @@ export function abreMetodo(depois) {
     },
   });
 }
+/* ---------- o quadro: dia após dia, o que apareceu, o que continua e o que mudou nas possibilidades ---------- */
+export function quadroHtml(Q, { max = 5 } = {}) {
+  if (!Q || !Q.ativo) return Q && Q.longos.length ? `<ul class="qd__mud">${Q.mudancas.filter((m) => m.tipo === 'longo').map((m) => `<li class="is-longo">${esc(m.txt)}</li>`).join('')}</ul>` : '';
+  const quando = (d) => (d === todayKey() ? 'Hoje' : d === addDays(todayKey(), -1) ? 'Ontem' : fmt(d));
+  return `<p class="qd__res">${esc(Q.resumo)}</p>
+    ${Q.dias.length > 1 ? `<ol class="qd__linha">${Q.dias.slice(-max).map((d) => `<li><b>${quando(d.date)}</b><span>${d.itens.map((x) => `<em class="qd__it${x.novo ? ' is-novo' : ''}">${esc(x.nome)}${x.novo ? '<i>novo</i>' : ''}</em>`).join('')}${d.sumiram.map((n) => `<em class="qd__it is-foi">${esc(n)} <i>passou</i></em>`).join('')}</span></li>`).join('')}</ol>` : ''}
+    ${Q.mudancas.filter((m) => m.tipo !== 'alerta').length ? `<ul class="qd__mud">${Q.mudancas.filter((m) => m.tipo !== 'alerta').map((m) => `<li class="is-${m.tipo}">${esc(m.txt)}</li>`).join('')}</ul>` : ''}`;
+}
 /* ---------- o funil: o que pode ser, o que já foi descartado e a próxima pergunta ---------- */
 function secFunil() {
-  const F = funilDoCiclo();
-  if (!F.possiveis.length && !F.descartadas.length && !F.alerta) return '';
+  const F = funilDoCiclo(), Q = F.quadro;
+  if (!Q.ativo && !F.possiveis.length && !F.descartadas.length && !F.alerta && !Q.longos.length) return '';
   const chips = (L) => L.map((k) => `<span class="cz__sg">${esc(nomeSinal(k))}</span>`).join('');
   return `<section class="fz__card cz__fun">
-    <div class="cz__funh"><span class="fz__tile" style="--c:#0E8C8A">${icon('stethoscope', 18)}</span><div><b>O que pode ser</b><small>Pelos sinais dos últimos 10 dias (${F.diasAnotados} ${F.diasAnotados === 1 ? 'dia anotado' : 'dias anotados'})</small></div></div>
+    <div class="cz__funh"><span class="fz__tile" style="--c:#0E8C8A">${icon('stethoscope', 18)}</span><div><b>Seu quadro</b><small>${Q.ativo ? `Juntando ${Q.dias.length === 1 ? 'o que você anotou' : `os dias desde ${fmt(Q.inicio)}`} · Meu ciclo e Minha saúde` : 'Pelo que você anotou'}</small></div></div>
     ${F.alerta ? `<div class="cz__urg">${icon('alert', 18)}<span>${esc(F.alerta)}</span></div>` : ''}
+    ${quadroHtml(Q)}
     ${F.pergunta ? `<div class="cz__q"><span>${esc(F.pergunta.txt)} <small>(hoje)</small></span><div><button data-fq="${F.pergunta.k}" data-v="1">Sim</button><button data-fq="${F.pergunta.k}" data-v="0">Não</button></div></div>` : ''}
     ${F.possiveis.slice(0, 3).map((h, i) => `<details class="cz__hip"${i === 0 ? ' open' : ''}><summary><b>${esc(h.nome)}</b><em>${i === 0 ? 'combina mais' : 'também combina'}</em></summary>
       <p>${esc(h.oq)}</p><div class="cz__sgs">${chips(h.combina)}</div>

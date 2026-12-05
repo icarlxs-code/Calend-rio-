@@ -13,6 +13,7 @@ import { sininho, vivo, alive } from '../sininho.js';
 import { catalogo, buscaSintomas, nomeSintoma, sintomaInfo, pergunta, SITUACOES, METODOS, fmt, dd, rotuloResposta, respostasVisiveis } from './motor.js';
 import * as D from './dados.js';
 import { FONTES } from './regras-clinicas.js';
+import { quadroDeHoje, quadroHtml } from '../ciclo.js';
 
 const ROSA = '#D6336C';
 const SAUDE = '#FF5C8A';
@@ -145,6 +146,7 @@ function hub() {
         ${pontos.length ? `<div class="sd3-ent__lista">${pontos.map((p, i) => `<button class="sd3-obs" data-pt="${i}" style="--c:${NIVEL[p.nivel].c}"><i class="sd3-obs__dot"></i><span><b>${esc(p.titulo)}</b><small>${NIVEL[p.nivel].txt}</small></span>${icon('right', 16)}</button>`).join('')}</div>` : ''}
         <button class="sd3-ger" data-gerencia>${icon('trash', 15)} Ver e apagar registros</button>
       </section>
+      ${secQuadro()}
       <h3 class="sd3__h">Acompanhando ${ativos.length ? `<em>${ativos.length}</em>` : ''}</h3>
       <div class="l-bento sd3-bento">
         ${ativos.map((x) => tileSintoma(x, regs(x.sintoma), t)).join('')}
@@ -187,6 +189,21 @@ function hub() {
   });
 }
 
+/* o quadro evolutivo: ontem + hoje + o que isso muda (o mesmo do Meu ciclo, com tudo junto) */
+function secQuadro() {
+  let Q;
+  try { Q = quadroDeHoje(); } catch (e) { console.warn('quadro', e); return ''; }
+  if (!Q.ativo && !Q.longos.length) return '';
+  const P = Q.funil.possiveis.slice(0, 2);
+  return `<h3 class="sd3__h">Seu quadro, dia após dia</h3>
+    <section class="sd3-ent cz__fun">
+      ${Q.funil.alerta ? `<div class="cz__urg">${icon('alert', 18)}<span>${esc(Q.funil.alerta)}</span></div>` : ''}
+      ${quadroHtml(Q)}
+      ${P.length ? `<div class="qd__pos">${P.map((h, i) => `<details${i === 0 ? ' open' : ''}><summary><b>${esc(h.nome)}</b><em>${i === 0 ? 'combina mais' : 'também combina'}</em></summary><p>${esc(h.oq)}</p><p class="cz__faz">${icon('right', 13)} ${esc(h.faz)}</p></details>`).join('')}</div>` : ''}
+      ${Q.funil.descartadas.length ? `<details class="cz__desc"><summary>${Q.funil.descartadas.length} ${Q.funil.descartadas.length === 1 ? 'possibilidade descartada' : 'possibilidades descartadas'}</summary>${Q.funil.descartadas.map((d) => `<p><s>${esc(d.nome)}</s> · ${esc(d.motivo)}</p>`).join('')}</details>` : ''}
+      <small class="sd3-ent__f">${icon('sparkle', 12)} Juntei o que você anotou aqui e no Meu ciclo · não é diagnóstico</small>
+    </section>`;
+}
 /* ver e apagar registros: cada sintoma anotado, com quantos dias e a lixeira (com desfazer) */
 function gerenciar(depois) {
   const lista = () => {
@@ -728,7 +745,9 @@ async function explicaIa(s) {
     const ativos = an.temporal.filter((x) => x.aberto && !String(x.sintoma).startsWith('outro:'));
     const obs = [...an.alertas, ...an.observacoes].map((o) => ({ titulo: o.titulo, nivel: o.nivel }));
     if (!ativos.length && !obs.length) return;
-    const caso = { situacao: an.perfil.situacao, metodo: an.perfil.metodo?.metodo || null, sangra: an.perfil.sangraEsperado, sintomas: ativos.map((x) => ({ nome: x.nome, marcas: x.marcas, dias: dd(x.atual.de, t) + 1, intensidade: x.atual.intensidade })), observacoes: obs };
+    let linha = [];
+    try { const Q = quadroDeHoje(t); if (Q.ativo) linha = Q.dias.map((d) => d.itens.filter((x) => !x.k.startsWith('c:outro:')).map((x) => x.nome)).filter((L) => L.length); } catch { /* sem quadro */ }
+    const caso = { situacao: an.perfil.situacao, metodo: an.perfil.metodo?.metodo || null, sangra: an.perfil.sangraEsperado, sintomas: ativos.map((x) => ({ nome: x.nome, marcas: x.marcas, dias: dd(x.atual.de, t) + 1, intensidade: x.atual.intensidade })), observacoes: obs, linha };
     const k = hash(t + JSON.stringify(caso));
     if (!iaCache) { try { iaCache = JSON.parse(localStorage.getItem(IA_LS) || 'null'); } catch { iaCache = null; } }
     if (!iaCache || iaCache.k !== k) {

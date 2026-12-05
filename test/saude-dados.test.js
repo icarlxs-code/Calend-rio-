@@ -69,3 +69,17 @@ test('relatório: aviso de dor no pé da barriga não repete a observação "dor
   D.apagaTudo();
 });
 function savePersonal2(x) { return P.savePersonal(x); }
+test('Meu ciclo + Minha saúde numa linha só: "Dor pélvica" do ciclo vira dor-pelvica; "não tive" fecha o sintoma; apagar volta no dia certo', () => {
+  P.startPersonal();
+  const ontem = addDays(t, -1);
+  P.savePersonal({ id: 'cq1', kind: 'ciclo', date: ontem, sintomas: ['pelvica', 'cabeca'] });
+  P.savePersonal({ id: 'cq2', kind: 'ciclo', date: t, sintomas: ['febre'], nega: ['cabeca'] });
+  const R = D.estado().registros.filter((r) => r._cid === 'cq1' || r._cid === 'cq2');
+  assert.ok(R.some((r) => r.sintoma === 'dor-pelvica' && r.date === ontem));
+  assert.ok(R.some((r) => r.sintoma === 'dor-cabeca' && r.date === t && r.status === 'sumiu'), '"não tive" vira "passou"');
+  assert.ok(D.ve(t).alertas.length, 'dor de ontem + febre de hoje: o motor cruza os dois dias');
+  const pel = R.find((r) => r.sintoma === 'dor-pelvica');
+  D.apagaRegistro(pel);
+  assert.deepEqual(P.personal.items.find((x) => x.id === 'cq1').sintomas, ['cabeca'], 'apaga o sinal do ciclo pelo nome dele');
+  P.removePersonal('cq1'); P.removePersonal('cq2');
+});

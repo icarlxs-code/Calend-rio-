@@ -36,7 +36,7 @@ const METODOS_OK = /^(nenhum|cobre|combinada|continua|minipilula|inj-mensal|inj-
 const ESPERADO = { normal: 'menstruação todo mês', pausa: 'sangramento só na pausa', 'pode-parar': 'pode não menstruar; escapes acontecem', nao: 'sem sangramento esperado' };
 const REGRAS_QUADRO = `Você ajuda uma mulher a entender os próprios registros de saúde no app Lembra.
 Escreva em português do Brasil, no feminino, de 2 a 3 frases curtas e claras, sem listas e sem perguntas.
-Explique como as informações se ligam (o método e o sangramento esperado, os sintomas e como estão evoluindo, os pontos de atenção que o app encontrou) e o que ela pode observar ou levar para a consulta.
+Explique como as informações se ligam (o método e o sangramento esperado, os sintomas e como estão evoluindo de um registro para o outro, os pontos de atenção que o app encontrou) e o que ela pode observar ou levar para a consulta.
 Proibido: dar diagnóstico, dizer o que ela tem, citar nomes de doenças ou infecções, sugerir remédios, doses ou chás, mandar parar, trocar ou começar método, dizer que é normal ou que não é nada, assustar.`;
 export function casoSeguro(b) {
   const c = b && typeof b === 'object' ? b : {};
@@ -45,9 +45,12 @@ export function casoSeguro(b) {
   const esp = ESPERADO[c.sangra] || null;
   const S = (Array.isArray(c.sintomas) ? c.sintomas : []).slice(0, 8).map((x) => ({ nome: limpa(x.nome, 60), marcas: (Array.isArray(x.marcas) ? x.marcas : []).filter((m) => /^(novo|voltou|persistente|piorou|melhorou|sumiu|recorrente)$/.test(m)), dias: Math.max(0, Math.min(365, Number(x.dias) || 0)), i: Number.isFinite(Number(x.intensidade)) ? Math.max(0, Math.min(10, Number(x.intensidade))) : null }));
   const O = (Array.isArray(c.observacoes) ? c.observacoes : []).slice(0, 6).map((o) => ({ t: limpa(o.titulo, 80), n: /^(info|atencao|consulta|breve|hoje)$/.test(o.nivel) ? o.nivel : 'info' }));
+  // evolução: o que ela anotou em cada registro, do mais antigo ao mais recente (sem datas)
+  const L = (Array.isArray(c.linha) ? c.linha : []).slice(-5).map((d) => (Array.isArray(d) ? d : []).slice(0, 6).map((n) => limpa(n, 60)).filter(Boolean)).filter((d) => d.length);
   if (!S.length && !O.length) return '';
   return [`Situação: ${sit}${met ? `, método: ${met}` : ''}${esp ? ` (${esp})` : ''}.`,
     S.length ? `Sintomas: ${S.map((x) => `${x.nome}${x.i != null ? ` ${x.i}/10` : ''}${x.marcas.length ? ` (${x.marcas.join(', ')})` : ''}, há ${x.dias} dia(s)`).join('; ')}.` : '',
+    L.length > 1 ? `Evolução, do registro mais antigo ao mais recente: ${L.map((d, i) => `${i + 1}º: ${d.join(', ')}`).join('; ')}.` : '',
     O.length ? `O app encontrou: ${O.map((o) => `${o.t} [${o.n}]`).join('; ')}.` : ''].filter(Boolean).join(' ');
 }
 const PROIBIDO_QUADRO = /diagn|voc[eê] tem |doen[çc]a|infec[çc]|vaginose|candid|clam[ií]dia|gonorr|tricomon|s[ií]filis|hpv|c[aâ]ncer|tumor|endometri|ov[aá]rio polic|remédio|medicament|comprimido|dose|mg\b|antibi|antif[uú]ng|pomada|ch[aá] de|pare de|suspend|troque|tire o|é normal|não é nada|\?/i;

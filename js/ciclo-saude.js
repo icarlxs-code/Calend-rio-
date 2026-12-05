@@ -103,6 +103,11 @@ export const HIPOTESES = [
     oq: 'Escapes e pequenos sintomas são comuns nos primeiros meses de pílula, implante, DIU hormonal ou injeção.', faz: 'Se o escape for forte, durar muito ou vier com dor, consulte.' },
   { id: 'gravidez', nome: 'Possível gravidez', centro: ['nausea', 'seios'], apoio: ['cansaco', 'tontura'], contra: [], some: false, precisaAtraso: true,
     oq: 'Atraso com enjoo ou seios sensíveis, depois de relação sem proteção.', faz: 'Faça um teste de farmácia (a partir do 1º dia de atraso). Dor forte com sangramento: emergência.', urgente: ['pelvica', 'escape'] },
+  // 2.58.4: o quadro junta dias diferentes, então sinais gerais (cansaço, tontura, febre) também afunilam
+  { id: 'anemia', nome: 'Possível anemia (falta de ferro)', centro: ['cansaco', 'tontura'], apoio: ['fluxoforte', 'coagulos', 'palidez'], contra: [], some: false, minApoio: 1,
+    oq: 'Menstruação intensa ou longa, mês após mês, pode baixar o ferro do sangue: aparece cansaço, tontura e palidez.', faz: 'Um exame de sangue simples (hemograma) confirma. Procure a unidade de saúde ou o ginecologista.' },
+  { id: 'virose', nome: 'Virose ou gripe', centro: ['febre'], apoio: ['corpo', 'cabeca', 'nausea', 'diarreia', 'cansaco'], contra: ['pelvica', 'urina', 'amarelado', 'odor'], some: true, minApoio: 1,
+    oq: 'Febre com dor no corpo, cansaço, enjoo ou diarreia costuma ser virose e melhora em poucos dias.', faz: 'Descanse e beba bastante água. Procure atendimento se a febre durar mais de 3 dias, ficar muito alta ou vier com falta de ar.' },
 ];
 // sinais que, sozinhos ou juntos, mandam procurar atendimento já
 export const ALERTA = [
@@ -115,7 +120,7 @@ export const PERGUNTA = {
   coceira: 'Teve coceira na região íntima?', odor: 'O corrimento teve cheiro forte?', grumoso: 'O corrimento parece nata (branco, em grumos)?', amarelado: 'O corrimento está amarelo ou esverdeado?',
   ardencia: 'Sentiu ardência na vagina?', urina: 'Ardeu ao fazer xixi?', febre: 'Teve febre?', pelvica: 'Sentiu dor no pé da barriga?', lombar: 'Sentiu dor nas costas?',
   dorrelacao: 'Doeu na relação?', cabeca: 'Teve dor de cabeça?', nausea: 'Sentiu enjoo?', seios: 'Os seios estão sensíveis?', escape: 'Teve escape de sangue fora da menstruação?',
-  corrimento: 'Teve corrimento tipo clara de ovo?', cremoso: 'Teve corrimento branco cremoso?', humor: 'Ficou mais irritada ou sensível?', aura: 'Viu pontos de luz antes da dor de cabeça?', tontura: 'Sentiu tontura ou fraqueza?',
+  corrimento: 'Teve corrimento tipo clara de ovo?', cremoso: 'Teve corrimento branco cremoso?', humor: 'Ficou mais irritada ou sensível?', aura: 'Viu pontos de luz antes da dor de cabeça?', tontura: 'Sentiu tontura ou fraqueza?', corpo: 'Sentiu dor no corpo?', diarreia: 'Teve diarreia?', cansaco: 'Está se sentindo mais cansada que o normal?',
 };
 
 /**
@@ -169,5 +174,5 @@ export function funil(dias, { hoje, fase = null, metodo = 'nenhum', atraso = 0, 
   }
   return { possiveis, descartadas, alerta, pergunta, diasAnotados: D.length };
 }
-const NOMES = { grumoso: 'corrimento tipo nata', coceira: 'coceira', odor: 'cheiro forte', amarelado: 'corrimento amarelado', ardencia: 'ardência', urina: 'ardência ao urinar', pelvica: 'dor no pé da barriga', febre: 'febre', lombar: 'dor nas costas', cabeca: 'dor de cabeça', escape: 'escape', nausea: 'enjoo', seios: 'seios sensíveis', corrimento: 'corrimento tipo clara de ovo', cremoso: 'corrimento cremoso', humor: 'irritação', triste: 'tristeza', ansiosa: 'ansiedade', inchaco: 'inchaço', dorrelacao: 'dor na relação', sangrarel: 'sangramento após a relação', aura: 'pontos de luz', tontura: 'tontura', acne: 'acne', cansaco: 'cansaço', libido: 'libido alta' };
+const NOMES = { grumoso: 'corrimento tipo nata', coceira: 'coceira', odor: 'cheiro forte', amarelado: 'corrimento amarelado', ardencia: 'ardência', urina: 'ardência ao urinar', pelvica: 'dor no pé da barriga', febre: 'febre', lombar: 'dor nas costas', cabeca: 'dor de cabeça', escape: 'escape', nausea: 'enjoo', seios: 'seios sensíveis', corrimento: 'corrimento tipo clara de ovo', cremoso: 'corrimento cremoso', humor: 'irritação', triste: 'tristeza', ansiosa: 'ansiedade', inchaco: 'inchaço', dorrelacao: 'dor na relação', sangrarel: 'sangramento após a relação', aura: 'pontos de luz', tontura: 'tontura', acne: 'acne', cansaco: 'cansaço', libido: 'libido alta', corpo: 'dor no corpo', diarreia: 'diarreia', palidez: 'palidez', coagulos: 'coágulos', fluxoforte: 'fluxo intenso', colicaforte: 'cólica muito forte', colica: 'cólica', libidobaixa: 'libido baixa', nodulo: 'caroço na mama', calor: 'ondas de calor', insonia: 'insônia', queda: 'queda de cabelo', pelos: 'pelos em excesso' };
 export const nomeSinal = (s) => NOMES[s] || s;

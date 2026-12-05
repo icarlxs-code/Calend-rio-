@@ -169,7 +169,9 @@ const FAMILIA_REGRA = { 'torcao-sinais': 'pelve', 'pelve-emergencia': 'pelve', '
   'gravidez-sinais': 'materno', 'materno-alerta': 'materno', 'materno-febre': 'materno', 'pos-menopausa': 'sangue-fora', 'sangramento-fora-hora': 'sangue-fora' };
 export function seguranca(estado, hoje) {
   const regs = estado.registros || [];
-  const ativos = ativosEm(regs, hoje, 1);
+  // vale o quadro, não só o dia: sintoma anotado até 3 dias atrás que ela não disse que passou continua contando
+  // (dor no pé da barriga anteontem + febre hoje = a combinação que pede atendimento)
+  const ativos = ativosEm(regs, hoje, 3);
   const p = perfilReprodutivo(estado, hoje);
   // intensidade de hoje (a maior) e dias seguidos do episódio atual de cada sintoma ativo
   const intensidade = {}, dias = {};
