@@ -17,6 +17,7 @@ const mais = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0
 export const METODOS = [
   { id: 'nenhum', nome: 'Nenhum / camisinha', grupo: 'Sem hormônio', sangra: 'normal', txt: 'Seu ciclo é natural: as previsões valem como estimativa.' },
   { id: 'cobre', nome: 'DIU de cobre', grupo: 'Sem hormônio', sangra: 'normal', anos: 10, txt: 'Não tem hormônio: você continua menstruando. Nos primeiros meses o fluxo e a cólica podem aumentar.' },
+  { id: 'hormonal-sem', nome: 'Uso anticoncepcional e não menstruo', grupo: 'Anticoncepcional', sangra: 'pode-parar', txt: 'Com anticoncepcional, é comum não menstruar ou ter só escapes pequenos: o Lembra não conta isso como atraso. Se souber qual é o seu, escolha abaixo para ter os lembretes certos.' },
   { id: 'combinada', nome: 'Pílula com pausa', grupo: 'Pílula', sangra: 'pausa', diario: true, cartela: true, txt: 'A menstruação vem na pausa entre as cartelas (é o "sangramento de pausa").' },
   { id: 'continua', nome: 'Pílula contínua (sem pausa)', grupo: 'Pílula', sangra: 'pode-parar', diario: true, txt: 'Sem pausa, é comum não menstruar. Escapes pequenos podem aparecer, principalmente no começo.' },
   { id: 'minipilula', nome: 'Minipílula / só progesterona', grupo: 'Pílula', sangra: 'pode-parar', diario: true, txt: 'O sangramento fica imprevisível: pode parar, vir pouco ou em escapes. Tomar no mesmo horário é importante.' },

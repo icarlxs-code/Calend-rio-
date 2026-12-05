@@ -340,6 +340,7 @@ function metodoInfo(cfg) {
 /* rótulo curto e frase de uma linha para a lista de métodos (2.56.0) */
 const MT_ROT = {
   nenhum: ['Nenhum ou camisinha', 'Ciclo natural'], cobre: ['DIU de cobre', 'Sem hormônio, você menstrua'],
+  'hormonal-sem': ['Uso anticoncepcional e não menstruo', 'Sem menstruar é esperado'],
   combinada: ['Pílula com pausa', 'Menstrua na semana de pausa'], continua: ['Pílula contínua', 'Sem pausa, pode não menstruar'], minipilula: ['Minipílula', 'Só progesterona'],
   'inj-mensal': ['Injeção mensal', 'Uma dose a cada 30 dias'], 'inj-tri': ['Injeção trimestral', 'Uma dose a cada 3 meses'],
   implante: ['Implante no braço', 'Dura cerca de 3 anos'], chip: ['Chip hormonal', 'Costuma parar a menstruação'], siu: ['DIU hormonal', 'Dura de 3 a 8 anos'],
@@ -347,7 +348,7 @@ const MT_ROT = {
   laqueadura: ['Laqueadura', 'Ou vasectomia do parceiro'],
   amamentando: ['Amamentando', 'A menstruação pode demorar'], gestante: ['Grávida', 'Sem menstruação'], menopausa: ['Menopausa', '12 meses sem menstruar'],
 };
-const MT_GRUPO = { 'Sem hormônio': ['leaf', '#12A150'], 'Pílula': ['pill', '#F08C00'], 'Injeção': ['syringe', '#0E8C8A'], 'Longa duração': ['clock', '#7A5AF8'], 'Outros': ['repeat', '#1E88E5'], 'Definitivo': ['lock', '#636366'], 'Fases da vida': ['heart', '#D6336C'] };
+const MT_GRUPO = { 'Sem hormônio': ['leaf', '#12A150'], 'Anticoncepcional': ['shield', '#7A5AF8'], 'Pílula': ['pill', '#F08C00'], 'Injeção': ['syringe', '#0E8C8A'], 'Longa duração': ['clock', '#7A5AF8'], 'Outros': ['repeat', '#1E88E5'], 'Definitivo': ['lock', '#636366'], 'Fases da vida': ['heart', '#D6336C'] };
 export function abreMetodo(depois) {
   const cfg = metodoCfg(), grupos = [...new Set(METODOS.map((m) => m.grupo))];
   let sel = cfg.id;
