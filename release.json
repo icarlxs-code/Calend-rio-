@@ -1,14 +1,15 @@
 {
-  "version": "2.51.1",
+  "version": "2.51.2",
   "date": "2026-12-05",
   "min": "2.34.0",
-  "title": "Mascote não some mais",
+  "title": "Mascote inteiro, chat no fim e dinheiro por período",
   "notes": [
+    "Mascote: corrigido o erro que apagava corpo e braços de vez em qualquer tela (cálculo inválido quando o iPhone repetia um quadro).",
+    "Assistente abre na última mensagem, de onde você parou.",
+    "Câmera do story só abre puxando na aba Início, e não a partir da borda da tela.",
+    "\"Quanto dá pra gastar por dia\" mostra em cada período quanto entra, quanto vai pras contas e quanto guardar pro próximo.",
     "Conserto definitivo do mascote sem corpo: a iluminação agora é guardada como imagem, que o iPhone não apaga ao voltar de outro app.",
     "Início do Pessoal com cards no estilo novo: anéis animados de tarefas, rotina e listas, e o card de nível.",
-    "O corpo do mascote não some mais no iPhone (antes às vezes apareciam só olhos e pés).",
-    "A faixa de dias mostra o mês no primeiro dia e em cada virada (DEZ, JAN…).",
-    "Perfil e telas grandes abrem em tela cheia, sem o recorte no topo.",
-    "Abrir o Dinheiro não mostra mais um \"+R$\" falso."
+    "O corpo do mascote não some mais no iPhone (antes às vezes apareciam só olhos e pés)."
   ]
 }

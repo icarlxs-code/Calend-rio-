@@ -277,6 +277,9 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
       alive();
       a.el.querySelector('[data-opc]')?.addEventListener('click', () => opcoes(a)); a.el.querySelector('[data-voltachat]')?.addEventListener('click', () => { modo = ''; a.set(html()); });
       const el = a.el;
+      /* a conversa abre de onde parou (na última mensagem), não lá em cima */
+      const aoFim = () => { if (modo === 'analise') return; [el.querySelector('.chat'), el.querySelector('.sheet__inner')].forEach((c) => { if (c && c.scrollHeight > c.clientHeight) c.scrollTop = c.scrollHeight; }); };
+      aoFim(); requestAnimationFrame(aoFim); setTimeout(aoFim, 350); setTimeout(aoFim, 900);
       if (modo === 'analise' && pro) el.querySelector('[data-f="type"]').onchange = (e) => { st.type = e.target.value; a.set(html()); };
       if (modo === 'analise' && pro) el.querySelector('[data-f="date"]').onchange = (e) => { if (e.target.value) { st.date = e.target.value; a.set(html()); } };
       el.querySelectorAll('[data-new]').forEach((b) => (b.onclick = async () => {

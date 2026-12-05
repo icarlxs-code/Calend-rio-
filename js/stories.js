@@ -1,3 +1,4 @@
+import { ui } from './ui.js';
 /* Stories do Lembra (estilo WhatsApp/Instagram, mas ligados à agenda):
    - só existe story de um compromisso CONCLUÍDO, com foto tirada NA HORA pela câmera (não dá para escolher da galeria);
    - postar dá XP em dobro; apagar a foto tira só o bônus;
@@ -685,9 +686,11 @@ const mascoteArrastando = () => document.body.classList.contains('mascote-na-mao
 export function ligaPuxar() {
   if (puxaLigado) return; puxaLigado = true;
   let ini = null, cam = null;
-  const livre = () => store.user && store.mode === 'cloud' && !document.querySelector('.sheet-wrap.is-open, .stv, .scam, .snhq, .login, .vficha, .nv, dialog[open]') && !document.body.classList.contains('has-stv');
+  /* só na primeira aba (Início), e nunca começando colado na borda (lá é o gesto de voltar do iPhone) */
+  const naPrimeira = () => (ui.space === 'personal' ? (ui.ptab || 'p-hoje') === 'p-hoje' : (ui.tab || 'hoje') === 'hoje');
+  const livre = () => naPrimeira() && store.user && store.mode === 'cloud' && !document.querySelector('.sheet-wrap.is-open, .stv, .scam, .snhq, .login, .vficha, .nv, dialog[open]') && !document.body.classList.contains('has-stv');
   document.addEventListener('touchstart', (e) => {
-    const t = e.touches[0]; if (e.touches.length !== 1 || !livre() || rolaDeLado(e.target)) return;
+    const t = e.touches[0]; if (e.touches.length !== 1 || !livre() || t.clientX < 28 || rolaDeLado(e.target)) return;
     ini = { x: t.clientX, y: t.clientY, t: performance.now(), dx: 0, ok: null };
   }, { passive: true });
   document.addEventListener('touchmove', (e) => {

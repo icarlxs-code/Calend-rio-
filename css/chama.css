@@ -302,3 +302,6 @@ body, button, input, select, textarea { font-family: var(--font-body); }
 .pb-hoje__l { font: 600 12px/1.25 var(--font-body); color: var(--text-2); white-space: nowrap; }
 .pb-hoje__l b { font: 800 14px/1 var(--font-display); }
 @media (prefers-reduced-motion: reduce) { .pb-anel__v { animation: none; } }
+/* fluxo do período: quanto entra, quanto vai pras contas e quanto guardar pro próximo */
+.fz__flx { display: block; margin-top: 3px; font: 600 12px/1.35 var(--font-body); color: var(--text-3); }
+.fz__flx b { color: var(--accent); font-weight: 800; }

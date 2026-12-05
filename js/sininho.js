@@ -658,7 +658,10 @@ class Rig {
   }
 
   frame(now) {
-    let dt = Math.min(0.05, (now - this.last) / 1000); this.last = now;
+    let dt = Math.min(0.05, (now - this.last) / 1000);
+    if (!(dt > 0)) { if (!(dt === 0)) this.last = now; return; } // dois quadros no mesmo instante (iPhone): dividir por zero virava NaN e o corpo sumia de vez
+    this.last = now;
+    for (const k in this.s) { const m = this.s[k]; if (!Number.isFinite(m.v) || !Number.isFinite(m._t) || !Number.isFinite(m._vel)) { m.v = 0; m._t = 0; m._vel = 0; } } // se algo ficou inválido, volta pro repouso
     if ((!this.visible && !this.fake && this.fake !== 0) || document.hidden || !IMG) return;
     if (this.calm) { const s = this.s; ['lean', 'bx', 'by', 'sq', 'bad', 'bend'].forEach((k) => { s[k]._t = 0; s[k].v = 0; s[k]._vel = 0; }); } // reduzir movimento: corpo parado
     const n = Math.max(1, Math.ceil(dt / (1 / 240)));               // passos pequenos: molas estáveis em qualquer taxa de tela
@@ -710,7 +713,7 @@ class Rig {
     });
     c.restore();
     // corpo: inclina e achata a partir do apoio
-    const BEND = this.calm ? 0 : s.bend.v * (1 - kb), dobra = (y) => BEND * Math.pow(Math.max(0, (FEET[1] - y) / 900), 2);
+    const BEND = this.calm || !Number.isFinite(s.bend.v) ? 0 : s.bend.v * (1 - kb), dobra = (y) => BEND * Math.pow(Math.max(0, (FEET[1] - y) / 900), 2);
     c.save();
     c.translate(FEET[0] + s.bx.v * (1 - kb), FEET[1] + s.by.v * (1 - kb)); c.rotate((s.lean.v * (1 - kb) * Math.PI) / 180); c.scale(sx, sy); c.translate(-FEET[0], -FEET[1]);
     // braços giram no ombro; normalmente atrás do corpo, mas um gesto pode trazer um braço para a FRENTE
