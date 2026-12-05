@@ -576,7 +576,7 @@ function fala(line, gesto, tentativa = 0, desde = Date.now(), id = 0) {
   // a cara combina com o que ele fala (amor = coração nos olhos, dinheiro = cifrão, gol = estrelas, tristeza = lágrimas)
   const hf = !line.m || line.m === 'feliz' || line.m === 'acena' ? humorDaFala(line.t) : '';
   setMood(el(), hf || line.m || 'feliz');
-  if (hf === 'apaixonado' && B) toca(B.querySelector('.snhbud__fig') || B, 'amor', { ms: 1100 }); // corações e beijinho antes dos olhos de coração
+  // apaixonado: os corações agora saem do próprio rig (enfeite), sem sprite por cima antes dos olhos de coração
   const g = gesto || line.gesto;
   if (g) setTimeout(() => act(el(), g), 220);
   // roteiro: uma sequência de gestos enquanto fala (olha pros lados, desconfia, tapa a boca rindo…)

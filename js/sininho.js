@@ -23,7 +23,40 @@ const PARTS = ['corpo', 'olho-l', 'olho-r', 'pupila-l', 'pupila-r', 'sob-l', 'so
   'braco-baixo-l', 'braco-baixo-r', 'braco-cima-l', 'braco-cima-r', 'braco-aberto-l', 'braco-aberto-r'];
 
 /* ---------- carregamento (uma vez para todos) ---------- */
-let LAY = null, IMG = null, loading = null;
+let LAY = null, IMG = null, loading = null, BAD = null, LUZ = {};
+/* ILUMINAÇÃO (feita uma vez, na hora de carregar): luz de cima/esquerda, sombra de forma no lado oposto,
+   oclusão na boca do sino e um contorno de luz quente no lado da sombra. Só dentro do desenho de cada peça
+   (nada vaza para fora) e sem estourar o laranja. */
+function pintaLuz(i, tipo) {
+  if (!i || !i.naturalWidth || typeof document === 'undefined') return null;
+  const w = i.naturalWidth, h = i.naturalHeight, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'); g.drawImage(i, 0, 0); g.globalCompositeOperation = 'source-atop';
+  const rad = (x, y, r, c0, c1) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c0); q.addColorStop(1, c1); g.fillStyle = q; g.fillRect(0, 0, w, h); };
+  const lin = (x0, y0, x1, y1, stops) => { const q = g.createLinearGradient(x0, y0, x1, y1); stops.forEach(([o, c]) => q.addColorStop(o, c)); g.fillStyle = q; g.fillRect(0, 0, w, h); };
+  if (tipo === 'corpo') {
+    lin(0, 0, w, 0, [[0, 'rgba(255,214,150,0)'], [0.55, 'rgba(150,40,0,0)'], [1, 'rgba(140,36,0,.26)']]);          // sombra de forma (lado direito)
+    lin(0, h * 0.62, 0, h, [[0, 'rgba(120,28,0,0)'], [0.75, 'rgba(120,28,0,.20)'], [1, 'rgba(110,24,0,.30)']]);     // oclusão perto da boca
+    rad(w * 0.33, h * 0.30, w * 0.48, 'rgba(255,236,200,.30)', 'rgba(255,236,200,0)');                             // luz principal
+    rad(w * 0.30, h * 0.20, w * 0.13, 'rgba(255,250,235,.22)', 'rgba(255,250,235,0)');                             // brilho (reflexo suave)
+    rad(w * 1.02, h * 0.52, w * 0.30, 'rgba(255,180,110,.16)', 'rgba(255,180,110,0)');                             // luz de contorno quente
+    rad(w * 0.5, h * 0.17, w * 0.16, 'rgba(120,30,0,.14)', 'rgba(120,30,0,0)');                                    // oclusão sob a alça
+  } else if (tipo === 'badalo') {
+    lin(0, 0, w, 0, [[0, 'rgba(255,220,170,.22)'], [0.5, 'rgba(0,0,0,0)'], [1, 'rgba(120,30,0,.30)']]);
+    lin(0, 0, 0, h, [[0, 'rgba(90,18,0,.45)'], [0.35, 'rgba(90,18,0,0)']]);                                       // a parte de cima fica na sombra do sino
+  } else {
+    lin(0, 0, 0, h, [[0, 'rgba(255,230,190,.20)'], [0.5, 'rgba(0,0,0,0)'], [1, 'rgba(120,28,0,.26)']]);
+  }
+  return cv;
+}
+function iluminaPecas(imgs) {
+  const L = {};
+  try {
+    L.corpo = pintaLuz(imgs['corpo-liso'] && imgs['corpo-liso'].naturalWidth ? imgs['corpo-liso'] : imgs.corpo, 'corpo');
+    L.badalo = pintaLuz(imgs.badalo, 'badalo');
+    for (const n of ['braco-baixo-l', 'braco-baixo-r', 'braco-cima-l', 'braco-cima-r', 'braco-aberto-l', 'braco-aberto-r', 'pe-l', 'pe-r']) L[n] = pintaLuz(imgs[n], 'membro');
+  } catch { /* sem canvas: fica o desenho original */ }
+  return L;
+}
 function load() {
   if (loading) return loading;
   loading = fetch(R + 'layout.json').then((r) => r.json()).then(async (lay) => {
@@ -31,6 +64,9 @@ function load() {
     const imgs = {};
     await Promise.all(PARTS.map((p) => new Promise((res) => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = `${R}${p}.webp`; imgs[p] = i; })));
     await Promise.all(Object.values(imgs).map((i) => (i.decode ? i.decode().catch(() => {}) : 0)));
+    await Promise.all(['corpo-liso', 'badalo'].map((p) => new Promise((res) => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = `${R}${p}.webp`; imgs[p] = i; })));
+    try { BAD = await (await fetch(R + 'badalo.json')).json(); } catch { BAD = null; }
+    LUZ = iluminaPecas(imgs);
     IMG = imgs;
   }).catch(() => { loading = null; });
   return loading;
@@ -200,7 +236,7 @@ class Rig {
       lean: S(0, 1.5, 0.78), bx: S(0, 1.3, 0.85), by: S(0, 3.2, 0.55), sq: S(0, 2.6, 0.42),
       aL: S(12, 3.6, 0.5), aR: S(-12, 3.6, 0.5), px: S(0, 5, 0.85), py: S(0, 5, 0.85), pz: S(1, 6, 0.7),
       lid: S(0, 16, 1), happy: S(0, 7, 0.9), bL: S(0, 5, 0.6), bR: S(0, 5, 0.6), bY: S(0, 5, 0.55), bYr: S(0, 5, 0.55),
-      fL: S(0, 5, 0.55), fR: S(0, 5, 0.55), mz: S(1, 9, 0.45), blush: S(0, 2.5, 1), sag: S(0, 2, 0.9), hand: S(0, 9, 0.6), wL: S(0, 18, 1), wR: S(0, 18, 1), fxL: S(0, 5, 0.45), fxR: S(0, 5, 0.45),
+      bad: S(0, 1.35, 0.16), bend: S(0, 2.4, 0.32), fL: S(0, 5, 0.55), fR: S(0, 5, 0.55), mz: S(1, 9, 0.45), blush: S(0, 2.5, 1), sag: S(0, 2, 0.9), hand: S(0, 9, 0.6), wL: S(0, 18, 1), wR: S(0, 18, 1), fxL: S(0, 5, 0.45), fxR: S(0, 5, 0.45),
     };
     this.pose = { l: 'baixo', r: 'baixo' }; this.mouth = 'aberta'; this.mood = '';
     this.q = []; this.t = 0; this.next = { idle: 0.6, blink: 1.5 + Math.random() * 2 }; this.loopAt = 0;
@@ -614,13 +650,25 @@ class Rig {
   frame(now) {
     let dt = Math.min(0.05, (now - this.last) / 1000); this.last = now;
     if ((!this.visible && !this.fake && this.fake !== 0) || document.hidden || !IMG) return;
-    if (this.calm) { const s = this.s; ['lean', 'bx', 'by', 'sq'].forEach((k) => { s[k]._t = 0; s[k].v = 0; s[k]._vel = 0; }); } // reduzir movimento: corpo parado
+    if (this.calm) { const s = this.s; ['lean', 'bx', 'by', 'sq', 'bad', 'bend'].forEach((k) => { s[k]._t = 0; s[k].v = 0; s[k]._vel = 0; }); } // reduzir movimento: corpo parado
     const n = Math.max(1, Math.ceil(dt / (1 / 240)));               // passos pequenos: molas estáveis em qualquer taxa de tela
     for (let i = 0; i < n; i++) {
       this.t += dt / n;
       while (this.q.length) { const j = this.q.findIndex((x) => x[0] <= this.t); if (j < 0) break; const [, fn] = this.q.splice(j, 1)[0]; fn(); }
       if (i === 0) this.idle();
       for (const k in this.s) this.s[k].step(dt / n);
+      { const S2 = this.s, h2 = dt / n, pl = this._pl ?? S2.lean.v, px2 = this._pbx ?? S2.bx.v, py2 = this._pby ?? S2.by.v;
+        const vx = (S2.bx.v - px2) / h2 + (S2.lean.v - pl) / h2 * 9, vy = (S2.by.v - py2) / h2;
+        this._pl = S2.lean.v; this._pbx = S2.bx.v; this._pby = S2.by.v;
+        // badalo: o corpo anda, ele fica pra trás e depois passa do ponto (pêndulo)
+        S2.bad.vel += (-vx * 0.0011 + (this.dr ? -this.dr.vx * 0.00004 : 0)) * 60 * h2 * 2.2 - (Math.abs(vy) > 400 ? Math.sign(S2.bad.v || 1) * 0.02 : 0);
+        const cr = this.corrida, fase = cr ? (this.t - cr.t0) * Math.PI * 2 * 2.1 : 0, Ac = cr ? Math.min(1, (this.t - cr.t0) / 0.22, (cr.ate - this.t) / 0.28) : 0;
+        S2.bad.t = -S2.lean.v * 0.55 + (cr ? (-cr.dir * 14 + Math.sin(fase * 2) * 5) * Ac : 0);      // correndo: fica pra trás e balança a cada passo
+        if (cr && this.t >= cr.ate - 0.02 && !cr.solto) { cr.solto = true; S2.bad.vel += cr.dir * 260; S2.bend.vel += cr.dir * 260; } // freou: passa do ponto
+        if (S2.bad.v > 24) { S2.bad.v = 24; S2.bad._vel *= -0.4; } if (S2.bad.v < -24) { S2.bad.v = -24; S2.bad._vel *= -0.4; }
+        // curvatura: o topo do sino atrasa em relação à base quando o corpo se move de lado
+        S2.bend.t = Math.max(-34, Math.min(34, -vx * 0.045 + (this.dr ? -this.dr.vx * 0.012 : 0) + (cr ? (-cr.dir * 16 + Math.sin(fase * 2) * 4) * Ac : 0)));
+      }
     }
     this.draw();
     if (!this.manual && this.quieto()) this.dorme();
@@ -630,13 +678,20 @@ class Rig {
     const c = this.ctx, s = this.s, L = LAY, e = EMO[this.mood];
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.cv.width, this.cv.height);
     c.setTransform(this.scale, 0, 0, this.scale, -this.vista.x * this.scale, -this.vista.y * this.scale);
-    const img = (n, x, y, w, h) => { const i = IMG[n]; if (i && i.naturalWidth) c.drawImage(i, x, y, w, h); };
+    const img = (n, x, y, w, h) => { const l = !kOf(this.xf || {}, 'body') && LUZ[n]; const i = l || IMG[n]; if (l || (i && i.naturalWidth)) c.drawImage(i, x, y, w, h); };
     const at = (n, dx = 0, dy = 0) => { const [x, y, w, h] = L[n]; img(n, x + dx, y + dy, w, h); };
     const X = Object.assign({ eye: 1, eyeDx: 0, eyeDy: 0, pupil: 1, pupilDx: 0, pupilDy: 0, brow: 1, browDy: 0, mouth: 1, mouthDy: 0, body: 1, limbs: 1 }, this.xf || {}); // deformação peça a peça (abertura)
     const breath = this.calm ? 0 : Math.sin((this.t / 3.2) * Math.PI * 2) * 0.012;   // respiração: 1,2%, 3,2 s
     const kb = kOf(X, 'body');
     const sq = Math.max(-0.14, Math.min(0.14, (s.sq.v + breath + s.sag.v) * (1 - kb))); // achata/estica com volume, no máx. 14%
     const sy = 1 - sq, sx = (1 + sq * 0.7) * X.body;
+    // SOMBRA DE CONTATO no chão: menor e mais clara quanto mais alto ele está (pulo, carregado no dedo)
+    if (!this.semSombra && kb < 0.05 && X.limbs > 0.3) {
+      const alto = Math.max(0, -s.by.v) / 180, k2 = Math.max(0.35, 1 - alto * 0.55), a2 = Math.max(0.10, 0.34 - alto * 0.22) * X.limbs;
+      const gx = FEET[0] + s.bx.v * 0.3 + s.lean.v * 3, g0 = c.createRadialGradient(gx, FEET[1] + 18, 0, gx, FEET[1] + 18, 330 * k2);
+      g0.addColorStop(0, `rgba(60,22,4,${a2.toFixed(3)})`); g0.addColorStop(0.55, `rgba(60,22,4,${(a2 * 0.45).toFixed(3)})`); g0.addColorStop(1, 'rgba(60,22,4,0)');
+      c.save(); c.translate(gx, FEET[1] + 18); c.scale(1, 0.16); c.translate(-gx, -(FEET[1] + 18)); c.fillStyle = g0; c.beginPath(); c.arc(gx, FEET[1] + 18, 330 * k2, 0, Math.PI * 2); c.fill(); c.restore();
+    }
     // pés (no chão; só sobem nos pulos/passos)
     c.save(); c.translate(s.bx.v * 0.3, Math.min(0, s.by.v) * 0.85);
     [['pe-l', s.fL.v, -1, s.fxL.v], ['pe-r', s.fR.v, 1, s.fxR.v]].forEach(([n, lift, side, fx]) => {
@@ -645,6 +700,7 @@ class Rig {
     });
     c.restore();
     // corpo: inclina e achata a partir do apoio
+    const BEND = this.calm ? 0 : s.bend.v * (1 - kb), dobra = (y) => BEND * Math.pow(Math.max(0, (FEET[1] - y) / 900), 2);
     c.save();
     c.translate(FEET[0] + s.bx.v * (1 - kb), FEET[1] + s.by.v * (1 - kb)); c.rotate((s.lean.v * (1 - kb) * Math.PI) / 180); c.scale(sx, sy); c.translate(-FEET[0], -FEET[1]);
     // braços giram no ombro; normalmente atrás do corpo, mas um gesto pode trazer um braço para a FRENTE
@@ -655,7 +711,7 @@ class Rig {
       const one = (pose, a, alpha) => {
         const n = `braco-${pose}-${side}`; alpha *= X.limbs; if (!L[n] || alpha <= 0.01) return;
         const [, , w, h] = L[n], [ax, ay] = ARM[`${pose}-${side}`], [px, py] = SH[side];
-        c.save(); c.globalAlpha = alpha; c.translate(px + (side === 'l' ? 1 : -1) * (1 - X.limbs) * 60, py); c.rotate((a * Math.PI) / 180); c.scale(lerpN(0.5, 1, X.limbs), lerpN(0.5, 1, X.limbs)); const mao = this.ac && this.ac.mao && this.ac.mao[side], pm = mao && PALMA[`${pose}-${side}`];
+        c.save(); c.globalAlpha = alpha; c.translate(px + dobra(py) + (side === 'l' ? 1 : -1) * (1 - X.limbs) * 60, py); c.rotate((a * Math.PI) / 180); c.scale(lerpN(0.5, 1, X.limbs), lerpN(0.5, 1, X.limbs)); const mao = this.ac && this.ac.mao && this.ac.mao[side], pm = mao && PALMA[`${pose}-${side}`];
         if (pm) { c.save(); c.translate((pm[0] - ax) * w, (pm[1] - ay) * h); c.rotate((-a * Math.PI) / 180); c.scale(1.32, 1.32); mao(c, this.t); c.restore(); }
         img(n, -ax * w, -ay * h, w, h); c.restore();
       };
@@ -667,11 +723,30 @@ class Rig {
     const V = this.ac; // roupa (js/roupas.js): desenhada nas medidas do corpo, vai junto com ele
     if (V && V.atras) { c.save(); V.atras(c, this.t); c.restore(); }
     drawArms(false);
-    { const r = lerpR(L.corpo, X.abs && X.abs.r && X.abs.r.body, kb); c.save(); c.globalAlpha = aOf(X, 'body'); img('corpo', r[0], r[1], r[2], r[3]); c.restore(); }
+    { const r = lerpR(L.corpo, X.abs && X.abs.r && X.abs.r.body, kb); c.save(); c.globalAlpha = aOf(X, 'body');
+      if (kb > 0.001 || !LUZ.corpo || !BAD) img('corpo', r[0], r[1], r[2], r[3]);       // abertura/ícone: o desenho original exato
+      else {
+        // BADALO: pendurado dentro da boca, balança solto (aparece por baixo do lábio)
+        const [bx0, by0, bw, bh] = BAD.badalo, [pvx, pvy] = BAD.pivo, [mcx, mcy, mrx, mry] = BAD.boca, ox = r[0], oy = r[1], kx = r[2] / 772, ky = r[3] / 816;
+        const corpoFaixas = () => {
+          const T = LUZ.corpo, W0 = T.width, H0 = T.height;
+          if (Math.abs(BEND) < 0.6) { c.drawImage(T, ox, oy, r[2], r[3]); return; }
+          const N = 18, fh = H0 / N;                                                  // malha: 18 faixas, cada uma desloca conforme a altura
+          for (let i = 0; i < N; i++) { const y0 = i * fh, yy = oy + y0 * ky, hh = Math.min(H0 - y0, fh * 2); c.drawImage(T, 0, y0, W0, hh, ox + dobra(yy + fh * ky / 2), yy, r[2], hh * ky); } // cada faixa cobre a metade da seguinte: sem frestas
+        };
+        corpoFaixas();
+        const pX = ox + pvx * kx + dobra(oy + pvy * ky), pY = oy + pvy * ky;
+        c.save();
+        c.beginPath(); c.ellipse(ox + mcx * kx + dobra(oy + mcy * ky), oy + mcy * ky, mrx * kx - 3, mry * ky - 2, 0, 0, Math.PI * 2); c.rect(ox - 50, oy + mcy * ky, r[2] + 100, 400); c.clip();
+        c.translate(pX, pY); c.rotate((s.bad.v * Math.PI) / 180);
+        c.drawImage(LUZ.badalo || IMG.badalo, (bx0 - pvx) * kx, (by0 - pvy) * ky, bw * kx, bh * ky);
+        c.restore();
+      }
+      c.restore(); }
     if (V && V.cab && kb < 0.05) { c.save(); V.cab(c, this.t); c.restore(); }
     // rosto: chega atrasado em relação ao corpo (movimento secundário)
     const fk = 1 - Math.max(kb, kOf(X, 'eyeL'));
-    const fx = (-s.lean.vel * 1.1 + s.px.v * 0.12) * fk, fy = -s.by.vel * 0.012 * fk;
+    const fx = (-s.lean.vel * 1.1 + s.px.v * 0.12) * fk + dobra(560), fy = -s.by.vel * 0.012 * fk;
     c.save(); c.translate(fx, fy);
     // bochechas
     if (s.blush.v > 0.02) { c.globalAlpha = 0.5 * s.blush.v; c.fillStyle = '#FF8E7A'; [[790, 640], [1150, 648]].forEach(([x, y]) => { c.beginPath(); c.ellipse(x, y, 46, 26, 0, 0, Math.PI * 2); c.fill(); }); c.globalAlpha = 1; }
@@ -714,7 +789,9 @@ class Rig {
         if (lid > 0.01) {
           c.save(); c.beginPath(); c.ellipse(cx, cy, w / 2 + 3, h / 2 + 3, 0, 0, Math.PI * 2); c.clip();
           const ly = y - 6 + (h + 12) * lid;
-          c.fillStyle = SKIN; c.beginPath(); c.moveTo(x - 8, y - 12); c.lineTo(x + w + 8, y - 12); c.lineTo(x + w + 8, ly); c.quadraticCurveTo(cx, ly + 14 * (1 - lid), x - 8, ly); c.closePath(); c.fill();
+          let pele = SKIN;
+          if (LUZ.corpo && !kOf(X, 'body')) { if (!this.patLuz) this.patLuz = c.createPattern(LUZ.corpo, 'no-repeat'); const [bx2, by2, bw2, bh2] = L.corpo; try { this.patLuz.setTransform(new DOMMatrix().translate(bx2 - fx, by2 - fy).scale(bw2 / LUZ.corpo.width, bh2 / LUZ.corpo.height)); pele = this.patLuz; } catch { /* navegador antigo: cor lisa */ } }
+          c.fillStyle = pele; c.beginPath(); c.moveTo(x - 8, y - 12); c.lineTo(x + w + 8, y - 12); c.lineTo(x + w + 8, ly); c.quadraticCurveTo(cx, ly + 14 * (1 - lid), x - 8, ly); c.closePath(); c.fill();
           c.strokeStyle = SKIN_EDGE; c.lineWidth = 7; c.beginPath(); c.moveTo(x - 8, ly); c.quadraticCurveTo(cx, ly + 14 * (1 - lid), x + w + 8, ly); c.stroke();
           c.restore();
         }

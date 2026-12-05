@@ -1,13 +1,11 @@
 {
-  "version": "2.48.0",
-  "date": "2026-12-02",
+  "version": "2.49.0",
+  "date": "2026-12-05",
   "min": "2.34.0",
-  "title": "Mês por períodos e cuidados de saúde",
+  "title": "Mascote com esqueleto, luz e badalo",
   "notes": [
-    "Financeiro: seu mês dividido em períodos (de um dinheiro até o próximo). Cada período mostra quanto entra, as contas que vencem nele e quanto dá pra gastar por dia — o valor muda quando o salário cai.",
-    "Se um período não fecha, o anterior guarda o que falta. O último vai até o primeiro dinheiro do mês seguinte.",
-    "Meu ciclo: novos sinais (sangramento após relação, ardência ao urinar, febre, caroço na mama, ondas de calor, enxaqueca com aura, tontura, insônia, mudança de peso).",
-    "Mais padrões que pedem atenção: anemia, tireoide, infecção urinária, menopausa, corrimento que volta, tristeza frequente (com o CVV 188), caroço na mama e outros.",
-    "Cuidados em dia: consulta ginecológica, preventivo, mamografia (pela idade), exame de sangue e vacina HPV, com lembrete quando atrasar."
+    "O Lembra ganhou luz e sombra de verdade: brilho de cima, sombra no lado oposto e uma sombrinha no chão que diminui quando ele pula.",
+    "O badalo agora é uma peça solta: balança quando ele anda, corre, pula ou para de repente.",
+    "O corpo dobra de leve ao inclinar, e o mesmo mascote aparece em todas as telas (assistente, transições e página de erro)."
   ]
 }

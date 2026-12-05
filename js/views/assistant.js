@@ -19,6 +19,7 @@ import { reaisTxt, proximoDiaDoMes } from '../frase-conta.js';
 import { ehConta, novaConta, proximo as proximoPasso, responde as respondeConta } from '../conta-conversa.js';
 import { hasPro } from '../billing.js';
 import { okFx } from '../okfx.js';
+import { sininho, alive } from '../sininho.js';
 
 /* ---------- conversa ---------- */
 /* a conversa é de CADA conta: a chave leva o id da pessoa (trocar de conta nunca mostra a conversa da outra) */
@@ -161,7 +162,7 @@ function chatHtml() {
       <div class="acard__btns"><button class="btn btn--primary btn--sm" data-redo>Fazer agora</button><button class="btn btn--soft btn--sm" data-redo-skip>Ignorar</button></div></div>` : ''}
     <div class="chat" aria-live="polite">
       ${true ? `<p class="ia__aviso">IA pode errar · nada muda sem você confirmar</p>` : ''}${chat.length ? chat.map((m, i) => `<div class="msg msg--${m.role}${m.error ? ' msg--err' : ''}" data-i="${i}">${md(m.text)}${m.chips ? `<span class="msg__chips">${m.chips.map((c) => `<i>${esc(c)}</i>`).join('')}</span>` : ''}</div>${m.escolha ? escolhaCard(m, i) : ''}${m.actions && m.actions.length ? actionsCard(m, i) : ''}`).join('')
-        : `<div class="assist-oi"><img src="assets/mascot/3d/acena.webp" alt="" width="132" height="132"><b>Oi! Como posso ajudar?</b><p>Peça do seu jeito: “dentista amanhã às 15h”, “o que tenho sexta?”, “apaga a reunião de segunda”.</p></div>`}
+        : `<div class="assist-oi">${sininho('acena', { size: 132 })}<b>Oi! Como posso ajudar?</b><p>Peça do seu jeito: “dentista amanhã às 15h”, “o que tenho sexta?”, “apaga a reunião de segunda”.</p></div>`}
       ${thinking ? `<div class="msg msg--assistant msg--typing"><i></i><i></i><i></i></div>` : ''}
     </div>
     <div class="assist-pe"><div class="presets">${presets().map((p, i) => `<button class="preset" data-preset="${i}">${esc(p.label)}</button>`).join('')}</div>
@@ -266,13 +267,14 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
         </div>
       </section>`}
 
-</div>` : `<header class="assist-top"><button class="iconbtn" data-close aria-label="Voltar">${icon('left', 22)}</button><img src="assets/mascot/3d/joia.webp" alt="" width="46" height="46"><span><b>Lembra</b><small>Seu assistente da agenda</small></span><button class="iconbtn" data-opc aria-label="Opções">${icon('dots', 22)}</button></header>${chatHtml()}`;
+</div>` : `<header class="assist-top"><button class="iconbtn" data-close aria-label="Voltar">${icon('left', 22)}</button>${sininho('feliz', { size: 46 })}<span><b>Lembra</b><small>Seu assistente da agenda</small></span><button class="iconbtn" data-opc aria-label="Opções">${icon('dots', 22)}</button></header>${chatHtml()}`;
   };
 
   const api = openSheet({
     className: 'sheet--tall sheet--assist',
     html: html(),
     onMount: (a) => {
+      alive();
       a.el.querySelector('[data-opc]')?.addEventListener('click', () => opcoes(a)); a.el.querySelector('[data-voltachat]')?.addEventListener('click', () => { modo = ''; a.set(html()); });
       const el = a.el;
       if (modo === 'analise' && pro) el.querySelector('[data-f="type"]').onchange = (e) => { st.type = e.target.value; a.set(html()); };

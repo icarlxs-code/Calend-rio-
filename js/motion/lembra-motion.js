@@ -15,7 +15,20 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 
 /* ---------- o Lembra em imagens prontas (desenhadas uma vez só) ---------- */
 const CHEGADA = { hoje: 'acena', mes: 'aponta', empresas: 'joia', ajustes: 'pensa', 'p-hoje': 'amor', 'p-agenda': 'aponta', 'p-listas': 'joia', 'p-notas': 'pensa', 'p-ajustes': 'pensa' };
-const figura = (pose) => `assets/mascot/3d/${pose}.webp`;
+/* o Lembra 2D (o mesmo rig de todas as telas), desenhado uma vez em cada pose e guardado */
+const POSES2D = { voa: { mood: 'comemora', l: ['aberto'], r: ['aberto'] }, joia: { mood: 'feliz', l: ['baixo'], r: ['cima'] }, acena: { mood: 'acena', l: ['baixo'], r: ['cima'] }, aponta: { mood: 'feliz', l: ['baixo'], r: ['aberto'] }, pensa: { mood: 'calmo' }, amor: { mood: 'amor' } };
+const VAZIO = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const cache2d = {};
+const figura = (pose) => cache2d[pose] || cache2d[POSES2D[pose] ? pose : 'acena'] || VAZIO;
+let gerando = null;
+function gera2d() {
+  if (gerando) return gerando;
+  gerando = import('../sininho.js').then(async (S) => {
+    for (const [k, v] of Object.entries(POSES2D)) { try { const cv = await S.retrato(v, 520); if (cv) cache2d[k] = cv.toDataURL('image/png'); } catch { /* fica sem */ } }
+    if (P) { if (P.a.src === VAZIO || !P.a.src) P.a.src = figura('voa'); }
+  });
+  return gerando;
+}
 
 /* ---------- palco fixo, criado uma vez ---------- */
 let P = null;
@@ -32,6 +45,7 @@ function palco() {
 }
 /** deixa as imagens decodificadas antes do primeiro toque */
 export function aquecer() {
+  gera2d();
   const p = palco();
   ['voa', 'joia', ...new Set(Object.values(CHEGADA))].forEach((pose, i) => setTimeout(() => { const im = new Image(); im.src = figura(pose); im.decode && im.decode().catch(() => {}); guardadas.push(im); }, 120 * i));
   p.a.decode && p.a.decode().catch(() => {});
