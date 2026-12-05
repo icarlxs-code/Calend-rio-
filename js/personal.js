@@ -1,6 +1,7 @@
 /* Espaço Pessoal: privado de cada pessoa. Fica em pessoal/{uid}/itens na nuvem
    (só o dono lê e escreve) e não se mistura com o calendário de trabalho.
    Tipos de documento: compromisso/lembrete (padrão), lista ("list") e preferências ("prefs"). */
+import { habitosDe, fraseHabito } from './habitos.js';
 import { semAviso, podeCriar, textoLimite } from './limite.js';
 import { tiraValor, tiraRepeticao, contaMensal, limpaTitulo, reaisTxt } from './frase-conta.js';
 import { occursOn } from './inicio-pessoal.js';
@@ -520,6 +521,15 @@ export function buildPersonalSchedule(now = Date.now()) {
   // dinheiro: contas (3 dias antes, véspera, no dia, atrasada) e entradas (véspera e no dia), inclusive salário e empresas
   if (personal.extraAvisosCiclo) try { for (const a of personal.extraAvisosCiclo(now)) add(a.at, a.title, a.body, a.id, a.tag, a.url); } catch (e) { console.warn('avisos ciclo', e); }
   if (personal.extraAvisos) try { for (const a of personal.extraAvisos(now)) add(a.at, a.title, a.body, a.id, a.tag, a.url); } catch (e) { console.warn('avisos fin', e); }
+  // hábitos que a pessoa costuma marcar (cabelo todo dia 15…): um toque perto da data e outro se passar sem marcar
+  try {
+    const nomeH = personal.prefs?.nickname || (store.profile?.name || '').split(' ')[0] || '';
+    for (const h of habitosDe(personal.events, t)) {
+      const f = fraseHabito(h, nomeH); if (!f) continue;
+      const quando = h.situacao === 'atrasado' ? (h.atraso > 10 ? null : t) : addDays(h.previsto, -2) < t ? t : addDays(h.previsto, -2);
+      if (quando) add(at(quando, '10:30'), `🔔 ${f.titulo}`, f.texto, `hab-${h.chave}-${h.previsto}-${h.situacao}`, 'p-habito', './#/p/hoje');
+    }
+  } catch (e) { console.warn('hábitos', e); }
   // resumo da manhã (o dia de hoje) e da noite (o dia de amanhã)
   for (let i = 0; i <= 14; i++) {
     const d = addDays(t, i);
@@ -564,6 +574,7 @@ export function personalProfile() {
     tomorrow: occurrences(addDays(t, 1), addDays(t, 1)).map(ev),
     overdue: overdue().slice(0, 10).map((it) => ({ title: it.title, cat: it.cat, time: it.time || null, done: false })),
     lastByCat, nextByCat,
+    habitos: habitosDe(personal.events, t).filter((h) => h.situacao !== 'longe').slice(0, 5).map(({ nome, titulo, intervalo, dia, ultimo, previsto, situacao }) => ({ nome, titulo, intervalo, dia, ultimo, previsto, situacao })),
     birthdays: birthdays().slice(0, 10).map((b) => ({ name: b.item.title.replace(/^anivers[aá]rio (d[aoe] )?/i, ''), inDays: Math.round((Date.parse(b.next) - Date.parse(t)) / 864e5) })),
     lists: personal.lists.map((l) => ({ name: l.name, open: (l.entries || []).filter((e) => !e.done).length })),
   };

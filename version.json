@@ -1,13 +1,15 @@
 {
-  "version": "2.49.0",
-  "build": "nj2hxvbk",
+  "version": "2.50.0",
+  "build": "67fbabul",
   "date": "2026-12-04",
   "min": "2.34.0",
-  "title": "Mascote com esqueleto, luz e badalo",
+  "title": "Avisos de volta, hábitos e ciclo completo",
   "notes": [
-    "O Lembra ganhou luz e sombra de verdade: brilho de cima, sombra no lado oposto e uma sombrinha no chão que diminui quando ele pula.",
-    "O badalo agora é uma peça solta: balança quando ele anda, corre, pula ou para de repente.",
-    "O corpo dobra de leve ao inclinar, e o mesmo mascote aparece em todas as telas (assistente, transições e página de erro)."
+    "Os avisos de bom dia, versículo, motivação e água voltaram a chegar todos os dias (um limitador estava segurando sem querer).",
+    "O Lembra aprende seu ritmo: se você marca cabelo todo dia 15 e este mês esqueceu, ele pergunta se aconteceu alguma coisa.",
+    "Ciclo menstrual com DIU, implante, pílula, injeção, anel e adesivo, avisos de cada método e um guia de sintomas que vai afinando dia a dia.",
+    "Financeiro mais limpo: cartão do saldo com letra branca, cada conta com a etiqueta pode pagar / aperta / não dá, sem repetir as mesmas contas.",
+    "Visual mais sério: fonte nova, a tela inicial rola inteira, a ofensiva saiu de cima do seu nome e as novidades aparecem só uma vez."
   ],
-  "builtAt": "2026-12-05T00:27:07.948Z"
+  "builtAt": "2026-12-05T01:32:03.036Z"
 }

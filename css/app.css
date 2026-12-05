@@ -2102,7 +2102,7 @@ button:active:not(:disabled), .btn:active, .pbig:active, .pchip:active, .prow:ac
 @keyframes gxshine { 0% { background-position: 140% 0; } 45%, 100% { background-position: -40% 0; } }
 .gx__many { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-width: 260px; margin: 0 auto; }
 .gx__kicker { margin: 4px 0 2px; font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .14em; color: color-mix(in srgb, var(--gx) 45%, #fff); }
-.gx__title { margin: 0; font-size: 30px; font-weight: 900; letter-spacing: -.02em; line-height: 1.1; }
+.gx__title { margin: 0; font-size: 30px; font-weight: 900; letter-spacing: -.02em; line-height: 1.1; text-wrap: balance; }
 .gx__sub { margin: 8px auto 12px; font-size: 15.5px; line-height: 1.4; color: rgba(255,255,255,.86); max-width: 320px; }
 .gx__xp { display: inline-block; padding: 6px 16px; border-radius: 999px; font-weight: 900; font-size: 17px; color: #3B2600;
   background: linear-gradient(135deg, #FFF0B0, #FFC53D 55%, #F5A300); box-shadow: 0 8px 26px rgba(245,163,0,.45); animation: gxxp .6s .9s cubic-bezier(.2,1.6,.4,1) both; }
@@ -3363,6 +3363,8 @@ input, select, textarea { font-size: max(16px, 1em); } /* o iPhone não dá zoom
 .bart { position: relative; display: inline-grid; place-items: center; width: var(--s); height: var(--s); flex: none; }
 .bart img { width: 100%; height: 100%; object-fit: contain; display: block; -webkit-user-drag: none; }
 .bart.is-locked img { filter: grayscale(1) contrast(.9) brightness(.92); opacity: .55; }
+/* nível de verdade sobre o número fixo da arte do brasão */
+.bart__nv { position: absolute; left: 50%; top: 76.5%; transform: translate(-50%, -50%); min-width: 30%; height: 27%; padding: 0 6%; display: grid; place-items: center; border-radius: 999px; background: #FFF8EF; border: max(2px, calc(var(--s) * .018)) solid #E85A0C; color: #1E1A17; font: 900 calc(var(--s) * .17)/1 "Nunito", system-ui, sans-serif; letter-spacing: -.03em; box-shadow: 0 2px 0 rgba(160, 60, 10, .35); pointer-events: none; }
 .bart__lock { position: absolute; right: 6%; bottom: 6%; width: max(18px, calc(var(--s) * .26)); height: max(18px, calc(var(--s) * .26)); border-radius: 50%; display: grid; place-items: center; background: #3A3A42; color: #fff; box-shadow: 0 0 0 2px var(--surface, #fff), 0 2px 6px rgba(0,0,0,.3); }
 .bart__lock svg { width: 58%; height: 58%; }
 
@@ -3670,7 +3672,7 @@ body.has-stv .snhbud { display: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ststrip__plus { background: #FF6B1A; } }
 :root[data-theme="dark"] .ststrip__plus { background: #FF6B1A; }
 .ststrip__it small { font-weight: 600; color: var(--text-2); }
-.stface--snh { display: grid !important; place-items: center; overflow: hidden; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #FFE2C8, #FFC79A) !important; }
+.stface--snh { display: grid !important; place-items: center; overflow: hidden; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #3A3F75, #171A36 75%) !important; }
 .stface--snh .snh { margin-top: 10px; }
 .sheet--fx .ststrip-wrap, .sheet--fx .ststrip { margin-right: 0; }
 .sheet--fx .ststrip { margin: 0 -16px; padding: 10px 16px 12px; }
@@ -3701,9 +3703,10 @@ body.has-stv .snhbud { display: none; }
 .stvw__row { display: flex; align-items: center; gap: 12px; padding: 8px 2px; }
 .stvw__row span:last-child { display: flex; flex-direction: column; } .stvw__row b { font-size: 15.5px; } .stvw__row small { color: var(--fx-t2); font-size: 13px; }
 /* story do Lembra (novidades e dicas) */
-.stv--lembra { background: radial-gradient(120% 80% at 50% 0%, #FF9A3C, #FF5A1A 55%, #C2370C); }
+/* mascote laranja precisa de fundo que contraste: noite azul-escura com um halo quente atrás dele */
+.stv--lembra { background: radial-gradient(60% 38% at 50% 40%, rgba(255, 150, 60, .32), transparent 70%), radial-gradient(130% 90% at 50% 0%, #2A2F5C 0%, #171A36 55%, #0C0D1E 100%); }
 .stvl { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 0 28px 70px; text-align: center; }
-.stvl__snh { filter: drop-shadow(0 16px 26px rgba(80,20,0,.35)); margin-bottom: 6px; }
+.stvl__snh { filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .45)); margin-bottom: 6px; }
 .stvl h2 { margin: 0; font-size: 28px; font-weight: 900; letter-spacing: -.01em; }
 .stvl p { margin: 0; font-size: 17px; line-height: 1.4; opacity: .95; max-width: 340px; }
 
@@ -4763,3 +4766,47 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .fz__hl { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; flex: 1; min-width: 0; }
 .fz__hl > span { white-space: nowrap; }
 .fz__hl small { font-weight: 700; opacity: .85; font-size: 12.5px; white-space: nowrap; }
+
+/* Meu ciclo: método e funil de sintomas */
+.cz__met { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; margin: 0 0 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; text-align: left; }
+.cz__met > span:nth-child(2) { flex: 1; display: grid; gap: 1px; min-width: 0; }
+.cz__met small { font-size: 12px; color: var(--text-2); } .cz__met b { font-size: 15px; } .cz__met em { font-style: normal; font-size: 12.5px; color: var(--text-2); }
+.cz__mtxt { margin: 14px 0 4px; padding: 12px; border-radius: 14px; background: var(--surface-2, rgba(0,0,0,.04)); }
+.cz__fun { display: grid; gap: 10px; }
+.cz__funh { display: flex; align-items: center; gap: 10px; } .cz__funh div { display: grid; } .cz__funh small { font-size: 12px; color: var(--text-2); }
+.cz__urg { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 14px; background: #FDECEC; color: #8A1C1C; font-weight: 600; font-size: 14px; line-height: 1.35; }
+:root[data-theme="dark"] .cz__urg { background: rgba(229, 72, 77, .16); color: #FFB4B4; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cz__urg { background: rgba(229, 72, 77, .16); color: #FFB4B4; } }
+.cz__q { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; border-radius: 14px; background: rgba(14, 140, 138, .1); font-weight: 600; font-size: 14.5px; }
+.cz__q small { font-weight: 500; color: var(--text-2); } .cz__q div { display: flex; gap: 6px; flex: none; }
+.cz__q button { min-width: 52px; height: 36px; border-radius: 999px; border: 1px solid #0E8C8A; background: transparent; color: #0E8C8A; font: inherit; font-weight: 700; }
+.cz__q button[data-v="1"] { background: #0E8C8A; color: #fff; }
+.cz__hip { border-top: 1px solid var(--line); padding-top: 10px; }
+.cz__hip summary { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; cursor: pointer; list-style: none; font-size: 15px; }
+.cz__hip summary::-webkit-details-marker { display: none; }
+.cz__hip summary em { font-style: normal; font-size: 12px; color: #0E8C8A; font-weight: 700; }
+.cz__hip p { margin: 8px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--text-2); }
+.cz__sgs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.cz__sg { padding: 4px 10px; border-radius: 999px; background: rgba(14, 140, 138, .12); color: #0B6F6D; font-size: 12.5px; font-weight: 600; }
+:root[data-theme="dark"] .cz__sg { color: #7FD6D4; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cz__sg { color: #7FD6D4; } }
+.cz__faz { color: var(--text) !important; font-weight: 600; display: flex; gap: 6px; align-items: flex-start; }
+.cz__desc summary { font-size: 13px; color: var(--text-2); cursor: pointer; } .cz__desc p { margin: 6px 0 0; font-size: 13px; color: var(--text-2); }
+/* Financeiro enxuto: etiqueta de prioridade direto na lista de contas */
+.fz__tag { display: inline-block; margin-right: 6px; vertical-align: 1px; font-style: normal; font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 99px; white-space: nowrap; }
+.fz__tag.is-da { background: #DDF8E8; color: #0E7A3C; } .fz__tag.is-espera { background: #FFF1D6; color: #8A5A00; }
+.fz__tag.is-aperta { background: #FFE9D6; color: #A2440A; } .fz__tag.is-falta { background: #FFE1E1; color: #B42318; }
+.fz__per.is-falta .fz__pt > b { color: #E5484D; }
+.fz__tl .fz__mais { margin-top: 4px; }
+[data-theme="dark"] .fz__tag.is-da { background: rgba(18, 161, 80, .2); color: #6EE7A8; } [data-theme="dark"] .fz__tag.is-espera { background: rgba(255, 184, 0, .16); color: #FFD27A; }
+[data-theme="dark"] .fz__tag.is-aperta { background: rgba(255, 120, 40, .18); color: #FFB07A; } [data-theme="dark"] .fz__tag.is-falta { background: rgba(229, 72, 77, .2); color: #FF9A9E; }
+/* ícone no meio de um texto de ajuda: fica na linha, do tamanho da letra, sem quebrar sozinho */
+.fhelp svg.ic, .fhelp__ic svg { display: inline-block; vertical-align: -2px; }
+.fhelp__ic { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin: 0 1px; border-radius: 7px; background: var(--surface-2); color: var(--text-2); vertical-align: -6px; }
+/* Perfil V2: o mascote acena ao lado do nome (sem cobrir os números) e os botões têm cara de botão no tema claro */
+.prof2__name { display: flex; align-items: center; gap: 6px; }
+.prof2__name .prof2__snh { position: static !important; margin: -12px 0 -10px auto; flex: none; pointer-events: none; }
+.prof2__btns button { background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(40, 20, 0, .06); }
+[data-theme="dark"] .prof2__btns button { background: var(--surface-2); box-shadow: none; }
+.fcc__res .fcc__lin { display: inline-flex; align-items: center; justify-content: center; gap: 5px; } .fcc__res .fcc__lin small { font-weight: 600; opacity: .8; }
+.fcc__res .fcc__lin:first-of-type { margin-top: 6px; }

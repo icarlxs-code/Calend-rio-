@@ -60,6 +60,24 @@ export async function seedTodos(env, now = Date.now()) {
   return n;
 }
 
+/* Uma vez por dia: confere se cada pessoa que já abriu o app está na fila do "amigo" (bom dia, frases,
+   versículo, água…). Se alguém saiu da fila por qualquer motivo (servidor reiniciou, erro, conta trocada),
+   volta agora, em vez de ficar sem mensagens para sempre. */
+export async function garanteFila(env, now = Date.now()) {
+  const dia = new Date(now - 3 * 3600e3).toISOString().slice(0, 10), marca = `fila-ok:${dia}`;
+  if (await env.CAL.get(marca)) return 0;
+  await env.CAL.put(marca, String(now), { expirationTtl: 3 * 86400 });
+  const D = dueOf(env);
+  let n = 0;
+  for (const id of Object.keys(await regAll(env))) {
+    if ((await D.get(`amg:${id}`)) !== null) continue;
+    if (!(await env.CAL.get(`pprofile:${id}`))) continue; // ainda não abriu o app novo: entra quando abrir
+    await D.set(`amg:${id}`, now); n++;
+  }
+  if (n) console.log(`fila do amigo: ${n} pessoas voltaram`);
+  return n;
+}
+
 /* manda o que venceu de uma lista; devolve quantos e grava o próximo horário */
 async function dueList(env, { itemsKey, sentKey, dueKey, member, send, now, pref }) {
   const raw = await env.CAL.get(itemsKey, 'json');

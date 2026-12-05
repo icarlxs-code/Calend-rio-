@@ -46,7 +46,8 @@ export function renderToday() {
   const today = todayKey();
   const evs = store.eventsOn(date, { person: ui.person });
   const insights = dayInsights(date, ui.person);
-  const flagged = insights.filter((i) => i.level === 'warn' && i.icon !== 'flag').flatMap((i) => i.ids || []);
+  // contorno só para o que é problema de verdade (conflito, atraso); "sem responsável" fica no aviso, sem pintar todos os cartões
+  const flagged = insights.filter((i) => i.level === 'warn' && i.icon !== 'flag' && i.icon !== 'user').flatMap((i) => i.ids || []);
   const me = store.member(store.me);
   const hojeEvs = store.eventsOn(today, { person: ui.person });
   const ofe = (() => { try { return offensive().days; } catch { return 0; } })();
@@ -64,7 +65,7 @@ export function renderToday() {
     ${modoSwitch('work')}
     <div class="hdr__row">
       <div class="hdr__titles">
-        ${date === today ? `<p class="hdr__sub hdr__sub--v2">${esc(fmtDayShort(date))}${hojeEvs.length ? ` · ${hojeEvs.filter((e) => e.status === 'feito').length} de ${hojeEvs.length} feitas` : ''}</p>
+        ${date === today ? `<p class="hdr__sub hdr__sub--v2">${esc(fmtDayShort(date))}${hojeEvs.length ? ` · ${hojeEvs.filter((e) => e.status === 'feito').length} de ${hojeEvs.length} feitas` : ''}${ofe ? ` <span class="l-streak" title="Ofensiva: ${ofe} ${ofe === 1 ? 'dia' : 'dias'} seguidos">${icon('flame', 13)}${ofe}</span>` : ''}</p>
         <h1 class="hdr__ola">${esc(greeting())},${me ? `<br><span class="l-grad">${esc(me.name.split(' ')[0])}</span>` : ''}</h1>` : `<h1>${esc(relDay(date))}</h1>
         <p class="hdr__sub">${esc(fmtDayLong(date))}</p>`}
         ${(!isMarketing() && WORK.profession) || store.shared || Object.keys(store.profile?.teams || {}).length ? `<div class="hdr__chips">
@@ -74,7 +75,6 @@ export function renderToday() {
       </div>
       <div class="hdr__actions">
         ${date !== today ? `<button class="chip chip--accent" data-action="go-today">Hoje</button>` : ''}
-        ${date === today && ofe ? `<span class="l-streak" title="Ofensiva">${icon('flame', 16)}${ofe}</span>` : ''}
         ${botaoMensagens()}
         <button class="iconbtn iconbtn--ai" data-action="assistant" aria-label="Assistente">${icon('sparkle', 20)}</button>
         <button class="iconbtn iconbtn--me" data-action="profile" aria-label="Seu perfil e conquistas">${me ? meRing(me.id, 32) : icon('user', 20)}</button>
@@ -248,9 +248,9 @@ export function renderToday() {
     if (date !== today || !nUp || !nUp.time) return '';
     const m = toMin(nUp.time) - nowMin(), dur = Math.max(15, Number(nUp.duration) || 60), c = store.company(nUp.companyId);
     const p = m > 0 ? Math.max(4, 100 - Math.min(100, (m / 120) * 100)) : Math.min(100, ((-m) / dur) * 100);
-    const lbl = m > 0 ? `Agora · ${fmtCountdown(m)}` : 'Acontecendo agora';
+    const lbl = m > 0 ? (m <= 15 ? 'Começa já' : 'Próximo compromisso') : 'Acontecendo agora'; // a contagem grande já diz quanto falta
     const cd = m > 0 ? (m >= 60 ? `${Math.floor(m / 60)}<small>h</small>${m % 60 ? `${m % 60}<small>min</small>` : ''}` : `${m}<small>min</small>`) : '';
-    return `<section class="l-live" style="--p:${p.toFixed(0)}%" aria-label="Agora">
+    return `<section class="l-live" style="--p:${p.toFixed(0)}%" aria-label="${esc(lbl)}${m > 0 ? ` em ${fmtCountdown(m)}` : ''}">
       <div class="l-live__row"><span class="l-live__top"><i class="l-live__dot"></i>${esc(lbl)}</span>${cd ? `<b class="l-live__cd">${cd}</b>` : ''}</div>
       <h2 class="l-live__t" data-action="open-event" data-id="${nUp.id}">${esc(nUp.title || TYPES[nUp.type]?.label || '')}</h2>
       <p class="l-live__m">${esc([fmtTime(nUp.time), c ? c.name : '', nUp.location || ''].filter(Boolean).join(' · '))}</p>
@@ -264,7 +264,7 @@ export function renderToday() {
     return `<div class="l-bento">
       <div class="l-tile l-tile--2" data-action="toggle-types"><span class="l-tile__lab">${icon('target', 14)} Hoje</span>
         <div class="l-hoje"><span class="l-ring" style="--p:${pp}"></span><span><b class="l-tile__big">${feitos}<small>/${tot}</small></b><small class="l-tile__foot">${tot ? (feitos === tot ? 'tudo feito! 🏆' : `${tot - feitos} para fazer`) : 'nada marcado'}</small></span></div></div>
-      ${L ? `<div class="l-tile l-tile--2 l-tile--glow" data-action="profile"><span class="l-tile__lab">${icon('bolt', 14)} Nível</span><b class="l-tile__big">${L.level}</b><span class="l-xp"><i style="width:${Math.round(L.pct * 100)}%"></i></span><small class="l-tile__foot">${L.need} XP pro nível ${L.level + 1}</small></div>` : ''}
+      ${L ? `<div class="l-tile l-tile--2 l-tile--glow" data-action="profile" data-lvtile><span class="l-tile__lab">${icon('bolt', 14)} Nível</span><b class="l-tile__big">${L.level}</b><span class="l-xp"><i style="width:${Math.round(L.pct * 100)}%"></i></span><small class="l-tile__foot">${L.need.toLocaleString('pt-BR')} XP pro nível ${L.level + 1}</small></div>` : ''}
     </div>`;
   })();
   return `${header}

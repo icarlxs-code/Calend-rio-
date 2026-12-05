@@ -102,19 +102,29 @@ export async function maybeShowWhatsNew() {
   const { NOVIDADES, abreNovidades, quadrosDesde, assinatura } = await import('./novidades.js');
   // número maior: tudo o que é novo desde a versão dela; mesmo número (nova publicação): os quadros desta versão
   const q = cmpVer(APP_VERSION, prevVersion) > 0 ? quadrosDesde(prevVersion, APP_VERSION) : (NOVIDADES[APP_VERSION] || []);
-  if (!q.length) { marcaNovidadesOk(); if (cmpVer(APP_VERSION, prevVersion) > 0 && APP_NOTES.length) openNews(); return false; }
+  if (!q.length) {
+    marcaNovidadesOk();
+    // o resumo da versão aparece UMA vez por versão (antes abria toda vez que a pessoa entrava no app)
+    const kn = `lembra.notas.${APP_VERSION}`;
+    let ja = store.profile?.notasVistas === APP_VERSION; try { ja = ja || !!localStorage.getItem(kn); } catch { ja = true; }
+    if (!ja && cmpVer(APP_VERSION, prevVersion) > 0 && APP_NOTES.length) {
+      try { localStorage.setItem(kn, '1'); } catch { /* ok */ }
+      saveProfileQuiet({ notasVistas: APP_VERSION }).catch(() => {});
+      openNews();
+    }
+    return false;
+  }
   // marcada pelo CONTEÚDO dos quadros: quadro novo aparece mesmo sem mudar o número da versão
   const sig = `${APP_VERSION}:${assinatura(q)}`;
   if (store.profile?.newsVista === sig) { marcaNovidadesOk(); return false; } // já viu em outro aparelho
   const key = `lembra.news.${sig}`;
   try { if (localStorage.getItem(key)) { marcaNovidadesOk(); return false; } if (sessionStorage.getItem(key)) return false; sessionStorage.setItem(key, '1'); } catch { return false; }
-  // só conta como vista quando a pessoa chega ao último quadro; se pular antes, volta a aparecer na próxima vez que abrir
-  abreNovidades(q, (fim) => {
-    if (!fim) return;
-    try { localStorage.setItem(key, '1'); } catch { /* ok */ }
-    saveProfileQuiet({ newsVista: sig }).catch(() => {});
-    marcaNovidadesOk();
-  });
+  // apareceu = vista (em todos os aparelhos da conta). Antes só contava se chegasse ao último quadro, e quem
+  // fechava antes via a mesma apresentação toda vez que abria o app. Quem quiser rever: Ajustes → Novidades.
+  try { localStorage.setItem(key, '1'); } catch { /* ok */ }
+  saveProfileQuiet({ newsVista: sig }).catch(() => {});
+  marcaNovidadesOk();
+  abreNovidades(q, () => {});
   return true;
 }
 /* "Novidades" no jeito da App Store: versão, há quantos dias e um texto curto e geral

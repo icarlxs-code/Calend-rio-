@@ -272,3 +272,16 @@ test('pedir para atualizar: só o dono; uma pessoa ou todos os desatualizados de
   await call('/admin/nudge-update', { as: h, body: { uid: UID[m], version: '<b>x</b>' } });
   assert.equal(phones.matheus.inbox.at(-1).title, '✨ Lembra chegou');
 });
+
+test('o amigo do dia não some: várias mensagens seguidas chegam; só o tipo desligado pela pessoa fica de fora', async () => {
+  const { sendToMember } = await import('../src/index.js');
+  await call('/subscribe', { as: 'icarlxs@gmail.com', body: { id: 'h9', subscription: phone('henrique9') } });
+  kv.delete(`eq:${ID.h}`);
+  kv.set(`np:${ID.h}`, JSON.stringify({ v: 1, cats: { agua: false }, freq: 'normal' }));
+  const antes = phones.henrique9.inbox.length;
+  for (const kind of ['morning', 'verse', 'motivation', 'agenda', 'mind', 'night']) await sendToMember(env, ID.h, { title: kind, body: 'oi', tag: 'p-amigo', kind });
+  assert.equal(phones.henrique9.inbox.length - antes, 6, 'nenhuma mensagem do amigo é barrada pelo limite das conversas');
+  assert.ok(phones.henrique9.inbox.every((m) => !('kind' in m)), 'o tipo não vai para o aparelho');
+  assert.equal(await sendToMember(env, ID.h, { title: 'água', body: 'bebe', tag: 'p-amigo', kind: 'water' }), 0, 'água desligada pela pessoa não sai');
+  kv.delete(`np:${ID.h}`);
+});

@@ -17,7 +17,7 @@ const ROTULO = {
   gender: 'Gênero', pronoun: 'Tratamento', journey: 'Jornada', volume: 'Volume de compromissos', method: 'Como se organiza',
   goals: 'Objetivos', tone: 'Tom das mensagens', city: 'Cidade', bairro: 'Bairro', time: 'Time do coração', timeId: 'Time do coração',
   consentAt: 'Aceitou os termos em', termsVersion: 'Versão dos termos', termsAcceptedAt: 'Termos aceitos em', fichaConsentAt: 'Ficha preenchida em',
-  newsVista: 'Última novidade vista', createdAt: 'Conta criada em', updatedAt: 'Atualizado em', id: 'Identificador', uid: 'Identificador',
+  newsVista: 'Última novidade vista', notasVistas: 'Últimas notas de versão vistas', createdAt: 'Conta criada em', updatedAt: 'Atualizado em', id: 'Identificador', uid: 'Identificador',
   photo: 'Foto', teams: 'Agendas compartilhadas', dificuldades: 'Dificuldades', rotina: 'Rotina',
 };
 /* valores que o app guarda em código viram palavras */

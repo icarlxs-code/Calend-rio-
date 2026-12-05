@@ -562,7 +562,7 @@ export async function amigoOne(env, sendToMember, m, now = Date.now(), rankInfo 
   const { kind, fact, verse, cat, fid, vfid, ref, priv, arte, eyebrow, group, ...push0 } = out;
   const dd = dadosDaArte(out, m.id, br, turnoDe(relOf(clock, r.state.win || dayWindow(p.prefs || {})), spanOf(r.state.win || dayWindow(p.prefs || {}))));
   const push = priv ? { ...push0, ...GENERICO, url: `./#/frase/${dd.id}`, data: { id: dd.id, cat: 'remedio', t: dd.t, remedio: priv, corpo: out.body } } : dd ? { ...push0, url: `./#/frase/${dd.id}`, data: dd } : push0; // remédio: o nome vai só nos dados, nunca na tela de bloqueio
-  const sent = await sendToMember(env, m.id, push);
+  const sent = await sendToMember(env, m.id, { ...push, kind }); // o tipo decide qual escolha da pessoa vale (água, frases…)
   return { sent, nextAt: amigoNextAt(r.state, now) };
 }
 

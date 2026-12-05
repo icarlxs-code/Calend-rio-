@@ -228,7 +228,7 @@ function renderMemos() {
       <textarea name="t" rows="2" maxlength="500" placeholder="O que você fez ou onde deixou? Ex.: deixei o tênis em cima da mesa"></textarea>
       <button class="btn btn--primary" type="submit">${icon('plus', 18)} Anotar agora</button>
     </form>
-    <p class="fhelp">Nota só guarda o texto: não aparece na agenda e não avisa. Para virar compromisso, toque em ${icon('cal2', 14)}.</p>
+    <p class="fhelp">Nota só guarda o texto: não aparece na agenda e não avisa. Para virar compromisso, toque no <span class="fhelp__ic">${icon('cal2', 14)}</span> ao lado da nota.</p>
     ${all.length > 3 ? `<input class="input memosearch" type="search" placeholder="Procurar nas notas" data-memoq value="${esc(ui.memoQ || '')}">` : ''}
     ${days.length ? days.map((d) => section(esc(dayLabel(d.date)), `<div class="memos">${d.items.map((m) => `<div class="memo"><span class="memo__t">${esc(m.time ? fmtTime(m.time) : '')}</span><p>${esc(m.text)}</p><button class="iconbtn memo__x" data-action="memo-agenda" data-id="${esc(m.id)}" aria-label="Colocar na agenda">${icon('cal2', 17)}</button><button class="iconbtn memo__x" data-action="memo-del" data-id="${esc(m.id)}" aria-label="Apagar">${icon('trash', 16)}</button></div>`).join('')}</div>`)).join('')
       : q ? '<p class="fhelp">Nada encontrado.</p>' : emptyCard('note', 'Suas notas do dia a dia', 'Anote o que fez ou onde deixou as coisas. Ex.: “deixei a chave na gaveta da cozinha”, “paguei a conta de luz”.')}

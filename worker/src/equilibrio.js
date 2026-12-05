@@ -17,6 +17,11 @@ const CATEGORIAS = [
 export const DIA_MAX = 8, GAP_GERAL = 45 * 60e3, GAP_CAT = 3 * 3600e3, GAP_ROTINA = 60 * 60e3;
 
 const DE_TIPO = { water: 'agua', motivation: 'motivacao', counsel: 'motivacao', mind: 'motivacao', morning: 'rotina', night: 'rotina', lunch: 'rotina', dinner: 'rotina', selfcare: 'rotina' };
+/** o "amigo" do dia (bom dia, água, versículo, ânimo, agenda…) já tem o próprio ritmo (pcoach.js): só respeita
+    o que a pessoa desligou, sem o limite das conversas. Antes ele caía em "dica" (uma a cada 3 h, dividindo o
+    limite com stories e visitas) e a maior parte das mensagens era descartada em silêncio. */
+export const doAmigo = (tag) => String(tag || '') === 'p-amigo';
+export const categoriaDoAmigo = (kind) => DE_TIPO[kind] || (kind === 'verse' ? 'motivacao' : null);
 /** categoria da mensagem (pelo tipo, se for do coach; senão pelo tag); null = não passa pelo controle (compromisso, conversa, suporte, atualização…) */
 export function categoriaDe(tag, kind) {
   if (DE_TIPO[kind]) return DE_TIPO[kind];

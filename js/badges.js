@@ -145,7 +145,11 @@ export const tierOf = (level) => [...TIERS].reverse().find((t) => level >= t.fro
 const pad3 = (n) => String(n).padStart(3, '0');
 const artImg = (src, size, opts, alt) => `<span class="bart${opts.locked ? ' is-locked' : ''}" style="--s:${size}px"${opts.rar ? ` data-r="${opts.rar}"` : ''}><img src="${src}" alt="${String(alt || '').replace(/[&"<>]/g, (c) => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' })[c])}" width="${size}" height="${size}" decoding="async" draggable="false" onerror="this.onerror=null;setTimeout(()=>{this.src=this.src.split('?')[0]+'?r='+Date.now()},1200)">${opts.locked ? '<i class="bart__lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></i>' : ''}</span>`;
 export const crestSrc = (level) => `media/emblemas/brasoes/nivel-${pad3(tierOf(level).from)}.webp`;
-export const crest = (level, size = 96, opts = {}) => artImg(crestSrc(level), size, opts, tierOf(level).name());
+// a arte de cada faixa traz o número do PRIMEIRO nível dela (ex.: "1" até o nível 9): por cima vai o nível de verdade
+export const crest = (level, size = 96, opts = {}) => {
+  const h = artImg(crestSrc(level), size, opts, tierOf(level).name()), n = Math.max(0, Math.floor(Number(level) || 0));
+  return n === tierOf(n).from || opts.locked || size < 36 ? h : h.replace(/<\/span>$/, `<b class="bart__nv" aria-hidden="true">${n}</b></span>`);
+};
 
 /* ---------- os 105 emblemas ---------- */
 export const CATS = {

@@ -100,15 +100,11 @@ export function eventCard(e, { showDate = false, compact = false, highlight = []
       ${showDate ? `<small>${esc(e.date.slice(8))}/${esc(e.date.slice(5, 7))}</small>` : e.time && (TYPES[e.type]?.kind !== 'post' || e.duration) ? `<small>${fmtTime(fromMin(toMin(e.time) + durationOf(e)))}</small>` : ''}
     </div>
     <div class="ecard__body">
-      <div class="ecard__top">
-        ${c || isMarketing() ? logoOrType(c, e.type, 20, 6) : ''}
-        ${c || isMarketing() ? `<span class="ecard__company">${esc(c?.name || 'Sem empresa')}</span>` : ''}
-        ${typeBadge(e.type)}
-      </div>
+      ${c || (e.type && e.type !== 'outro') ? `<div class="ecard__top">${c ? `${logoOrType(c, e.type, 20, 6)}<span class="ecard__company">${esc(c.name)}</span>` : ''}${e.type && e.type !== 'outro' ? typeBadge(e.type) : ''}</div>` : ''}
       <div class="ecard__title"><span class="pfrow">${platformIcons(e, 17)}</span>${esc(e.title || TYPES[e.type]?.label || 'Evento')}</div>
         ${late ? `<span class="ecard__late ecard__late--row">${icon('alert', 12)} Atrasado${lateBy ? ` · ${lateBy >= 60 ? Math.floor(lateBy / 60) + 'h' + (lateBy % 60 ? String(lateBy % 60).padStart(2, '0') : '') : lateBy + ' min'}` : ''}</span>` : ''}
-      ${!compact && (!solo || e.location || e.visibleToClient === false) ? `<div class="ecard__meta">
-        ${solo ? '' : `${avatars(e.assignees, 20)}<span>${esc(whoText(e.assignees))}</span>`}
+      ${!compact && ((!solo && (e.assignees || []).length) || e.location || e.visibleToClient === false) ? `<div class="ecard__meta">
+        ${solo || !(e.assignees || []).length ? '' : `${avatars(e.assignees, 20)}<span>${esc(whoText(e.assignees))}</span>`}
         ${e.location ? `<span class="ecard__loc">${icon('pin', 12)}${esc(e.location)}</span>` : ''}
 
         ${e.visibleToClient === false ? `<span class="ecard__private" title="Não aparece para o cliente">${icon('eyeoff', 12)}</span>` : ''}

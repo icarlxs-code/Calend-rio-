@@ -84,6 +84,7 @@ export const fmtCountdown = (min) => {
 };
 export const greeting = () => {
   const h = new Date().getHours();
+  if (h < 5) return 'Boa noite'; // de madrugada ainda é noite
   if (h < 12) return 'Bom dia';
   if (h < 18) return 'Boa tarde';
   return 'Boa noite';

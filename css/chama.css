@@ -4,14 +4,12 @@
    avisos e movimento do app inteiro, sem mudar nenhuma função.
    Paleta da marca: laranja (o roxo do redesign virou laranja). Claro e escuro completos.
    ===================================================================== */
-@font-face { font-family: "Unbounded"; src: url("../media/fonts/unbounded-latin-wght-normal.woff2") format("woff2"); font-weight: 200 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: "Unbounded"; src: url("../media/fonts/unbounded-latin-ext-wght-normal.woff2") format("woff2"); font-weight: 200 900; font-display: swap; unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: "Jakarta"; src: url("../media/fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "Jakarta"; src: url("../media/fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2") format("woff2"); font-weight: 200 800; font-display: swap; unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 
 /* ---------- tokens (CLARO) ---------- */
 :root, :root[data-space="work"], :root[data-space="personal"] {
-  --font-display: "Unbounded", ui-rounded, system-ui, sans-serif;
+  --font-display: "Jakarta", system-ui, -apple-system, "Segoe UI", sans-serif; /* títulos sóbrios (app sério), mesma família do texto */
   --font-body: "Jakarta", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
   --brasa: #FF6B1A; --brasa-2: #FF8A3D; --chama: #FF4D2E; --ouro: #FFC233; --lima: #C6F432;
   --g-brand: linear-gradient(135deg, #FFA43A 0%, #FF6B1A 52%, #FF4D2E 100%);
@@ -87,13 +85,13 @@ body, button, input, select, textarea { font-family: var(--font-body); }
 
 /* ---------- tipografia ---------- */
 .hdr h1, .phdr h1, .sheet__head h2, .sheet__head h1, .sheet__title, .dialog h3, .block__title, .fin__h, .login h1, .login__hook, h1 {
-  font-family: var(--font-display); font-weight: 750; letter-spacing: -.035em; line-height: 1.06;
+  font-family: var(--font-display); font-weight: 800; letter-spacing: -.025em; line-height: 1.12;
 }
-.hdr h1, .phdr h1 { font-size: 30px; }
+.hdr h1, .phdr h1 { font-size: 28px; }
 .block__title { font-size: 19px; letter-spacing: -.02em; }
 .hdr__sub, .phdr__sub { font-weight: 600; color: var(--text-3); }
 /* números grandes: saldo, contadores, nível */
-.fz__big, .fz__big span, .fz__k b, .lvring__n, .wday__n, .fcc__res b, .stk__num, .gx__lvl, .fin__big { font-family: var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+.fz__big, .fz__big span, .fz__k b, .lvring__n, .wday__n, .fcc__res b, .stk__num, .gx__lvl, .fin__big { font-family: var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .fz__big { font-weight: 800; }
 .wday__n { font-weight: 700; }
 
@@ -209,9 +207,12 @@ body, button, input, select, textarea { font-family: var(--font-body); }
 
 /* ---------- Financeiro ---------- */
 .fz__comeca button .fz__tile, .fz__analise .fz__tile, .fz__analise > .fz__tile { flex: 0 0 auto; display: grid; }
-.fz__hero { border-radius: 30px; background: var(--g-brand) !important; color: #140600 !important; box-shadow: var(--glow-brasa), inset 0 1px 0 rgba(255, 255, 255, .35); }
-.fz__hero *:not(.fz__hoje):not(.fz__hoje *) { color: #140600; }
-.fz__hoje { background: rgba(20, 6, 0, .14) !important; color: #140600 !important; border-radius: 999px; }
+/* cartão do saldo: laranja mais fechado e letra branca (contraste de leitura, como em app de banco) */
+.fz__hero { border-radius: 30px; background: radial-gradient(120% 90% at 100% 0%, rgba(255, 196, 120, .35) 0%, transparent 55%), linear-gradient(150deg, #F2701E 0%, #E2551A 55%, #C7431A 100%) !important; color: #fff !important; box-shadow: var(--glow-brasa), inset 0 1px 0 rgba(255, 255, 255, .3); }
+.fz__hero *:not(.fz__hoje):not(.fz__hoje *) { color: #fff; }
+.fz__hero .fz__big { text-shadow: 0 1px 2px rgba(90, 25, 0, .25); }
+.fz__hoje { background: rgba(70, 18, 0, .26) !important; color: #fff !important; border-radius: 999px; }
+.fz__hoje b { color: #fff; }
 .fz__acts button i { background: var(--surface) !important; border: 1px solid var(--glass-line); box-shadow: var(--e-1); color: var(--accent); transition: transform var(--d-fast) var(--ease-spring); }
 .fz__acts button:active i { transform: scale(.9); }
 .fz__per b { font-family: var(--font-display); letter-spacing: -.03em; }
@@ -280,3 +281,11 @@ body, button, input, select, textarea { font-family: var(--font-body); }
 .modo { position: relative; isolation: isolate; }
 
 @media (prefers-reduced-motion: reduce) { .l-live__dot, .l-streak .ic, .l-xp > i::after { animation: none; } }
+
+/* Início: o topo (modo, saudação, stories) rola junto com a página; nada fica preso por cima do conteúdo */
+.hdr--hoje { position: relative !important; top: auto; z-index: 1; }
+.hdr--hoje .hdr__row { align-items: flex-start; }
+.hdr--hoje .hdr__titles { flex: 1 1 auto; min-width: 0; }
+.hdr--hoje .hdr__ola { white-space: normal; overflow-wrap: anywhere; }
+/* a ofensiva mora na linha da data, pequena, em vez de disputar espaço com o nome */
+.hdr__sub .l-streak { height: 22px; padding: 0 8px 0 6px; margin-left: 4px; font-size: 12px; gap: 3px; vertical-align: 1px; }

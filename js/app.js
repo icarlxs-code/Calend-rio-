@@ -1373,7 +1373,10 @@ function startApp() {
     import('./game.js').then((gm) => gm.onEvent(b, a)).catch(() => {});
   };
   store.hooks.note = (n) => import('./game.js').then((gm) => gm.onNote(n)).catch(() => {});
-  setTimeout(() => import('./game.js').then((gm) => { gm.startGame(); gm.onGame(() => refreshLevelRings()); refreshLevelRings(); }).catch((e) => console.warn('conquistas', e)), 1800);
+  setTimeout(() => import('./game.js').then((gm) => { gm.startGame();
+    // o quadrinho "Nível" do Início acompanha o nível de verdade (ele é desenhado antes de as conquistas carregarem)
+    const tile = () => { try { const L = gm.levelInfo(); document.querySelectorAll('[data-lvtile]').forEach((t) => { t.querySelector('.l-tile__big').textContent = L.level; t.querySelector('.l-xp i').style.width = `${Math.round(L.pct * 100)}%`; t.querySelector('.l-tile__foot').textContent = `${L.need.toLocaleString('pt-BR')} XP pro nível ${L.level + 1}`; }); } catch { /* ok */ } };
+    gm.onGame(() => { refreshLevelRings(); tile(); }); refreshLevelRings(); tile(); }).catch((e) => console.warn('conquistas', e)), 1800);
   // amizades: publica o cartão (nível, emblemas) e, se veio por um link de amizade, mostra o pedido
   setTimeout(() => import('./frase.js').then((F) => F.confereAvisoTocado()).catch(() => {}), 1500);
   // equipe interna: quem tem cargo vê o "Painel da equipe" em Ajustes

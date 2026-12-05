@@ -17,7 +17,7 @@ import { verifyIdToken } from './auth.js';
 import { recordAct, getBoard, adminBoard, monthlyAward, eligible as rankEligible, standing as rankStanding, weekKey as rankWeek } from './rank.js';
 import { getBill, putBill, stripe as stripeApi } from './billing.js';
 import { getDevices, saveDevices, removeDevices, addDevice, upgradeSubs } from './devices.js';
-import { runTick, planReminders, planPersonal, seedPerson, seedTodos, upgradeLegacy, usageMeter } from './tick.js';
+import { runTick, planReminders, planPersonal, seedPerson, seedTodos, upgradeLegacy, usageMeter, garanteFila } from './tick.js';
 import { dueOf } from './kvsql.js';
 import { rodaFutebol, guardaTime, tiraTime, proximos } from './futebol.js';
 import { rodaAoVivo, rodaAntes, cenaDoTime } from './fut-motor.js';
@@ -26,7 +26,7 @@ import { desabafo } from './desabafo.js';
 import { geraFala } from './fala.js';
 import { lembraAtualizar, guardaVersao } from './atualiza-aviso.js';
 import { lembraStory } from './story-lembra.js';
-import { categoriaDe, cabe } from './equilibrio.js';
+import { categoriaDe, doAmigo, categoriaDoAmigo, cabe } from './equilibrio.js';
 import { confereUnico, liberaUnico } from './unico.js';
 import { rodaPapo } from './fut-papo.js';
 import { rodaNoticias, materia } from './fut-noticia.js';
@@ -67,11 +67,13 @@ async function sendToMember(env, member, msg, pref, statuses = [], meter = null,
   if (!list.length) return 0;
   // equilíbrio: mensagens de conversa (stories, amigos, visitas, dicas, ranking) se revezam e têm limite diário
   // e respeita o que a própria pessoa escolheu (tipos ligados/desligados e quanto quer receber)
-  const cat = categoriaDe(msg && msg.tag, msg && msg.kind);
+  const amigo = doAmigo(msg && msg.tag);
+  const cat = amigo ? categoriaDoAmigo(msg.kind) : categoriaDe(msg && msg.tag, msg && msg.kind);
+  if (msg && msg.kind) { const { kind, ...rest } = msg; msg = rest; } // o tipo só serve aqui; não vai para o aparelho
   if (cat) {
     const np = await env.CAL.get(`np:${member}`, 'json'), media = (await env.CAL.get(`npm:${member}`, 'json')) || {};
     if (!quer(np, cat)) return 0;
-    if (!(await cabe(env, member, cat, Date.now(), limiteDia(np, cat, media))).ok) return 0;
+    if (!amigo && !(await cabe(env, member, cat, Date.now(), limiteDia(np, cat, media))).ok) return 0;
     await env.CAL.put(`npm:${member}`, JSON.stringify(somaEnvio(media, cat)), { expirationTtl: 30 * 86400 });
     // o link leva o tipo (?n=) para o app contar se a pessoa abriu: é assim que a média aprende
     msg = { ...msg, url: comN(msg.url, cat) };
@@ -1361,6 +1363,7 @@ export async function cronTick(env, { now = Date.now(), meter = { pushes: 0 }, m
     await safe('atualizar', lembraAtualizar(env, now, (e, m, msg, excl) => sendToMember(e, m, msg, null, [], null, excl)));
     await safe('story do dia', lembraStory(env, now, (e, m, msg) => sendToMember(e, m, msg)));
     await safe('aviso único', oneShot(env));
+    await safe('fila do amigo', garanteFila(env, now));
     await safe('vitalício (quem ganhou antes da surpresa)', vipMigrate(env, (uid) => vipNotify(env, uid)));
     await safe('vitalício (numeração sem buracos)', vipCompacta(env));
     await safe('lixeira', purgaLixeira(env, now));

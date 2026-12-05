@@ -86,7 +86,7 @@ export async function openProfilePage({ tab = 'emblemas' } = {}) {
       <div class="xpbig"><span class="xpbig__ic">${icon('sparkles', 22)}</span><div><small>XP total</small><b>${fmt(L.xp)}</b></div><div class="xpbig__m"><small>Este mês</small><b>${fmt(G.monthXp())}</b></div><button class="xpbig__rk" data-action="ranking">Ranking ${icon('right', 14)}</button></div>
       <div class="pnums2">${T.map(([ic, l, v, c]) => { const pk = snh && PEEK[l]; return `<div class="pn2${pk ? ' has-peek' : ''}${l === 'Marcados' ? ' is-cal' : ''}" style="--c:${c}"><span class="pn2__ic">${icon(ic, 18)}</span><b>${fmt(v)}</b><small>${esc(l)}</small>${pk ? `<span class="pn2__peek" data-g="${pk[2]}">${sininho(pk[0], { size: 58 })}${pk[1]}</span>` : ''}${l === 'Marcados' ? `<span class="pn2__cal">${icon('calendar', 44)}</span>` : ''}</div>`; }).join('')}</div>`;
     };
-    return `${sheetHead(esc((me.name || 'Perfil').split(' ')[0]), { left: '<button class="btn-text" data-close>Fechar</button>', right: '<button class="btn-text" data-edit>Editar</button>' })}
+    return `${sheetHead('Perfil', { left: '<button class="btn-text" data-close>Fechar</button>' })}
     <div class="prof">
       ${(() => {
         const ms = meuStory(), o = G.offensive(), nEmb = Object.keys(st.badges).length;
@@ -94,7 +94,7 @@ export async function openProfilePage({ tab = 'emblemas' } = {}) {
         <button class="prof2__pic${ms ? (ms.stories.some((x) => !x.seen) ? ' has-story' : ' has-story is-seen') : ''}${store.billing?.plan === 'lifetime' && store.billing?.vip ? ' is-vip' : ''}" data-pic aria-label="${ms ? 'Ver seu story' : 'Novo story'}">
           <span class="prof2__ring"><span class="prof2__img">${avatar(store.me, 88)}</span></span><i class="prof2__plus" data-novo role="button" aria-label="Novo story">${icon('plus', 14)}</i></button>
         <div class="prof2__right">
-          <div class="prof__name prof2__name"><b>${esc(me.name || '')}</b>${prof.phoneVerified ? `<span class="prof__ok" title="Celular confirmado">${icon('check', 11)}</span>` : ''}</div>
+          <div class="prof__name prof2__name"><b>${esc(me.name || '')}</b>${prof.phoneVerified ? `<span class="prof__ok" title="Celular confirmado">${icon('check', 11)}</span>` : ''}${mascotOn() ? `<span class="prof2__snh" aria-hidden="true">${sininho('acena', { size: 46 })}</span>` : ''}</div>
           <div class="prof2__nums">
             <div><b>${fmt(done)}</b><small>${done === 1 ? 'concluído' : 'concluídos'}</small></div>
             <div><b>${pct}</b><small>no horário</small></div>
@@ -113,7 +113,6 @@ export async function openProfilePage({ tab = 'emblemas' } = {}) {
             <small>${L.level >= 100 ? 'Nível máximo! Você é lenda.' : `${fmt(L.xp - L.cur)} / ${fmt(L.next - L.cur)} XP para o nível ${L.level + 1}`}</small></span>
         </button>
         <button class="prof2__fire${o.days >= 30 ? ' is-blue' : o.days >= 7 ? ' is-hot' : ''}" data-tab="numeros" aria-label="Ofensiva"><span class="fire fire--sm"><i></i><i></i><i></i><i class="fire__core"></i></span><b>${o.days}</b><small>${o.days === 1 ? 'dia' : 'dias'}</small></button>
-        ${mascotOn() ? `<span class="prof2__snh" aria-hidden="true">${sininho('acena', { size: 62 })}</span>` : ''}
       </div>
       <div class="prof2__btns">
         <button data-edit>Editar perfil</button>

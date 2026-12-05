@@ -23,6 +23,10 @@ const EXTRA = {
   caras: () => [['😍', 'amor'], ['🤑', 'dinheiro'], ['🤩', 'gol'], ['😎', 'de boa'], ['🥲', 'emoção']].map(([e, t], k) => `<span class="nvchip" style="--d:${0.2 + k * 0.1}s">${e} ${t}</span>`).join(''),
   conta: () => `<div class="nvcard"><i>🧾</i><span><b>Pagar o aluguel</b><small>todo dia 10 · R$ 1.500</small></span></div>`,
   conversa: () => ['A', 'L', 'C', 'B'].map((x, k) => `<span class="nvface" style="--c:${['#0A8AD8', '#E85A0C', '#05855F', '#EE732C'][k]};--d:${0.2 + k * 0.1}s">${x}<i>💬</i></span>`).join(''),
+  avisos: () => ['☀️ bom dia', '📖 versículo', '💪 motivação', '⚽ seu time'].map((x, k) => `<span class="nvchip is-on" style="--d:${0.2 + k * 0.12}s">${x}</span>`).join(''),
+  habito: () => `<div class="nvcard"><i>💇</i><span><b>Esqueceu do cabelo?</b><small>Mês passado você marcou no dia 15. Aconteceu alguma coisa?</small></span></div>`,
+  ciclo: () => ['DIU', 'Implante', 'Pílula', 'Injeção', 'Anel'].map((x, k) => `<span class="nvchip${k === 2 ? ' is-on' : ''}" style="--d:${0.2 + k * 0.1}s">${x}</span>`).join(''),
+  fin: () => `<div class="nvcard"><i>💳</i><span><b>Cartão · vence 12/12 <em class="fz__tag is-aperta">aperta</em></b><small>o Lembra diz o que pagar primeiro</small></span></div>`,
 };
 const salva = async (dados) => { const { saveProfileQuiet } = await import('./store.js'); store.profile = { ...(store.profile || {}), ...dados }; try { await saveProfileQuiet(dados); const E = await import('./views/editar-perfil.js'); await E.sincTime(store.profile); } catch { /* sobe quando a internet voltar */ } };
 const CAMPS_N = [['brasileirao', 'Brasileirão'], ['serieb', 'Série B'], ['copadobrasil', 'Copa do Brasil'], ['libertadores', 'Libertadores'], ['sulamericana', 'Sul-Americana'], ['estadual', 'Estaduais']];
@@ -54,6 +58,12 @@ const LIGA = {
 const coresDaPessoa = () => { try { return porTime(store.profile?.teamId)?.cores || null; } catch { return null; } };
 
 export const NOVIDADES = {
+  '2.50.0': [
+    { t: 'Seus avisos voltaram', s: 'O bom dia, o versículo|e a motivação voltaram a chegar todo dia, no seu horário.', m: 'feliz', c: 'abre', arte: '04-fe-versiculo', v: 'fe', extra: 'avisos' },
+    { t: 'Eu aprendo seu ritmo', s: 'Marcou cabelo todo dia 15?|Se este mês esquecer, eu pergunto se aconteceu alguma coisa.', m: 'feliz', c: 'assist', arte: '12-lembrete', v: 'beleza', extra: 'habito' },
+    { t: 'Ciclo do seu jeito', s: 'DIU, implante, pílula ou injeção:|eu ajusto os avisos e te ajudo a entender os sintomas.', m: 'amor', c: 'perfil', arte: '08-saude-remedio', v: 'saude', extra: 'ciclo', acao: { label: 'Abrir meu ciclo', go: () => import('./ciclo.js').then((m) => m.openCiclo()) } },
+    { t: 'Financeiro mais claro', s: 'Cada conta com a etiqueta|pode pagar, aperta ou não dá. Sem repetir nada.', m: 'feliz', c: 'assist', arte: '21-contas', v: 'dinheiro', extra: 'fin', acao: { label: 'Ver meu financeiro', go: () => import('./financas.js').then((m) => m.openFinancas()) } },
+  ],
   '2.34.0': [
     { t: 'Quem tá online', s: 'A bolinha verde|mostra quem está on-line agora. E o rostinho do lado das mensagens abre direto quem você mais conversa.', m: 'surpreso', c: 'conversa', arte: '19-socializar', v: 'digita', extra: 'conversa' },
     { t: 'Olhando seu perfil', s: 'Te aviso na hora:|cada visita no seu perfil chega no celular. E se a pessoa voltar de novo… eu conto quantas vezes 👀', m: 'surpreso', c: 'perfil', arte: '19-socializar', v: 'digita', cara: 'estrelado' },
