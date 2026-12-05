@@ -1,9 +1,10 @@
 {
-  "version": "2.52.0",
+  "version": "2.52.1",
   "date": "2026-12-05",
   "min": "2.34.0",
-  "title": "Minha saúde: acompanhamento inteligente no Meu ciclo",
+  "title": "Diário dos avisos",
   "notes": [
+    "Novo: \"Ver o que o servidor enviou\" nas notificações mostra cada aviso dos últimos 3 dias e o que aconteceu com ele (chegou, foi segurado ou recusado).",
     "Minha saúde (dentro do Meu ciclo): registre sintomas entre 121 do catálogo (ligados à ontologia clínica HPO) e o Lembra acompanha a evolução: novo, voltou, piorou, melhorou, passou, recorrente.",
     "O mascote faz poucas perguntas por dia (sim/não, opções, escala), adaptadas ao que você contou, sem repetir.",
     "Perfil com método e datas (implante, DIU, injeção com intervalo prescrito, pílula e esquecimentos), cirurgias, exames e remédios.",

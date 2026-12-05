@@ -515,6 +515,7 @@ const actions = {
   'notify-enable': () => settingsActions.notifyEnable(),
   'vip-card': () => import('./vip.js').then((v) => v.openVipReveal({ cardOnly: true })),
   'notify-test': () => settingsActions.notifyTest(),
+  'notif-diario': () => import('./notif-diario.js').then((m) => m.abreDiario()),
   'coach-test': () => settingsActions.coachTest(),
   'onboarding-again': () => settingsActions.onboardingAgain(),
   export: () => settingsActions.export(),

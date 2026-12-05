@@ -60,12 +60,18 @@ async function getVapid(env) {
 
 /* Manda para todos os aparelhos de uma pessoa, respeitando as preferências do aparelho.
    meter.pushes conta as tentativas (o relógio para o lote antes de passar do limite grátis). */
+/* diário de entrega de cada pessoa (últimos 3 dias): o que o servidor tentou mandar e o que aconteceu.
+   Só tipo e resultado — nunca o texto do aviso. É o que responde "por que chegou pouco?". */
+export async function anotaEntrega(env, member, k, r) {
+  try { const c = `nlog:${member}`, L = (await env.CAL.get(c, 'json')) || []; L.push({ at: Date.now(), k: String(k || '?').slice(0, 24), r: String(r).slice(0, 60) }); await env.CAL.put(c, JSON.stringify(L.slice(-120)), { expirationTtl: 3 * 86400 }); } catch { /* o diário nunca atrapalha o envio */ }
+}
 async function sendToMember(env, member, msg, pref, statuses = [], meter = null, excluir = []) {
+  const tipo = (msg && (msg.kind || msg.tag)) || '?';
   // última barreira: nome de remédio nunca sai em título ou texto de aviso (mesmo de uma versão antiga do app)
   if (msg && (msg.title || msg.body)) { const title = escondeNome(msg.title), body = escondeNome(msg.body); if (title !== msg.title || body !== msg.body) msg = { ...msg, title, body }; }
   const devs = await getDevices(env, member);
   const list = Object.entries(devs).filter(([id, d]) => !excluir.includes(id) && !(pref && d.prefs && d.prefs[pref] === false));
-  if (!list.length) return 0;
+  if (!list.length) { await anotaEntrega(env, member, tipo, Object.keys(devs).length ? `desligado no aparelho (${pref})` : 'nenhum aparelho com aviso ativo'); return 0; }
   // equilíbrio: mensagens de conversa (stories, amigos, visitas, dicas, ranking) se revezam e têm limite diário
   // e respeita o que a própria pessoa escolheu (tipos ligados/desligados e quanto quer receber)
   const amigo = doAmigo(msg && msg.tag);
@@ -73,8 +79,8 @@ async function sendToMember(env, member, msg, pref, statuses = [], meter = null,
   if (msg && msg.kind) { const { kind, ...rest } = msg; msg = rest; } // o tipo só serve aqui; não vai para o aparelho
   if (cat) {
     const np = await env.CAL.get(`np:${member}`, 'json'), media = (await env.CAL.get(`npm:${member}`, 'json')) || {};
-    if (!quer(np, cat)) return 0;
-    if (!amigo && !(await cabe(env, member, cat, Date.now(), limiteDia(np, cat, media))).ok) return 0;
+    if (!quer(np, cat)) { await anotaEntrega(env, member, tipo, `tipo desligado (${cat})`); return 0; }
+    if (!amigo) { const c = await cabe(env, member, cat, Date.now(), limiteDia(np, cat, media)); if (!c.ok) { await anotaEntrega(env, member, tipo, `segurado: ${c.motivo}`); return 0; } }
     await env.CAL.put(`npm:${member}`, JSON.stringify(somaEnvio(media, cat)), { expirationTtl: 30 * 86400 });
     // o link leva o tipo (?n=) para o app contar se a pessoa abriu: é assim que a média aprende
     msg = { ...msg, url: comN(msg.url, cat) };
@@ -100,6 +106,7 @@ async function sendToMember(env, member, msg, pref, statuses = [], meter = null,
     }
   }));
   if (dead.length) await removeDevices(env, member, dead);
+  await anotaEntrega(env, member, tipo, `${sent}/${list.length} aparelho(s)${statuses.length ? ' · ' + statuses.join(',') : ''}${dead.length ? ` · ${dead.length} inscrição vencida removida` : ''}`);
   return sent;
 }
 
@@ -295,7 +302,7 @@ async function joinedProof(env, token, owner, uid) {
 }
 
 /* Limite de pedidos por minuto (por pessoa e por rota). Protege contra abuso e contra derrubar o servidor. */
-const LIMITS = { '/friends/achar': 20, '/friends/id': 15, '/futebol': 20, '/admin/grant': 30, '/admin/nudge-update': 20, '/log': 10, '/notify': 60, '/schedule': 30, '/personal': 30, '/frase-queixa': 20, '/coach': 20, '/ask': 15, '/desabafo': 8, '/saude/ia': 10, '/fala': 20, '/tidy': 20, '/billing/checkout': 8, '/billing/portal': 8, '/billing/store-verify': 10, '/billing/trial': 5, '/subscribe': 10, '/unsubscribe': 10, '/test': 6, '/coach-test': 4, '/pnudge-test': 4, '/account/delete': 3, '/share/sync': 20, '/seen': 20, '/support/send': 10, '/support/thread': 30, '/support/inbox': 30, '/support/reply': 30, '/rank/act': 40, '/rank/board': 20, '/rank/admin': 20, '/friends/link': 10, '/friends/open': 20, '/friends/answer': 30, '/friends/remove': 20, '/friends/card': 10, '/friends/list': 30, '/friends/story-post': 6, '/friends/story-delete': 10, '/friends/stories': 30, '/friends/story-view': 90, '/friends/story-viewers': 20, '/friends/story-like': 60, '/friends/story-comment': 15, '/friends/story-comments': 60, '/friends/story-comment-del': 30, '/friends/story-repost': 6, '/friends/msg-send': 40, '/friends/msg-list': 60, '/friends/msg-media': 90, '/friends/msg-react': 60, '/friends/msg-del': 30, '/friends/convs': 40, '/friends/visit': 30, '/friends/visitors': 20, '/friends/visibilidade': 20, '/prefs/notif': 20, '/conta/unico': 20, '/futebol/noticia': 30, '/musica/busca': 40, '/musica/trecho': 60, '/notif/abriu': 60, '/friends/report': 10, '/friends/block': 10, '/friends/public': 60, '/friends/request': 15, '/friends/contacts': 4, '/friends/suggest': 20, '/friends/email': 15, '/friends/perto': 10, '/friends/close': 30, '/friends/dismiss': 30, '/friends/ping': 40, '/staff/me': 30, '/staff/list': 20, '/staff/set': 20, '/staff/remove': 20, '/staff/metrics': 20, '/staff/reports': 20, '/staff/report-action': 30, '/lb/report': 20, '/lb/board': 40 };
+const LIMITS = { '/friends/achar': 20, '/friends/id': 15, '/futebol': 20, '/admin/grant': 30, '/admin/nudge-update': 20, '/log': 10, '/notify': 60, '/schedule': 30, '/personal': 30, '/frase-queixa': 20, '/coach': 20, '/ask': 15, '/desabafo': 8, '/saude/ia': 10, '/notif/diario': 20, '/fala': 20, '/tidy': 20, '/billing/checkout': 8, '/billing/portal': 8, '/billing/store-verify': 10, '/billing/trial': 5, '/subscribe': 10, '/unsubscribe': 10, '/test': 6, '/coach-test': 4, '/pnudge-test': 4, '/account/delete': 3, '/share/sync': 20, '/seen': 20, '/support/send': 10, '/support/thread': 30, '/support/inbox': 30, '/support/reply': 30, '/rank/act': 40, '/rank/board': 20, '/rank/admin': 20, '/friends/link': 10, '/friends/open': 20, '/friends/answer': 30, '/friends/remove': 20, '/friends/card': 10, '/friends/list': 30, '/friends/story-post': 6, '/friends/story-delete': 10, '/friends/stories': 30, '/friends/story-view': 90, '/friends/story-viewers': 20, '/friends/story-like': 60, '/friends/story-comment': 15, '/friends/story-comments': 60, '/friends/story-comment-del': 30, '/friends/story-repost': 6, '/friends/msg-send': 40, '/friends/msg-list': 60, '/friends/msg-media': 90, '/friends/msg-react': 60, '/friends/msg-del': 30, '/friends/convs': 40, '/friends/visit': 30, '/friends/visitors': 20, '/friends/visibilidade': 20, '/prefs/notif': 20, '/conta/unico': 20, '/futebol/noticia': 30, '/musica/busca': 40, '/musica/trecho': 60, '/notif/abriu': 60, '/friends/report': 10, '/friends/block': 10, '/friends/public': 60, '/friends/request': 15, '/friends/contacts': 4, '/friends/suggest': 20, '/friends/email': 15, '/friends/perto': 10, '/friends/close': 30, '/friends/dismiss': 30, '/friends/ping': 40, '/staff/me': 30, '/staff/list': 20, '/staff/set': 20, '/staff/remove': 20, '/staff/metrics': 20, '/staff/reports': 20, '/staff/report-action': 30, '/lb/report': 20, '/lb/board': 40 };
 const hits = new Map();
 export function tooMany(key, max, now = Date.now()) {
   const h = hits.get(key);
@@ -1288,6 +1295,10 @@ async function handle(req, env) {
     return reply(env, req, { ok: true, ...r });
   }
   // conversa curtinha do mascote ("vocês estão bem?" → não → o que aconteceu): nada é guardado
+  if (url.pathname === '/notif/diario') {
+    const devs = await getDevices(env, me.id), D = dueOf(env);
+    return reply(env, req, { aparelhos: Object.values(devs).map((d) => ({ desde: d.at || d.createdAt || null, prefs: d.prefs || {} })), proximo: await D.get(`amg:${me.id}`), perfil: !!(await env.CAL.get(`pprofile:${me.id}`)), diario: ((await env.CAL.get(`nlog:${me.id}`, 'json')) || []).slice(-80) });
+  }
   if (url.pathname === '/saude/ia') return reply(env, req, await saudeIa(env, body));
   if (url.pathname === '/desabafo') {
     const r = await desabafo(env, { texto: body.texto, vida: body.vida, pronome: clean(body.pronome, 2) });
