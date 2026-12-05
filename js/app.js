@@ -1,5 +1,6 @@
 /* Inicialização, navegação e ações globais */
 import { avisaApagado, openLixeira } from './lixeira.js';
+import { decoraAjustes } from './views/aj2.js';
 import { ehRemedio, avisoRemedio } from '../functions/remedio.js';
 import { cena, momento, boneco3d, pose3d, aquece3d } from './cena.js';
 import { say } from './sininho.js';
@@ -294,6 +295,7 @@ function recolhe(view, pessoal) {
     h.insertAdjacentHTML('beforeend', icon('down', 18));
   });
   const acc = [...view.querySelectorAll('.page > .acc')];
+  try { decoraAjustes(view); } catch (e) { console.warn('ajustes', e); }
   if (pessoal || acc.length < 5) return;
   const GRUPOS = [['Você', /conta|usando|apar|dia de trabalho/i], ['Avisos e ajuda', /notifica|assistente|lembretes|hor[aá]rios/i], ['App e dados', /./]];
   const marca = document.createComment(''); acc[0].before(marca);

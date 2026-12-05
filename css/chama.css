@@ -711,3 +711,42 @@ div.sd3-obs { cursor: default; }
 .cz3-ult__ic { width: 40px; height: 40px; flex: none; border-radius: 14px; display: grid; place-items: center; color: #E91E63; background: color-mix(in srgb, #E91E63 14%, transparent); }
 .cz2-met.is-larga { grid-column: 1 / -1; min-height: 96px; }
 @media (max-width: 360px) { .cz3-grid span { font-size: 12.5px; } .cz3-ring__c b { font-size: 54px; } }
+
+/* ===== Ajustes V2 (2.55.0): cartão de perfil + linhas com ícone colorido ===== */
+.aj2 { position: relative; overflow: hidden; padding: 18px; border-radius: 26px; color: #fff; isolation: isolate;
+  background: radial-gradient(120% 90% at 100% 0%, #ff8a3d55, transparent 60%), radial-gradient(90% 80% at 0% 100%, #ff4f7b33, transparent 60%), linear-gradient(160deg, #2a160d, #120a06);
+  box-shadow: 0 10px 30px -14px #ff6b1a66; }
+.aj2__top { display: flex; align-items: center; gap: 14px; }
+.aj2__av { flex: none; padding: 3px; border: 0; border-radius: 50%; background: conic-gradient(#ff6b1a, #ffc23d, #ff4f7b, #ff6b1a); cursor: pointer; }
+.aj2__av .avatar { box-shadow: 0 0 0 3px #1a0e08; }
+.aj2__ini { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #1a0e08; color: #ffb27a; }
+.aj2__id { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.aj2__id b { font-size: 21px; font-weight: 800; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aj2__id small { font-size: 14px; color: #ffffffb3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aj2__ed { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: #ffffff1f; color: #fff; font: 800 14px/1 inherit; cursor: pointer; }
+.aj2__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+.aj2__st { display: grid; align-content: start; gap: 4px; min-width: 0; padding: 10px 12px; border: 0; border-radius: 16px; background: #ffffff14; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+div.aj2__st { cursor: default; }
+.aj2__st span { display: block; font-size: 13px; font-weight: 700; color: #ffffffb3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aj2__st b { font-size: 24px; font-weight: 800; line-height: 1.05; }
+.aj2__st b small { font-size: 13px; font-weight: 700; color: #ffffffb3; }
+.aj2__st .l-xp { display: block; height: 5px; margin-top: 2px; border-radius: 99px; background: #ffffff26; overflow: hidden; }
+.aj2__st .l-xp > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ff6b1a, #ffc23d); }
+.aj2__av:focus-visible, .aj2__ed:focus-visible, .aj2__st:focus-visible { outline: 3px solid #ffc23d; outline-offset: 2px; }
+.page > .aj2 + .block, .page > .aj2 + .glist, .page > .aj2 + section { margin-top: 0; }
+
+/* cada assunto: ícone num quadradinho colorido, nome e uma frase curta */
+.acc > .block__title { min-height: 64px; gap: 12px; padding: 10px 14px; border-radius: 18px; }
+.acc > .block__title > .aj2-ic { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 10px; background: var(--c, #8E8E93); color: #fff; }
+.acc > .block__title > .aj2-ic > .ic { display: block; margin: 0; color: #fff; stroke-width: 2.2; }
+.acc > .block__title > .aj2-tx { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.acc > .block__title > .aj2-tx b { font-size: 16px; font-weight: 700; color: var(--text); }
+.glist__txt b { font-weight: 700; }
+.acc > .block__title > .aj2-tx small { font-size: 13px; font-weight: 600; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc.is-open > .block__title { box-shadow: 0 0 0 2px color-mix(in srgb, var(--c, var(--accent)) 0%, var(--accent) 60%), var(--shadow); }
+.page > .acc + .acc { margin-top: -16px; }
+.accg { gap: 8px; }
+.accg__t { margin: 10px 6px 2px; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
+.ppage > .btn--soft.btn--block[data-action="lixeira"], .ppage > .btn--soft.btn--block[data-action="logout"] { min-height: 56px; border-radius: 18px; }
+.ppage > .btn--soft.btn--block[data-action="logout"] { color: var(--danger); }
+.memo__t:empty { display: none; }

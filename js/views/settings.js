@@ -1,5 +1,6 @@
 /* Ajustes: perfil, lembretes, sincronização, backup */
 import { avisaApagado, listaHtml } from '../lixeira.js';
+import { perfilHero } from './aj2.js';
 import { humorOn } from '../humor.js';
 import { iaStatus } from '../ia-consent.js';
 import { coachTest } from '../coach.js';
@@ -35,6 +36,7 @@ export function renderSettings() {
     <div class="hdr__row"><div class="hdr__titles"><p class="hdr__eyebrow">${esc(CONFIG.appName)}</p><h1>Ajustes</h1></div></div>
   </header>
   <div class="page">
+    ${perfilHero({ n: store.state.events.filter((e) => !e.deleted).length })}
     ${store.solo ? planSection() : ''}
     <section class="block">
       <div class="glist">

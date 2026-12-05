@@ -1,18 +1,17 @@
 {
-  "version": "2.54.0",
-  "build": "zk2jbh2i",
+  "version": "2.55.0",
+  "build": "yyrnhybh",
   "date": "2026-12-05",
   "min": "2.34.0",
-  "title": "Minha saúde que entende",
+  "title": "Saber quando procurar o médico",
   "notes": [
-    "Minha saúde com o visual novo do Lembra: o cartão \"Seu quadro\" no topo, a lista \"O que o Lembra entendeu\" e cada sintoma num bloco com a nota e os últimos 7 dias.",
-    "Avisos na medida: ligar 192 só aparece quando você marca um sinal de alarme (desmaio, dor no ombro, falta de ar, sangramento forte, dor que começou de repente). Dor forte há mais de um dia vira \"procure atendimento hoje\"; dor com corrimento vira \"levar à consulta\".",
-    "Todo aviso tem \"Por que estou vendo isso?\": mostra exatamente o que você registrou que levou a ele, com a fonte.",
-    "O Lembra cruza método, ciclo e sintomas: sangramento com pílula contínua, sangramento poucos dias depois da menstruação, ciclo curto, atraso e dois métodos marcados ao mesmo tempo aparecem explicados, com a pergunta para levar ao médico.",
-    "Um método só: ao confirmar o seu método, o Meu ciclo passa a usar o mesmo.",
-    "Nova pergunta \"Junto com a dor, está acontecendo algum destes agora?\": marque os sinais ou toque em \"Nenhum destes\".",
-    "Com internet, a IA do Lembra explica o seu quadro em poucas frases (sem nome, datas ou textos seus) e o app mostra se está salvo na sua conta.",
-    "Resumo para a consulta (PDF) reorganizado: resumo, pontos de atenção com a base de cada um, cada sintoma com as datas, ciclo, remédios e perguntas para levar."
+    "Minha saúde agora usa protocolos oficiais de ginecologia (ACOG, CDC, NICE, NHS, ASRM, MedlinePlus e Ministério da Saúde) para dizer quando algo não é normal e quando procurar atendimento.",
+    "Novo guia \"Quando procurar o médico\": os sinais em três níveis (agora, hoje, em breve). Toque em um sinal para registrar e o Lembra cruza com o seu ciclo, o seu método e o que você já anotou.",
+    "Cada ponto de atenção mostra o que fazer e \"O que o profissional costuma investigar\", do mais urgente para o mais comum, com a fonte. São possibilidades, não diagnóstico.",
+    "Novos sinais de urgência: dor súbita de um lado com enjoo, dor na pelve com febre e corrimento, não conseguir urinar, perda de força nas pernas, barriga inchando durante estimulação ovariana e sinais de alerta na gravidez e no pós-parto.",
+    "O Lembra acompanha a sua evolução: corrimento ou infecção urinária que sempre voltam, cólica que piora a cada mês, dor que acompanha o ciclo, inchaço que não passa, menstruação muito longa ou com coágulos, atraso longo e tempo tentando engravidar conforme a idade.",
+    "Meu ciclo redesenhado: anel com \"Faltam N dias\", previsão, ações rápidas (menstruação, sintomas, pílula do dia seguinte, relação, testes, mais), cartão Minha saúde e \"Quando foi sua última menstruação?\".",
+    "Ajustes no visual novo: cartão de perfil com nível, dias seguidos e o que você guardou, e cada opção com ícone colorido e uma frase explicando o que tem dentro."
   ],
-  "builtAt": "2026-12-05T10:11:09.541Z"
+  "builtAt": "2026-12-05T13:03:52.801Z"
 }

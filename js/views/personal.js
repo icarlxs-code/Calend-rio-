@@ -30,6 +30,7 @@ import { suggestions, addSuggestion, hideSuggestion, forYouLead } from '../foryo
 import { agruparInicio } from '../inicio-pessoal.js';
 import { sininho, greetLine, interactive, say, alive, vivo, veste } from '../sininho.js';
 import { offensive, levelInfo } from '../game.js';
+import { perfilHero } from './aj2.js';
 import { esc, todayKey, addDays, dayLabel, fmtTime, fromKey, toKey, diffDays, greeting, fmtDayLong, monthKey, addMonths, fmtMonth, fmtDayShort, WD_SHORT, WD_LETTER, MONTHS } from '../utils.js';
 
 const firstName = () => store.member(store.me)?.name || '';
@@ -258,7 +259,6 @@ function renderMemos() {
 
 /* ---------- Ajustes do Pessoal ---------- */
 function renderPSettings() {
-  const me = store.member(store.me);
   const prefs = personal.prefs;
   const perm = push.permission();
   const install = push.needsInstall();
@@ -266,11 +266,7 @@ function renderPSettings() {
   const totals = { events: personal.events.length, lists: personal.lists.length, bdays: birthdays().length };
   return `${header(`${icon('lock', 11)} Só você vê`, 'Ajustes')}
   <div class="page ppage">
-    <div class="pprofile">
-      ${me ? avatar(me.id, 56) : ''}
-      <div><strong>${esc(me?.name || 'Você')}</strong><small>${esc(store.user?.email || '')}</small></div>
-      ${store.solo ? `<button class="btn btn--soft btn--sm" data-action="edit-profile" style="margin-left:auto">Editar</button>` : ''}
-    </div>
+    ${perfilHero({ pessoal: true, n: totals.events + totals.lists, nTxt: 'Guardados' })}
     <div class="glist"><button class="glist__row" data-action="space" data-space="work"><span class="glist__ic" style="--c:#1C1C1E">${icon('briefcase', 18)}</span><span class="glist__txt"><b>Ir para o Trabalho</b><small>${store.team.length > 1 ? (isMarketing() ? 'Agenda da dupla, empresas e clientes' : 'Agenda compartilhada da equipe') : isMarketing() ? 'Suas empresas e clientes' : 'Seus compromissos de trabalho'}</small></span>${icon('right', 16)}</button></div>
 
     ${section(`${icon('bell', 16)} Avisos no celular`, `

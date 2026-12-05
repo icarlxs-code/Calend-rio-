@@ -58,6 +58,12 @@ const LIGA = {
 const coresDaPessoa = () => { try { return porTime(store.profile?.teamId)?.cores || null; } catch { return null; } };
 
 export const NOVIDADES = {
+  '2.55.0': [
+    { t: 'Quando procurar o médico', s: 'Sinais que não esperam:|eu cruzo o que você anota com protocolos oficiais e mostro quando é hora de ir.', m: 'amor', c: 'assist', arte: '08-saude-remedio', v: 'saude', acao: { label: 'Ver os sinais', go: () => import('./saude/tela.js').then((m) => m.openGuia()) } },
+    { t: 'O que pode ser', s: 'Do mais urgente ao mais comum:|o que o médico costuma investigar, com a fonte. Sem diagnóstico, sem susto.', m: 'feliz', c: 'conversa', arte: '28-calma', v: 'amor', acao: { label: 'Abrir Minha saúde', go: () => import('./saude/tela.js').then((m) => m.openSaude()) } },
+    { t: 'Meu ciclo novo', s: 'Faltam quantos dias?|O anel mostra na hora, e tudo o que você faz fica a um toque.', m: 'feliz', c: 'abre', arte: '12-lembrete', v: 'digita', acao: { label: 'Abrir meu ciclo', go: () => import('./ciclo.js').then((m) => m.openCiclo()) } },
+    { t: 'Ajustes com a sua cara', s: 'Seu perfil no topo:|nível, dias seguidos e tudo o que você guardou. Cada opção explicada.', m: 'feliz', c: 'perfil', arte: '11-conquista-semana', v: 'digita' },
+  ],
   '2.54.0': [
     { t: 'Minha saúde que entende', s: 'Eu cruzo tudo:|seu método, seu ciclo e o que você sente. Se algo não bate, eu mostro e explico por quê.', m: 'feliz', c: 'assist', arte: '08-saude-remedio', v: 'saude', acao: { label: 'Abrir Minha saúde', go: () => import('./saude/tela.js').then((m) => m.openSaude()) } },
     { t: 'Sem susto à toa', s: 'Aviso na medida:|192 só quando você marca um sinal de alarme. O resto eu acompanho com você, dia a dia.', m: 'amor', c: 'conversa', arte: '28-calma', v: 'amor' },
