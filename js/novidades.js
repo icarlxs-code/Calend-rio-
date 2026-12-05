@@ -58,6 +58,11 @@ const LIGA = {
 const coresDaPessoa = () => { try { return porTime(store.profile?.teamId)?.cores || null; } catch { return null; } };
 
 export const NOVIDADES = {
+  '2.54.0': [
+    { t: 'Minha saúde que entende', s: 'Eu cruzo tudo:|seu método, seu ciclo e o que você sente. Se algo não bate, eu mostro e explico por quê.', m: 'feliz', c: 'assist', arte: '08-saude-remedio', v: 'saude', acao: { label: 'Abrir Minha saúde', go: () => import('./saude/tela.js').then((m) => m.openSaude()) } },
+    { t: 'Sem susto à toa', s: 'Aviso na medida:|192 só quando você marca um sinal de alarme. O resto eu acompanho com você, dia a dia.', m: 'amor', c: 'conversa', arte: '28-calma', v: 'amor' },
+    { t: 'Resumo de consulta', s: 'PDF organizado:|pontos de atenção, cada sintoma com as datas, o ciclo e as perguntas para levar.', m: 'feliz', c: 'perfil', arte: '12-lembrete', v: 'digita' },
+  ],
   '2.53.0': [
     { t: 'Minha saúde mais simples', s: 'Um botão por vez:|no topo só o que fazer hoje. O resto fica arrumadinho embaixo.', m: 'feliz', c: 'assist', arte: '08-saude-remedio', v: 'saude', acao: { label: 'Abrir Minha saúde', go: () => import('./saude/tela.js').then((m) => m.openSaude()) } },
     { t: 'Errou? Tem Desfazer', s: 'Salvou sem querer?|Toque em Desfazer. E dá para editar ou apagar cada registro e cada resposta.', m: 'amor', c: 'conversa', arte: '28-calma', v: 'amor' },

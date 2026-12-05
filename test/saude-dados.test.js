@@ -32,3 +32,40 @@ test('dados: registrar, responder pergunta, memória e exclusão', () => {
   assert.match(D.exporta(), /dor-cabeca/);
   D.apagaTudo(); assert.equal(D.estado().registros.length, 0); assert.ok(!D.temConsentimento());
 });
+test('várias escolhas: o sinal marcado vira alerta; "Nenhum destes" não alarma e não repete as perguntas', async () => {
+  const M = await import('../js/saude/motor.js');
+  P.startPersonal(); D.daConsentimento();
+  D.registra('dor-pelvica', { intensidade: 6 });
+  const acha = () => D.proximasPerguntas([], { max: 12 }).find((x) => x.k === 'sinais_dor');
+  const q = acha(); assert.ok(q, 'a pergunta de sinais aparece para a dor');
+  D.salvaRespostas([{ q, v: [] }]);
+  let an = D.ve();
+  assert.ok(!an.alertas.some((a) => a.nivel === 'emergencia'), 'nenhum sinal: sem 192');
+  const r = D.estado().registros.find((x) => x.sintoma === 'dor-pelvica');
+  assert.equal(r.respostas.subita, 'não'); assert.equal(r.respostas.dor_ombro, 'não');
+  assert.ok(!D.proximasPerguntas([], { max: 12 }).some((x) => ['subita', 'dor_ombro', 'tontura_sangue'].includes(x.k)), 'as perguntas já respondidas pela lista não voltam');
+  assert.deepEqual(M.respostasVisiveis(r.respostas).map(([k]) => k), ['sinais_dor'], 'o resumo mostra só a lista, sem repetir cada sinal');
+  // mudou: agora tem dor na ponta do ombro → emergência com o porquê
+  const alt = D.alteraResposta('dor-pelvica', 'sinais_dor', ['Dor na ponta do ombro']);
+  assert.ok(alt);
+  an = D.ve();
+  const em = an.alertas.find((a) => a.nivel === 'emergencia');
+  assert.ok(em, 'sinal de alarme marcado → atendimento agora');
+  assert.equal(em.titulo, 'Dor no pé da barriga com sinal de alarme');
+  assert.ok(em.porque.some((p) => /ombro/.test(p)), 'explica por quê');
+  alt.desfaz();
+  assert.ok(!D.ve().alertas.some((a) => a.nivel === 'emergencia'), 'desfazer volta como estava');
+  D.apagaTudo();
+});
+test('relatório: aviso de dor no pé da barriga não repete a observação "dor forte hoje"', () => {
+  P.startPersonal(); D.daConsentimento();
+  savePersonal2({ kind: 'saude', tipo: 'registro', sintoma: 'dor-pelvica', date: addDays(t, -1), intensidade: 8, status: 'presente', respostas: {} });
+  savePersonal2({ kind: 'saude', tipo: 'registro', sintoma: 'dor-pelvica', date: t, intensidade: 9, status: 'presente', respostas: {} });
+  const an = D.ve();
+  assert.ok(an.alertas.some((a) => a.regra === 'pelve-subita' && a.nivel === 'hoje'));
+  assert.ok(!an.observacoes.some((o) => o.id === 'dor-forte'));
+  const R = D.relat();
+  assert.equal(R.pontos.filter((p) => /dor forte/i.test(p.titulo)).length, 1);
+  D.apagaTudo();
+});
+function savePersonal2(x) { return P.savePersonal(x); }

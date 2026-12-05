@@ -6,6 +6,7 @@
 import { personal, savePersonal, removePersonal, restorePersonal, savePrefs } from '../personal.js';
 import { todayKey, addDays } from '../utils.js';
 import { analisa, relatorio, catalogo, investigacao, VERSAO_MOTOR } from './motor.js';
+import { periodosDe } from './coerencia.js';
 
 const S = () => personal.items.filter((x) => x.kind === 'saude');
 const doTipo = (t) => S().filter((x) => x.tipo === t);
@@ -16,13 +17,25 @@ export function menstruacoes() {
   const d = [...new Set(personal.items.filter((x) => x.kind === 'ciclo' && x.menstru).map((x) => x.date))].sort(), s = new Set(d);
   return d.filter((k) => !s.has(addDays(k, -1)));
 }
-/* o método que já existia no Meu ciclo vale como método atual se não houver outro cadastrado aqui */
+/* UM método só: o Meu ciclo e a Minha saúde escrevem no mesmo lugar lógico. Vale a escolha MAIS RECENTE, feita
+   em qualquer uma das duas telas; as anteriores ficam como histórico (ativo:false). */
+const ativoM = (m) => m.ativo !== false && !m.fim;
 function metodosComLegado() {
   const M = doTipo('metodo');
   const leg = um('ciclo-metodo');
-  if (leg && leg.metodo && leg.metodo !== 'nenhum' && !M.some((m) => m.ativo !== false && !m.fim)) M.push({ id: 'ciclo-metodo', tipo: 'metodo', metodo: leg.metodo, inicio: leg.inicio || null, insercao: leg.colocado || null, ultimaAplicacao: leg.dose || null, legado: true });
-  return M;
+  const atual = M.filter(ativoM).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+  if (leg && leg.metodo && (!atual || ((leg.updatedAt || 0) > (atual.updatedAt || 0) && leg.metodo !== atual.metodo))) {
+    const out = M.map((m) => (ativoM(m) ? { ...m, ativo: false, substituido: true } : m));
+    if (leg.metodo !== 'nenhum') out.push({ id: 'ciclo-metodo', tipo: 'metodo', metodo: leg.metodo, inicio: leg.inicio || null, insercao: leg.colocado || null, ultimaAplicacao: leg.dose || null, updatedAt: leg.updatedAt, legado: true });
+    return out;
+  }
+  // mais de um ativo na saúde: o mais recente vale, os outros viram histórico
+  return M.map((m) => (ativoM(m) && atual && m.id !== atual.id ? { ...m, ativo: false, substituido: true } : m));
 }
+/* dados do Meu ciclo que a análise cruza: períodos de menstruação e pílula do dia seguinte */
+export const periodos = () => periodosDe(personal.items.filter((x) => x.kind === 'ciclo' && x.menstru).map((x) => x.date));
+const emergencias = () => personal.items.filter((x) => x.kind === 'ciclo' && x.pilula).map((x) => x.date);
+const ctxCiclo = () => ({ menstruacoes: menstruacoes(), periodos: periodos(), emergencia: emergencias() });
 /* sintomas marcados no Meu ciclo antigo que existem no catálogo entram no histórico também */
 function registrosComLegado() {
   const R = doTipo('registro');
@@ -40,8 +53,8 @@ export function estado() {
 export const temConsentimento = () => !!um('saude-consentimento')?.aceito;
 export const daConsentimento = () => savePersonal({ id: 'saude-consentimento', kind: 'saude', tipo: 'consentimento', aceito: true, em: new Date().toISOString(), versao: 1 });
 
-export const ve = (hoje = todayKey(), nome = '') => analisa(estado(), hoje, { nome, menstruacoes: menstruacoes() });
-export const relat = (hoje = todayKey(), nome = '', dias = 90) => relatorio(estado(), hoje, { nome, dias, menstruacoes: menstruacoes() });
+export const ve = (hoje = todayKey(), nome = '') => analisa(estado(), hoje, { nome, ...ctxCiclo() });
+export const relat = (hoje = todayKey(), nome = '', dias = 90) => relatorio(estado(), hoje, { nome, dias, ...ctxCiclo() });
 export const perguntasDeHoje = (hoje = todayKey(), max = 3) => investigacao(estado(), hoje, { max });
 
 export const salvaPerfil = (p) => savePersonal({ ...(um('saude-perfil') || {}), ...p, id: 'saude-perfil', kind: 'saude', tipo: 'perfil' });
@@ -56,6 +69,13 @@ function lembraPergunta(chave, hoje) {
 export function registra(sintoma, { hoje = todayKey(), intensidade = null, status = 'presente', origem = 'manual', nota = '' } = {}) {
   const r = doTipo('registro').find((x) => x.sintoma === sintoma && x.date === hoje);
   return savePersonal({ ...(r || { kind: 'saude', tipo: 'registro', sintoma, date: hoje, respostas: {} }), status, origem, ...(intensidade != null ? { intensidade } : {}), ...(nota ? { nota } : {}), at: Date.now() });
+}
+/* resposta de várias escolhas com "exp": cada opção vira sim/não da pergunta de alerta correspondente */
+export function expande(q, valor) {
+  const o = { [q.k]: valor };
+  const exp = q.exp || catalogo.perguntas[q.k]?.exp;
+  if (exp && Array.isArray(valor)) for (const [op, k] of Object.entries(exp)) o[k] = valor.includes(op) ? 'sim' : 'não';
+  return o;
 }
 /* guarda a resposta de uma pergunta adaptativa (q vem de investigacao()) */
 export function responde(q, valor, hoje = todayKey()) {
@@ -75,7 +95,7 @@ export function responde(q, valor, hoje = todayKey()) {
   }
   if (q.sintoma) {
     const r = doTipo('registro').find((x) => x.sintoma === q.sintoma && x.date === hoje) || registra(q.sintoma, { hoje, origem: 'checkin' });
-    return savePersonal({ ...r, respostas: { ...(r.respostas || {}), [q.k]: valor }, ...(q.k === 'intensidade' ? { intensidade: Number(valor) } : {}) });
+    return savePersonal({ ...r, respostas: { ...(r.respostas || {}), ...expande(q, valor) }, ...(q.k === 'intensidade' ? { intensidade: Number(valor) } : {}) });
   }
   const id = `ck-${hoje}`, c = um(id) || { id, kind: 'saude', tipo: 'checkin', date: hoje, respostas: {} };
   return savePersonal({ ...c, respostas: { ...(c.respostas || {}), [q.k]: valor } });
@@ -113,7 +133,7 @@ export const registrosDe = (sintoma) => estado().registros.filter((r) => r.sinto
 /* alterar uma resposta já dada (no registro mais recente que a tem) */
 export function alteraResposta(sintoma, k, valor) {
   const r = registrosDe(sintoma).find((x) => x.respostas && k in x.respostas && !x._cid); if (!r) return null;
-  return comDesfazer(() => savePersonal({ ...r, respostas: { ...r.respostas, [k]: valor }, ...(k === 'intensidade' ? { intensidade: Number(valor) } : {}) }));
+  return comDesfazer(() => savePersonal({ ...r, respostas: { ...r.respostas, ...expande({ k, ...(catalogo.perguntas[k] || {}) }, valor) }, ...(k === 'intensidade' ? { intensidade: Number(valor) } : {}) }));
 }
 /* perguntas do fluxo, sem gravar nada: as respostas ainda não salvas entram num "estado virtual" para o motor
    decidir a próxima (inclusive as condicionais) */
@@ -125,7 +145,7 @@ export function proximasPerguntas(pendentes, { hoje = todayKey(), max = 6 } = {}
     if (v == null || !q.sintoma || q.tipo === 'seguimento' || q.tipo === 'padrao') continue;
     let r = regs.find((x) => x.sintoma === q.sintoma && x.date === hoje);
     if (!r) { r = { id: `v-${q.sintoma}`, tipo: 'registro', sintoma: q.sintoma, date: hoje, status: 'presente', respostas: {} }; regs.push(r); }
-    r.respostas[q.k] = v;
+    Object.assign(r.respostas, expande(q, v));
   }
   return investigacao({ ...E, registros: regs, memoria: mem }, hoje, { max });
 }

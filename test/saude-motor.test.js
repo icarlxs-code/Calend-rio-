@@ -85,8 +85,10 @@ test('13b. seguimento: sintoma de ontem pergunta "e hoje?"', () => {
 
 /* 18: segurança */
 test('18. sinais de alerta: emergência interrompe perguntas não essenciais', () => {
-  const est = { registros: [reg('dor-pelvica', H, { respostas: { subita: 'sim' } })] };
+  const est = { registros: [reg('dor-pelvica', H, { intensidade: 9, respostas: { subita: 'sim' } })] };
   const A = seguranca(est, H); assert.equal(A[0].nivel, 'emergencia'); assert.equal(A[0].regra, 'pelve-emergencia');
+  assert.ok(A[0].porque.some((p) => /de repente/.test(p)), 'explica o motivo nas palavras dela');
+  assert.equal(A.filter((a) => a.regra.startsWith('pelve')).length, 1, 'uma família de alerta por vez');
   assert.deepEqual(investigacao(est, H), []);
   assert.equal(analisa(est, H).comunicacao.humor, 'preocupado');
 });
@@ -121,4 +123,43 @@ test('auditoria não guarda conteúdo íntimo', () => {
 test('episódios: até 3 dias sem notícia ainda é o mesmo episódio', () => {
   const E = episodios([reg('acne', '2026-11-01'), reg('acne', '2026-11-03'), reg('acne', '2026-11-10')]).get('acne');
   assert.equal(E.length, 2); assert.equal(E[0].dias, 3);
+});
+
+/* calibração 2026-12-05-2: sintoma comum não é emergência */
+test('19. dor 10 que piora ao se mexer + corrimento cinza NÃO manda ligar 192', () => {
+  const est = { registros: [reg('dor-pelvica', H, { intensidade: 10, respostas: { piora_mexer: 'sim' } }), reg('corrimento-cinza', H, { intensidade: 7 })] };
+  const A = seguranca(est, H);
+  assert.ok(!A.some((a) => a.nivel === 'emergencia'), JSON.stringify(A.map((a) => a.regra)));
+  assert.ok(A.some((a) => a.regra === 'corrimento-alterado' && a.nivel === 'breve'));
+  const an = analisa(est, H);
+  assert.ok(an.observacoes.some((o) => o.id === 'dor-e-corrimento'));
+  assert.ok(an.observacoes.some((o) => o.id === 'dor-forte'));
+});
+test('19b. começou de repente sem dor forte = ver hoje; com tontura e dor forte = agora', () => {
+  assert.equal(seguranca({ registros: [reg('dor-pelvica', H, { intensidade: 5, respostas: { subita: 'sim' } })] }, H)[0].nivel, 'hoje');
+  assert.equal(seguranca({ registros: [reg('dor-pelvica', H, { intensidade: 4, respostas: { tontura_sangue: 'sim' } })] }, H).some((a) => a.nivel === 'emergencia'), false);
+  assert.equal(seguranca({ registros: [reg('dor-pelvica', H, { intensidade: 8, respostas: { tontura_sangue: 'sim' } })] }, H)[0].nivel, 'emergencia');
+  assert.equal(seguranca({ registros: [reg('dor-pelvica', H, { intensidade: 3, respostas: { dor_ombro: 'sim' } })] }, H)[0].nivel, 'emergencia');
+});
+test('20. coerência: pílula contínua + sangramento = fora do esperado para o método', () => {
+  const an = analisa({ metodos: [{ metodo: 'continua', inicio: '2026-06-01', esquecimentos: ['2026-12-01'] }], registros: [reg('escape', H)] }, H);
+  const o = an.observacoes.find((x) => x.id === 'sangramento-x-metodo');
+  assert.ok(o); assert.match(o.texto, /esperado é não menstruar/); assert.match(o.texto, /esquecimento/); assert.ok(o.pergunta);
+});
+test('20b. coerência: sangramento 2 dias depois de a menstruação acabar', () => {
+  const an = analisa({ registros: [reg('escape', '2026-12-05')] }, H, { periodos: [{ de: '2026-11-29', ate: '2026-12-03' }] });
+  const o = an.observacoes.find((x) => x.id === 'sangramento-entre');
+  assert.ok(o); assert.match(o.texto, /2 dias depois/);
+});
+test('20c. coerência: método escolhido e nome escrito de outro método pedem confirmação', () => {
+  const an = analisa({ metodos: [{ metodo: 'continua', nomeComercial: 'Diu' }], registros: [] }, H);
+  assert.ok(an.observacoes.some((x) => x.id === 'metodo-conflito' && x.acao === 'metodo'));
+  assert.ok(!analisa({ metodos: [{ metodo: 'siu', nomeComercial: 'Mirena' }], registros: [] }, H).observacoes.some((x) => x.id === 'metodo-conflito'));
+});
+test('20d. relatório organizado: resumo, pontos de atenção com base, evolução por sintoma e perguntas', () => {
+  const R = relatorio({ metodos: [{ metodo: 'continua' }], registros: [reg('escape', H, { intensidade: 2, respostas: { cor: 'Marrom / com sangue' } })] }, H, { periodos: [] });
+  assert.equal(R.resumo.metodo, 'Pílula contínua (sem pausa)');
+  assert.ok(R.pontos.some((p) => p.base.length));
+  assert.equal(R.porSintoma[0].linhas[0].detalhes[0], 'Cor: Marrom / com sangue');
+  assert.ok(R.perguntas.length);
 });

@@ -1,15 +1,16 @@
 {
-  "version": "2.53.2",
+  "version": "2.54.0",
   "date": "2026-12-05",
   "min": "2.34.0",
-  "title": "Avisos que não param",
+  "title": "Minha saúde que entende",
   "notes": [
-    "Avisos mais confiáveis: o celular renova sozinho a inscrição de notificações e o servidor se confere a cada hora e religa quem tinha parado.",
-    "\"Ver o que o servidor enviou\" agora aparece sempre em Configurações → Notificações, mesmo sem permissão dada.",
-    "Minha saúde redesenhada: no topo só o que importa hoje (um botão), depois o que você acompanha e, por fim, seus dados.",
-    "Registrar sintoma em 3 passos: escolher, dizer quanto incomoda e conferir antes de salvar.",
-    "Perguntas uma por tela, com Voltar e Pular, e um resumo para conferir antes de salvar.",
-    "Tudo tem Desfazer logo depois de salvar. Cada registro e cada resposta podem ser editados ou apagados no próprio sintoma.",
-    "Fase e método em passo a passo; cirurgias, exames e remédios com Apagar em cada item."
+    "Minha saúde com o visual novo do Lembra: o cartão \"Seu quadro\" no topo, a lista \"O que o Lembra entendeu\" e cada sintoma num bloco com a nota e os últimos 7 dias.",
+    "Avisos na medida: ligar 192 só aparece quando você marca um sinal de alarme (desmaio, dor no ombro, falta de ar, sangramento forte, dor que começou de repente). Dor forte há mais de um dia vira \"procure atendimento hoje\"; dor com corrimento vira \"levar à consulta\".",
+    "Todo aviso tem \"Por que estou vendo isso?\": mostra exatamente o que você registrou que levou a ele, com a fonte.",
+    "O Lembra cruza método, ciclo e sintomas: sangramento com pílula contínua, sangramento poucos dias depois da menstruação, ciclo curto, atraso e dois métodos marcados ao mesmo tempo aparecem explicados, com a pergunta para levar ao médico.",
+    "Um método só: ao confirmar o seu método, o Meu ciclo passa a usar o mesmo.",
+    "Nova pergunta \"Junto com a dor, está acontecendo algum destes agora?\": marque os sinais ou toque em \"Nenhum destes\".",
+    "Com internet, a IA do Lembra explica o seu quadro em poucas frases (sem nome, datas ou textos seus) e o app mostra se está salvo na sua conta.",
+    "Resumo para a consulta (PDF) reorganizado: resumo, pontos de atenção com a base de cada um, cada sintoma com as datas, ciclo, remédios e perguntas para levar."
   ]
 }

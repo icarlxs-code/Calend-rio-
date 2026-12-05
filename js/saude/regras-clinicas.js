@@ -5,7 +5,7 @@
    mas ainda precisam da assinatura de um(a) profissional responsável antes de serem consideradas aprovadas.
    Enquanto isso, valem do jeito mais cauteloso (sempre orientam a procurar atendimento, nunca tranquilizam). */
 
-export const VERSAO_REGRAS = '2026.12.05-1';
+export const VERSAO_REGRAS = '2026.12.05-3';
 const ACESSO = '2026-12-05';
 export const FONTES = {
   'nhs-pelvic-pain': { nome: 'NHS — Pelvic pain', url: 'https://www.nhs.uk/conditions/pelvic-pain/', editora: 'National Health Service (Reino Unido)', acesso: ACESSO },
@@ -32,71 +32,110 @@ export const FONTES = {
 const PENDENTE = { status: 'aguardando-validacao-clinica', responsavel: null, aprovadaEm: null };
 
 /* níveis: emergencia (SAMU 192 / pronto-socorro agora) · hoje (atendimento no mesmo dia) · breve (consulta nos próximos dias)
+   PRINCÍPIO (calibração 2026-12-05-2): sintoma comum não é emergência. "Agora/192" só aparece com SINAL DE ALARME
+   confirmado pela própria pessoa (desmaio, tontura com dor forte, dor no ombro, falta de ar, sangramento forte,
+   dor súbita E forte). Dor ou corrimento sem esses sinais seguem como acompanhamento e, se for o caso, consulta.
    condição: lista de "grupos"; a regra dispara se TODOS os itens de PELO MENOS UM grupo estiverem presentes.
-   item: 's:<sintoma>' (sintoma ativo) · 'r:<pergunta>=<resposta>' (resposta de hoje) · 'p:<situação>' (perfil) */
+   item: 's:<sintoma>' (sintoma ativo) · 'r:<pergunta>=<resposta>' (resposta de hoje) · 'p:<situação>' (perfil)
+         'i:<sintoma>>=N' (intensidade de hoje ≥ N) · 'd:<sintoma>>=N' (dias seguidos com o sintoma ≥ N) */
 export const REGRAS = [
-  { id: 'pelve-emergencia', nivel: 'emergencia', fontes: ['nhs-pelvic-pain', 'nhs-pid'],
-    se: [['s:dor-pelvica-subita'], ['s:dor-pelvica', 'r:subita=sim'], ['s:dor-pelvica', 'r:piora_mexer=sim'], ['s:dor-pelvica', 's:desmaio'], ['s:dor-pelvica', 's:tontura'], ['s:dor-pelvica', 'r:tontura_sangue=sim'], ['s:dor-pelvica', 'r:dor_ombro=sim'], ['s:dor-pelvica', 's:dor-ombro'], ['s:dor-pelvica', 's:sangramento-intenso'], ['s:dor-pelvica', 's:falta-ar']],
-    msg: 'Dor no pé da barriga que começou de repente, piora ao se mexer, vem com tontura, desmaio, dor na ponta do ombro, falta de ar ou sangramento forte precisa de atendimento AGORA. Ligue 192 (SAMU) ou vá a um pronto-socorro. Não vá dirigindo.' },
-  { id: 'gravidez-dor-sangue', nivel: 'emergencia', fontes: ['nhs-ectopic'],
-    se: [['r:pode_gravida=Sim', 's:dor-pelvica'], ['r:pode_gravida=Sim', 's:escape'], ['r:pode_gravida=Sim', 's:sangramento-intenso'], ['p:gravidez', 's:sangramento-gravidez'], ['p:gravidez', 's:dor-pelvica'], ['s:atraso-menstrual', 's:dor-pelvica']],
-    msg: 'Com chance de gravidez, dor no pé da barriga (principalmente de um lado) ou sangramento precisam ser avaliados hoje mesmo. Se a dor for forte, com tontura ou desmaio, ligue 192 ou vá ao pronto-socorro agora.' },
+  { id: 'pelve-emergencia', nivel: 'emergencia', fontes: ['nhs-pelvic-pain', 'nhs-ectopic'],
+    se: [['s:dor-pelvica-subita', 'i:dor-pelvica-subita>=7'], ['s:dor-pelvica', 'r:subita=sim', 'i:dor-pelvica>=8'], ['s:dor-pelvica', 's:desmaio'], ['s:dor-pelvica', 'r:tontura_sangue=sim', 'i:dor-pelvica>=7'], ['s:dor-pelvica', 'r:dor_ombro=sim'], ['s:dor-pelvica', 's:dor-ombro'], ['s:dor-pelvica', 'r:sangra_forte=sim'], ['s:dor-pelvica', 's:sangramento-intenso'], ['s:dor-pelvica', 'r:falta_ar=sim'], ['s:dor-pelvica', 's:falta-ar']],
+    titulo: 'Dor no pé da barriga com sinal de alarme', acao: 'Ligue 192 (SAMU) ou vá a um pronto-socorro. Não vá dirigindo.',
+    msg: 'Dor no pé da barriga junto com o sinal que você marcou (desmaio, tontura com dor forte, dor na ponta do ombro, falta de ar, sangramento forte ou dor que começou de repente e muito forte) precisa ser avaliada agora.' },
+  { id: 'gravidez-urgente', nivel: 'emergencia', fontes: ['nhs-ectopic'],
+    se: [['r:pode_gravida=Sim', 's:dor-pelvica', 'i:dor-pelvica>=7'], ['r:pode_gravida=Sim', 's:dor-pelvica', 'r:tontura_sangue=sim'], ['p:gravidez', 's:sangramento-intenso'], ['p:gravidez', 's:dor-pelvica', 'i:dor-pelvica>=7']],
+    titulo: 'Dor forte com chance de gravidez', acao: 'Ligue 192 (SAMU) ou vá ao pronto-socorro / maternidade agora.',
+    msg: 'Com chance de gravidez, dor forte no pé da barriga, tontura ou sangramento forte precisam ser avaliados na hora.' },
+  { id: 'gravidez-dor-sangue', nivel: 'hoje', fontes: ['nhs-ectopic'],
+    se: [['r:pode_gravida=Sim', 's:dor-pelvica'], ['r:pode_gravida=Sim', 's:escape'], ['p:gravidez', 's:sangramento-gravidez'], ['p:gravidez', 's:dor-pelvica'], ['s:atraso-menstrual', 's:dor-pelvica']],
+    titulo: 'Dor ou sangramento com chance de gravidez', acao: 'Procure atendimento ainda hoje. Se a dor ficar forte, com tontura ou desmaio, ligue 192.',
+    msg: 'Com chance de gravidez (ou menstruação atrasada), dor no pé da barriga ou sangramento devem ser avaliados no mesmo dia.' },
+  { id: 'pelve-subita', nivel: 'hoje', fontes: ['nhs-pelvic-pain'],
+    se: [['s:dor-pelvica', 'r:subita=sim'], ['s:dor-pelvica', 'i:dor-pelvica>=8', 'd:dor-pelvica>=2']],
+    titulo: 'Dor forte no pé da barriga', acao: 'Procure atendimento hoje. Se surgir desmaio, tontura, dor no ombro ou sangramento forte, ligue 192.',
+    msg: 'Dor no pé da barriga que começou de repente, ou que está muito forte há mais de um dia, merece avaliação no mesmo dia.' },
   { id: 'sangramento-intenso', nivel: 'emergencia', fontes: ['nhs-pelvic-pain', 'nhs-pid'],
     se: [['s:sangramento-intenso', 'r:tontura_sangue=sim'], ['s:sangramento-intenso', 's:desmaio'], ['s:sangramento-intenso', 's:tontura'], ['s:sangramento-pos-parto-forte']],
-    msg: 'Sangramento forte com tontura, fraqueza ou desmaio é emergência. Ligue 192 (SAMU) ou vá ao pronto-socorro agora.' },
+    titulo: 'Sangramento forte com tontura', acao: 'Ligue 192 (SAMU) ou vá ao pronto-socorro agora.',
+    msg: 'Sangramento forte com tontura, fraqueza ou desmaio é emergência.' },
+  { id: 'sangramento-forte', nivel: 'hoje', fontes: ['nhs-pelvic-pain'],
+    se: [['s:sangramento-intenso', 'r:absorventes=sim'], ['s:sangramento-intenso', 'd:sangramento-intenso>=2']],
+    titulo: 'Sangramento muito forte', acao: 'Procure atendimento hoje. Se vier tontura ou fraqueza, ligue 192.',
+    msg: 'Trocar o absorvente a cada hora (ou sangrar muito por mais de um dia) merece avaliação no mesmo dia.' },
   { id: 'cabeca-emergencia', nivel: 'emergencia', fontes: ['nhs-headaches', 'nhs-stroke'],
     se: [['s:dor-cabeca-subita'], ['s:dor-cabeca', 'r:pior_vida=sim'], ['s:dor-cabeca', 'r:fraqueza_lado=sim'], ['s:dor-cabeca', 'r:fala_confusa=sim'], ['s:dormencia'], ['s:dificuldade-falar'], ['s:convulsao']],
-    msg: 'Dor de cabeça súbita e muito forte, fraqueza ou dormência num lado do corpo, fala enrolada, dificuldade para andar ou convulsão: ligue 192 (SAMU) agora. Anote a hora em que começou.' },
+    titulo: 'Dor de cabeça ou fraqueza com sinal de alarme', acao: 'Ligue 192 (SAMU) agora e anote a hora em que começou.',
+    msg: 'Dor de cabeça súbita e muito forte, fraqueza ou dormência num lado do corpo, fala enrolada ou convulsão precisam de atendimento imediato.' },
   { id: 'crise-emocional', nivel: 'emergencia', fontes: ['cvv', 'nhs-suicidal'],
     se: [['s:pensamentos-morte'], ['r:seguranca=sim']],
-    msg: 'Você não está sozinha. Se estiver pensando em se machucar, ligue agora para o CVV no 188 (gratuito, 24 horas) ou para o 192 (SAMU), ou vá ao pronto-socorro. Se puder, chame alguém de confiança para ficar com você.' },
+    titulo: 'Você não está sozinha', acao: 'Ligue agora para o CVV no 188 (gratuito, 24 horas) ou para o 192.',
+    msg: 'Se estiver pensando em se machucar, fale com alguém agora: CVV 188, SAMU 192 ou pronto-socorro. Se puder, chame alguém de confiança para ficar com você.' },
   { id: 'febre-pelve', nivel: 'hoje', fontes: ['nhs-pelvic-pain', 'nhs-pid'],
-    se: [['s:febre', 's:dor-pelvica'], ['r:febre_junto=sim', 's:dor-pelvica'], ['s:febre', 's:corrimento-amarelo-verde'], ['s:febre', 's:dor-relacao']],
-    msg: 'Febre junto com dor no pé da barriga (ou com corrimento diferente) pode ser infecção pélvica: procure atendimento hoje.' },
+    se: [['s:febre', 's:dor-pelvica'], ['r:febre_junto=sim', 's:dor-pelvica'], ['s:febre', 's:corrimento-amarelo-verde'], ['s:febre', 's:dor-relacao'], ['r:febre_junto=sim', 's:corrimento-cinza'], ['r:febre_junto=sim', 's:corrimento-amarelo-verde']],
+    titulo: 'Febre junto com dor ou corrimento', acao: 'Procure atendimento hoje (unidade de saúde ou pronto atendimento).',
+    msg: 'Febre junto com dor no pé da barriga ou com corrimento diferente precisa de avaliação no mesmo dia.' },
   { id: 'urina-rim', nivel: 'hoje', fontes: ['nhs-uti'],
     se: [['s:dor-urinar', 's:febre'], ['s:dor-urinar', 'r:febre_junto=sim'], ['s:dor-urinar', 's:dor-lombar'], ['s:dor-urinar', 'r:dor_costas_lado=sim']],
-    msg: 'Ardência ao urinar com febre, calafrio ou dor nas costas de um lado: procure atendimento hoje (a infecção pode ter chegado aos rins).' },
+    titulo: 'Ardência ao urinar com febre ou dor nas costas', acao: 'Procure atendimento hoje.',
+    msg: 'Ardência ao urinar com febre, calafrio ou dor nas costas de um lado merece avaliação no mesmo dia.' },
   { id: 'urina-confusao', nivel: 'emergencia', fontes: ['nhs-uti', 'nhs-sepsis'],
     se: [['s:dor-urinar', 'r:confusa_sonolenta=sim'], ['s:febre', 'r:confusa_sonolenta=sim']],
-    msg: 'Confusão, muita sonolência ou dificuldade para falar junto com infecção ou febre é emergência: ligue 192 ou vá ao pronto-socorro agora.' },
+    titulo: 'Confusão junto com febre', acao: 'Ligue 192 ou vá ao pronto-socorro agora.',
+    msg: 'Confusão, muita sonolência ou dificuldade para falar junto com febre ou infecção é emergência.' },
   { id: 'gravidez-sinais', nivel: 'emergencia', fontes: ['nhs-baby-movements', 'nhs-labour', 'nhs-pre-eclampsia'],
     se: [['s:perda-liquido'], ['s:bebe-mexendo-menos'], ['s:inchaco-subito-gravidez'], ['s:vomito-excessivo-gravidez', 'r:consegue_beber=nao']],
-    msg: 'Na gravidez, perda de líquido, bebê mexendo menos, inchaço de repente no rosto e nas mãos ou vômito sem conseguir beber água precisam de avaliação na maternidade agora.' },
+    titulo: 'Sinal de alerta na gravidez', acao: 'Vá à maternidade ou ligue 192.',
+    msg: 'Na gravidez, perda de líquido, bebê mexendo menos, inchaço de repente no rosto e nas mãos ou vômito sem conseguir beber água precisam de avaliação agora.' },
   { id: 'trombose', nivel: 'emergencia', fontes: ['nhs-dvt'],
     se: [['s:dor-perna-inchada'], ['s:dor-perna-pilula'], ['s:dor-peito', 's:falta-ar']],
-    msg: 'Uma perna inchada, quente e doendo, ou dor no peito com falta de ar, precisa de avaliação já — principalmente para quem usa hormônio. Ligue 192 ou vá ao pronto-socorro.' },
+    titulo: 'Perna inchada ou dor no peito com falta de ar', acao: 'Ligue 192 ou vá ao pronto-socorro.',
+    msg: 'Perna inchada, quente e doendo, ou dor no peito com falta de ar, precisa de avaliação já — principalmente para quem usa hormônio.' },
   { id: 'pos-menopausa', nivel: 'breve', fontes: ['nhs-pmb'],
     se: [['s:sangramento-pos-menopausa'], ['p:menopausa', 's:escape']],
-    msg: 'Qualquer sangramento depois da menopausa precisa ser avaliado. Marque uma consulta com ginecologista o quanto antes.' },
+    titulo: 'Sangramento depois da menopausa', acao: 'Marque com ginecologista o quanto antes.',
+    msg: 'Qualquer sangramento depois da menopausa precisa ser avaliado.' },
   { id: 'mama-nodulo', nivel: 'breve', fontes: ['nhs-breast-lump'],
     se: [['s:mama-nodulo'], ['s:mama-pele-alterada'], ['s:mamilo-secrecao']],
-    msg: 'Caroço no seio, pele do seio diferente ou líquido saindo do mamilo sem amamentar: marque uma consulta para examinar. Na maioria das vezes não é grave, mas precisa ser visto.' },
+    titulo: 'Alteração no seio', acao: 'Marque uma consulta para examinar.',
+    msg: 'Caroço no seio, pele do seio diferente ou líquido saindo do mamilo sem amamentar precisam ser examinados. Na maioria das vezes não é grave, mas precisa ser visto.' },
   { id: 'mastite', nivel: 'hoje', fontes: ['nhs-mastitis'],
     se: [['s:mama-vermelha-quente', 's:febre'], ['s:mama-vermelha-quente', 'r:febre_junto=sim']],
-    msg: 'Seio vermelho, quente e dolorido com febre: procure atendimento hoje.' },
+    titulo: 'Seio vermelho e quente com febre', acao: 'Procure atendimento hoje.',
+    msg: 'Seio vermelho, quente e dolorido com febre merece avaliação no mesmo dia.' },
   { id: 'corrimento-alterado', nivel: 'breve', fontes: ['nhs-vaginal-discharge', 'cdc-std-2021', 'ms-pcdt-ist-2022'],
     se: [['s:corrimento-amarelo-verde'], ['s:corrimento-odor'], ['s:corrimento-branco-grumoso', 's:coceira-intima'], ['s:corrimento-cinza'], ['s:ferida-intima'], ['s:sangramento-pos-relacao'], ['s:escape', 's:corrimento-sangue']],
-    msg: 'Corrimento que mudou de cor, cheiro ou textura, feridas, ou sangramento depois da relação ou entre as menstruações merecem consulta. Leve as datas que você anotou aqui.' },
+    titulo: 'Corrimento diferente do seu normal', acao: 'Marque com ginecologista nos próximos dias e leve o resumo do Lembra.',
+    msg: 'Corrimento que mudou de cor, cheiro ou textura, feridas, ou sangramento depois da relação ou fora da menstruação devem ser examinados. É comum e tem tratamento — só o exame diz o que é.' },
   { id: 'cicatriz', nivel: 'hoje', fontes: ['nhs-sepsis'],
     se: [['s:dor-cicatriz', 's:febre'], ['s:dor-implante', 'r:local_vermelho=sim', 'r:febre_junto=sim']],
-    msg: 'Cicatriz ou local do implante vermelho, quente, com pus e febre: procure atendimento hoje.' },
+    titulo: 'Cicatriz ou implante inflamado com febre', acao: 'Procure atendimento hoje.',
+    msg: 'Cicatriz ou local do implante vermelho, quente, com pus e febre merece avaliação no mesmo dia.' },
   { id: 'tristeza-persistente', nivel: 'breve', fontes: ['nhs-depression', 'cvv'],
     se: [['s:tristeza', 'r:dias_assim=Mais de 2 semanas'], ['s:sem-prazer', 'r:dias_assim=Mais de 2 semanas'], ['s:tristeza-pos-parto', 'r:dias_assim=Mais de 2 semanas']],
-    msg: 'Tristeza ou falta de prazer há mais de duas semanas merece cuidado: procure a unidade de saúde ou um(a) psicólogo(a). Se precisar conversar agora, o CVV atende no 188.' },
+    titulo: 'Tristeza há mais de 2 semanas', acao: 'Procure a unidade de saúde ou um(a) psicólogo(a). Para conversar agora: CVV 188.',
+    msg: 'Tristeza ou falta de prazer há mais de duas semanas merece acompanhamento profissional.' },
 ].map((r) => ({ ...r, versao: VERSAO_REGRAS, validacao: PENDENTE }));
 
 export const ORDEM_NIVEL = { emergencia: 3, hoje: 2, breve: 1 };
 
-/** avalia as regras. ctx = { ativos:Set<sintoma>, respostas:{pergunta:resposta}, situacao } → alertas ordenados (mais grave primeiro) */
-export function avaliaRegras({ ativos, respostas = {}, situacao = '' }) {
+/** avalia as regras. ctx = { ativos:Set<sintoma>, respostas:{pergunta:resposta}, situacao, intensidade:{sintoma:n}, dias:{sintoma:n} }
+    → alertas ordenados (mais grave primeiro), cada um com `motivo`: os itens do grupo que disparou (para a tela
+    explicar "por que estou vendo isso" com as palavras da própria pessoa). */
+export function avaliaRegras({ ativos, respostas = {}, situacao = '', intensidade = {}, dias = {} }) {
   const ok = (item) => {
     const [tipo, v] = [item[0], item.slice(2)];
     if (tipo === 's') return ativos.has(v);
     if (tipo === 'p') return situacao === v;
     if (tipo === 'r') { const [k, val] = v.split('='); return String(respostas[k] ?? '').toLowerCase() === val.toLowerCase(); }
+    if (tipo === 'i' || tipo === 'd') { const [k, n] = v.split('>='); const x = (tipo === 'i' ? intensidade : dias)[k]; return typeof x === 'number' && x >= Number(n); }
     return false;
   };
-  return REGRAS.filter((r) => r.se.some((g) => g.every(ok)))
-    .map((r) => ({ regra: r.id, versao: r.versao, nivel: r.nivel, msg: r.msg, fontes: r.fontes.map((f) => FONTES[f]), validacao: r.validacao.status }))
-    .sort((a, b) => ORDEM_NIVEL[b.nivel] - ORDEM_NIVEL[a.nivel]);
+  const out = [];
+  for (const r of REGRAS) {
+    const g = r.se.find((grupo) => grupo.every(ok));
+    if (g) out.push({ regra: r.id, versao: r.versao, nivel: r.nivel, titulo: r.titulo, acao: r.acao, msg: r.msg, motivo: g, fontes: r.fontes.map((f) => FONTES[f]), validacao: r.validacao.status });
+  }
+  // a mesma situação não aparece duas vezes: fica o nível mais grave de cada família (pelve, gravidez, sangramento…)
+  return out.sort((a, b) => ORDEM_NIVEL[b.nivel] - ORDEM_NIVEL[a.nivel]);
 }

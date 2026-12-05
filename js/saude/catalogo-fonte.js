@@ -188,7 +188,12 @@ export const PERGUNTAS = {
   local_dor: { t: 'Onde dói?', tipo: 'escolha', op: ['Pé da barriga, no meio', 'Pé da barriga, do lado direito', 'Pé da barriga, do lado esquerdo', 'Costas', 'Na relação', 'Outro lugar'] },
   tipo_dor: { t: 'Como é a dor?', tipo: 'escolha', op: ['Cólica (vai e volta)', 'Pontada', 'Constante', 'Em peso', 'Queimação'] },
   subita: { t: 'Começou de repente e muito forte?', tipo: 'sn', urg: true },
-  piora_mexer: { t: 'Piora ao se mexer ou ao apertar a barriga?', tipo: 'sn', urg: true },
+  piora_mexer: { t: 'Piora ao se mexer ou ao apertar a barriga?', tipo: 'sn' },
+  // triagem em UMA tela: cada opção marcada vira a resposta "sim" da pergunta de alerta correspondente (exp);
+  // as não marcadas viram "não". Assim ela não recebe quatro perguntas assustadoras seguidas.
+  sinais_dor: { t: 'Junto com a dor, está acontecendo algum destes agora?', tipo: 'varias', urg: true, nenhum: 'Nenhum destes',
+    op: ['Começou de repente e está muito forte', 'Tontura ou sensação de desmaio', 'Dor na ponta do ombro', 'Febre ou calafrio', 'Sangramento forte', 'Falta de ar'],
+    exp: { 'Começou de repente e está muito forte': 'subita', 'Tontura ou sensação de desmaio': 'tontura_sangue', 'Dor na ponta do ombro': 'dor_ombro', 'Febre ou calafrio': 'febre_junto', 'Sangramento forte': 'sangra_forte', 'Falta de ar': 'falta_ar' } },
   dor_ombro: { t: 'Sente dor na ponta do ombro?', tipo: 'sn', urg: true, se: ['subita', 'sim'] },
   febre_junto: { t: 'Está com febre, calafrio ou se sentindo quente e gelada?', tipo: 'sn', urg: true },
   remedio_alivia: { t: 'O remédio que você costuma usar alivia?', tipo: 'escolha', op: ['Sim', 'Pouco', 'Não', 'Não tomei'] },
@@ -247,7 +252,7 @@ export const CONJUNTOS = {
   intimo: ['intensidade', 'comecou', 'coceira', 'ardencia', 'dor_urinar', 'evolucao', 'ja_teve'],
   corrimento: ['cor', 'consistencia', 'odor', 'odor_pos', 'quantidade', 'coceira', 'ardencia', 'dor_pelvica', 'febre_junto', 'dor_urinar', 'comecou', 'evolucao', 'ja_teve', 'parceiro_sintoma'],
   sangramento: ['absorventes', 'tontura_sangue', 'pode_gravida', 'coagulo_grande', 'dias_sangrando', 'dor_pelvica', 'evolucao', 'ja_teve'],
-  dor: ['intensidade', 'local_dor', 'subita', 'piora_mexer', 'dor_ombro', 'febre_junto', 'tipo_dor', 'pode_gravida', 'remedio_alivia', 'atrapalha', 'comecou', 'evolucao', 'ja_teve'],
+  dor: ['intensidade', 'sinais_dor', 'local_dor', 'tipo_dor', 'piora_mexer', 'pode_gravida', 'remedio_alivia', 'atrapalha', 'comecou', 'evolucao', 'ja_teve'],
   cabeca: ['intensidade', 'pior_vida', 'fraqueza_lado', 'fala_confusa', 'visao_junto', 'regiao_cabeca', 'tipo_cabeca', 'duracao_cabeca', 'nausea_junto', 'luz_incomoda', 'piora_tosse', 'comecou', 'evolucao', 'ja_teve'],
   urinario: ['intensidade', 'febre_junto', 'dor_costas_lado', 'confusa_sonolenta', 'frequencia_xixi', 'sangue_xixi', 'comecou', 'evolucao', 'ja_teve'],
   mama: ['intensidade', 'mama_lado', 'febre_junto', 'mama_ciclo', 'mama_caroco_tempo', 'amamentando_agora', 'comecou', 'evolucao'],

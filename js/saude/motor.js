@@ -13,9 +13,10 @@
    Correlação é só "apareceram juntos"; relação com método é só "começou depois de", nunca causa. */
 import CAT from './catalogo.js';
 import { avaliaRegras, VERSAO_REGRAS } from './regras-clinicas.js';
+import { coerencia } from './coerencia.js';
 import { METODOS, metodoDe } from '../ciclo-saude.js';
 
-export const VERSAO_MOTOR = '1.0.0';
+export const VERSAO_MOTOR = '1.1.0';
 const DIA = 864e5;
 const dd = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DIA);
 const mais = (d, n) => new Date(Date.parse(d) + n * DIA).toISOString().slice(0, 10);
@@ -152,10 +153,30 @@ export function respostasDoDia({ registros = [], checkins = [] }, hoje) {
   for (const c of checkins) if (c.date === hoje && c.respostas) Object.assign(R, c.respostas);
   return R;
 }
+const FAMILIA_REGRA = { 'pelve-emergencia': 'pelve', 'pelve-subita': 'pelve', 'gravidez-urgente': 'gravidez', 'gravidez-dor-sangue': 'gravidez', 'sangramento-intenso': 'sangue', 'sangramento-forte': 'sangue' };
 export function seguranca(estado, hoje) {
-  const ativos = ativosEm(estado.registros || [], hoje, 1);
+  const regs = estado.registros || [];
+  const ativos = ativosEm(regs, hoje, 1);
   const p = perfilReprodutivo(estado, hoje);
-  return avaliaRegras({ ativos, respostas: respostasDoDia(estado, hoje), situacao: p.situacao });
+  // intensidade de hoje (a maior) e dias seguidos do episódio atual de cada sintoma ativo
+  const intensidade = {}, dias = {};
+  for (const r of regs) if (r.date === hoje && typeof r.intensidade === 'number' && r.status !== 'sumiu') intensidade[r.sintoma] = Math.max(intensidade[r.sintoma] ?? 0, r.intensidade);
+  for (const [k, L] of episodios(regs)) { const ep = L[L.length - 1]; if (ep && !ep.fechado && ativos.has(k)) dias[k] = ep.dias; }
+  const A = avaliaRegras({ ativos, respostas: respostasDoDia(estado, hoje), situacao: p.situacao, intensidade, dias });
+  const vistas = new Set();
+  return A.filter((a) => { const f = FAMILIA_REGRA[a.regra]; if (!f) return true; if (vistas.has(f)) return false; vistas.add(f); return true; })
+    .map((a) => ({ ...a, porque: a.motivo.map(rotuloItem) }));
+}
+/* "por que estou vendo isso": cada condição da regra nas palavras dela */
+const CURTO = { subita: 'começou de repente', tontura_sangue: 'tontura ou sensação de desmaio', dor_ombro: 'dor na ponta do ombro', sangra_forte: 'sangramento forte', falta_ar: 'falta de ar', febre_junto: 'febre ou calafrio', pode_gravida: 'chance de gravidez', absorventes: 'troca do absorvente a cada hora', pior_vida: 'a pior dor de cabeça da vida', fraqueza_lado: 'fraqueza de um lado', fala_confusa: 'fala enrolada', confusa_sonolenta: 'confusão ou sonolência', seguranca: 'pensamentos de se machucar', dor_costas_lado: 'dor nas costas de um lado', local_vermelho: 'local vermelho ou com pus', dias_assim: 'há mais de 2 semanas', consegue_beber: 'não consegue beber água' };
+export function rotuloItem(item) {
+  const t = item[0], v = item.slice(2);
+  if (t === 's') return `Você registrou: ${nomeSintoma(v).toLowerCase()}`;
+  if (t === 'p') return `Seu perfil: ${(SITUACOES[v] || v).toLowerCase()}`;
+  if (t === 'i') { const [k, n] = v.split('>='); return `${nomeSintoma(k)} com intensidade ${n} ou mais`; }
+  if (t === 'd') { const [k, n] = v.split('>='); return `${nomeSintoma(k)} há ${n} dias ou mais`; }
+  if (t === 'r') { const [k, val] = v.split('='); return CURTO[k] ? `Você respondeu: ${CURTO[k]}` : `Você respondeu “${pergunta(k)?.t || k}”: ${val}`; }
+  return v;
 }
 
 /* ---------- agente 3: investigação adaptativa ---------- */
@@ -215,39 +236,77 @@ export function perfilAcompanhamento(estado, hoje, an) {
 export function comunicacao(an, { nome = '' } = {}) {
   const oi = nome ? `${nome}, ` : '';
   const A = an.alertas[0];
-  if (A && A.nivel === 'emergencia') return { humor: 'preocupado', titulo: 'Isso precisa de atendimento agora', texto: A.msg, apoio: 'Estou aqui com você. Primeiro, cuide disso; depois a gente anota tudo com calma.' };
-  if (A && A.nivel === 'hoje') return { humor: 'preocupado', titulo: 'Vale ser vista hoje', texto: A.msg, apoio: `${oi}não espere passar sozinho. Eu deixo tudo anotado para você mostrar.` };
+  if (A && A.nivel === 'emergencia') return { humor: 'preocupado', titulo: A.titulo, texto: A.acao, apoio: 'Primeiro, cuide disso. Depois a gente anota tudo com calma.' };
+  if (A && A.nivel === 'hoje') return { humor: 'preocupado', titulo: A.titulo, texto: A.acao, apoio: `${oi}eu deixo tudo anotado para você mostrar.` };
+  const O = (an.observacoes || [])[0];
   const t = an.temporal, piorou = t.find((x) => x.aberto && x.marcas.includes('piorou')), melhorou = t.find((x) => x.marcas.includes('melhorou') || x.marcas.includes('sumiu')), voltou = t.find((x) => x.marcas.includes('voltou'));
-  if (A) return { humor: 'atento', titulo: 'Vale marcar uma consulta', texto: A.msg, apoio: 'Não é para se assustar: é para alguém examinar com cuidado. Eu preparo o resumo para a consulta.' };
-  if (piorou) return { humor: 'carinho', titulo: `${piorou.nome} piorou`, texto: `Desde ${fmt(piorou.atual.de)} isso está com você e piorou. Se continuar assim, procure atendimento.`, apoio: `${oi}sinto muito que esteja difícil. Me conta como vai amanhã?` };
-  if (voltou) return { humor: 'carinho', titulo: `${voltou.nome} voltou`, texto: 'Já aconteceu antes e voltou. Guardei as datas para você comparar.', apoio: 'Você não está exagerando: acompanhar é o jeito certo.' };
-  if (melhorou) return { humor: 'feliz', titulo: `${melhorou.nome}: melhorou`, texto: 'Que bom! Vou continuar de olho com você.', apoio: `${oi}fico feliz em saber 💛` };
-  if (t.some((x) => x.aberto)) return { humor: 'carinho', titulo: 'Acompanhando com você', texto: 'Anotei. Amanhã eu pergunto como está.', apoio: 'Descanse o que puder. Qualquer mudança, me conta.' };
-  return { humor: 'feliz', titulo: 'Tudo tranquilo por aqui', texto: 'Nenhum sintoma ativo. Se algo aparecer, é só me contar.', apoio: `${oi}que bom te ver bem!` };
+  if (A) return { humor: 'atento', titulo: A.titulo, texto: A.acao, apoio: 'Não é para se assustar: é para alguém examinar com cuidado. O resumo da consulta já está pronto.' };
+  if (O && O.nivel !== 'info') return { humor: 'atento', titulo: O.titulo, texto: O.texto.split(/(?<=\.)\s/)[0], apoio: 'Juntei o que você contou para entender melhor.' };
+  if (piorou) return { humor: 'carinho', titulo: `${piorou.nome} piorou`, texto: `Desde ${fmt(piorou.atual.de)}. Se continuar piorando, procure atendimento.`, apoio: `${oi}me conta como vai amanhã?` };
+  if (voltou) return { humor: 'carinho', titulo: `${voltou.nome} voltou`, texto: 'Já aconteceu antes. Guardei as datas para comparar.', apoio: 'Acompanhar é o jeito certo.' };
+  if (melhorou) return { humor: 'feliz', titulo: `${melhorou.nome}: melhorou`, texto: 'Que bom! Sigo de olho com você.', apoio: `${oi}fico feliz em saber 💛` };
+  if (t.some((x) => x.aberto)) return { humor: 'carinho', titulo: 'Acompanhando com você', texto: 'Amanhã eu pergunto como está.', apoio: 'Qualquer mudança, me conta.' };
+  return { humor: 'feliz', titulo: 'Tudo tranquilo', texto: 'Nenhum sintoma ativo. Se algo aparecer, é só me contar.', apoio: `${oi}que bom te ver bem!` };
 }
 
 /* ---------- análise completa (os agentes em sequência, cada um com o que precisa) ---------- */
-export function analisa(estado, hoje, { nome = '', menstruacoes = [], proxMenstruacao = null } = {}) {
+export function analisa(estado, hoje, { nome = '', menstruacoes = [], proxMenstruacao = null, periodos = [], emergencia = [], metodoCiclo = null } = {}) {
   const perfil = perfilReprodutivo(estado, hoje);
   const temporal = analiseTemporal({ registros: estado.registros || [], metodos: estado.metodos || [], menstruacoes }, hoje);
   const alertas = seguranca(estado, hoje);
   const perguntas = investigacao({ ...estado, _temporal: temporal, _proxMenstruacao: proxMenstruacao }, hoje, { alertas });
-  const an = { hoje, perfil, temporal, alertas, perguntas, correlacoes: correlacoes(estado.registros || []) };
+  // "dor forte hoje" some quando um aviso de dor no pé da barriga já fala dela (sem repetir a mesma coisa duas vezes)
+  const dorCoberta = alertas.some((a) => /^(pelve|gravidez|febre-pelve)/.test(a.regra));
+  const observacoes = coerencia({ perfil, registros: estado.registros || [], metodos: estado.metodos || [], temporal, periodos, emergencia, metodoCiclo }, hoje).filter((o) => !(dorCoberta && o.id === 'dor-forte'));
+  const an = { hoje, perfil, temporal, alertas, perguntas, observacoes, correlacoes: correlacoes(estado.registros || []) };
   an.acompanhamento = perfilAcompanhamento(estado, hoje, an);
   an.comunicacao = comunicacao(an, { nome });
   // trilha de auditoria: só contagens e níveis (nenhum conteúdo íntimo)
-  an.auditoria = { em: new Date().toISOString(), versaoMotor: VERSAO_MOTOR, versaoRegras: VERSAO_REGRAS, versaoCatalogo: CAT.versaoCatalogo, entradas: { registros: (estado.registros || []).length, checkins: (estado.checkins || []).length }, saidas: { alertas: alertas.map((a) => a.nivel), perguntas: perguntas.length } };
+  an.auditoria = { em: new Date().toISOString(), versaoMotor: VERSAO_MOTOR, versaoRegras: VERSAO_REGRAS, versaoCatalogo: CAT.versaoCatalogo, entradas: { registros: (estado.registros || []).length, checkins: (estado.checkins || []).length }, saidas: { alertas: alertas.map((a) => a.nivel), observacoes: observacoes.map((o) => o.nivel), perguntas: perguntas.length } };
   return an;
 }
 
-/* ---------- agente 6: relatório para a consulta ---------- */
-export function relatorio(estado, hoje, { nome = '', dias = 90, menstruacoes = [] } = {}) {
-  const an = analisa(estado, hoje, { nome, menstruacoes });
+/* ---------- agente 6: relatório para a consulta ----------
+   Organizado como um resumo clínico: 1) quem é / método / ciclo, 2) o que pede atenção (com a base),
+   3) evolução de cada sintoma (linha do tempo), 4) ciclo, 5) remédios e procedimentos, 6) perguntas para levar.
+   Separa sempre o que ELA informou do que o app calculou. */
+const valorLegivel = (v) => (Array.isArray(v) ? (v.length ? v.join(', ') : 'nenhum') : v === 'sim' ? 'sim' : v === 'nao' || v === 'não' ? 'não' : String(v));
+const ROTULO_CURTO = { cor: 'Cor', consistencia: 'Aspecto', quantidade: 'Quantidade', odor: 'Cheiro diferente', coceira: 'Coceira', ardencia: 'Ardência', dor_urinar: 'Dor ao urinar', local_dor: 'Local', tipo_dor: 'Tipo de dor', comecou: 'Começou', evolucao: 'Evolução', ja_teve: 'Já teve antes', remedio_alivia: 'Remédio alivia', atrapalha: 'Atrapalha atividades', pode_gravida: 'Chance de gravidez', piora_mexer: 'Piora ao se mexer', sinais_dor: 'Sinais junto', dias_sangrando: 'Dias sangrando', absorventes: 'Absorvente a cada hora', coagulo_grande: 'Coágulos grandes', febre_junto: 'Febre', tontura_sangue: 'Tontura', subita: 'Começo súbito', dor_ombro: 'Dor no ombro', parceiro_sintoma: 'Parceria com sintoma', odor_pos: 'Cheiro piora após relação/menstruação', seguimento: 'Como estava' };
+export const rotuloResposta = (k) => ROTULO_CURTO[k] || CAT.perguntas[k]?.t || k;
+/* respostas que só repetem uma de várias escolhas ("Sinais junto: nenhum" já diz "tontura: não") não aparecem de novo */
+export function respostasVisiveis(respostas) {
+  const R = respostas || {}, oculta = new Set(['intensidade']);
+  for (const k of Object.keys(R)) { const q = CAT.perguntas[k]; if (q && q.tipo === 'varias' && q.exp) for (const alvo of Object.values(q.exp)) oculta.add(alvo); }
+  return Object.entries(R).filter(([k]) => !oculta.has(k));
+}
+const detalhesDe = (respostas) => respostasVisiveis(respostas).map(([k, v]) => `${rotuloResposta(k)}: ${valorLegivel(v)}`);
+export function relatorio(estado, hoje, { nome = '', dias = 90, menstruacoes = [], periodos = [], emergencia = [], metodoCiclo = null } = {}) {
+  const an = analisa(estado, hoje, { nome, menstruacoes, periodos, emergencia, metodoCiclo });
   const desde = mais(hoje, -dias);
   const regs = (estado.registros || []).filter((r) => r.date >= desde).sort((a, b) => (a.date < b.date ? -1 : 1));
-  const linhas = regs.map((r) => ({ data: r.date, sintoma: nomeSintoma(r.sintoma), intensidade: r.intensidade ?? null, status: r.status || 'presente', respostas: Object.entries(r.respostas || {}).map(([k, v]) => [CAT.perguntas[k]?.t || k, v]), nota: r.nota || '' }));
+  const linhas = regs.map((r) => ({ data: r.date, sintoma: nomeSintoma(r.sintoma), id: r.sintoma, intensidade: r.intensidade ?? null, status: r.status || 'presente', respostas: Object.entries(r.respostas || {}).map(([k, v]) => [CAT.perguntas[k]?.t || k, v]), detalhes: detalhesDe(r.respostas), nota: r.nota || '' }));
+  const porSintoma = an.temporal.filter((t) => t.janelas.d90 > 0 || t.aberto).map((t) => {
+    const L = linhas.filter((l) => l.id === t.sintoma), I = L.map((l) => l.intensidade).filter((v) => typeof v === 'number');
+    return { nome: t.nome, situacao: t.aberto ? 'Em acompanhamento' : 'Passou', marcas: t.marcas, desde: t.atual.de, ultimo: t.atual.ate, diasNoPeriodo: t.janelas.d90, episodios: t.episodios, intensidadeMax: I.length ? Math.max(...I) : null, intensidadeAtual: t.atual.intensidade, linhas: L };
+  });
+  const perg = [...new Set([...an.observacoes.map((o) => o.pergunta).filter(Boolean), ...an.alertas.filter((a) => a.nivel === 'breve').map(() => 'O que o exame precisa avaliar nesses sintomas?')])].slice(0, 6);
+  const per = periodos.filter((p) => p.ate >= desde);
   return {
     geradoEm: new Date().toISOString(), periodo: { de: desde, ate: hoje }, nome,
+    resumo: {
+      perfil: an.perfil.situacaoTxt, metodo: an.perfil.metodo ? metodoDe(an.perfil.metodo.metodo).nome + (an.perfil.metodo.nomeComercial ? ` (${an.perfil.metodo.nomeComercial})` : '') : null,
+      metodoDesde: an.perfil.metodo ? an.perfil.metodo.inicio || an.perfil.metodo.insercao || an.perfil.metodo.ultimaAplicacao || null : null,
+      sangramentoEsperado: { normal: 'Menstruação mensal', pausa: 'Sangramento na pausa', 'pode-parar': 'Pode não menstruar / escapes', nao: 'Sem sangramento esperado' }[an.perfil.sangraEsperado] || null,
+      ultimaMenstruacao: per.length ? per[per.length - 1] : null,
+      ativos: porSintoma.filter((x) => x.situacao === 'Em acompanhamento').map((x) => ({ nome: x.nome, desde: x.desde, intensidadeAtual: x.intensidadeAtual, intensidadeMax: x.intensidadeMax, marcas: x.marcas })),
+    },
+    pontos: [
+      ...an.alertas.map((a) => ({ nivel: a.nivel, titulo: a.titulo, texto: a.msg, base: a.porque })),
+      ...an.observacoes.filter((o) => o.nivel !== 'info').map((o) => ({ nivel: o.nivel, titulo: o.titulo, texto: o.texto, base: o.base })),
+    ],
+    relacoes: [...an.observacoes.filter((o) => o.nivel === 'info').map((o) => `${o.titulo}: ${o.texto}`), ...an.correlacoes.slice(0, 4).map((c) => c.txt)],
+    porSintoma, ciclo: { periodos: per.map((p) => ({ ...p, dias: dd(p.de, p.ate) + 1 })), emergencia: emergencia.filter((d) => d >= desde) },
+    perguntas: perg,
     informado: { // o que ELA contou
       perfil: an.perfil.situacaoTxt, metodo: an.perfil.metodo ? { nome: metodoDe(an.perfil.metodo.metodo).nome, ...an.perfil.metodo } : null,
       datasMetodo: an.perfil.datas, medicamentos: estado.meds || [], eventos: (estado.eventos || []).slice().sort((a, b) => (a.data < b.data ? -1 : 1)),
@@ -259,7 +318,7 @@ export function relatorio(estado, hoje, { nome = '', dias = 90, menstruacoes = [
       alertas: [...an.alertas.map((a) => ({ data: hoje, nivel: a.nivel, msg: a.msg })), ...(estado.alertas || []).filter((a) => a.date >= desde && a.date !== hoje).map((a) => ({ data: a.date, nivel: a.nivel, msg: a.msg }))],
       perguntasPendentes: an.perguntas.map((q) => q.t),
     },
-    aviso: 'Resumo organizado pelo app Lembra a partir do que a própria pessoa registrou. A parte "Análise" mostra padrões de tempo calculados automaticamente: não é diagnóstico e não substitui a avaliação profissional.',
+    aviso: 'Resumo organizado pelo app Lembra a partir do que a própria pessoa registrou. Os “pontos de atenção” e a evolução são cálculos automáticos de tempo e coerência entre os registros: não é diagnóstico e não substitui a avaliação profissional.',
     versoes: an.auditoria,
   };
 }
