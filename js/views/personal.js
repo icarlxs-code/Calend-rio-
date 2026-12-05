@@ -29,7 +29,7 @@ import { onDone, streak } from '../reward.js';
 import { suggestions, addSuggestion, hideSuggestion, forYouLead } from '../foryou.js';
 import { agruparInicio } from '../inicio-pessoal.js';
 import { sininho, greetLine, interactive, say, alive, vivo, veste } from '../sininho.js';
-import { offensive } from '../game.js';
+import { offensive, levelInfo } from '../game.js';
 import { esc, todayKey, addDays, dayLabel, fmtTime, fromKey, toKey, diffDays, greeting, fmtDayLong, monthKey, addMonths, fmtMonth, fmtDayShort, WD_SHORT, WD_LETTER, MONTHS } from '../utils.js';
 
 const firstName = () => store.member(store.me)?.name || '';
@@ -81,6 +81,22 @@ function destaque(o) {
 }
 const lista = (L, dest) => `${dest && L.includes(dest) ? destaque(dest) : ''}${L.filter((o) => o !== dest).length ? `<div class="plist">${L.filter((o) => o !== dest).map((o) => row(o.item, o.date, o.done, { ...o, showDate: true })).join('')}</div>` : ''}`;
 
+
+/* bento do Início (referência V2): anéis do dia (tarefas, rotina, listas) que enchem ao abrir + nível */
+function anel(r, p, cor, i) { const C = 2 * Math.PI * r; return `<circle cx="50" cy="50" r="${r}" class="pb-anel__f"/><circle cx="50" cy="50" r="${r}" class="pb-anel__v" stroke="${cor}" stroke-dasharray="${C.toFixed(1)}" style="--c:${C.toFixed(1)};--o:${(C * (1 - p)).toFixed(1)};animation-delay:${i * 110}ms"/>`; }
+function bentoPessoal(G, today) {
+  const tf = G.hoje.length, tfd = G.hoje.filter((o) => o.done).length;
+  const rt = G.rotina.length, rtd = G.rotina.filter((r) => r.feitoHoje).length;
+  let li = 0, lid = 0; for (const l of personal.lists) for (const e of l.entries || []) { if (e.deleted || e.apagado) continue; li++; if (e.done) lid++; }
+  const q = (a, b) => (b ? a / b : 0), L = (() => { try { return levelInfo(); } catch { return null; } })();
+  const lin = (n, d, t, c) => `<span class="pb-hoje__l"><b style="color:${c}">${n}/${d}</b> ${t}</span>`;
+  return `<div class="l-bento pb">
+    <div class="l-tile l-tile--2" data-action="ptab" data-tab="p-agenda"><span class="l-tile__lab">${icon('target', 14)} Hoje</span>
+      <div class="pb-hoje"><svg class="pb-anel" viewBox="0 0 100 100" aria-hidden="true">${anel(44, q(tfd, tf), '#FF6B1A', 0)}${anel(32, q(rtd, rt), '#C6F432', 1)}${anel(20, q(lid, li), '#3DD6F5', 2)}</svg>
+      <span class="pb-hoje__ls">${lin(tfd, tf, 'tarefas', '#FF8A3D')}${lin(rtd, rt, 'rotina', '#9BD11E')}${lin(lid, li, 'listas', '#22B8DB')}</span></div></div>
+    ${L ? `<div class="l-tile l-tile--2 l-tile--glow" data-action="profile" data-lvtile><span class="l-tile__lab">${icon('bolt', 14)} Nível</span><b class="l-tile__big">${L.level}</b><span class="l-xp"><i style="width:${Math.round(L.pct * 100)}%"></i></span><small class="l-tile__foot">${L.need.toLocaleString('pt-BR')} XP pro nível ${L.level + 1}</small></div>` : ''}
+  </div>`;
+}
 /* ---------- Hoje ---------- */
 function renderHome() {
   const t = todayKey();
@@ -95,6 +111,7 @@ function renderHome() {
   ${header(`${icon('lock', 11)} Só você vê`, `${esc(greeting())}${firstName() ? ', ' + esc(firstName()) : ''}`, `${botaoMensagens()}<button class="iconbtn iconbtn--ai" data-action="assistant" aria-label="Assistente">${icon('sparkle', 19)}</button><button class="iconbtn iconbtn--me" data-action="profile" aria-label="Seu perfil e conquistas">${store.me ? meRing(store.me, 32) : icon('user', 20)}</button>`, true)}
   <div class="page ppage">
     ${personal.error === 'rules' ? `<div class="palert">${tile('alert', ['#FF8A7A', '#E5341F'], 36)}<div><strong>O Pessoal ainda não está liberado na nuvem</strong><small>O que você anota não fica salvo. No Firebase: Firestore → Regras → cole as regras novas → Publicar. Depois feche e abra o app.</small></div></div>` : personal.error === 'net' ? `<div class="palert">${tile('alert', ['#FFB547', '#FF7A1A'], 36)}<div><strong>Sem conexão com a nuvem</strong><small>Confira a internet. O que você anotar aparece quando a conexão voltar.</small></div></div>` : ''}
+    ${bentoPessoal(G, today)}
     <div class="pfins">${cartaoFinancas()}${cartaoCiclo()}</div>
     <div class="pcena">${cena()}${(() => { const base = late.length ? 'desconfiado' : !pending && today.length ? 'comemora' : 'feliz', d = disposicao(base); return `<span class="pcena__fig pcena__fig--snh" data-hr-fig data-base="${base}">${sininho(d.mood, { size: 128 })}${acessorios(d)}</span>`; })()}<p class="pcena__bal">${late.length ? (late.length === 1 ? 'Ficou 1 coisa pra trás. Bora juntos?' : `Ficaram ${late.length} pra trás. Bora juntos?`) : !pending && today.length ? 'Tudo feito hoje. Que orgulho!' : pending ? `${pending === 1 ? 'Uma coisa' : `${pending} coisas`} pra hoje. Eu te lembro na hora.` : (() => { // o Lembra aprende o ritmo: se esqueceu de marcar algo que sempre marca, ele pergunta
       try { const h = habitosDe(personal.events, t).find((x) => x.situacao === 'atrasado' || x.situacao === 'chegando'); const f = h && fraseHabito(h, '', t); if (f) return esc(f.texto); } catch { /* ok */ }

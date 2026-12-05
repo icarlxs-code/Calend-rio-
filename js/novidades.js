@@ -58,6 +58,10 @@ const LIGA = {
 const coresDaPessoa = () => { try { return porTime(store.profile?.teamId)?.cores || null; } catch { return null; } };
 
 export const NOVIDADES = {
+  '2.51.0': [
+    { t: 'Seu dia em anéis', s: 'No Início do Pessoal|três anéis enchem com o que você fez: tarefas, rotina e listas. Do lado, seu nível.', m: 'feliz', c: 'abre', arte: '12-lembrete', v: 'digita' },
+    { t: 'Eu apareço inteiro', s: 'Nada de só olhos e pés:|meu corpo não some mais no iPhone. E o calendário mostra o mês em cada virada.', m: 'feliz', c: 'perfil', arte: '28-calma', v: 'amor' },
+  ],
   '2.50.0': [
     { t: 'Seus avisos voltaram', s: 'O bom dia, o versículo|e a motivação voltaram a chegar todo dia, no seu horário.', m: 'feliz', c: 'abre', arte: '04-fe-versiculo', v: 'fe', extra: 'avisos' },
     { t: 'Eu aprendo seu ritmo', s: 'Marcou cabelo todo dia 15?|Se este mês esquecer, eu pergunto se aconteceu alguma coisa.', m: 'feliz', c: 'assist', arte: '12-lembrete', v: 'beleza', extra: 'habito' },

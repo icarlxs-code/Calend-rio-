@@ -1,9 +1,10 @@
 {
-  "version": "2.50.2",
+  "version": "2.51.0",
   "date": "2026-12-05",
   "min": "2.34.0",
-  "title": "Mascote sempre inteiro e mês visível",
+  "title": "Início com anéis do dia",
   "notes": [
+    "Início do Pessoal com cards no estilo novo: anéis animados de tarefas, rotina e listas, e o card de nível.",
     "O corpo do mascote não some mais no iPhone (antes às vezes apareciam só olhos e pés).",
     "A faixa de dias mostra o mês no primeiro dia e em cada virada (DEZ, JAN…).",
     "Perfil e telas grandes abrem em tela cheia, sem o recorte no topo.",
