@@ -5077,3 +5077,25 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .week.week--c .week__mes { display: inline-flex !important; }
 .month__leg { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin: 8px 4px 0; font-size: 12px; color: var(--muted); } .month__leg i { width: 14px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #34C759, #0A84FF); }
 .snhbud__bub.is-in:not(:has(.snhbud__acoes button)) { pointer-events: none; } /* balão só de fala não segura o toque: o botão embaixo continua funcionando */
+
+/* Topo das seções mais cheio: arte maior (o desenho ocupa só o miolo do GIF), sem degradê cinza e sem vão */
+.sheet:has(.sec-capa) .sheet__inner { background: transparent; }
+.sheet:has(.sec-capa) .page > .sec-capa, :root[data-theme="dark"] .sheet:has(.sec-capa) .page > .sec-capa { width: 112px; height: 100px; top: -2px; right: 10px; border-radius: 0; overflow: visible; }
+.sheet:has(.sec-capa) .page > .sec-capa img { transform: scale(1.35); transform-origin: 50% 50%; }
+.sheet:has(.sec-capa) .sec-capa + .sd3-top, :root[data-theme="dark"] .sheet:has(.sec-capa) .sec-capa + .sd3-top { padding-right: 116px; min-height: 0; margin-bottom: 14px; }
+.sheet:has(.sec-capa) .sec-capa + .sd3-top .sd3-top__t { font-size: 32px !important; line-height: 1.05; }
+.sheet:has(.sec-capa) .sec-capa + .sd3-top > small, .sheet:has(.sec-capa) .sec-sub { font-size: 15px; }
+.sec-vazio { grid-template-columns: 84px 1fr; column-gap: 14px; padding: 14px; }
+.sheet:has(.sec-capa) .sec-vazio { background: color-mix(in srgb, #fff 60%, var(--sec)); box-shadow: 0 1px 0 rgba(0,0,0,.04); }
+.sec-vazio__img { width: 84px; height: 84px; border-radius: 18px; }
+.sec-vazio b { font-size: 17px; }
+.sec-vazio small { font-size: 14.5px; }
+.sheet:has(.sec-capa--financas) .fz2-top .sd3-top__t { color: var(--sec-ink) !important; }
+.fz2-hero .sec-capa--financas img { transform: scale(1.5); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .sheet:has(.sec-capa) .page > .sec-capa { width: 112px; height: 100px; top: -2px; right: 10px; }
+  :root:not([data-theme="light"]) .sheet:has(.sec-capa) .sec-capa + .sd3-top { padding-right: 116px; min-height: 0; }
+}
+.sheet:has(.sec-capa) .sec-cta { margin-top: 0; }
+:root[data-theme="dark"] .sheet:has(.sec-capa) .sec-vazio { background: #151617; box-shadow: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sheet:has(.sec-capa) .sec-vazio { background: #151617; box-shadow: none; } }
