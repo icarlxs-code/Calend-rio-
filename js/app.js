@@ -876,7 +876,7 @@ function askReinstall() {
   if (forced) history.replaceState(null, '', location.pathname + location.search);
   let seen = false; try { seen = localStorage.getItem('lembra.reinstall.2611') === '1'; } catch { /* ok */ }
   if (!forced && (seen || !REINSTALL_FOR.includes(store.me))) return;
-  const site = CONFIG.siteUrl || 'https://icarlxs-code.github.io/Calend-rio-/';
+  const site = CONFIG.siteUrl || 'https://meulembra.com.br/';
   const s = openSheet({
     className: 'sheet--dialog',
     html: `<div class="dialog">

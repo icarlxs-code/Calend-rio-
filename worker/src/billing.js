@@ -32,6 +32,19 @@ export const PLANS = {
   dupla: { name: 'Lembra · Agenda compartilhada (+1 pessoa)', amount: 790, mode: 'subscription', interval: 'month', addon: true, seats: 1 },
   equipe: { name: 'Lembra · Agenda compartilhada (+4 pessoas)', amount: 2990, mode: 'subscription', interval: 'month', addon: true, seats: 4 },
 };
+/* Price IDs cadastrados na conta live da Stripe (valores e períodos iguais aos de PLANS acima).
+   Os planos que não estão aqui continuam com price_data: o anual no Pix (pagamento único de 12 meses, sem Price criado)
+   e a agenda compartilhada (o valor muda conforme o plano base, ver addonPrice). */
+export const STRIPE_PRICES = {
+  essencial_mes: 'price_1Ujh5iIG4HYDwg3U1FgskChO',
+  essencial_ano: 'price_1Ujh69IG4HYDwg3UJRMS4IgQ',
+  pro_mes: 'price_1Ujh6eIG4HYDwg3UdmLhp8PT',
+  pro_ano: 'price_1Ujh72IG4HYDwg3U3fPKiycf',
+  fundador: 'price_1Ujh7XIG4HYDwg3UHQhIea1f',
+};
+/* modo teste da Stripe (chave sk_test_): os IDs acima são da conta live e não existem lá, então usa price_data */
+export const priceIdDe = (env, plan) => (/^sk_live_/.test(env.STRIPE_SECRET_KEY || '') ? STRIPE_PRICES[plan] || null : null);
+export const planoDoPrice = (id) => (id && Object.keys(STRIPE_PRICES).find((k) => STRIPE_PRICES[k] === id)) || null;
 const isAddon = (plan) => !!PLANS[plan]?.addon;
 /* Vantagem do vitalício: a agenda compartilhada sai mais barata (Dupla R$ 4,90 · Equipe R$ 9,90) */
 export const LIFETIME_ADDON = { dupla: 490, equipe: 1990 };
@@ -236,7 +249,7 @@ export async function stripe(env, path, params, fetchImpl = fetch, method = 'POS
 
 /* Endereço do app para a volta do pagamento: só o site oficial ou um endereço autorizado (evita redirecionar para sites de fora) */
 export function siteBase(env, returnUrl = '') {
-  const official = (env.SITE_URL || 'https://icarlxs-code.github.io/Calend-rio-/').replace(/\/?$/, '/');
+  const official = (env.SITE_URL || 'https://meulembra.com.br/').replace(/\/?$/, '/');
   let u;
   try { u = new URL(returnUrl); } catch { return official; }
   const allowed = (env.ALLOWED_ORIGINS || '').split(',').map((x) => x.trim()).filter(Boolean);
@@ -278,7 +291,7 @@ export async function createCheckout(env, me, { plan, returnUrl }, fetchImpl = f
     cancel_url: `${back}pago/?cancelado=1`,
     locale: 'pt-BR',
     allow_promotion_codes: 'true',
-    line_items: { 0: { quantity: 1, price_data: price } },
+    line_items: { 0: priceIdDe(env, plan) ? { quantity: 1, price: priceIdDe(env, plan) } : { quantity: 1, price_data: price } },
     // cartão em tudo; Pix só no pagamento único (Pioneiros e anual no Pix) — a Stripe não renova Pix sozinha
     payment_method_types: p.mode === 'payment' ? { 0: 'card', 1: 'pix' } : { 0: 'card' },
     metadata: { uid: me.ws, plan },
@@ -314,7 +327,7 @@ export async function createCheckout(env, me, { plan, returnUrl }, fetchImpl = f
 export async function createPortal(env, me, { returnUrl }, fetchImpl = fetch) {
   const b = await getBill(env, me.ws);
   if (!b || !b.customer) throw Object.assign(new Error('Não encontrei uma assinatura nesta conta.'), { status: 404 });
-  const s = await stripe(env, 'billing_portal/sessions', { customer: b.customer, return_url: (returnUrl || '').split('#')[0] || 'https://icarlxs-code.github.io/Calend-rio-/' }, fetchImpl);
+  const s = await stripe(env, 'billing_portal/sessions', { customer: b.customer, return_url: (returnUrl || '').split('#')[0] || siteBase(env) }, fetchImpl);
   return { url: s.url };
 }
 
@@ -393,7 +406,9 @@ export async function handleStripeEvent(env, ev) {
     } else {
       b.subscription = o.id;
       b.subActive = alive;
-      if (PLANS[o.metadata?.plan] && !PLANS[o.metadata.plan].addon) { b.tier = PLANS[o.metadata.plan].tier; b.interval = PLANS[o.metadata.plan].interval; }
+      // troca de plano pelo portal da Stripe muda o Price, não o metadata: o Price ID manda quando é um dos nossos
+      const pPrice = planoDoPrice(o.items?.data?.[0]?.price?.id), pm = pPrice || o.metadata?.plan;
+      if (PLANS[pm] && !PLANS[pm].addon) { b.tier = PLANS[pm].tier; b.interval = PLANS[pm].interval; }
       if (end) b.paidUntil = end * 1000;
       b.cancelAt = o.cancel_at ? o.cancel_at * 1000 : null;
     }
