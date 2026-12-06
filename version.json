@@ -1,21 +1,18 @@
 {
-  "version": "2.65.0",
-  "build": "vaa27e5u",
+  "version": "2.66.0",
+  "build": "4oncaf25",
   "date": "2026-12-06",
   "min": "2.58.5",
-  "title": "Telas mais limpas e comemorações animadas",
+  "title": "Lembrete organizado e filmes em cartaz",
   "notes": [
+    "Tocar na notificação abre o lembrete organizado: cor, quanto falta (h, min e s) e os próximos",
+    "Ingresso guardado: filme, cinema, sala, cadeira e código",
+    "Filmes em cartaz de verdade, com cartaz, para escolher",
     "Comemorações animadas: remédio tomado, hábito feito, evento salvo, conta paga (antes do prazo, em dia ou atrasada), dinheiro recebido, Papanicolau e cuidados em dia, e menstruação no seu ritmo.",
     "Menstruação atrasada: um aviso gentil, uma vez por dia, só dentro do app.",
     "Remédios, Hábitos, Meu ciclo, Minha saúde e Finanças com visual escuro mais limpo no tema escuro, botão principal em destaque e \"Como funciona?\".",
     "Finanças com um só número de quanto dá pra gastar por dia, e \"Próxima entrada\" / \"Próxima conta\".",
-    "Novo evento com um único botão Salvar e todos os tipos à vista.",
-    "Ajustes do Pessoal com atalhos para Finanças, Remédios, Hábitos e Ciclo, e escolha de Aparência.",
-    "Novo remédio com a base oficial da Anvisa: comece a digitar o nome e o Lembra sugere os remédios registrados no Brasil, mesmo sem acento e também pelo nome popular (ex.: \"álcool em gel\").",
-    "\"Para que serve\": ao escolher um remédio, aparece a indicação cadastrada na Anvisa; quando ela não existe, mostramos a classe do remédio (ex.: \"Anti-hipertensivo\") e o princípio ativo. Nada é inventado, e não substitui a bula nem a receita.",
-    "Não achou na lista? Use \"Adicionar remédio personalizado\" e cadastre do seu jeito.",
-    "Página de Remédios reorganizada: resumo do dia (doses, remédios e o que repor), e cada seção (Remédios, Hábitos, Meu ciclo, Minha saúde e Finanças) com cores e um detalhe animado próprios.",
-    "Avisos com o seu nome, e você escolhe se o remédio aparece discreto ou com o nome na tela bloqueada."
+    "Novo evento com um único botão Salvar e todos os tipos à vista."
   ],
-  "builtAt": "2026-12-06T22:22:46.409Z"
+  "builtAt": "2026-12-06T22:30:46.967Z"
 }
