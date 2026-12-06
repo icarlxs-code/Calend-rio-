@@ -40,7 +40,7 @@ export function openHabitos() {
     <div class="page page--sheet fz cz v2 hb">
       ${capa('habitos', '')}
       <div class="sd3-top"><small>${icon('lock', 12)} só você vê</small><h1 class="sd3-top__t">Meus <span>hábitos</span></h1></div>
-      ${L.length ? '' : vazio('habitos', 'Nenhum hábito ainda', 'Crie os hábitos que você quer manter (beber água, ler, caminhar…). Marque todo dia e veja a ofensiva crescer.')}
+      ${L.length ? '' : vazio('habitos', 'Nenhum hábito ainda', 'Água, leitura, caminhada: marque todo dia e veja a ofensiva crescer.')}
       <section class="cz4-list">${L.map(linha).join('')}
         <button class="cz4-row" data-novo><span class="cz4-ic" style="--c:#0E8C8A">${icon('plus', 17)}</span><span class="cz4-row__t"><b>Novo hábito</b><small>Nome, frequência, meta e lembrete</small></span>${icon('right', 16)}</button></section>
       <p class="fhelp">${icon('lock', 12)} Só você vê seus hábitos. O lembrete chega com o nome do hábito; se preferir, deixe discreto na tela bloqueada ao criar o hábito.</p>
