@@ -4922,14 +4922,32 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .form--fm { padding-bottom: 16px; }
 .sheet > .fm-save { position: static; flex: none; margin: 0; padding: 10px 16px calc(10px + var(--safe-b, 0px)); background: var(--bg); border-top: 1px solid var(--line, rgba(255,255,255,.08)); }
 .sheet > .btn.fm-save { position: static; flex: none; width: auto; margin: 10px 16px calc(10px + var(--safe-b, 0px)); padding: 0 16px; box-shadow: none; }
-/* seções com capa e estado vazio (artes com fundo escuro: sempre numa moldura escura, nos dois temas) */
-.sec-capa { margin: 0 0 12px; border-radius: 18px; overflow: hidden; background: #15111c; aspect-ratio: 5 / 2; }
-.sec-capa img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.sec-vazio { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 18px 16px 20px; margin: 4px 0 12px; border-radius: 18px; background: #14121a; color: #f2f0f5; }
-.sec-vazio__img { width: 136px; height: 136px; border-radius: 22px; overflow: hidden; }
+/* seções com capa CLARA (2.64): capa em largura total, sem moldura; o cabeçalho da seção continua no mesmo pastel e desmancha no fundo da página */
+.sheet:has(.sec-capa--remedios), .sec-vazio--remedios { --sec: #fde4d8; }
+.sheet:has(.sec-capa--habitos), .sec-vazio--habitos { --sec: #f8e7d6; }
+.sheet:has(.sec-capa--ciclo), .sec-vazio--ciclo { --sec: #f3e2f0; }
+.sheet:has(.sec-capa--financas), .sec-vazio--financas { --sec: #fcf1e3; }
+.sheet:has(.sec-capa--saude), .sec-vazio--saude { --sec: #fbebe3; }
+.sec-vazio--agenda { --sec: #fde6dd; }
+.sheet:has(.sec-capa) .sheet__head { background: var(--sec); color: #3a2219; }
+.sheet:has(.sec-capa) .sheet__head .btn-text, .sheet:has(.sec-capa) .sheet__head .iconbtn { color: #3a2219; }
+.sheet:has(.sec-capa) .sheet__grab { background: var(--sec); }
+.sheet:has(.sec-capa) .sheet__inner { background: linear-gradient(var(--sec) 0, var(--sec) 330px, var(--bg) 470px); }
+.sec-capa { margin: -16px calc(-1 * var(--gutter)) -22px; border-radius: 0; background: var(--sec, #fbeee6); aspect-ratio: 5 / 2; overflow: hidden; }
+.sec-capa img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
+.sec-capa + .sd3-top, .sec-capa + .fz2-top { position: relative; padding: 0 2px 6px; }
+.sec-capa + .sd3-top .sd3-top__t, .sec-capa + .fz2-top .sd3-top__t { color: #2b1912 !important; }
+.sec-capa + .sd3-top > small, .sec-capa + .fz2-top > small { color: #7b5a4c; }
+.sec-capa + .sd3-top .sd3-top__t span, .sec-capa + .fz2-top .sd3-top__t span { color: #E8590C; }
+.sec-capa + .sd3-top .iconbtn, .sec-capa + .fz2-top .iconbtn { background: rgba(255,255,255,.7); color: #3a2219; border-color: rgba(0,0,0,.06); }
+.sec-capa + .sd3-top [class*="pill"], .sec-capa + .sd3-top .sd3-sync { background: rgba(255,255,255,.75); color: #5b4035; }
+/* lista vazia: arte clara num cartão claro de bordas suaves (fica bem nos dois temas) */
+.sec-vazio { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 18px 16px 20px; margin: 4px 0 12px; border-radius: 22px; background: var(--sec, #fbeee6); color: #2b1912; box-shadow: 0 1px 0 rgba(0,0,0,.04); }
+.sec-vazio__img { width: 150px; height: 150px; border-radius: 26px; overflow: hidden; }
 .sec-vazio__img img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .sec-vazio b { font-size: 16px; margin-top: 6px; }
-.sec-vazio small { color: #b9b4c3; font-size: 13px; line-height: 1.45; max-width: 300px; }
+.sec-vazio small { color: #6e5246; font-size: 13px; line-height: 1.45; max-width: 300px; }
+.sec-vazio .btn { margin-top: 8px; }
 /* Remédios */
 .rm-resumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 8px; }
 .rm-resumo > div { background: var(--surface, rgba(255,255,255,.05)); border: 1px solid var(--line, rgba(255,255,255,.08)); border-radius: 14px; padding: 10px; text-align: center; }
@@ -4952,3 +4970,6 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .rm-info small { font-size: 12.5px; color: var(--muted); }
 .rm-info__f { font-size: 11px !important; opacity: .8; }
 .sec-vazio .btn { margin-top: 8px; }
+.sheet:has(.sec-capa) { background: var(--sec); }
+.sheet:has(.sec-capa) .sheet__inner { background: linear-gradient(var(--sec) 0, var(--sec) 290px, var(--bg) 520px); }
+.sheet:has(.sec-capa) .sheet__head .iconbtn { background: rgba(255,255,255,.75); border-color: rgba(0,0,0,.06); }

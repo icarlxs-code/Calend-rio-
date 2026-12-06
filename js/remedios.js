@@ -43,7 +43,7 @@ export function openRemedios() {
     return `${sheetHead('')}
     <div class="page page--sheet fz cz v2 rm">
       ${capa('remedios', '')}
-      <div class="sd3-top"><small>${icon('lock', 12)} só você vê</small><h1 class="sd3-top__t">Remédios</h1></div>
+      <div class="sd3-top"><small>${icon('lock', 12)} só você vê</small><h1 class="sd3-top__t">Meus <span>remédios</span></h1></div>
       ${L.length ? `<div class="rm-resumo"><div><b>${hoje.filter((x) => x.s === 'tomei').length}/${hoje.length}</b><small>doses hoje</small></div><div><b>${L.length}</b><small>${L.length === 1 ? 'remédio' : 'remédios'}</small></div><div><b>${L.filter((r) => reposicao(r, t)?.repor && ativoEm(r, t)).length}</b><small>para repor</small></div></div>
       <h3 class="sd3__h">Hoje</h3><section class="cz4-list">${hoje.length ? hoje.map(linhaDose).join('') : '<p class="fhelp">Nenhuma dose para hoje.</p>'}</section>` : vazio('remedios', 'Nenhum remédio ainda', 'Cadastre o que você toma: eu lembro na hora, você marca “tomei” ou “pulei”, e eu aviso quando estiver acabando.')}
       <h3 class="sd3__h">Seus remédios</h3>
