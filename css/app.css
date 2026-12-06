@@ -4832,3 +4832,23 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .rm-h__d.is-pulei { background: #8E8E9322; color: #636366; }
 .rm-h__d.is-falta { background: #D6336C1f; color: #B0204F; }
 [data-theme=dark] .rm-h__d.is-tomei { color: #6FE3A0; } [data-theme=dark] .rm-h__d.is-falta { color: #FF8FB1; } [data-theme=dark] .pfin--rem .pfin__ic { background: #0E8C8A33; color: #6FD6D3; }
+/* Hábitos (2.60.0) */
+.pfin--hab .pfin__ic { background: #FFF1E0; color: #E8890C; }
+[data-theme=dark] .pfin--hab .pfin__ic { background: #E8890C33; color: #FFB866; }
+.hb-row { gap: 10px; }
+.hb-check { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--line); background: transparent; color: #fff; display: grid; place-items: center; font-weight: 800; }
+.hb-check small { color: var(--text-2); font-size: 11px; }
+.hb-row.is-ok .hb-check { background: #12A150; border-color: #12A150; }
+.hb-check:disabled { opacity: .35; }
+.hb-t { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: inherit; }
+.hb-sem { display: flex; gap: 4px; margin-top: 5px; }
+.hb-sem i { width: 10px; height: 10px; border-radius: 3px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+.hb-sem i.is-ok { background: #12A150; box-shadow: none; } .hb-sem i.is-falta { background: #D6336C33; } .hb-sem i.is-off { opacity: .35; }
+.hb-fogo { flex: none; font-size: 14px; } .hb-fogo b { margin-left: 2px; }
+.hb-cal__g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+.hb-cal__g > span { font-size: 11px; font-weight: 700; color: var(--text-2); }
+.hb-cal__d { aspect-ratio: 1; border-radius: 10px; border: 0; background: var(--surface-2); color: var(--text); font-weight: 600; }
+.hb-cal__d.is-ok { background: #12A150; color: #fff; } .hb-cal__d.is-falta { background: #D6336C26; } .hb-cal__d.is-hoje { box-shadow: inset 0 0 0 2px var(--accent, #FF6A1F); } .hb-cal__d:disabled { opacity: .3; }
+.hb-dias { display: flex; flex-wrap: wrap; gap: 6px; }
+.hb-dia { padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--text); font-weight: 600; }
+.hb-dia.is-on { background: #E8890C; border-color: #E8890C; color: #fff; }
