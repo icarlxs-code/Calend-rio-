@@ -484,6 +484,15 @@ const hm = (t) => t.replace(/^0/, '').replace(':00', 'h').replace(':', 'h');
 /* emoji do aviso: o do assunto (💇 cabelo, 💡 conta de luz…) e, se não reconhecer, o da categoria */
 export const emojiOf = (it) => itemLook(it.title || '', it.note || '')?.emoji || (CATS[it.cat] || CATS.lembrete).emoji;
 const short = (o) => `${ehRemedio(o.item) ? '💊' : emojiOf(o.item)} ${o.item.time ? hm(o.item.time) + ' ' : ''}${tituloSeguro(o.item)}${ehRemedio(o.item) ? '' : comValor(o.item)}`;
+/** "💗 Seu cuidado diário" → "💗 Ana, seu cuidado diário" (o conteúdo continua discreto; só ganha o nome da pessoa) */
+export function comNome(title, nome) {
+  if (!nome || !title || title.includes(nome)) return title;
+  const m = /^(\p{Extended_Pictographic}\uFE0F?\s*)?(.*)$/u.exec(title);
+  const resto = m[2] || '';
+  return `${m[1] || ''}${nome}, ${resto.charAt(0).toLowerCase()}${resto.slice(1)}`;
+}
+/** primeiro nome (ou apelido) para personalizar os avisos */
+export const primeiroNome = () => String(personal.prefs?.nickname || (store.profile?.name || '').split(' ')[0] || '').trim().slice(0, 30);
 export function buildPersonalSchedule(now = Date.now()) {
   const t = todayKey();
   const prefs = personal.prefs;
@@ -523,10 +532,10 @@ export function buildPersonalSchedule(now = Date.now()) {
   if (personal.extraAvisosHabitos && prefs.reminders !== false) try { for (const a of personal.extraAvisosHabitos(now)) add(a.at, a.title, a.body, a.id, a.tag, a.url); } catch (e) { console.warn('avisos hábitos', e); }
   // Remédios (módulo próprio): dose na hora e 30 min depois se não marcou, e aviso de reposição — sempre sem o nome
   if (personal.extraAvisosRemedios && prefs.reminders !== false) try { for (const a of personal.extraAvisosRemedios(now)) add(a.at, a.title, a.body, a.id, a.tag, a.url); } catch (e) { console.warn('avisos remédios', e); }
-  if (personal.extraAvisosCiclo) try { for (const a of personal.extraAvisosCiclo(now)) add(a.at, a.title, a.body, a.id, a.tag, a.url); } catch (e) { console.warn('avisos ciclo', e); }
+  if (personal.extraAvisosCiclo) try { const nm = primeiroNome(); for (const a of personal.extraAvisosCiclo(now)) add(a.at, comNome(a.title, nm), a.body, a.id, a.tag, a.url); } catch (e) { console.warn('avisos ciclo', e); }
   // Minha saúde: check-in discreto (a tela bloqueada só mostra "Como você está hoje?"). Frequência adaptativa:
   // com sintoma ativo, todo dia; sem, a cada 3 dias; se ela não responde há 2 semanas, uma vez por semana.
-  try { for (const a of avisosSaude(t)) add(a.at, a.title, a.body, a.id, 'p-saude', './#/saude'); } catch (e) { console.warn('saúde', e); }
+  try { const nm = primeiroNome(); for (const a of avisosSaude(t)) add(a.at, comNome(a.title, nm), a.body, a.id, 'p-saude', './#/saude'); } catch (e) { console.warn('saúde', e); }
   if (personal.extraAvisos) try { for (const a of personal.extraAvisos(now)) add(a.at, a.title, a.body, a.id, a.tag, a.url); } catch (e) { console.warn('avisos fin', e); }
   // hábitos que a pessoa costuma marcar (cabelo todo dia 15…): um toque perto da data e outro se passar sem marcar
   try {

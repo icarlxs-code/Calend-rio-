@@ -218,16 +218,21 @@ function editorHtml(d, editing, rep) {
     left: `<button class="btn-text" data-close>Cancelar</button>`,
     right: `<button class="btn btn--primary btn--sm" data-save>Salvar</button>`,
   })}
-  <form class="form" data-editor onsubmit="return false">
-    ${editing ? '' : ajudanteHtml()}
+  <form class="form form--fm" data-editor onsubmit="return false">
+    ${editing || (() => { try { return localStorage.getItem('lembra.ajd.ev') === '1'; } catch { return false; } })() ? '' : ajudanteHtml()}
     <div class="fgroup">
       <label class="flabel" for="f-title">Título</label>
       <input id="f-title" class="input" name="title" value="${esc(d.title)}" placeholder="${esc(TYPES[d.type].placeholder)}" autocomplete="off" maxlength="120">
     </div>
+    <div class="fgroup row2 evdh">
+      <div><label class="flabel" for="f-date">${icon('calendar', 13)} Dia</label><label class="evdate"><span data-datetxt>${esc(diaCurto(d.date))}</span><input id="f-date" class="input" type="date" name="date" value="${d.date}" required aria-label="Dia"></label></div>
+      <div><label class="flabel" for="f-time">${icon('clock', 13)} Horário</label><input id="f-time" class="input" type="time" name="time" value="${d.time || ''}" step="300"></div>
+    </div>
     <div class="fgroup">
       <label class="flabel">O que é?</label>
-      <div class="typegrid">
-        ${TYPE_ORDER.map((t) => `<button type="button" class="typebtn tbadge--${t}${d.type === t ? ' is-on' : ''}"${typeStyle(t)} data-type="${t}">${icon(TYPES[t].icon, 20)}<span>${TYPES[t].label}</span></button>`).join('')}
+      <div class="typegrid${TYPE_ORDER.indexOf(d.type) > 3 ? ' is-all' : ''}" data-typegrid>
+        ${TYPE_ORDER.map((t, i) => `<button type="button" class="typebtn tbadge--${t}${d.type === t ? ' is-on' : ''}${i > 3 ? ' typebtn--mais' : ''}"${typeStyle(t)} data-type="${t}">${icon(TYPES[t].icon, 20)}<span>${TYPES[t].label}</span></button>`).join('')}
+        ${TYPE_ORDER.length > 4 ? `<button type="button" class="typebtn typebtn--ver" data-vermais>${icon('dots', 20)}<span>Mais ${TYPE_ORDER.length - 4}</span></button>` : ''}
       </div>
     </div>
 
@@ -244,10 +249,6 @@ function editorHtml(d, editing, rep) {
       <div class="netgrid">${POST_NETS.map((id) => { const p = platformById(id); return p ? `<button type="button" class="netbtn${(d.platform || 'instagram') === id ? ' is-on' : ''}" data-net="${id}"><span class="pf" style="width:22px;height:22px">${p.svg}</span><span>${esc(p.name.replace(' (Twitter)', ''))}</span></button>` : ''; }).join('')}</div>
     </div>` : ''}
 
-    <div class="fgroup row2">
-      <div><label class="flabel" for="f-date">Dia</label><input id="f-date" class="input" type="date" name="date" value="${d.date}" required></div>
-      <div><label class="flabel" for="f-time">Horário</label><input id="f-time" class="input" type="time" name="time" value="${d.time || ''}" step="300"></div>
-    </div>
 
     <div class="fgroup" data-when="duration" ${needsDuration(d.type) ? '' : 'hidden'}>
       <label class="flabel" for="f-dur">Duração</label>
@@ -274,7 +275,7 @@ function editorHtml(d, editing, rep) {
     </div>
 
     <div class="fgroup">
-      <label class="flabel" for="f-desc">${esc(WORK.form.desc[0])}${WORK.clientLike ? ` <em class="tag">${icon('eye', 12)} cliente vê</em>` : ''}</label>
+      <label class="flabel" for="f-desc">${esc(WORK.form.desc[0])}${WORK.clientLike ? ` <em class="tag">${icon('eye', 12)} o cliente vê este texto no link dele</em>` : ''}</label>
       <textarea id="f-desc" class="input" name="description" rows="3" placeholder="${esc(WORK.form.desc[1])}">${esc(d.description || '')}</textarea>
     </div>
     ${levarHtml()}
@@ -303,8 +304,13 @@ function editorHtml(d, editing, rep) {
 
     ${editing ? `<button type="button" class="btn btn--danger-soft btn--block" data-delete>${icon('trash', 18)} Excluir ${EV()}</button>` : ''}
     <div class="form__spacer"></div>
+    <button type="button" class="btn btn--primary fm-save" data-save2>${icon('check', 18)} Salvar</button>
   </form>`;
 }
+
+const DSEM = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'], MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+/** "Dom, 6 dez": cabe numa linha no celular */
+export function diaCurto(k) { if (!k) return 'Escolher'; const x = new Date(`${k}T12:00`); return `${DSEM[x.getDay()]}, ${x.getDate()} ${MES[x.getMonth()]}`; }
 
 function mountEditor(api, d, original, rep) {
   const el = api.el;
@@ -507,9 +513,13 @@ function mountEditor(api, d, original, rep) {
     api.close();
   };
 
+  try { localStorage.setItem('lembra.ajd.ev', '1'); } catch {}
+  const vm = $('[data-vermais]'); if (vm) vm.onclick = () => { $('[data-typegrid]').classList.add('is-all'); vm.remove(); };
+  const s2 = $('[data-save2]'); if (s2) s2.onclick = () => $('[data-save]')?.click();
+  const fd = $('#f-date'), dt = $('[data-datetxt]'); if (fd && dt) fd.addEventListener('change', () => { dt.textContent = diaCurto(fd.value); });
   function refreshAll() {
     form.time.value = d.time || '';
-    form.date.value = d.date;
+    form.date.value = d.date; { const t = $('[data-datetxt]'); if (t) t.textContent = diaCurto(d.date); }
     el.querySelectorAll('[data-who]').forEach((x) => x.classList.toggle('is-on', d.assignees.includes(x.dataset.who)));
     refreshWhen();
     refreshHint();
@@ -564,7 +574,6 @@ function assistantPanel(d, isNew) {
   return `
   <section class="assist">
     <header class="assist__head">${icon('sparkle', 16)} Assistente</header>
-    ${lanes(d, issues)}
     ${issues.length ? `<ul class="issues">${[...blocks, ...warns, ...infos].map(issue).join('')}</ul>`
       : d.time ? `<p class="assist__ok">${icon('check', 15)} Horário livre para ${esc(whoText(d.assignees))}, sem conflitos.</p>` : ''}
     ${swap ? `<button type="button" class="tchip tchip--wide" data-setwho="${swap.id}">${avatar(swap.id, 18)} Passar para ${esc(swap.name)} (está livre)</button>` : ''}

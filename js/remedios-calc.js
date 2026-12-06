@@ -78,7 +78,8 @@ export function reposicao(r, hoje) {
 }
 
 /** avisos discretos (o nome do remédio nunca vai para a tela bloqueada) */
-export function avisosRemedios(lista, hoje, { nDias = 3, agora = Date.now() } = {}) {
+export function avisosRemedios(lista, hoje, { nDias = 3, agora = Date.now(), nome = '' } = {}) {
+  const voc = nome ? `${nome}, ` : '';
   const at = (k, h) => new Date(`${k}T${h}:00`).getTime(), out = [], url = './#/remedios';
   for (const r of lista) {
     if (!r || r.lembrar === false) continue;
@@ -86,13 +87,16 @@ export function avisosRemedios(lista, hoje, { nDias = 3, agora = Date.now() } = 
       const d = soma(hoje, i);
       for (const x of dosesDoDia(r, d)) {
         if (x.s) continue; // já marcou: não lembra de novo
-        const g = avisoRemedio('m0'), a = avisoRemedio('after');
+        // discreto (padrão, dado de saúde): sem o nome do remédio; a pessoa pode escolher mostrar
+        const disc = r.discreto !== false, g = avisoRemedio('m0'), a = avisoRemedio('after');
+        if (!disc) { g.title = `💊 ${voc}hora de tomar ${r.nome}`; g.body = `${r.dose || 'Sua dose'} das ${x.h}. Toque para marcar.`; a.title = `💊 ${voc}já tomou ${r.nome}?`; }
+        else if (voc) { g.title = `💊 ${voc}hora do seu remédio`; }
         out.push({ at: at(d, x.h), title: g.title, body: g.body, id: `rem-${r.id}-${d}-${x.h}`, tag: `rem-${r.id}`, url });
         out.push({ at: at(d, x.h) + 30 * 60e3, title: a.title, body: 'Toque para marcar que tomou ou pulou.', id: `rem-${r.id}-${d}-${x.h}-dep`, tag: `rem-${r.id}`, url });
       }
     }
     const rp = reposicao(r, hoje);
-    if (rp && rp.repor && ativoEm(r, hoje)) out.push({ at: at(hoje, '10:00') < agora ? at(soma(hoje, 1), '10:00') : at(hoje, '10:00'), title: '💊 Hora de repor', body: 'Um item seu está acabando. Toque para ver qual.', id: `rem-repor-${r.id}-${hoje}`, tag: `rem-${r.id}`, url });
+    if (rp && rp.repor && ativoEm(r, hoje)) out.push({ at: at(hoje, '10:00') < agora ? at(soma(hoje, 1), '10:00') : at(hoje, '10:00'), title: r.discreto !== false ? `💊 ${voc}hora de repor` : `💊 ${voc}${r.nome} está acabando`, body: r.discreto !== false ? 'Um item seu está acabando. Toque para ver qual.' : `Dá para mais ${rp.diasRestam} ${rp.diasRestam === 1 ? 'dia' : 'dias'}. Que tal comprar hoje?`, id: `rem-repor-${r.id}-${hoje}`, tag: `rem-${r.id}`, url });
   }
   return out.filter((a) => a.at > agora - 60e3);
 }

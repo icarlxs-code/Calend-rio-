@@ -1,7 +1,7 @@
 /* Remédios (2.59.0): lista, dose, intervalo, tomei/pulei com histórico, aderência e reposição.
    Os dados ficam no Pessoal da dona (personal.items, kind 'remedio'), como o Meu ciclo e a Minha saúde.
    Os avisos saem pelo agendador do Pessoal e nunca dizem o nome do remédio na tela bloqueada. */
-import { personal, savePersonal, removePersonal } from './personal.js';
+import { personal, savePersonal, removePersonal, primeiroNome } from './personal.js';
 import { todayKey, addDays, esc } from './utils.js';
 import { openSheet, sheetHead, toast, confirmDialog } from './components.js';
 import { icon } from './icons.js';
@@ -45,7 +45,7 @@ export function openRemedios() {
       <h3 class="sd3__h">Seus remédios</h3>
       <section class="cz4-list">${L.map(card).join('')}
         <button class="cz4-row" data-novo><span class="cz4-ic" style="--c:#0E8C8A">${icon('plus', 17)}</span><span class="cz4-row__t"><b>Adicionar remédio</b><small>Nome, dose, horário e estoque</small></span>${icon('right', 16)}</button></section>
-      <p class="fhelp">${icon('lock', 12)} O nome do remédio nunca aparece na tela bloqueada: o aviso diz só “Hora do seu remédio”. O Lembra não sugere remédios nem doses; siga a receita e fale com seu médico ou farmacêutico.</p>
+      <p class="fhelp">${icon('lock', 12)} Na tela bloqueada, o aviso é discreto (“Hora do seu remédio”), a menos que você escolha mostrar o nome em cada remédio. O Lembra não sugere remédios nem doses; siga a receita e fale com seu médico ou farmacêutico.</p>
     </div>`;
   };
   openSheet({
@@ -103,36 +103,69 @@ function abreRemedio(r, depois) {
   });
 }
 
-/** cadastrar / editar (repor = abre focado no estoque) */
+/** cadastrar / editar (repor = abre focado no estoque) — 2.62.0: seções com ícone, chips de intervalo,
+    interruptor de uso contínuo, stepper de estoque e resumo com as próximas doses antes de salvar */
 function editaRemedio(r, depois, repor = false) {
-  const c = r || { intervaloH: 24, inicio: '08:00', porDose: 1, avisarDias: 5 };
+  const st = { nome: r?.nome || '', dose: r?.dose || '', intervaloH: Number(r?.intervaloH) || 24, inicio: r?.inicio || '08:00', continuo: !(Number(r?.dias) > 0), dias: Number(r?.dias) || 7,
+    temEstoque: r ? r.estoque !== '' && r.estoque != null : false, estoque: Number(r?.estoque) || 30, porDose: Number(r?.porDose) || 1, avisarDias: r?.avisarDias === '' || r?.avisarDias == null ? 5 : Number(r.avisarDias), discreto: r?.discreto !== false };
+  const CH = [[24, '1x ao dia'], [12, '12 em 12 h'], [8, '8 em 8 h'], [6, '6 em 6 h'], [4, '4 em 4 h']];
+  const row = (ic, c, lab, sub, ctl) => `<div class="fm-row"><span class="fm-ic" style="--c:${c}">${icon(ic, 17)}</span><span class="fm-lab"><b>${lab}</b>${sub ? `<small>${sub}</small>` : ''}</span>${ctl}</div>`;
+  const step = (k, min, max, passo = 1) => `<span class="fm-step"><button type="button" data-st="${k}" data-d="-${passo}" aria-label="Menos">${icon('minus', 16)}</button><output data-o="${k}">${st[k]}</output><button type="button" data-st="${k}" data-d="${passo}" data-min="${min}" data-max="${max}" aria-label="Mais">${icon('plus', 16)}</button></span>`;
+  const resumo = () => {
+    const tmp = { ...st, estoque: st.temEstoque ? st.estoque : '', dias: st.continuo ? '' : st.dias, desde: r?.desde || todayKey() };
+    const hs = horarios(tmp), t = todayKey(), ag = agoraHM();
+    const prox = []; for (let i = 0; i < 3 && prox.length < 4; i++) { const d = addDays(t, i); for (const h of hs) if ((i > 0 || h > ag) && prox.length < 4) prox.push(`${i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : fmt(d)} ${h}`); }
+    const rp = st.temEstoque ? reposicao(tmp, t) : null;
+    return `<div class="fm-sum"><div class="fm-sum__k">Resumo</div><div class="fm-sum__t">${esc(st.nome || 'Seu remédio')}${st.dose ? ` · ${esc(st.dose)}` : ''}</div>
+      <div class="fm-sum__s">${esc(CH.find(([h]) => h === st.intervaloH)?.[1] || '')} · ${esc(hs.join(', '))} · ${st.continuo ? 'uso contínuo' : `por ${st.dias} ${st.dias === 1 ? 'dia' : 'dias'}`}${rp ? ` · ${st.estoque} em casa (dá para ${rp.diasRestam} ${rp.diasRestam === 1 ? 'dia' : 'dias'})` : ''}</div>
+      ${prox.length ? `<div class="fm-sum__prox">${prox.map((p) => `<span>🔔 ${esc(p)}</span>`).join('')}</div>` : ''}</div>`;
+  };
+  const corpo = () => `
+      <div class="fm-hero"><span class="fm-hero__ic" style="--c:#0E8C8A">${icon('pill', 24)}</span><span class="fm-hero__t"><b>${r ? 'Editar remédio' : 'Novo remédio'}</b><small>Eu lembro na hora e acompanho o estoque.</small></span></div>
+      <div class="fm-sec__h">Remédio</div>
+      <section class="fm-sec"><div class="fm-row fm-row--col"><input class="fm-big" data-f="nome" maxlength="60" placeholder="Nome do remédio" value="${esc(st.nome)}" autocomplete="off">
+        <input class="fm-in fm-in--full" data-f="dose" maxlength="40" placeholder="Dose · Ex.: 1 comprimido de 50 mg" value="${esc(st.dose)}"></div></section>
+      <div class="fm-sec__h">Horários</div>
+      <section class="fm-sec">
+        <div class="fm-row fm-row--col"><div class="fm-row__head"><span class="fm-ic" style="--c:#7A5AF8">${icon('repeat', 17)}</span><span class="fm-lab"><b>De quanto em quanto tempo?</b></span></div>
+          <div class="fm-chips">${CH.map(([h, l]) => `<button type="button" class="fm-chip${st.intervaloH === h ? ' is-on' : ''}" data-iv="${h}" aria-pressed="${st.intervaloH === h}">${l}</button>`).join('')}</div></div>
+        ${row('lockscreen', '#636366', 'Discreto na tela bloqueada', st.discreto ? 'Aparece só “Hora do seu remédio”' : 'Aparece o nome e a dose', `<input type="checkbox" class="switch" data-sw="discreto" ${st.discreto ? 'checked' : ''} aria-label="Discreto na tela bloqueada">`)}
+        ${row('clock', '#E85A0C', 'Primeira dose do dia', `Doses: ${esc(horarios(st).join(', '))}`, `<input class="fm-in" type="time" data-f="inicio" value="${esc(st.inicio)}" aria-label="Horário da primeira dose">`)}
+      </section>
+      <div class="fm-sec__h">Tratamento</div>
+      <section class="fm-sec">
+        ${row('calendar', '#1E88E5', 'Uso contínuo', st.continuo ? 'Sem data para acabar' : 'Tem data para acabar', `<input type="checkbox" class="switch" data-sw="continuo" ${st.continuo ? 'checked' : ''} aria-label="Uso contínuo">`)}
+        ${st.continuo ? '' : row('target', '#1E88E5', 'Por quantos dias', 'Ex.: antibiótico por 7 dias', step('dias', 1, 365))}
+        ${row('box', '#12A150', 'Controlar estoque', st.temEstoque ? 'Eu aviso quando estiver acabando' : 'Desligado', `<input type="checkbox" class="switch" data-sw="temEstoque" ${st.temEstoque ? 'checked' : ''} aria-label="Controlar estoque">`)}
+        ${st.temEstoque ? row('box', '#12A150', 'Unidades em casa', '', step('estoque', 0, 999)) + row('pill', '#12A150', 'Unidades por dose', '', step('porDose', 1, 10)) + row('bell', '#12A150', 'Avisar para repor', `${st.avisarDias} ${st.avisarDias === 1 ? 'dia' : 'dias'} antes de acabar`, step('avisarDias', 0, 30)) : ''}
+      </section>
+      ${resumo()}`;
   openSheet({
     className: 'sheet--tall',
-    html: `${sheetHead(r ? 'Editar remédio' : 'Novo remédio', { left: '<button class="btn-text" data-close>Cancelar</button>', right: '<button class="btn btn--primary btn--sm" data-ok>Salvar</button>' })}
-      <div class="page page--sheet fz cz rm">
-        <label class="flabel">Nome</label><input class="input" data-f="nome" maxlength="60" placeholder="ex.: Losartana" value="${esc(c.nome || '')}">
-        <label class="flabel">Dose</label><input class="input" data-f="dose" maxlength="40" placeholder="ex.: 1 comprimido de 50 mg" value="${esc(c.dose || '')}">
-        <label class="flabel">Intervalo</label><select class="input" data-f="intervaloH">${INTERVALOS.map(([h, l]) => `<option value="${h}"${Number(c.intervaloH) === h ? ' selected' : ''}>${l}</option>`).join('')}</select>
-        <label class="flabel">Primeiro horário do dia</label><input class="input" type="time" data-f="inicio" value="${esc(c.inicio || '08:00')}">
-        <label class="flabel">Por quantos dias? (vazio = uso contínuo)</label><input class="input" type="number" inputmode="numeric" min="1" max="3650" data-f="dias" placeholder="ex.: 7" value="${esc(c.dias || '')}">
-        <label class="flabel">Estoque (unidades em casa)</label><input class="input" type="number" inputmode="decimal" min="0" step="any" data-f="estoque" placeholder="ex.: 30" value="${esc(c.estoque ?? '')}">
-        <label class="flabel">Unidades por dose</label><input class="input" type="number" inputmode="decimal" min="0.25" step="any" data-f="porDose" value="${esc(c.porDose ?? 1)}">
-        <label class="flabel">Avisar para repor com quantos dias de antecedência</label><input class="input" type="number" inputmode="numeric" min="0" max="60" data-f="avisarDias" value="${esc(c.avisarDias ?? 5)}">
-        <p class="fhelp">${icon('lock', 12)} O aviso chega como “Hora do seu remédio”, sem o nome.</p>
-      </div>`,
+    html: `${sheetHead('', { left: '<button class="btn-text" data-close>Cancelar</button>' })}<div class="page page--sheet fm rm" data-corpo>${corpo()}</div><div class="fm-save"><button class="btn btn--primary" data-ok>${r ? 'Salvar alterações' : 'Salvar remédio'}</button></div>`,
     onMount: (s) => {
-      if (repor) { const e = s.el.querySelector('[data-f="estoque"]'); e.focus(); e.select && e.select(); }
+      const box = s.el.querySelector('[data-corpo]');
+      const ler = () => box.querySelectorAll('[data-f]').forEach((i) => (st[i.dataset.f] = i.value.trim()));
+      const re = () => { ler(); box.innerHTML = corpo(); bind(); };
+      const bind = () => {
+        box.querySelectorAll('[data-iv]').forEach((b) => (b.onclick = () => { st.intervaloH = Number(b.dataset.iv); re(); }));
+        box.querySelectorAll('[data-sw]').forEach((b) => (b.onchange = () => { st[b.dataset.sw] = b.dataset.sw === 'continuo' ? b.checked : b.checked; re(); }));
+        box.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => { const k = b.dataset.st, mm = box.querySelector(`[data-st="${k}"][data-max]`); st[k] = Math.max(Number(mm.dataset.min), Math.min(Number(mm.dataset.max), (Number(st[k]) || 0) + Number(b.dataset.d))); re(); }));
+        const ini = box.querySelector('[data-f="inicio"]'); if (ini) ini.onchange = re;
+        box.querySelectorAll('[data-f="nome"],[data-f="dose"]').forEach((i) => (i.onchange = () => { ler(); const sm = box.querySelector('.fm-sum'); if (sm) sm.outerHTML = resumo(); }));
+      };
+      bind();
+      if (repor && st.temEstoque) box.querySelector('[data-o="estoque"]')?.scrollIntoView({ block: 'center' });
       s.el.querySelector('[data-ok]').onclick = () => {
-        const v = {}; s.el.querySelectorAll('[data-f]').forEach((i) => (v[i.dataset.f] = i.value.trim()));
-        if (!v.nome) return toast('Escreva o nome do remédio.');
-        const num = (k) => (v[k] === '' ? '' : Number(v[k]));
-        const novo = { ...(r || {}), kind: 'remedio', nome: v.nome, dose: v.dose, intervaloH: Number(v.intervaloH) || 24, inicio: v.inicio || '08:00', dias: num('dias'), estoque: num('estoque'), porDose: Number(v.porDose) || 1, avisarDias: num('avisarDias'), desde: r?.desde || todayKey(), hist: r?.hist || [] };
-        if (r && String(r.dias) !== String(novo.dias)) novo.desde = todayKey(); // mudou a duração: conta a partir de hoje
-        savePersonal(novo); s.close(); toast('Salvo ✓'); depois && depois();
+        ler();
+        if (!st.nome) { toast('Escreva o nome do remédio.'); box.querySelector('[data-f="nome"]').focus(); return; }
+        const novo = { ...(r || {}), kind: 'remedio', nome: st.nome, dose: st.dose, intervaloH: st.intervaloH, inicio: st.inicio || '08:00', dias: st.continuo ? '' : st.dias, estoque: st.temEstoque ? st.estoque : '', porDose: st.porDose, avisarDias: st.avisarDias, discreto: st.discreto, desde: r?.desde || todayKey(), hist: r?.hist || [] };
+        if (r && String(r.dias ?? '') !== String(novo.dias)) novo.desde = todayKey(); // mudou a duração: conta a partir de hoje
+        savePersonal(novo); s.close(); toast('Salvo ✓ Os avisos já estão agendados.'); depois && depois();
       };
     },
   });
 }
 
 /* avisos: vão junto com os outros lembretes do Pessoal (agendador em personal.js) */
-personal.extraAvisosRemedios = (now = Date.now()) => avisosRemedios(remedios(), todayKey(), { agora: now });
+personal.extraAvisosRemedios = (now = Date.now()) => avisosRemedios(remedios(), todayKey(), { agora: now, nome: primeiroNome() });
