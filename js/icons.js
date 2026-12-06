@@ -37,6 +37,12 @@ const P = {
   scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88"/><path d="M14.47 14.48 20 20"/><path d="M8.12 8.12 12 12"/>',
   dot: '<circle cx="12" cy="12" r="3.5" fill="currentColor"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  // identidade por seção (desenho próprio do Lembra): cada uma com um detalhe de "sino/lembrete"
+  lbRemedio: '<rect x="3" y="8.5" width="13" height="7" rx="3.5" transform="rotate(-35 9.5 12)"/><path d="M7.6 9.3l3.8 5.4"/><circle cx="18" cy="17" r="3.6"/><path d="M18 15.4V17l1 .8"/>',
+  lbHabito: '<path d="M12 21a6 6 0 0 1-6-6c0-3.5 3-5 3-8.5 2.6 1.4 4 3.3 4.4 5.4.8-.6 1.3-1.6 1.4-2.7A7.3 7.3 0 0 1 18 15a6 6 0 0 1-6 6Z"/><path d="m9.6 15.6 1.7 1.7 3.2-3.4"/>',
+  lbCiclo: '<path d="M20.5 12A8.5 8.5 0 1 1 12 3.5"/><path d="M12 3.5a8.5 8.5 0 0 1 7.4 4.3"/><path d="M12 8.2c1.6 2 2.6 3.4 2.6 4.6a2.6 2.6 0 0 1-5.2 0c0-1.2 1-2.6 2.6-4.6Z"/><circle cx="19.4" cy="7.8" r="1.2" fill="currentColor"/>',
+  lbFinancas: '<circle cx="11" cy="12" r="7.5"/><path d="M13.4 9.3c-.5-.7-1.4-1.1-2.4-1.1-1.4 0-2.4.8-2.4 1.8 0 2.4 4.8 1.2 4.8 3.8 0 1-1 1.9-2.4 1.9-1 0-2-.5-2.5-1.2M11 6.8v1.4M11 15.7v1.5"/><path d="M19.5 4.5v3M21 6h-3"/>',
+  lbSaude: '<path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10Z"/><path d="M6.5 12.5h3l1.3-2.4 2 4.6 1.3-2.2h3.4"/>',
   minus: '<path d="M5 12h14"/>',
   box: '<path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
   lockscreen: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18h4"/><rect x="9.5" y="9" width="5" height="4" rx="1"/><path d="M10.5 9V7.8a1.5 1.5 0 0 1 3 0V9"/>',

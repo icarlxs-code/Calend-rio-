@@ -4915,3 +4915,5 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .evdate input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
 .form--fm { padding-bottom: 84px; }
 .fm-save, .fm-save .btn { box-sizing: border-box; } .sheet .fm-save .btn { width: 100%; max-width: 100%; margin: 0; }
+/* identidade por seção: cada tela de criação ganha a cor e o ícone da sua seção (o laranja segue como cor de ação) */
+.fm-hero__ic { background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 35%, transparent); }

@@ -135,7 +135,7 @@ export function cartaoCiclo() {
   if (!cicloLigado()) return '';
   const p = previsao();
   return `<button class="pfin pfin--ciclo" data-action="ciclo">
-    <span class="pfin__ic">${icon('droplet', 20)}</span>
+    <span class="pfin__ic">${icon('lbCiclo', 20)}</span>
     <span class="pfin__b"><small>Meu ciclo</small><b>${p.semMenstruar ? esc(metodoDe(p.metodo.id).nome) : p.pausa ? (p.pausa.emPausa ? 'Semana de pausa' : `Dia ${p.pausa.dia} de ${p.pausa.ativo}`) : p.semDados ? 'Comece a acompanhar' : p.aberto && p.menstruando ? `Menstruação · ${p.diaCiclo}º dia` : p.atraso ? `Atrasada ${p.atraso} ${p.atraso === 1 ? 'dia' : 'dias'}` : `Dia ${p.diaCiclo} · ${esc(p.fase)}`}</b>
     <span>${p.semMenstruar ? 'Sem menstruar é esperado · anote sintomas' : p.pausa ? `Próxima pausa ${emDias(p.prox)}` : p.semDados ? 'Marque quando a menstruação descer' : p.aberto && p.menstruando ? (p.fimPrev && p.fimPrev < todayKey() ? 'Já parou? Toque e me conta' : `Deve parar ${p.fimPrev ? emDias(p.fimPrev) : 'em breve'} · toque quando parar`) : `Próxima ${emDias(p.prox)}${p.fertilDe ? ` · fértil ${fmt(p.fertilDe)}–${fmt(p.fertilAte)}` : ''}`}</span></span>
     ${icon('right', 18)}

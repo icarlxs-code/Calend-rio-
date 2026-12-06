@@ -18,7 +18,7 @@ export function cartaoRemedios() {
   const doses = L.flatMap((r) => dosesDoDia(r, t)), feitas = doses.filter((x) => x.s).length;
   const repor = L.filter((r) => reposicao(r, t)?.repor && ativoEm(r, t)).length;
   return `<button class="pfin pfin--rem" data-action="remedios">
-    <span class="pfin__ic">${icon('pill', 20)}</span>
+    <span class="pfin__ic">${icon('lbRemedio', 20)}</span>
     <span class="pfin__b"><small>Remédios</small><b>${L.length ? (doses.length ? `${feitas} de ${doses.length} doses hoje` : 'Nenhuma dose hoje') : 'Organize seus remédios'}</b>
     <span>${L.length ? (repor ? `${repor} para repor` : 'Toque para marcar tomei ou pulei') : 'Dose, horário, histórico e reposição'}</span></span>
     ${icon('right', 18)}
@@ -121,7 +121,7 @@ function editaRemedio(r, depois, repor = false) {
       ${prox.length ? `<div class="fm-sum__prox">${prox.map((p) => `<span>🔔 ${esc(p)}</span>`).join('')}</div>` : ''}</div>`;
   };
   const corpo = () => `
-      <div class="fm-hero"><span class="fm-hero__ic" style="--c:#0E8C8A">${icon('pill', 24)}</span><span class="fm-hero__t"><b>${r ? 'Editar remédio' : 'Novo remédio'}</b><small>Eu lembro na hora e acompanho o estoque.</small></span></div>
+      <div class="fm-hero"><span class="fm-hero__ic" style="--c:#0E8C8A">${icon('lbRemedio', 24)}</span><span class="fm-hero__t"><b>${r ? 'Editar remédio' : 'Novo remédio'}</b><small>Eu lembro na hora e acompanho o estoque.</small></span></div>
       <div class="fm-sec__h">Remédio</div>
       <section class="fm-sec"><div class="fm-row fm-row--col"><input class="fm-big" data-f="nome" maxlength="60" placeholder="Nome do remédio" value="${esc(st.nome)}" autocomplete="off">
         <input class="fm-in fm-in--full" data-f="dose" maxlength="40" placeholder="Dose · Ex.: 1 comprimido de 50 mg" value="${esc(st.dose)}"></div></section>
