@@ -53,7 +53,7 @@ test('IPv6 vira o bloco /64 do aparelho; IPv4 fica igual', async () => {
 test('checkout: monta a assinatura de R$ 9,90 e o vitalício de R$ 150', async () => {
   const env = mkEnv(); const calls = [];
   const fakeFetch = async (url, opt) => { calls.push({ url, body: new URLSearchParams(opt.body) }); return { ok: true, json: async () => ({ url: 'https://checkout.stripe.com/c/x' }) }; };
-  const r = await createCheckout(env, user('A'), { plan: 'pro_mes', returnUrl: 'https://icarlxs-code.github.io/Calend-rio-/#/x' }, fakeFetch);
+  const r = await createCheckout(env, user('A'), { plan: 'pro_mes', returnUrl: 'https://meulembra.com.br/#/x' }, fakeFetch);
   assert.equal(r.url, 'https://checkout.stripe.com/c/x');
   const b1 = calls[0].body;
   assert.equal(b1.get('mode'), 'subscription');
@@ -64,7 +64,7 @@ test('checkout: monta a assinatura de R$ 9,90 e o vitalício de R$ 150', async (
   assert.equal(b1.get('line_items[0][price_data][currency]'), 'brl');
   assert.equal(b1.get('line_items[0][price_data][recurring][interval]'), 'month');
   assert.equal(b1.get('client_reference_id'), 'A');
-  assert.equal(b1.get('success_url'), 'https://icarlxs-code.github.io/Calend-rio-/pago/?p=pro_mes'); // página oficial de pagamento recebido
+  assert.equal(b1.get('success_url'), 'https://meulembra.com.br/pago/?p=pro_mes'); // página oficial de pagamento recebido
   await createCheckout(env, user('A'), { plan: 'fundador', returnUrl: '' }, fakeFetch);
   assert.equal(calls[1].body.get('mode'), 'payment');
   assert.equal(calls[1].body.get('line_items[0][price_data][unit_amount]'), '19900');

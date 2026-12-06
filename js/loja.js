@@ -24,7 +24,7 @@ export const PRODUTOS = {
   pioneiros: 'lembra.pioneiros', dupla: 'lembra.dupla.mensal', equipe: 'lembra.equipe.mensal',
 };
 /* as chaves da tela de planos (billing.js) → códigos acima */
-const CHAVE = { essencial_mes: 'essencial-mensal', essencial_ano: 'essencial-anual', essencial_ano_pix: 'essencial-anual', profissional_mes: 'profissional-mensal', profissional_ano: 'profissional-anual', profissional_ano_pix: 'profissional-anual', fundador: 'pioneiros' };
+const CHAVE = { essencial_mes: 'essencial-mensal', essencial_ano: 'essencial-anual', essencial_ano_pix: 'essencial-anual', profissional_mes: 'profissional-mensal', profissional_ano: 'profissional-anual', profissional_ano_pix: 'profissional-anual', pro_mes: 'profissional-mensal', pro_ano: 'profissional-anual', pro_ano_pix: 'profissional-anual', fundador: 'pioneiros', lifetime: 'pioneiros' };
 
 export async function comprarNaLoja(plano) {
   plano = CHAVE[plano] || plano;

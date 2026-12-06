@@ -6,6 +6,8 @@ import { semNome, avisoRemedio, tituloSeguro } from '../functions/remedio.js';
 import { piadaFixa } from './humor.js';
 import { folga } from './habito.js';
 import { store } from './store.js';
+import { semAvisoEv } from './limite.js';
+import { limitado, hasPro } from './billing.js';
 import { WORK } from './constants.js';
 import { api, server } from './avisos.js';
 import { debounce, todayKey, addDays } from './utils.js';
@@ -119,7 +121,8 @@ export const personaOf = (member) => store.state.settings.find((x) => x.id === `
 export function buildSchedule(now = Date.now()) {
   const items = [];
   const from = addDays(todayKey(), -1), to = addDays(todayKey(), 4);
-  const evs = store.eventsBetween(from, to).filter((e) => e.time && e.status !== 'feito').map(semNome);
+  const mudosEv = semAvisoEv(store.state.events, todayKey(), !!limitado()); // plano grátis 2027: o que passa do limite não avisa
+  const evs = store.eventsBetween(from, to).filter((e) => e.time && e.status !== 'feito' && !mudosEv.has(e.id)).map(semNome);
   const pendingOn = (member, date) => store.eventsOn(date, { person: member }).filter((e) => e.status !== 'feito').length;
   evs.forEach((ev) => {
     const at0 = epoch(ev.date, ev.time);
@@ -141,8 +144,8 @@ export function buildSchedule(now = Date.now()) {
       }));
     });
     // atrasado: cobrança a cada 10 min (só para quem é responsável) até marcar como feito — recurso do plano Profissional
-    const essencial = store.solo && store.billing?.plan === 'monthly' && store.billing?.tier === 'essencial';
-    if (ev.status === 'pendente' && !essencial) {
+    // trava: só com Profissional (ou o que dá acesso a ele: lançamento, teste, Pioneiros, equipe). Essencial e grátis não recebem
+    if (ev.status === 'pendente' && hasPro()) {
       const owner = onlyFor(ev.companyId);
       const who = owner ? [owner] : (ev.assignees || []).length ? ev.assignees : [ev.createdBy || store.me].filter(Boolean);
       who.forEach((member) => lateReminders(ev, at0 + folga(ev.type) * 60e3, coName(ev.companyId), personaOf(member), { clientLike: WORK.clientLike }).forEach((r, k) => {
