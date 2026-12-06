@@ -4936,8 +4936,7 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .sheet:has(.sec-capa) .sheet__inner { background: linear-gradient(var(--sec) 0, var(--sec) 150px, var(--bg) 240px); }
 .page:has(> .sec-capa) { position: relative; }
 .sec-capa { position: absolute; top: 6px; right: var(--gutter); width: 112px; height: 76px; margin: 0; border-radius: 18px; overflow: hidden; background: transparent; pointer-events: none; }
-.sec-capa img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; -webkit-mask-image: radial-gradient(closest-side, #000 62%, transparent); mask-image: radial-gradient(closest-side, #000 62%, transparent); }
-.sec-capa--financas img { display: none; } /* a arte bege não casa com preto + verde: entra o GIF escuro quando chegar */
+.sec-capa img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .sec-capa + .sd3-top, .sec-capa + .fz2-top { position: relative; padding: 0 120px 0 2px; min-height: 76px; }
 .sec-capa + .sd3-top .sd3-top__t, .sec-capa + .fz2-top .sd3-top__t { color: var(--sec-ink) !important; font-size: 30px !important; }
 .sec-capa + .sd3-top > small, .sec-capa + .fz2-top > small { color: var(--sec-sub); }
@@ -4975,3 +4974,5 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .rm-info__f { font-size: 11px !important; opacity: .8; }
 .sec-vazio--financas { grid-template-columns: 1fr; border: 1px solid color-mix(in srgb, var(--sec-acc) 25%, transparent); }
 .sec-vazio--financas .sec-vazio__img { display: none; } /* arte bege não casa com preto + verde */
+.sec-vazio--agenda .sec-vazio__img img { object-fit: contain; }
+.sec-capa--financas { right: calc(var(--gutter) + 96px); top: 40px; width: 70px; height: 56px; }
