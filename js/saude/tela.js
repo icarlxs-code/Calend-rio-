@@ -722,6 +722,7 @@ function privacidade(hubSheet) {
     <div class="sd3-top"><small>Seus dados</small><h1 class="sd3-top__t sd3-top__t--m">Privacidade</h1></div>
     <p class="sd2__mini">Seus dados de saúde ficam só na sua conta. Ninguém mais acessa pelo app. Quando a IA explica o seu quadro, ela recebe só o nome dos sintomas e do método, sem nome, e-mail, datas ou textos seus.</p>
     <div class="sd2__lista">
+      <button class="sd2__row" data-det>${tile('lockscreen', '#E8890C')}<span class="sd2__rt"><b>Detalhes na tela bloqueada</b><small>${D.detalhesLigados() ? 'Mostrando detalhes do ciclo · toque para esconder' : 'Discreto (padrão) · toque para mostrar detalhes'}</small></span></button>
       <button class="sd2__row" data-av>${tile('bell', '#7A5AF8')}<span class="sd2__rt"><b>Aviso “Como você está hoje?”</b><small>${D.avisosLigados() ? 'Ligado · toque para desligar' : 'Desligado · toque para ligar'}</small></span></button>
       <button class="sd2__row" data-bx>${tile('download', '#0E8C8A')}<span class="sd2__rt"><b>Baixar meus dados</b><small>Arquivo com tudo que você anotou</small></span></button>
       <button class="sd2__row" data-ap>${tile('trash', '#E03131')}<span class="sd2__rt"><b>Apagar tudo</b><small>E retirar o consentimento</small></span></button>
@@ -731,6 +732,7 @@ function privacidade(hubSheet) {
     html: html(),
     onMount: (s) => {
       const liga = () => {
+        s.el.querySelector('[data-det]').onclick = () => { D.ligaDetalhes(!D.detalhesLigados()); s.set(html()); toast(D.detalhesLigados() ? 'Os avisos do ciclo vão mostrar detalhes' : 'Avisos discretos de novo'); };
         s.el.querySelector('[data-av]').onclick = () => { D.ligaAvisos(!D.avisosLigados()); s.set(html()); toast(D.avisosLigados() ? 'Aviso ligado' : 'Aviso desligado'); };
         s.el.querySelector('[data-bx]').onclick = () => { const b = new Blob([D.exporta()], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `lembra-saude-${todayKey()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
         s.el.querySelector('[data-ap]').onclick = async () => { if (await confirmDialog({ title: 'Apagar todos os dados de saúde?', text: 'Sintomas, respostas, perfil, eventos e remédios. Suas menstruações no Meu ciclo continuam.', ok: 'Apagar tudo', danger: true, digite: 'APAGAR' })) { D.apagaTudo(); s.close(); hubSheet.close(); toast('Apagado.'); } };

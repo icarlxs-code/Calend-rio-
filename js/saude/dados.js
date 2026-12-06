@@ -167,4 +167,6 @@ export function salvaRespostas(pendentes, hoje = todayKey()) {
   return comDesfazer(() => { for (const { q, v } of pendentes) { if (v == null) lembraPergunta(q.chave, hoje); else responde(q, v, hoje); } });
 }
 export const avisosLigados = () => personal.prefs.saudeCheckin !== false;
+export const detalhesLigados = () => personal.prefs.detalhesIntimos === true;
+export const ligaDetalhes = (on) => savePrefs({ detalhesIntimos: !!on });
 export const ligaAvisos = (on) => savePrefs({ saudeCheckin: !!on });

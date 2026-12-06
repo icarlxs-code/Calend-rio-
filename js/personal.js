@@ -519,7 +519,7 @@ export function buildPersonalSchedule(now = Date.now()) {
         const stages = it.repeat === 'daily' ? [['m0', 0]] : it.repeat && it.repeat !== 'none' ? [['m60', 60], ['m0', 0]] : [...(many ? [['m60', 60]] : []), ['m30', 30], ['m0', 0], ['after', -45]];
         for (const [stage, min] of stages) {
           if (ehRemedio(it)) { const g = avisoRemedio(stage); add(base - min * 60e3, g.title, g.body, k(stage), tag, url); continue; } // o nome só aparece dentro do app
-          add(base - min * 60e3, `${c.emoji} ${TITLES[stage]}`, voice(it, stage, date), k(stage), tag, url);
+          add(base - min * 60e3, comNome(`${c.emoji} ${TITLES[stage]}`, primeiroNome()), voice(it, stage, date), k(stage), tag, url);
         }
       } else if (!prefs.morning) {
         if (ehRemedio(it)) { const g = avisoRemedio(); add(at(date, '08:00'), g.title, g.body, k('d0'), tag, url); continue; }
