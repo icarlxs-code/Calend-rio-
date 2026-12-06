@@ -757,7 +757,7 @@ function novoLancamento(tipo, modo, depois) {
 /* cartão para o Início do Pessoal */
 export function cartaoFinancas() {
   const A = analise(), r = A.r, prox = proximos(3);
-  if (!r.L.length && !A.si) return `<button class="pfin" data-action="financas"><span class="pfin__ic">${icon('cash', 20)}</span><span class="pfin__b"><small>Financeiro</small><b>Organize seu dinheiro</b><span>Saldo, salário, contas e quanto pode gastar por dia</span></span>${icon('right', 18)}</button>`;
+  if (!r.L.length && !A.si) return `<button class="pfin" data-action="financas"><span class="pfin__ic">${icon('lbFinancas', 20)}</span><span class="pfin__b"><small>Financeiro</small><b>Organize seu dinheiro</b><span>Saldo, salário, contas e quanto pode gastar por dia</span></span>${icon('right', 18)}</button>`;
   return `<button class="pfin pfin--fin" data-action="financas">
     <span class="pfin__b"><small>${icon('bank', 12)} ${A.si ? 'Saldo nas contas' : 'Em mãos no mês'}</small><b>${oculto ? 'R$ •••••' : brl(A.base)}</b>
     <span class="pfin__io"><i class="is-in">↑ ${oculto ? '•••' : brl(r.entra)}</i><i class="is-out">↓ ${oculto ? '•••' : brl(r.sai)}</i>${A.nivel ? `<i class="pfin__tag is-${A.nivel.k}">${esc(A.nivel.t)}</i>` : ''}</span>

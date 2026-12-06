@@ -15,7 +15,7 @@ export function cartaoHabitos() {
   const hoje = L.filter((h) => previstoEm(h, t) && (h.freq !== 'semanal' || pendenteHoje(h, t) || feitoEm(h, t)));
   const feitos = hoje.filter((h) => feitoEm(h, t)).length, melhor = Math.max(0, ...L.map((h) => ofensiva(h, t).n));
   return `<button class="pfin pfin--hab" data-action="habitos">
-    <span class="pfin__ic">${icon('repeat', 20)}</span>
+    <span class="pfin__ic">${icon('lbHabito', 20)}</span>
     <span class="pfin__b"><small>Hábitos</small><b>${L.length ? (hoje.length ? `${feitos} de ${hoje.length} hoje` : 'Nada para hoje') : 'Crie seus hábitos'}</b>
     <span>${L.length ? (melhor ? `Maior ofensiva: ${melhor} 🔥` : 'Toque para marcar o de hoje') : 'Meta diária, dias escolhidos e ofensiva'}</span></span>
     ${icon('right', 18)}
@@ -109,7 +109,7 @@ function editaHabito(h, depois) {
   const step = (k, min, max) => `<span class="fm-step"><button type="button" data-st="${k}" data-d="-1" aria-label="Menos">${icon('minus', 16)}</button><output>${st[k]}</output><button type="button" data-st="${k}" data-d="1" data-min="${min}" data-max="${max}" aria-label="Mais">${icon('plus', 16)}</button></span>`;
   const txtFreq = () => (st.freq === 'semanal' ? `${st.vezes}x por semana` : st.freq === 'dias' ? [...diasSel].sort().map((i) => DIAS_SEM[i]).join(', ') || 'nenhum dia' : 'todo dia');
   const corpo = () => `
-      <div class="fm-hero"><span class="fm-hero__ic" style="--c:#E8890C">${icon('repeat', 24)}</span><span class="fm-hero__t"><b>${h ? 'Editar hábito' : 'Novo hábito'}</b><small>Marque todo dia e veja a ofensiva crescer.</small></span></div>
+      <div class="fm-hero"><span class="fm-hero__ic" style="--c:#E8890C">${icon('lbHabito', 24)}</span><span class="fm-hero__t"><b>${h ? 'Editar hábito' : 'Novo hábito'}</b><small>Marque todo dia e veja a ofensiva crescer.</small></span></div>
       <div class="fm-sec__h">Hábito</div>
       <section class="fm-sec"><div class="fm-row fm-row--col"><input class="fm-big" data-f="nome" maxlength="50" placeholder="Qual hábito?" value="${esc(st.nome)}" autocomplete="off">
         ${h ? '' : `<div class="fm-chips">${SUG.map((x) => `<button type="button" class="fm-chip" data-sug="${esc(x)}">${esc(x)}</button>`).join('')}</div>`}</div></section>

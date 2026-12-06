@@ -135,7 +135,7 @@ export function cartaoCiclo() {
   if (!cicloLigado()) return '';
   const p = previsao();
   return `<button class="pfin pfin--ciclo" data-action="ciclo">
-    <span class="pfin__ic">${icon('droplet', 20)}</span>
+    <span class="pfin__ic">${icon('lbCiclo', 20)}</span>
     <span class="pfin__b"><small>Meu ciclo</small><b>${p.semMenstruar ? esc(metodoDe(p.metodo.id).nome) : p.pausa ? (p.pausa.emPausa ? 'Semana de pausa' : `Dia ${p.pausa.dia} de ${p.pausa.ativo}`) : p.semDados ? 'Comece a acompanhar' : p.aberto && p.menstruando ? `Menstruação · ${p.diaCiclo}º dia` : p.atraso ? `Atrasada ${p.atraso} ${p.atraso === 1 ? 'dia' : 'dias'}` : `Dia ${p.diaCiclo} · ${esc(p.fase)}`}</b>
     <span>${p.semMenstruar ? 'Sem menstruar é esperado · anote sintomas' : p.pausa ? `Próxima pausa ${emDias(p.prox)}` : p.semDados ? 'Marque quando a menstruação descer' : p.aberto && p.menstruando ? (p.fimPrev && p.fimPrev < todayKey() ? 'Já parou? Toque e me conta' : `Deve parar ${p.fimPrev ? emDias(p.fimPrev) : 'em breve'} · toque quando parar`) : `Próxima ${emDias(p.prox)}${p.fertilDe ? ` · fértil ${fmt(p.fertilDe)}–${fmt(p.fertilAte)}` : ''}`}</span></span>
     ${icon('right', 18)}
@@ -834,12 +834,14 @@ personal.extraAvisosCiclo = (now = Date.now()) => {
   } catch (e) { console.warn('conversa avisos', e); }
   if (p.semMenstruar && !p.menstruando) return out.filter((a) => a.at > now - 60e3);
   if (p.semDados || p.pausa) return out.filter((a) => a.at > now - 60e3);
-  const add = (k, h, title, body, id) => out.push({ at: at(k, h), title, body, id: `cic-${id}-${k}`, tag: 'ciclo', url });
+  // padrão discreto; só com "mostrar detalhes" ligado (escolha dela) o aviso diz do que se trata
+  const det = personal.prefs?.detalhesIntimos === true;
+  const add = (k, h, title, body, id, dt, db) => out.push({ at: at(k, h), title: det && dt ? dt : title, body: det && db ? db : body, id: `cic-${id}-${k}`, tag: 'ciclo', url });
   // tudo discreto: a tela bloqueada não fala de menstruação, fertilidade nem relação (o detalhe aparece só dentro do app)
-  add(addDays(p.prox, -2), '19:00', '💗 Daqui a 2 dias', 'Uma data do seu calendário está chegando. Toque para ver 😉', 'pre2');
-  add(p.prox, '20:00', '💗 Hoje é o dia previsto', 'Toque e anote como está, que eu acerto as próximas previsões.', 'd0');
-  for (const n of [2, 5]) add(addDays(p.prox, n), '20:00', '💗 Confere seu calendário', `A data prevista passou há ${n} dias. Toque para anotar.`, `atr${n}`);
-  if (p.fertilDe) add(addDays(p.fertilDe, -1), '19:00', '💗 Começa amanhã', 'Uma fase do seu calendário começa amanhã. Toque para ver.', 'fert');
+  add(addDays(p.prox, -2), '19:00', '💗 Daqui a 2 dias', 'Uma data do seu calendário está chegando. Toque para ver 😉', 'pre2', '💗 Menstruação em 2 dias', 'Pela sua média, ela deve vir daqui a 2 dias.');
+  add(p.prox, '20:00', '💗 Hoje é o dia previsto', 'Toque e anote como está, que eu acerto as próximas previsões.', 'd0', '💗 Menstruação prevista para hoje', 'Veio? Toque e anote, que eu acerto as próximas previsões.');
+  for (const n of [2, 5]) add(addDays(p.prox, n), '20:00', '💗 Confere seu calendário', `A data prevista passou há ${n} dias. Toque para anotar.`, `atr${n}`, `💗 Menstruação atrasada ${n} dias`, 'Toque para anotar se veio.');
+  if (p.fertilDe) add(addDays(p.fertilDe, -1), '19:00', '💗 Começa amanhã', 'Uma fase do seu calendário começa amanhã. Toque para ver.', 'fert', '💗 Período fértil começa amanhã', 'Toque para ver os dias previstos.');
   if (p.menstruando) add(t, '18:00', '💗 Como você está hoje?', 'Anota rapidinho como foi o dia, que eu acompanho com você.', 'checkin');
   return out.filter((a) => a.at > now - 60e3);
 };

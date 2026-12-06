@@ -90,7 +90,7 @@ export function avisosRemedios(lista, hoje, { nDias = 3, agora = Date.now(), nom
         // discreto (padrão, dado de saúde): sem o nome do remédio; a pessoa pode escolher mostrar
         const disc = r.discreto !== false, g = avisoRemedio('m0'), a = avisoRemedio('after');
         if (!disc) { g.title = `💊 ${voc}hora de tomar ${r.nome}`; g.body = `${r.dose || 'Sua dose'} das ${x.h}. Toque para marcar.`; a.title = `💊 ${voc}já tomou ${r.nome}?`; }
-        else if (voc) { g.title = `💊 ${voc}hora do seu remédio`; }
+        else if (voc) { g.title = `💊 ${voc}hora do seu remédio`; a.title = `💊 ${voc}já tomou seu remédio?`; }
         out.push({ at: at(d, x.h), title: g.title, body: g.body, id: `rem-${r.id}-${d}-${x.h}`, tag: `rem-${r.id}`, url });
         out.push({ at: at(d, x.h) + 30 * 60e3, title: a.title, body: 'Toque para marcar que tomou ou pulou.', id: `rem-${r.id}-${d}-${x.h}-dep`, tag: `rem-${r.id}`, url });
       }
