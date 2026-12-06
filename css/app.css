@@ -5130,3 +5130,17 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .lv-it small { font-size: 13px; color: var(--text-3); }
 .lv-it > svg { color: var(--text-3); }
 .lv-it .ptile, .lv-hero .ptile { flex: none; width: var(--s); height: var(--s); }
+/* Ingresso guardado */
+.ping .flabel { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ping .flabel small { font-weight: 500; color: var(--text-3); }
+.ping__g { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ping__cod { grid-column: 1 / -1; }
+.lv-ing { position: relative; border-radius: 20px; padding: 14px 16px; background: var(--surface); border: 1.5px dashed color-mix(in srgb, var(--pc) 45%, var(--line)); }
+.lv-ing__h { display: flex; align-items: center; gap: 6px; font: 700 12px/1 var(--font-body); text-transform: uppercase; letter-spacing: .06em; color: var(--pc); }
+.lv-ing__f { display: block; margin-top: 10px; font-size: 17px; color: var(--text); }
+.lv-ing__g { display: flex; gap: 10px; margin-top: 10px; }
+.lv-ing__g span { flex: 1; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--pc) 9%, transparent); }
+.lv-ing small { display: block; font-size: 12px; color: var(--text-3); }
+.lv-ing__g b { font-size: 24px; line-height: 1.1; color: var(--text); }
+.lv-ing__c { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.lv-ing__c b { font-size: 17px; letter-spacing: .04em; font-variant-numeric: tabular-nums; color: var(--text); overflow-wrap: anywhere; }
