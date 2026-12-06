@@ -67,7 +67,7 @@ export function renderToday() {
     <div class="hdr__row">
       <div class="hdr__titles">
         ${date === today ? `<p class="hdr__sub hdr__sub--v2">${esc(fmtDayShort(date))}${hojeEvs.length ? ` · ${hojeEvs.filter((e) => e.status === 'feito').length} de ${hojeEvs.length} feitas` : ''}${ofe ? ` <span class="l-streak" title="Ofensiva: ${ofe} ${ofe === 1 ? 'dia' : 'dias'} seguidos">${icon('flame', 13)}${ofe}</span>` : ''}</p>
-        <h1 class="hdr__ola">${esc(greeting())},${me ? `<br><span class="l-grad">${esc(me.name.split(' ')[0])}</span>` : ''}</h1>` : `<h1>${esc(relDay(date))}</h1>
+        <h1 class="hdr__ola">${esc(greeting())}${me ? `, <span class="l-grad">${esc(me.name.split(' ')[0])}</span>` : ''}</h1>` : `<h1>${esc(relDay(date))}</h1>
         <p class="hdr__sub">${esc(fmtDayLong(date))}</p>`}
         ${(!isMarketing() && WORK.profession) || store.shared || Object.keys(store.profile?.teams || {}).length ? `<div class="hdr__chips">
           ${!isMarketing() && WORK.profession ? `<button class="profchip" data-action="ficha">${icon(WORK.badge || 'briefcase', 13)} ${esc(professionFor(WORK.profession, store.profile?.pronoun))}</button>` : ''}

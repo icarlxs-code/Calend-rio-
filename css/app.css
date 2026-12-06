@@ -5008,6 +5008,7 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 :root[data-theme="dark"] .sheet:has(.sec-capa) { background: radial-gradient(130% 55% at 100% 0%, color-mix(in srgb, var(--sec-acc) 13%, transparent), transparent 60%),
   #0b0c0c; }
 :root[data-theme="dark"] .sheet:has(.sec-capa) .sheet__head, :root[data-theme="dark"] .sheet:has(.sec-capa) .sheet__grab, :root[data-theme="dark"] .sheet:has(.sec-capa) .sheet__inner { background: transparent; }
+:root[data-theme="dark"] .sheet:has(.sec-capa) .sheet__head { background: rgba(11,12,12,.78); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 :root[data-theme="dark"] .sheet:has(.sec-capa) .sec-capa { filter: none; }
 :root[data-theme="dark"] .sheet:has(.sec-capa) .page > .sec-capa { width: 136px; height: 104px; top: -6px; right: 6px; }
 :root[data-theme="dark"] .sheet:has(.sec-capa) .sec-capa + .sd3-top { padding-right: 130px; min-height: 96px; }
@@ -5038,6 +5039,7 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 :root:not([data-theme="light"]) .sheet:has(.sec-capa) { background: radial-gradient(130% 55% at 100% 0%, color-mix(in srgb, var(--sec-acc) 13%, transparent), transparent 60%),
   #0b0c0c; }
 :root:not([data-theme="light"]) .sheet:has(.sec-capa) .sheet__head, :root:not([data-theme="light"]) .sheet:has(.sec-capa) .sheet__grab, :root:not([data-theme="light"]) .sheet:has(.sec-capa) .sheet__inner { background: transparent; }
+:root:not([data-theme="light"]) .sheet:has(.sec-capa) .sheet__head { background: rgba(11,12,12,.78); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 :root:not([data-theme="light"]) .sheet:has(.sec-capa) .sec-capa { filter: none; }
 :root:not([data-theme="light"]) .sheet:has(.sec-capa) .page > .sec-capa { width: 136px; height: 104px; top: -6px; right: 6px; }
 :root:not([data-theme="light"]) .sheet:has(.sec-capa) .sec-capa + .sd3-top { padding-right: 130px; min-height: 96px; }

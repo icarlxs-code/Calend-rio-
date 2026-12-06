@@ -216,7 +216,7 @@ function editorHtml(d, editing, rep) {
   return `
   ${sheetHead(editing ? `Editar ${EV()}` : `Novo ${EV()}`, {
     left: `<button class="btn-text" data-close>Cancelar</button>`,
-    right: `<button class="btn btn--primary btn--sm" data-save>Salvar</button>`,
+    right: `<button type="button" hidden data-save>Salvar</button>`,
   })}
   <form class="form form--fm" data-editor onsubmit="return false">
     ${editing || (() => { try { return localStorage.getItem('lembra.ajd.ev') === '1'; } catch { return false; } })() ? '' : ajudanteHtml()}
@@ -231,8 +231,7 @@ function editorHtml(d, editing, rep) {
     <div class="fgroup">
       <label class="flabel">O que é?</label>
       <div class="typegrid${TYPE_ORDER.indexOf(d.type) > 3 ? ' is-all' : ''}" data-typegrid>
-        ${TYPE_ORDER.map((t, i) => `<button type="button" class="typebtn tbadge--${t}${d.type === t ? ' is-on' : ''}${i > 3 ? ' typebtn--mais' : ''}"${typeStyle(t)} data-type="${t}">${icon(TYPES[t].icon, 20)}<span>${TYPES[t].label}</span></button>`).join('')}
-        ${TYPE_ORDER.length > 4 ? `<button type="button" class="typebtn typebtn--ver" data-vermais>${icon('dots', 20)}<span>Mais ${TYPE_ORDER.length - 4}</span></button>` : ''}
+        ${TYPE_ORDER.map((t, i) => `<button type="button" class="typebtn tbadge--${t}${d.type === t ? ' is-on' : ''}"${typeStyle(t)} data-type="${t}">${icon(TYPES[t].icon, 20)}<span>${TYPES[t].label}</span></button>`).join('')}
       </div>
     </div>
 

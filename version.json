@@ -1,6 +1,6 @@
 {
   "version": "2.64.2",
-  "build": "h4tlzyw3",
+  "build": "ef44dzjq",
   "date": "2026-12-06",
   "min": "2.58.5",
   "title": "Remédios mais inteligentes, com a base da Anvisa",
@@ -17,5 +17,5 @@
     "Novo: Remédios. Cadastre nome, dose, intervalo e estoque; o Lembra avisa na hora (sem dizer o nome na tela bloqueada), você marca \"tomei\" ou \"pulei\", vê o histórico e a aderência de 7 e 30 dias, e recebe aviso quando estiver acabando.",
     "Pílula diária: botão \"Tomei hoje\" e \"Esqueci\" no Meu ciclo, com o passo a passo do que fazer quando esquece (confira sempre a bula). Se já marcou que tomou, o lembrete do dia não chega."
   ],
-  "builtAt": "2026-12-06T19:24:48.019Z"
+  "builtAt": "2026-12-06T19:28:27.339Z"
 }
