@@ -254,7 +254,7 @@ export function openCiclo() {
     return `${sheetHead('')}
     <div class="page page--sheet fz cz v2">
       ${capa('ciclo', '')}
-      <div class="sd3-top"><small>${esc(data)} · ${icon('lock', 12)} só você vê</small><h1 class="sd3-top__t">Meu ciclo</h1></div>
+      <div class="sd3-top"><small>${esc(data)} · ${icon('lock', 12)} só você vê</small><h1 class="sd3-top__t">Meu <span>ciclo</span></h1></div>
       ${cardConversa()}
       <section class="cz3-hero cz4-hero" style="--g:${cor}">
         <div class="cz4-hero__top"><span class="sd3-hero__top cz3-hero__rot"><i></i>${rot}</span>${modo === 'natural' && p.diaCiclo ? `<span class="cz4-dia">Dia ${p.diaCiclo} do ciclo</span>` : ''}</div>

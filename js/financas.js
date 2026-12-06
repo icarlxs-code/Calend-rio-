@@ -454,7 +454,7 @@ export function openFinancas() {
       </div>
       <button class="cz4-row fz__auto" data-auto><span class="cz4-ic" style="--c:#0E8C8A">${icon('download', 17)}</span><span class="cz4-row__t"><b>Trazer do banco, sem digitar</b><small>Extrato, fatura ou notificação do Nubank, Inter, Mercado Pago…</small></span>${icon('right', 16)}</button>
 
-      ${vazio ? ilustraVazio('financas', 'Nenhum lançamento ainda', 'Anote o saldo, as contas e o que entra: eu organizo o mês e aviso antes de vencer.') : ''}
+      ${vazio ? ilustraVazio('financas', 'Nenhum lançamento ainda', 'Anote saldo e contas: eu aviso antes de vencer.') : ''}
       ${vazio ? `<section class="fz__card fz__comeca"><h3>Comece em 3 toques</h3>
         <button data-saldo2>${tile('bank', '#0E8C8A')}<span><b>Quanto tenho hoje</b><small>some todas as contas</small></span>${icon('right', 16)}</button>
         <button data-renda>${tile('briefcase', '#12A150')}<span><b>Meu salário / renda</b><small>cai sozinho todo mês</small></span>${icon('right', 16)}</button>

@@ -4922,14 +4922,35 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .form--fm { padding-bottom: 16px; }
 .sheet > .fm-save { position: static; flex: none; margin: 0; padding: 10px 16px calc(10px + var(--safe-b, 0px)); background: var(--bg); border-top: 1px solid var(--line, rgba(255,255,255,.08)); }
 .sheet > .btn.fm-save { position: static; flex: none; width: auto; margin: 10px 16px calc(10px + var(--safe-b, 0px)); padding: 0 16px; box-shadow: none; }
-/* seções com capa e estado vazio (artes com fundo escuro: sempre numa moldura escura, nos dois temas) */
-.sec-capa { margin: 0 0 12px; border-radius: 18px; overflow: hidden; background: #15111c; aspect-ratio: 5 / 2; }
-.sec-capa img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.sec-vazio { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 18px 16px 20px; margin: 4px 0 12px; border-radius: 18px; background: #14121a; color: #f2f0f5; }
-.sec-vazio__img { width: 136px; height: 136px; border-radius: 22px; overflow: hidden; }
+/* Seções (2.64.1): banner CURTO com a arte pequena à direita (detalhe, não protagonista); cada seção com a sua paleta */
+.sheet:has(.sec-capa--remedios), .sec-vazio--remedios { --sec: #fde8dc; --sec-ink: #3a2219; --sec-sub: #7d5a4b; --sec-acc: #E8590C; }
+.sheet:has(.sec-capa--habitos), .sec-vazio--habitos { --sec: #f9eedd; --sec-ink: #3a2a16; --sec-sub: #7c6346; --sec-acc: #EA7A12; }
+.sheet:has(.sec-capa--ciclo), .sec-vazio--ciclo { --sec: #f6e5f1; --sec-ink: #3a1830; --sec-sub: #7d5571; --sec-acc: #D6336C; }
+.sheet:has(.sec-capa--saude), .sec-vazio--saude { --sec: #fcecef; --sec-ink: #3a1c22; --sec-sub: #80555e; --sec-acc: #E0607E; }
+.sheet:has(.sec-capa--financas), .sec-vazio--financas { --sec: #0f1c15; --sec-ink: #eaf6ee; --sec-sub: #8fb39c; --sec-acc: #22C55E; }
+.sec-vazio--agenda { --sec: #eef0fb; --sec-ink: #20263a; --sec-sub: #5c6584; --sec-acc: #5B6EE1; }
+.sheet:has(.sec-capa) { background: var(--sec); }
+.sheet:has(.sec-capa) .sheet__head, .sheet:has(.sec-capa) .sheet__grab { background: var(--sec); color: var(--sec-ink); }
+.sheet:has(.sec-capa) .sheet__head .btn-text, .sheet:has(.sec-capa) .sheet__head .iconbtn { color: var(--sec-ink); }
+.sheet:has(.sec-capa) .sheet__head .iconbtn { background: color-mix(in srgb, var(--sec-ink) 8%, transparent); border-color: transparent; }
+.sheet:has(.sec-capa) .sheet__inner { background: linear-gradient(var(--sec) 0, var(--sec) 150px, var(--bg) 240px); }
+.page:has(> .sec-capa) { position: relative; }
+.sec-capa { position: absolute; top: 6px; right: var(--gutter); width: 112px; height: 76px; margin: 0; border-radius: 18px; overflow: hidden; background: transparent; pointer-events: none; }
+.sec-capa img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.sec-capa + .sd3-top, .sec-capa + .fz2-top { position: relative; padding: 0 120px 0 2px; min-height: 76px; }
+.sec-capa + .sd3-top .sd3-top__t, .sec-capa + .fz2-top .sd3-top__t { color: var(--sec-ink) !important; font-size: 30px !important; }
+.sec-capa + .sd3-top > small, .sec-capa + .fz2-top > small { color: var(--sec-sub); }
+.sec-capa + .sd3-top .sd3-top__t span, .sec-capa + .fz2-top .sd3-top__t span { color: var(--sec-acc); }
+.sec-capa + .fz2-top { padding-right: 2px; }
+.sec-capa + .sd3-top .iconbtn, .sec-capa + .fz2-top .iconbtn { background: color-mix(in srgb, var(--sec-ink) 8%, transparent); color: var(--sec-ink); border-color: transparent; }
+.sec-capa + .sd3-top .sd3-sync { background: color-mix(in srgb, var(--sec-ink) 7%, transparent); color: var(--sec-sub); }
+/* lista vazia COMPACTA: ilustração pequena + texto curto, em linha */
+.sec-vazio { display: grid; grid-template-columns: 64px 1fr; align-items: center; column-gap: 12px; row-gap: 2px; text-align: left; padding: 12px 14px; margin: 0; border-radius: 18px; background: var(--sec, #fbeee6); color: var(--sec-ink, #2b1912); }
+.sec-vazio__img { grid-row: span 2; width: 64px; height: 64px; border-radius: 14px; overflow: hidden; }
 .sec-vazio__img img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.sec-vazio b { font-size: 16px; margin-top: 6px; }
-.sec-vazio small { color: #b9b4c3; font-size: 13px; line-height: 1.45; max-width: 300px; }
+.sec-vazio b { font-size: 15px; margin: 0; align-self: end; }
+.sec-vazio small { color: var(--sec-sub, #6e5246); font-size: 12.5px; line-height: 1.4; align-self: start; }
+.sec-vazio .btn { grid-column: 1 / -1; margin-top: 10px; min-height: 40px; }
 /* Remédios */
 .rm-resumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 8px; }
 .rm-resumo > div { background: var(--surface, rgba(255,255,255,.05)); border: 1px solid var(--line, rgba(255,255,255,.08)); border-radius: 14px; padding: 10px; text-align: center; }
@@ -4951,4 +4972,7 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .rm-info b { font-size: 14px; }
 .rm-info small { font-size: 12.5px; color: var(--muted); }
 .rm-info__f { font-size: 11px !important; opacity: .8; }
-.sec-vazio .btn { margin-top: 8px; }
+.sec-vazio--financas { grid-template-columns: 1fr; border: 1px solid color-mix(in srgb, var(--sec-acc) 25%, transparent); }
+.sec-vazio--financas .sec-vazio__img { display: none; } /* arte bege não casa com preto + verde */
+.sec-vazio--agenda .sec-vazio__img img { object-fit: contain; }
+.sec-capa--financas { right: calc(var(--gutter) + 96px); top: 40px; width: 70px; height: 56px; }

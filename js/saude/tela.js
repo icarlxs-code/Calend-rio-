@@ -148,7 +148,7 @@ function hub() {
     const nuvem = store.mode === 'cloud';
     return casca({ titulo: '', direita: menuBtn('data-menu'), corpo: `
       ${capa('saude', '')}
-      <div class="sd3-top"><small>${esc(data)}</small><h1 class="sd3-top__t">Minha saúde</h1>
+      <div class="sd3-top"><small>${esc(data)}</small><h1 class="sd3-top__t">Minha <span>saúde</span></h1>
         <span class="sd3-sync${nuvem ? '' : ' is-local'}">${icon(nuvem ? 'cloud' : 'lock', 12)} ${nuvem ? 'Salvo na sua conta' : 'Salvo neste aparelho'}</span></div>
       ${hero}
       <h3 class="sd3__h">O que o Lembra entendeu</h3>
