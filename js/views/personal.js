@@ -44,7 +44,7 @@ const catTile = (cat, size = 40) => { const c = CATS[cat] || CATS.lembrete; retu
 /* Ingresso (cinema, teatro, show, jogo): sala, cadeira e código ficam guardados, caso o papel se perca */
 export const ehIngresso = (t) => /\b(cinema|filme|teatro|show|espet[aá]culo|pe[çc]a|musical|stand.?up|jogo|est[aá]dio|ingresso|sess[aã]o|concerto)\b/i.test(t || '');
 const ingressoHtml = (g = {}, on = false) => `<div class="fgroup ping" data-ingresso${on ? '' : ' hidden'}><label class="flabel">${icon('ticket', 15)} Seu ingresso <small>(opcional · fica guardado se perder o papel)</small></label>
-  <div class="ping__g"><input class="input" name="ing_filme" placeholder="Filme / atração" value="${esc(g.filme || '')}" maxlength="80"><input class="input" name="ing_local" placeholder="Cinema / local" value="${esc(g.local || '')}" maxlength="80">
+  <div class="ping__g"><input class="input" name="ing_filme" placeholder="Filme / atração" value="${esc(g.filme || '')}" maxlength="80"><div class="pfilmes" data-filmes hidden></div><input class="input" name="ing_local" placeholder="Cinema / local" value="${esc(g.local || '')}" maxlength="80">
   <input class="input" name="ing_sala" placeholder="Sala" value="${esc(g.sala || '')}" maxlength="20"><input class="input" name="ing_cad" placeholder="Cadeira (ex.: F12)" value="${esc(g.cadeira || '')}" maxlength="40">
   <input class="input ping__cod" name="ing_cod" placeholder="Código do ingresso / pedido" value="${esc(g.codigo || '')}" maxlength="60" autocomplete="off"></div></div>`;
 export const itemTile = (it, size = 40) => { const l = it.cat !== 'aniversario' && itemLook(it.title || '', it.note || ''); return l ? tile(l.ic, l.g, size) : catTile(it.cat, size); };
@@ -578,7 +578,10 @@ export function openPersonalEditor(id = null, preset = {}) {
       const ll = el.querySelector('[data-llista]');
       if (ll) ll.onclick = (e) => { const b = e.target.closest('[data-li]'); if (!b) return; const L = (d.levar || []).map((x, i) => (i === +b.dataset.li ? { ...x, ok: !x.ok } : x)); d.levar = L; savePersonal({ ...personal.item(old.id), levar: L }); ll.innerHTML = levarLista(L); if (L.every((x) => x.ok)) toast('Tudo na bolsa! 🎒'); };
       const prev = () => { const p = el.querySelector('[data-tprev]'); if (p) p.innerHTML = itemTile({ ...d, title: form.title.value }, 38); };
-      form.title.addEventListener('input', () => { const ig = el.querySelector('[data-ingresso]'); if (ig && ehIngresso(form.title.value)) ig.hidden = false; });
+      let filmesOn = false;
+      const ligaF = () => { if (filmesOn || el.querySelector('[data-ingresso]')?.hidden) return; filmesOn = true; import('../filmes.js').then((m) => m.ligaFilmes(el.querySelector('[data-filmes]'), form.ing_filme, (t) => { if (/^(cinema|filme)$/i.test(form.title.value.trim())) { form.title.value = `Cinema: ${t}`; form.title.dispatchEvent(new Event('input')); } })); };
+      ligaF();
+      form.title.addEventListener('input', () => { const ig = el.querySelector('[data-ingresso]'); if (ig && ehIngresso(form.title.value)) { ig.hidden = false; ligaF(); } });
       form.title.addEventListener('input', () => {
         if (!catPicked && d.cat !== 'aniversario') { const g = guessCat(form.title.value); if (g !== d.cat && g !== 'lembrete') { d.cat = g; el.querySelectorAll('[data-cat]').forEach((x) => x.classList.toggle('is-on', x.dataset.cat === g)); } }
         prev();

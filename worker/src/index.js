@@ -5,6 +5,7 @@
    - Conversa com o Claude dentro do app (/ask), se houver chave da Anthropic
    Dados guardados num Durable Object com SQLite (veja entry.js e kvsql.js): chaves VAPID, aparelhos,
    listas de lembretes e a fila do relógio. O código usa a mesma interface do KV (env.CAL). */
+import { filmesEmCartaz } from './filmes.js';
 import { purgaLixeira } from './lixeira.js';
 import { limpaVida } from '../../js/vida.js';
 import { porTime as porTimeApp } from '../../functions/times.js';
@@ -319,6 +320,8 @@ async function handle(req, env) {
   if (url.pathname === '/vapid') return reply(env, req, { publicKey: (await getVapid(env)).publicKey });
   if (url.pathname === '/' || url.pathname === '/health') return reply(env, req, { ok: true, servico: 'Lembra', chat: !!(env.ANTHROPIC_API_KEY || env.AI) });
   // público (página de apresentação): quantas vagas de Pioneiros ainda existem — número real, sem dado pessoal
+  // público: filmes em cartaz no Brasil (sem dado pessoal), para escolher no ingresso do lembrete
+  if (url.pathname === '/public/filmes') return reply(env, req, await filmesEmCartaz(env));
   if (url.pathname === '/public/founders') return reply(env, req, { left: Math.max(0, 200 - Number(await env.CAL.get('founders-count') || 0)), max: 200 });
   // Abre o lembrete direto na tela "Adicionar ao Calendário" do iPhone (sem menu de apps)
   if (url.pathname === '/ics' && req.method === 'POST') {

@@ -5144,3 +5144,14 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .lv-ing__g b { font-size: 24px; line-height: 1.1; color: var(--text); }
 .lv-ing__c { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
 .lv-ing__c b { font-size: 17px; letter-spacing: .04em; font-variant-numeric: tabular-nums; color: var(--text); overflow-wrap: anywhere; }
+/* Filmes em cartaz no ingresso */
+.pfilmes { grid-column: 1 / -1; }
+.pfilmes__h { margin: 2px 0 6px; font-size: 12.5px; color: var(--text-3); }
+.pfilmes__row { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 4px; scrollbar-width: none; }
+.pfilmes__row::-webkit-scrollbar { display: none; }
+.pfilme { flex: none; width: 92px; display: grid; gap: 4px; padding: 0; border: 0; background: none; font: inherit; color: var(--text); text-align: left; }
+.pfilme img, .pfilme__sem { width: 92px; height: 138px; border-radius: 12px; object-fit: cover; background: var(--surface); border: 1px solid var(--line); }
+.pfilme b { font-size: 12.5px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pfilme small { font-size: 11px; color: var(--accent, #FF7A1A); font-weight: 700; }
+.ping__g [name=ing_filme] { grid-column: 1 / -1; }
+.ping__g [name=ing_local] { grid-column: 1 / -1; }
