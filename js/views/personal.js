@@ -52,7 +52,7 @@ const row = (it, date, done, { showDate = false, selo = '' } = {}) => {
   return `<div class="prow${done ? ' is-done' : ''}" style="--pc:${c.color}" data-action="p-open" data-id="${it.id}" data-date="${date}">
     ${itemTile(it, 40)}
     <div class="prow__body"><strong>${esc(it.title)}</strong><small>${esc(when)}${esc(age)}${Number(it.valor) > 0 ? ` · <span class="nowrap">${esc(reaisTxt(it.valor))}</span>` : ''}${it.repeat && it.repeat !== 'none' && !selo ? ` · ${icon('repeat', 11)}` : ''}${it.levar?.length ? ` · ${icon('shoppingbag', 11)} ${it.levar.filter((x) => x.ok).length}/${it.levar.length} pra levar` : ''}${it.note ? ' · ' + esc(it.note.slice(0, 40)) : ''}</small>${selo ? seloHtml(selo) : ''}</div>
-    <button class="prow__check${done ? ' is-on' : ''}" data-action="p-done" data-id="${it.id}" data-date="${date}" aria-label="${done ? 'Desmarcar' : 'Feito'}">${icon('check', 15)}</button>
+    <button class="prow__check${done ? ' is-on' : ''}" data-action="p-done" data-id="${it.id}" data-date="${date}" aria-label="${done ? 'Desmarcar' : 'Marcar como feito'}">${icon('check', 15)}</button>
   </div>`;
 };
 const section = (title, html, extra = '') => `<section class="block"><h2 class="block__title">${title}${extra}</h2>${html}</section>`;
@@ -74,7 +74,7 @@ const diaCurto = (k) => fmtDayShort(k).toLowerCase();
 const grupo = (t, lado, html) => `<section class="block pgrupo"><h2 class="pgrupo__t">${t}<small>${esc(lado)}</small></h2>${html}</section>`;
 const calma = (t, rot = []) => `<p class="pcalma">${rot.slice(0, 3).map((r) => itemTile(r.item, 28)).join('')}<span>${esc(t)}</span></p>`;
 const seloHtml = (s) => `<span class="pselo">${icon('repeat', 13)} ${esc(s)}</span>`;
-const bola = (it, date, on) => `<button class="prow__check${on ? ' is-on' : ''}" data-action="p-done" data-id="${it.id}" data-date="${date}" aria-label="${on ? 'Desmarcar' : 'Feito'}">${icon('check', 15)}</button>`;
+const bola = (it, date, on) => `<button class="prow__check${on ? ' is-on' : ''}" data-action="p-done" data-id="${it.id}" data-date="${date}" aria-label="${on ? 'Desmarcar' : 'Marcar como feito'}">${icon('check', 15)}</button>`;
 function rotina(R) {
   if (!R.length) return ''; const n = R.filter((r) => r.feitoHoje).length, mais = R.length > 4 && !ui.rotinaTudo, L = mais ? R.slice(0, 4) : R;
   return `<div class="protina"><div class="protina__h"><span>Rotina diária</span><b>${n} de ${R.length} feita${R.length > 1 ? 's' : ''}</b></div>${L.map((r) => `<div class="protina__l${r.feitoHoje ? ' is-done' : ''}" style="--pc:${(CATS[r.item.cat] || CATS.lembrete).color}" data-action="p-open" data-date="${r.date}" data-id="${r.item.id}">${itemTile(r.item, 34)}<span><strong>${esc(r.item.title)}</strong>${seloHtml(r.selo)}</span>${bola(r.item, r.date, r.feitoHoje)}</div>`).join('')}${mais ? `<button class="protina__m" data-action="p-rotina">+${R.length - 4} na rotina ›</button>` : ''}</div>`;

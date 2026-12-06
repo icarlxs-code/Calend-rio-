@@ -184,7 +184,7 @@ export function renderToday() {
   if (!evs.length && !totalGeral) timeline = '';
   else if (!evs.length) {
     timeline = vazio('agenda', 'Dia livre', ui.person === 'all' ? 'Nada agendado para este dia.' : `Nada agendado para ${store.member(ui.person)?.name}.`,
-      `<button class="btn btn--primary" data-action="new-event" data-date="${date}">${icon('plus', 18)} Adicionar</button>`);
+      `<button class="btn btn--soft" data-action="new-event" data-date="${date}">${icon('plus', 18)} Adicionar</button>`);
   } else {
     const groups = [
       { k: 'Manhã', icon: 'sun', items: evs.filter((e) => e.time && toMin(e.time) < 720) },
