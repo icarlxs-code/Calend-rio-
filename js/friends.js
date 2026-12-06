@@ -166,7 +166,7 @@ export function openFriends() {
   const card = (c) => `<button class="fxrow" data-fr="${esc(c.uid)}">
       <span class="fxava${anelDe(c)}"${anelDe(c) ? ` data-ava="${esc(c.uid)}"` : ''}>${foto(c)}${(() => { const st = St && St.feedCache().rows.find((r) => r.uid === c.uid && r.stories.length); return st ? anel(st) + bolinha(st) : ''; })()}${isOnline(c.online) ? '<i class="fxava__on"></i>' : ''}</span>
       <span class="fxrow__id"><b>${esc(c.name.split(' ').slice(0, 2).join(' '))}${c.vip ? `<i class="fxcrown">${icon('crown', 12)}</i>` : ''}${c.close ? `<i class="fxstar" title="Amigo próximo">${icon('star', 12)}</i>` : ''}</b>
-        <small>${isOnline(c.online) ? `<em class="is-on">online agora</em>${c.job ? ` · ${esc(c.job)}` : ''}` : c.online ? `Ativo ${esc(onlineTxt(c.online).replace('visto ', ''))}${c.job ? ` · ${esc(c.job)}` : ''}` : esc(c.job || `Nível ${c.level || 0}`)}</small></span>
+        <small>${isOnline(c.online) ? '<em class="is-on">online agora</em>' : c.online ? `Ativo ${esc(onlineTxt(c.online).replace('visto ', ''))}` : `Nível ${c.level || 0}`}</small></span>
       <span class="fxrow__go">${icon('right', 18)}</span></button>`;
   const premiosHtml = () => {
     const v = data?.valores || { convidou: 300, amizade: 40, chegou: 100 };
@@ -185,7 +185,6 @@ export function openFriends() {
   };
   const achar = () => `<div class="fxfind">
       <button class="fxfind__b" data-contatos><span class="fxfind__ic is-a">${icon('phone', 20)}</span><b>Contatos</b><small>quem já usa</small></button>
-      <button class="fxfind__b" data-achar><span class="fxfind__ic is-b">${icon('search', 20)}</span><b>Buscar</b><small>achar alguém</small></button>
       <button class="fxfind__b" data-perto><span class="fxfind__ic is-c">${icon('pin', 20)}</span><b>Perto de você</b><small>${pertoLigado() ? 'ligado · 100 km' : 'desligado'}</small></button>
     </div>`;
   const html = () => {
@@ -205,8 +204,8 @@ export function openFriends() {
       </header>
       ${St ? St.storyStrip() : ''}
       <div class="fxtabs" role="tablist"><button class="${aba === 'amigos' ? 'is-on' : ''}" data-aba="amigos">Amigos${data ? ` · ${data.friends.length}` : ''}</button><button class="${aba === 'descobrir' ? 'is-on' : ''}" data-aba="descobrir">Descobrir${lista.length ? `<i class="fxtabs__n">${Math.min(lista.length, 99)}</i>` : ''}</button></div>
-      <button class="achar__bt" data-achar>${icon('search', 22)}<span>Telefone, e-mail ou ID</span></button>
       ${aba === 'descobrir' ? `
+        <button class="achar__bt" data-achar>${icon('search', 22)}<span>Buscar por telefone, e-mail ou ID</span></button>
         ${achar()}
         ${premiosHtml()}
         ${pertoHtml()}
@@ -216,7 +215,7 @@ export function openFriends() {
       : `
       <div class="fx__busca"><label class="fsearch">${icon('search', 18)}<input type="search" placeholder="Buscar amigo" value="${esc(busca)}" data-busca autocomplete="off"></label>
         <button class="fx__round" data-aba="descobrir" aria-label="Encontrar amigos">${icon('users', 22)}</button></div>
-      ${on.length ? `<div class="fxon"><h3 class="fx__h"><i class="ah__on"></i> Online agora · ${on.length}</h3><div class="fxon__row">${on.map((c) => `<button class="fxon__it" data-fr="${esc(c.uid)}"><span class="fxava${anelDe(c)}">${foto(c)}<i class="fxava__on"></i></span><small>${esc(c.name.split(' ')[0])}</small></button>`).join('')}</div></div>` : ''}
+      ${on.length && !(St && St.feedCache().rows.length) ? `<div class="fxon"><h3 class="fx__h"><i class="ah__on"></i> Online agora · ${on.length}</h3><div class="fxon__row">${on.map((c) => `<button class="fxon__it" data-fr="${esc(c.uid)}"><span class="fxava${anelDe(c)}">${foto(c)}<i class="fxava__on"></i></span><small>${esc(c.name.split(' ')[0])}</small></button>`).join('')}</div></div>` : ''}
       ${vis.length ? `<button class="fvisit" data-visitas><span class="fvisit__faces">${vis.slice(0, 3).map((c) => framedPhoto(c, 30)).join('')}</span><span><b>${vis.length} ${vis.length === 1 ? 'pessoa visitou' : 'pessoas visitaram'} seu perfil</b><small>Toque pra ver quem foi 👀</small></span>${icon('right', 16)}</button>` : ''}
       ${err ? `<p class="fhelp">${esc(err)}</p>` : !data ? '<div class="fx__load"><i></i><i></i><i></i></div>' : `
       ${data.requests.length ? `<h3 class="fx__h">${icon('bell', 18)} Pedidos de amizade · ${data.requests.length}</h3>${data.requests.map((c) => `<button class="fxrow" data-req="${esc(c.uid)}"><span class="fxava">${foto(c)}</span><span class="fxrow__id"><b>${esc(c.name)}</b><small>quer ser seu amigo</small></span><span class="fx__ver">Ver</span></button>`).join('')}` : ''}
@@ -224,8 +223,7 @@ export function openFriends() {
       ${lista.length ? `<div class="fxsugmini"><h3 class="fx__h">${icon('users', 18)} Sugestões pra você <button class="fx__vertodas" data-aba="descobrir">Ver todas</button></h3><div class="fsugs">${lista.slice(0, 6).map(sugCard).join('')}</div></div>` : ''}
       ${prox.length ? `<h3 class="fx__h">${icon('star', 18)} Amigos próximos · ${prox.length}</h3>${prox.map(card).join('')}` : ''}
       ${resto.length || !todos.length ? `<h3 class="fx__h">${icon('users', 18)} ${prox.length ? 'Outros amigos' : 'Seus amigos'}${resto.length ? ` · ${resto.length}` : ''}</h3>` : ''}
-      ${resto.length ? resto.map(card).join('') : todos.length ? '' : '<p class="fhelp">Nenhum amigo ainda. Toque em <b>Descobrir</b> pra achar quem você conhece.</p>'}
-      ${premiosHtml()}`}`}
+      ${resto.length ? resto.map(card).join('') : todos.length ? '' : '<p class="fhelp">Nenhum amigo ainda. Toque em <b>Descobrir</b> pra achar quem você conhece.</p>'}`}`}
       <p class="fhelp fx__nota">Amigos veem seu nível, emblemas e stories. Sua agenda continua só sua.</p>
     </div>`;
   };

@@ -181,7 +181,7 @@ function renderAgenda() {
     const byMonth = {};
     all.forEach((b) => (byMonth[b.item.date.slice(5, 7)] = byMonth[b.item.date.slice(5, 7)] || []).push(b));
     const order = Array.from({ length: 12 }, (_, i) => String(((+t.slice(5, 7) - 1 + i) % 12) + 1).padStart(2, '0'));
-    return `${header(`${icon('lock', 11)} Só você vê`, 'Agenda', '', true)}
+    return `${header('Pessoal', 'Agenda', '', true)}
     <div class="page ppage">${seg}
       ${all.length ? order.filter((m) => byMonth[m]).map((m) => section(MONTHS[+m - 1].replace(/^./, (c) => c.toUpperCase()), `<div class="plist">${byMonth[m].sort((a, b) => (a.item.date.slice(8) < b.item.date.slice(8) ? -1 : 1)).map((b) => {
         const d = diffDays(t, b.next);
@@ -195,7 +195,7 @@ function renderAgenda() {
   const occ = occurrences(start, addDays(start, 41));
   const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i));
   const dayList = occurrences(sel, sel);
-  return `${header(`${icon('lock', 11)} Só você vê`, 'Agenda', '', true)}
+  return `${header('Pessoal', 'Agenda', '', true)}
   <div class="page ppage">${seg}
     <div class="pmonth" data-swipe="pmonth">
       <div class="pmonth__head"><button class="iconbtn" data-action="pmonth" data-d="-1" aria-label="Mês anterior">${icon('left', 18)}</button><strong>${esc(fmtMonth(mk))}</strong><button class="iconbtn" data-action="pmonth" data-d="1" aria-label="Próximo mês">${icon('right', 18)}</button></div>
@@ -226,7 +226,7 @@ function renderLists() {
   const lists = personal.lists;
   const presets = LIST_PRESETS.filter((p) => !lists.some((l) => l.name.toLowerCase() === p.name.toLowerCase()));
   const memos = personal.memos;
-  return `${header(`${icon('lock', 11)} Só você vê`, 'Listas', '', true)}
+  return `${header('Pessoal', 'Listas', '', true)}
   <div class="page ppage">
     <button class="pmemocard" data-action="ptab" data-tab="p-notas">${tile('note', ['#FFB86B', '#FF7A59'], 44)}
       <span><strong>Notas</strong><small>${memos.length ? `Última: ${esc(memos[0].text.slice(0, 48))}` : 'O que você fez ou onde deixou as coisas, com dia e hora'}</small></span>${icon('right', 16)}</button>
@@ -265,7 +265,7 @@ function renderPSettings() {
   const install = push.needsInstall();
   const ok = perm === 'granted' && push.deviceRegistered();
   const totals = { events: personal.events.length, lists: personal.lists.length, bdays: birthdays().length };
-  return `${header(`${icon('lock', 11)} Só você vê`, 'Ajustes')}
+  return `${header('Pessoal', 'Ajustes')}
   <div class="page ppage">
     ${perfilHero({ pessoal: true, n: totals.events + totals.lists, nTxt: 'Anotações' })}
     <div class="glist"><button class="glist__row" data-action="space" data-space="work"><span class="glist__ic" style="--c:#1C1C1E">${icon('briefcase', 18)}</span><span class="glist__txt"><b>Ir para o Trabalho</b><small>${store.team.length > 1 ? (isMarketing() ? 'Agenda da dupla, empresas e clientes' : 'Agenda compartilhada da equipe') : isMarketing() ? 'Suas empresas e clientes' : 'Seus compromissos de trabalho'}</small></span>${icon('right', 16)}</button></div>
@@ -557,7 +557,7 @@ export function openPersonalEditor(id = null, preset = {}) {
       </div>
       ${levarHtml()}
       <div class="fgroup"><label class="flabel" for="p-note">Observação</label><textarea id="p-note" class="input" name="note" rows="3" placeholder="Endereço, telefone, o que levar, ideia de presente…" maxlength="500">${esc(d.note || '')}</textarea></div>
-      <label class="list__row premind"><span><b>Me lembrar no celular</b><small>Com horário: 1h, 30 e 20 min antes, na hora e um “já fez?” depois · Aniversário: na véspera às 20h e no dia às 8h · Sem horário: entra no resumo das 8h</small></span><input type="checkbox" class="switch" name="remind" ${d.remind !== 'none' ? 'checked' : ''}></label>
+      <label class="list__row premind"><span><b>Me lembrar no celular</b><small>Aviso antes e na hora. Sem horário, entra no resumo das 8h.</small></span><input type="checkbox" class="switch" name="remind" ${d.remind !== 'none' ? 'checked' : ''}></label>
       ${old ? `<button type="button" class="btn btn--block btn--danger-soft" data-del>${icon('trash', 16)} Apagar</button>` : ''}
       <div class="form__spacer"></div>
     </form>`,

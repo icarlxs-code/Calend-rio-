@@ -58,7 +58,7 @@ export function renderToday() {
   const center = ui.stripCenter || date;
   const stripFrom = addDays(startOfWeek(center), -42);
   const week = Array.from({ length: 126 }, (_, i) => addDays(stripFrom, i));
-  const weekLabel = (() => { const d = fromKey(center); const m = MONTHS[d.getMonth()]; return `${m.charAt(0).toUpperCase() + m.slice(1)}${d.getFullYear() !== new Date().getFullYear() ? ` de ${d.getFullYear()}` : ''}`; })();
+  const weekLabel = (() => { const d = fromKey(center); const m = MONTHS[d.getMonth()]; return `${m.charAt(0).toUpperCase() + m.slice(1)} ${d.getFullYear()}`; })();
 
   // topo compacto: "Hoje" + a data; a saudação vai para o Foco
   const header = `
@@ -266,7 +266,7 @@ export function renderToday() {
     const tot = hojeEvs.length, feitos = hojeEvs.filter((e) => e.status === 'feito').length, pp = tot ? Math.round((feitos / tot) * 100) : 0;
     return `<div class="l-bento">
       <div class="l-tile l-tile--2" data-action="toggle-types"><span class="l-tile__lab">${icon('target', 14)} Hoje</span>
-        <div class="l-hoje"><span class="l-ring" style="--p:${pp}"></span><span><b class="l-tile__big">${feitos}<small>/${tot}</small></b><small class="l-tile__foot">${tot ? (feitos === tot ? 'tudo feito! 🏆' : `${tot - feitos} para fazer`) : 'nada marcado'}</small></span></div></div>
+        <div class="l-hoje"><span class="l-ring" style="--p:${pp}"></span><span><b class="l-tile__big">${tot ? `${feitos}<small>/${tot}</small>` : 'Livre'}</b><small class="l-tile__foot">${tot ? (feitos === tot ? 'tudo feito! 🏆' : `${tot - feitos} para fazer`) : 'nada pra hoje'}</small></span></div></div>
       ${L ? `<div class="l-tile l-tile--2 l-tile--glow" data-action="profile" data-lvtile><span class="l-tile__lab">${icon('bolt', 14)} Nível</span><b class="l-tile__big">${L.level}</b><span class="l-xp"><i style="width:${Math.round(L.pct * 100)}%"></i></span><small class="l-tile__foot">${L.need.toLocaleString('pt-BR')} XP pro nível ${L.level + 1}</small></div>` : ''}
     </div>`;
   })();
@@ -378,6 +378,7 @@ export function renderMonth() {
           </button>`;
         }).join('')}
       </div>
+      <p class="month__leg"><i></i> cor = empresa · número = lembretes${isMarketing() ? ` · ${icon('camera', 11)} captação` : ''}</p>
     </div>
 
     ${personSwitch()}

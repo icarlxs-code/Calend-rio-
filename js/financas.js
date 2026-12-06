@@ -502,7 +502,6 @@ export function openFinancas() {
       </section>
 
       <button class="fz__analise" data-analise>${tile('chart', '#E8590C', 18)}<span><b>Análise do mês</b><small>${A.nivel ? `${esc(A.nivel.t)} · nota ${A.nota}` : 'saúde financeira'} · para onde vai o dinheiro</small></span>${icon('right', 16)}</button>`}
-      <p class="fhelp center">${icon('lock', 12)} Só você vê</p>
 
     </div>
 `;

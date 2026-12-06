@@ -224,6 +224,7 @@ function render() {
   recolhe(view, personalMode);
   bindSwipes();
   bindStrip(view);
+  dicaFab();
   if (store.user && !window.__snhTried) { window.__snhTried = 1; import('./mascote.js').then((m) => m.start()).catch(() => {}); setTimeout(() => import('./cache.js').then((m) => m.aqueceEmblemas()), 6000); }
   // stories dos amigos no topo do Hoje (Trabalho e Pessoal), como no Instagram/WhatsApp
   if (store.user && store.mode === 'cloud' && (personalMode ? (ui.ptab || 'p-hoje') === 'p-hoje' : ui.tab === 'hoje')) {
@@ -615,10 +616,19 @@ document.addEventListener('submit', async (ev) => {
 /* ---------- gestos: deslizar semana/mês ---------- */
 /* ---------- faixa contínua de dias (rola sem parar, vira o mês sozinha) ---------- */
 const cellW = (strip) => (strip.firstElementChild ? strip.firstElementChild.getBoundingClientRect().width : 1) || 1;
+/* nas 3 primeiras vezes (uma por dia) explica o botão + com um balão curto */
+function dicaFab() {
+  try {
+    const n = Number(localStorage.getItem('lembra.dicaFab.n') || 0), d = localStorage.getItem('lembra.dicaFab.d'), hoje = new Date().toDateString();
+    if (n >= 3 || d === hoje) return;
+    localStorage.setItem('lembra.dicaFab.n', String(n + 1)); localStorage.setItem('lembra.dicaFab.d', hoje);
+    setTimeout(coachFab, 1800);
+  } catch { /* sem armazenamento: não mostra */ }
+}
 function coachFab() {
   const fab = document.querySelector('.tabbar__fab'); if (!fab || document.querySelector('.coachfab')) return;
   const r = fab.getBoundingClientRect(), b = document.createElement('button');
-  b.className = 'coachfab'; b.type = 'button'; b.textContent = 'Ou toque no + quando quiser';
+  b.className = 'coachfab'; b.type = 'button'; b.textContent = document.documentElement.dataset.space === 'personal' ? 'Toque no + para anotar' : 'Toque no + para criar um evento';
   b.style.left = `${r.left + r.width / 2}px`; b.style.top = `${r.top - 12}px`;
   document.body.appendChild(b);
   const sai = () => { b.classList.add('is-out'); setTimeout(() => b.remove(), 300); };
@@ -669,7 +679,7 @@ function bindStrip(view) {
       const i = Math.round(strip.scrollLeft / cellW(strip));
       if (days[i]) strip.dataset.left = days[i];
       const mid = days[Math.min(days.length - 1, i + 3)];
-      if (label && mid) label.textContent = `${M[+mid.slice(5, 7) - 1]}${+mid.slice(0, 4) !== new Date().getFullYear() ? ` de ${mid.slice(0, 4)}` : ''}`;
+      if (label && mid) label.textContent = `${M[+mid.slice(5, 7) - 1]} ${mid.slice(0, 4)}`;
     });
     clearTimeout(t);
     t = setTimeout(() => {
@@ -1816,3 +1826,10 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update().catch(() => {})).catch(() => {});
 }
 boot();
+
+/* foto de perfil que não carregou (link vencido, sem internet): mostra a inicial no lugar do quadrado quebrado */
+if (typeof document !== 'undefined') document.addEventListener('error', (e) => {
+  const i = e.target, sp = i && i.tagName === 'IMG' ? i.closest('.avatar--photo') : null;
+  if (!sp) return;
+  sp.classList.remove('avatar--photo'); sp.textContent = (sp.title || '?').trim().charAt(0).toUpperCase() || '?';
+}, true);

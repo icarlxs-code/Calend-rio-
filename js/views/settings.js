@@ -41,9 +41,10 @@ export function renderSettings() {
     <section class="block">
       <div class="glist">
         ${grow({ cls: 'pbig--toPersonal', attrs: 'data-action="space" data-space="personal"', ic: 'heart', c: '#FF2D55', t: 'Modo Pessoal', s: 'Aniversários, compromissos e listas — só você vê' })}
+        ${store.team.length > 1 ? grow({ attrs: 'data-action="team-board"', ic: 'users', c: '#FF9F0A', t: store.team.length === 2 ? 'Minha dupla' : 'Minha equipe', s: `${store.team.map((m) => esc(String(m.name || '').split(' ')[0])).filter(Boolean).join(', ')} · placar da semana` }) : ''}
         ${cloud ? fichaRow() : ''}
         ${cloud && store.solo ? grow({ cls: 'pbig--share', attrs: 'data-action="share"', ic: 'users', c: '#34C759', t: 'Agenda compartilhada', s: store.shared ? `Você está na agenda de ${esc(store.shared.ownerName)}` : store.billing?.addon?.active ? `Plano ${store.billing.addon.plan === 'equipe' ? 'Equipe' : 'Dupla'} ativo · convide e gerencie` : 'Divida a agenda com sócio ou equipe · à parte' }) : ''}
-        ${store.team.length > 1 ? grow({ attrs: 'data-action="team-board"', ic: 'trophy', c: '#FF9F0A', t: 'Placar da equipe', s: 'Quem cumpriu o que marcou nesta semana' }) : ''}
+        
         ${grow({ attrs: 'data-action="profile"', ic: 'crown', c: '#F08140', t: 'Perfil e conquistas', s: 'Seu nível, XP e emblemas' })}
         ${cloud && phoneAuthOn() ? grow({ attrs: store.profile?.phoneVerified ? '' : 'data-action="confirm-phone"', ic: 'shield', c: store.profile?.phoneVerified ? '#34C759' : '#0A84FF', t: store.profile?.phoneVerified ? 'Celular confirmado ✓' : 'Confirmar meu celular', s: store.profile?.phoneVerified ? esc(store.profile.phone || '') + ' · dá para recuperar a senha por SMS' : 'Protege a conta e permite recuperar a senha por SMS' }) : ''}
         ${grow({ attrs: 'data-action="guide"', ic: 'sparkles', c: '#5856D6', t: 'Como funciona o Lembra', s: 'Trabalho e Pessoal em 1 minuto' })}
