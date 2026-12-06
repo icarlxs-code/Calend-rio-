@@ -4,6 +4,7 @@
 import { personal, savePersonal, removePersonal, primeiroNome } from './personal.js';
 import { todayKey, addDays, esc } from './utils.js';
 import { openSheet, sheetHead, toast, confirmDialog } from './components.js';
+import { capa, vazio } from './secoes.js';
 import { icon } from './icons.js';
 import { DIAS_SEM, meta, qtd, feitoEm, previstoEm, marca, alterna, ofensiva, recorde, taxa, pendenteHoje, avisosHabitos, textoFreq, feitosNaSemana, vezesSemana } from './meus-habitos-calc.js';
 
@@ -37,8 +38,9 @@ export function openHabitos() {
     };
     return `${sheetHead('')}
     <div class="page page--sheet fz cz v2 hb">
+      ${capa('habitos', '')}
       <div class="sd3-top"><small>${icon('lock', 12)} só você vê</small><h1 class="sd3-top__t">Hábitos</h1></div>
-      ${L.length ? '' : '<p class="mt__intro">Crie os hábitos que você quer manter (beber água, ler, caminhar…). Marque todo dia e veja a ofensiva de cada um crescer.</p>'}
+      ${L.length ? '' : vazio('habitos', 'Nenhum hábito ainda', 'Crie os hábitos que você quer manter (beber água, ler, caminhar…). Marque todo dia e veja a ofensiva crescer.')}
       <section class="cz4-list">${L.map(linha).join('')}
         <button class="cz4-row" data-novo><span class="cz4-ic" style="--c:#0E8C8A">${icon('plus', 17)}</span><span class="cz4-row__t"><b>Novo hábito</b><small>Nome, frequência, meta e lembrete</small></span>${icon('right', 16)}</button></section>
       <p class="fhelp">${icon('lock', 12)} Só você vê seus hábitos. O lembrete chega com o nome do hábito; se preferir, deixe discreto na tela bloqueada ao criar o hábito.</p>

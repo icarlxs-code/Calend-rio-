@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { prepara, busca, paraQue } from '../js/remedios-busca.js';
+const L = prepara(JSON.parse(fs.readFileSync(new URL('../assets/remedios-anvisa.json', import.meta.url))));
+test('índice tem milhares de nomes e é leve', () => { assert.ok(L.length > 8000); assert.ok(fs.statSync(new URL('../assets/remedios-anvisa.json', import.meta.url)).size < 700e3); });
+test('acha por nome, sem acento', () => { const r = busca(L, 'losartana'); assert.ok(r.length); assert.match(r[0].nome, /^Losartana/i); assert.ok(paraQue(r[0])); });
+test('acha por sinônimo (Álcool em gel)', () => { const r = busca(L, 'Álcool em gel'); assert.ok(r.some((x) => /lcool em gel/i.test(x.sinonimo))); });
+test('nunca inventa indicação: sem indicação usa a classe ou nada', () => { for (const x of L.slice(0, 500)) if (!x.indicacao) assert.equal(paraQue(x), x.classe); });
+test('busca curta não devolve nada', () => assert.deepEqual(busca(L, 'a'), []));

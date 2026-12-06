@@ -1,4 +1,5 @@
 /* Telas "Hoje" (agenda do dia) e "Calendário" (mês) */
+import { vazio } from '../secoes.js';
 import { disposicao, acessorios, fraseDaHora } from '../hora.js';
 import { quoteOfDay, personal } from '../personal.js';
 import { conversas } from '../social.js';
@@ -182,7 +183,7 @@ export function renderToday() {
   let timeline;
   if (!evs.length && !totalGeral) timeline = '';
   else if (!evs.length) {
-    timeline = emptyState('Dia livre', ui.person === 'all' ? 'Nada agendado para este dia.' : `Nada agendado para ${store.member(ui.person)?.name}.`,
+    timeline = vazio('agenda', 'Dia livre', ui.person === 'all' ? 'Nada agendado para este dia.' : `Nada agendado para ${store.member(ui.person)?.name}.`,
       `<button class="btn btn--primary" data-action="new-event" data-date="${date}">${icon('plus', 18)} Adicionar</button>`);
   } else {
     const groups = [
@@ -386,7 +387,7 @@ export function renderMonth() {
         <button class="btn-text btn-text--sm" data-action="open-day" data-k="${sel}">Abrir dia ${icon('right', 14)}</button>
       </div>
       ${selEvents.length ? selEvents.map((e) => eventCard(e)).join('')
-        : emptyState('Nada neste dia', 'Toque no + para agendar.', `<button class="btn btn--soft" data-action="new-event" data-date="${sel}">${icon('plus', 16)} Novo evento</button>`)}
+        : vazio('agenda', 'Nada neste dia', 'Toque no + para agendar.', `<button class="btn btn--soft" data-action="new-event" data-date="${sel}">${icon('plus', 16)} Novo evento</button>`)}
     </section>
 
     <section class="block"><h2 class="block__title">Resumo do mês</h2>

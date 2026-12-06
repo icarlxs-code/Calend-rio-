@@ -8,6 +8,7 @@ import { personal, restorePersonal, savePersonal } from '../personal.js';
 import { store } from '../store.js';
 import { todayKey, addDays, esc } from '../utils.js';
 import { openSheet, sheetHead, toast, confirmDialog, chooseDialog } from '../components.js';
+import { capa } from '../secoes.js';
 import { icon } from '../icons.js';
 import { sininho, vivo, alive } from '../sininho.js';
 import { catalogo, buscaSintomas, nomeSintoma, sintomaInfo, pergunta, SITUACOES, METODOS, fmt, dd, rotuloResposta, respostasVisiveis } from './motor.js';
@@ -146,6 +147,7 @@ function hub() {
     const data = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
     const nuvem = store.mode === 'cloud';
     return casca({ titulo: '', direita: menuBtn('data-menu'), corpo: `
+      ${capa('saude', '')}
       <div class="sd3-top"><small>${esc(data)}</small><h1 class="sd3-top__t">Minha saúde</h1>
         <span class="sd3-sync${nuvem ? '' : ' is-local'}">${icon(nuvem ? 'cloud' : 'lock', 12)} ${nuvem ? 'Salvo na sua conta' : 'Salvo neste aparelho'}</span></div>
       ${hero}
