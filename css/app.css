@@ -2020,7 +2020,7 @@ button:active:not(:disabled), .btn:active, .pbig:active, .pchip:active, .prow:ac
 .rank__name { flex: 1; color: var(--muted, #8E8E93); }
 .rank__rules { padding-left: 18px; line-height: 1.7; }
 
-/* tela de planos: Mensal/Anual e Fundadores */
+/* tela de planos: Mensal/Anual e Pioneiros */
 .period { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.08); margin: 4px auto 12px; width: max-content; }
 .period button { padding: 9px 18px; border-radius: 999px; font-weight: 800; font-size: 14.5px; color: rgba(255,255,255,.75); }
 .period button.is-on { background: #fff; color: #000; }

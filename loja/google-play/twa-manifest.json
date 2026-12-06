@@ -1,0 +1,47 @@
+{
+  "packageId": "br.com.meulembra.app",
+  "host": "meulembra.com.br",
+  "name": "Lembra · Agenda de trabalho e pessoal",
+  "launcherName": "Lembra",
+  "display": "standalone",
+  "themeColor": "#FFF6EE",
+  "themeColorDark": "#0A0A0A",
+  "navigationColor": "#FFF6EE",
+  "navigationColorDark": "#0A0A0A",
+  "navigationDividerColor": "#FFF6EE",
+  "navigationDividerColorDark": "#0A0A0A",
+  "backgroundColor": "#FFF6EE",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://meulembra.com.br/icons/icon-512.png",
+  "maskableIconUrl": "https://meulembra.com.br/icons/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "/tmp/claude-0/-home-user-Calend-rio-/011a7697-c492-52ce-a287-b216a906fb10/scratchpad/assinatura-play/lembra-upload.keystore",
+    "alias": "lembra"
+  },
+  "appVersionName": "2.58.6",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://meulembra.com.br/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://meulembra.com.br/",
+  "minSdkVersion": 21,
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "displayOverride": [
+    "standalone"
+  ]
+}

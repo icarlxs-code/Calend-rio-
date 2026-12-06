@@ -466,7 +466,7 @@ const toDataUrl = async (url) => {
   const blob = await (await fetch(url, { cache: 'no-cache' })).blob();
   return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
 };
-/* Fundadores: a foto de perfil vinha do config da dupla e as logos estavam na agenda antiga.
+/* A antiga dupla (os donos do Lembra): a foto de perfil vinha do config da dupla e as logos estavam na agenda antiga.
    Traz de volta o que estiver faltando (nunca troca o que a pessoa já colocou). */
 async function repairFounder(cloud, user, founder) {
   if (!store.profile?.photo && founder.photo) {

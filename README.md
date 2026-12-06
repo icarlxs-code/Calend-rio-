@@ -44,9 +44,9 @@
 ### Planos e cobrança
 
 - **Lançamento: tudo grátis até 31/12/2026** (sem cartão). A partir de 2027, toda conta nova tem **7 dias grátis** com tudo liberado — um teste por pessoa (mesmo CPF, mesmo aparelho ou mesma conexão de internet em 30 dias).
-- **Essencial:** R$ 12,90/mês ou R$ 119,90/ano · **Profissional:** R$ 19,90/mês ou R$ 179,90/ano · **Fundadores:** R$ 199, pagamento único, Profissional para sempre, só para as primeiras 200 contas.
+- **Essencial:** R$ 12,90/mês ou R$ 119,90/ano · **Profissional:** R$ 19,90/mês ou R$ 179,90/ano · **Pioneiros:** R$ 199, pagamento único, Profissional para sempre, só para as primeiras 200 contas.
 - **Agenda compartilhada** (complemento mensal, à parte): Dupla R$ 7,90/mês (+1 pessoa) ou Equipe R$ 29,90/mês (+4 pessoas). Exige o plano base pago.
-- **Cobrança no site: Stripe** (cartão e Pix no anual/Fundadores). **Nos apps das lojas, a cobrança será pela loja** (Compra no App / Google Play Billing) — decisão já tomada, código pronto (`js/loja.js` + `/billing/store-verify`, desligado até existirem as chaves).
+- **Cobrança no site: Stripe** (cartão e Pix no anual/Pioneiros). **Nos apps das lojas, a cobrança será pela loja** (Compra no App / Google Play Billing) — decisão já tomada, código pronto (`js/loja.js` + `/billing/store-verify`, desligado até existirem as chaves).
 - **Garantia de 7 dias** em planos pagos (direito de arrependimento, art. 49 do CDC).
 - Planos antigos (mensal R$ 9,90 e vitalício R$ 150) continuam valendo para quem já tem.
 

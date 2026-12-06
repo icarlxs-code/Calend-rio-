@@ -1,5 +1,5 @@
 /* Plano da conta no app. Essencial R$ 12,90/mês ou R$ 119,90/ano; Profissional R$ 19,90/mês ou R$ 179,90/ano;
-   Fundadores R$ 199 (200 vagas); complemento Dupla R$ 7,90 e Equipe R$ 29,90 (vitalício e Fundadores: R$ 4,90 e R$ 19,90);
+   Pioneiros R$ 199 (200 vagas); complemento Dupla R$ 7,90 e Equipe R$ 29,90 (vitalício e Pioneiros: R$ 4,90 e R$ 19,90);
    teste de 7 dias; tudo grátis até 31/12/2026. Quem verifica e libera é o servidor (Stripe). */
 import { CONFIG } from '../config.js';
 import { store } from './store.js';
@@ -129,7 +129,7 @@ const PLAN_INFO = {
   essencial_ano: { tier: 'essencial', name: 'Essencial', price: 'R$ 9,99', per: '/mês', note: 'R$ 119,90 por ano', cta: 'Assinar o Essencial · R$ 119,90/ano' },
   pro_mes: { tier: 'pro', name: 'Profissional', price: 'R$ 19,90', per: '/mês', note: 'Cobrança mensal', cta: 'Assinar o Profissional · R$ 19,90/mês' },
   pro_ano: { tier: 'pro', name: 'Profissional', price: 'R$ 14,99', per: '/mês', note: 'R$ 179,90 por ano', cta: 'Assinar o Profissional · R$ 179,90/ano' },
-  fundador: { tier: 'pro', name: 'Fundadores', price: 'R$ 199', per: ' uma vez', note: 'Profissional para sempre', cta: 'Garantir minha vaga de Fundador · R$ 199' },
+  fundador: { tier: 'pro', name: 'Pioneiros', price: 'R$ 199', per: ' uma vez', note: 'Profissional para sempre', cta: 'Garantir minha vaga de Pioneiro · R$ 199' },
   // anual no Pix: paga uma vez, vale 12 meses (o Pix não renova sozinho)
   essencial_ano_pix: { tier: 'essencial', name: 'Essencial', price: 'R$ 9,99', per: '/mês', note: 'R$ 119,90 no Pix, vale 12 meses', cta: 'Pagar com Pix · R$ 119,90 (12 meses)' },
   pro_ano_pix: { tier: 'pro', name: 'Profissional', price: 'R$ 14,99', per: '/mês', note: 'R$ 179,90 no Pix, vale 12 meses', cta: 'Pagar com Pix · R$ 179,90 (12 meses)' },
@@ -165,7 +165,7 @@ export function openPlans({ blocking = false } = {}) {
   const sub = prepaid ? `Seu plano está pago até ${new Date(b.paidUntil).toLocaleDateString('pt-BR')}. Renovando agora no Pix, os 12 meses novos somam ao que falta — você não perde nenhum dia.`
     : offline ? 'Verifique a internet e toque em “Tentar de novo”. Assim que conectar, tudo volta ao normal.'
     : canTrial ? 'Tudo liberado, sem cartão e sem compromisso. Nunca mais esqueça um compromisso — depois, escolha o plano que preferir.'
-      : isMonthly ? 'Para trocar entre Essencial e Profissional ou entre mensal e anual, use “Gerenciar assinatura” em Ajustes. Virar Fundador cancela a assinatura na hora, sem cobrança dupla.'
+      : isMonthly ? 'Para trocar entre Essencial e Profissional ou entre mensal e anual, use “Gerenciar assinatura” em Ajustes. Virar Pioneiro cancela a assinatura na hora, sem cobrança dupla.'
         : !blocking ? 'Continue com tudo liberado, sem limites.'
           : b.plan === 'blocked' ? 'O teste grátis é um por pessoa. Para usar o Lembra com esta conta, escolha um plano abaixo.'
             : 'Sua agenda, seus lembretes e o seu modo Pessoal estão guardados, esperando você. Escolha um plano e continue de onde parou.';
@@ -196,7 +196,7 @@ export function openPlans({ blocking = false } = {}) {
     <div class="period" role="tablist"><button data-period="mes" role="tab">Mensal</button><button data-period="ano" role="tab" class="is-on">Anual <span>-25%</span></button></div>
     <div class="plans" role="radiogroup" aria-label="Planos" data-plans></div>
     <div class="paymeth" data-paymeth role="radiogroup" aria-label="Forma de pagamento"></div>
-    ${founders ? `<button class="plan plan--founder" data-plan="fundador" role="radio" aria-checked="false"><span class="plan__tag">Só ${b.foundersLeft ?? 200} vagas</span><span class="plan__radio" aria-hidden="true">${icon('check', 13)}</span><span class="plan__name">${icon('crown', 14)} Fundadores</span><span class="plan__price"><b>R$ 199</b> uma única vez</span><span class="plan__note">O Profissional para sempre, sem mensalidade. Só para as primeiras 200 contas.</span></button>` : ''}
+    ${founders ? `<button class="plan plan--founder" data-plan="fundador" role="radio" aria-checked="false"><span class="plan__tag">Só ${b.foundersLeft ?? 200} vagas</span><span class="plan__radio" aria-hidden="true">${icon('check', 13)}</span><span class="plan__name">${icon('crown', 14)} Pioneiros</span><span class="plan__price"><b>R$ 199</b> uma única vez</span><span class="plan__note">O Profissional para sempre, sem mensalidade. Só para as primeiras 200 contas.</span></button>` : ''}
     <div class="cmp" aria-label="O que vem em cada plano">
       <div class="cmp__row cmp__row--head"><span>O que vem</span><span>Essencial</span><span>Pro</span></div>
       ${COMPARE.map(([t, m, v]) => `<div class="cmp__row"><span>${esc(t)}</span>${tick(m)}${tick(v)}</div>`).join('')}
@@ -214,10 +214,10 @@ export function openPlans({ blocking = false } = {}) {
         <li>${icon('check', 14)} <b>Quem você convidar não paga nada</b></li>
       </ul>
       <div class="pw-team__prices"><div><small>Você + 1 pessoa</small><b>R$ 7,90</b><small>/mês</small></div><div class="is-best"><small>Você + até 4 pessoas</small><b>R$ 29,90</b><small>/mês · R$ 7,48 por pessoa</small></div></div>
-      <small class="pw-team__how">${icon('info', 12)} É um complemento: assine seu plano agora e ative a equipe depois em Ajustes → Agenda compartilhada.${founders ? ' Fundadores pagam menos (R$ 4,90 e R$ 19,90).' : ''}</small>
+      <small class="pw-team__how">${icon('info', 12)} É um complemento: assine seu plano agora e ative a equipe depois em Ajustes → Agenda compartilhada.${founders ? ' Pioneiros pagam menos (R$ 4,90 e R$ 19,90).' : ''}</small>
     </div>
     <p class="paywall__err" data-err hidden></p>
-    <p class="pw-fine">${icon('lock', 11)} Pagamento seguro pela Stripe. Cartão de crédito (renova sozinho até você cancelar) ou Pix no anual e no Fundadores (vale 12 meses, sem renovação automática). Cancele quando quiser em Ajustes → Gerenciar assinatura. Reembolso integral em até 7 dias. Preços em reais, com impostos.</p>
+    <p class="pw-fine">${icon('lock', 11)} Pagamento seguro pela Stripe. Cartão de crédito (renova sozinho até você cancelar) ou Pix no anual e no Pioneiros (vale 12 meses, sem renovação automática). Cancele quando quiser em Ajustes → Gerenciar assinatura. Reembolso integral em até 7 dias. Preços em reais, com impostos.</p>
     <p class="pw-legal">${esc([CONFIG.legalName, CONFIG.legalId, CONFIG.legalAddress].filter(Boolean).join(' · '))}</p>
     <div class="pw-links">
       <button data-paid>${icon('refresh', 13)} Já paguei? Verificar</button>${window.Capacitor?.isNativePlatform?.() ? `<button data-restore>${icon('refresh', 13)} Restaurar compras</button>` : ''}
@@ -253,7 +253,7 @@ export function openPlans({ blocking = false } = {}) {
     if (!buy.querySelector('.pw-buy__t')) buy.innerHTML = '<b class="pw-buy__t"></b><small class="pw-buy__s"></small>';
     buy.querySelector('.pw-buy__t').textContent = what;
     buy.querySelector('.pw-buy__s').textContent = price ? `${price}${day ? ` · só ${day} por dia` : ''}` : '';
-    // só o Profissional (e o Fundadores) "acende" o botão, com a luz varrendo da esquerda para a direita
+    // só o Profissional (e o Pioneiros) "acende" o botão, com a luz varrendo da esquerda para a direita
     const hot = PLAN_INFO[k].tier === 'pro';
     buy.classList.toggle('is-hot', hot);
   };
@@ -263,7 +263,7 @@ export function openPlans({ blocking = false } = {}) {
     w.querySelectorAll('[data-plan]').forEach((btn) => { const on = btn.dataset.plan === chosen; btn.classList.toggle('is-on', on); btn.setAttribute('aria-checked', String(on)); });
     const pmBox = w.querySelector('[data-paymeth]');
     pmBox.innerHTML = chosen === 'fundador'
-      ? `<p class="paymeth__note">${icon('info', 14)} No Fundadores você escolhe <b>cartão ou Pix</b> na página de pagamento.</p>`
+      ? `<p class="paymeth__note">${icon('info', 14)} No Pioneiros você escolhe <b>cartão ou Pix</b> na página de pagamento.</p>`
       : yearly ? `<span class="paymeth__k">Como prefere pagar o anual?</span>
         <button class="paymeth__b${pm === 'card' ? ' is-on' : ''}" data-pm="card" role="radio" aria-checked="${pm === 'card'}">${icon('card', 18)}<span><b>Cartão de crédito</b><small>Renova sozinho todo ano</small></span></button>
         <button class="paymeth__b${pm === 'pix' ? ' is-on' : ''}" data-pm="pix" role="radio" aria-checked="${pm === 'pix'}"><span class="paymeth__pix">PIX</span><span><b>Pix</b><small>Paga uma vez, vale 12 meses</small></span></button>`
@@ -291,6 +291,8 @@ export function openPlans({ blocking = false } = {}) {
       // dentro do app da App Store / Google Play: compra pela loja (regra das lojas); no site: Stripe
       const L = await import('./loja.js');
       if (L.nativo()) { await L.comprarNaLoja(plan); location.reload(); return; }
+      // app da Google Play (TWA): a regra da loja pede o Google Play Billing; até ele ser ligado, nada de Stripe aqui dentro
+      if (L.twa()) throw new Error('Por enquanto, os planos não podem ser comprados pelo app da Google Play. Seu acesso continua liberado.');
       const r = await api('/billing/checkout', { plan, returnUrl: location.href });
       if (!r.url) throw new Error(r.error || 'sem endereço');
       markBuying(plan);
@@ -371,7 +373,7 @@ export async function confirmPayment({ quiet = false, manual = false } = {}) {
       return false;
     }
     if (st.plan === 'lifetime' || st.plan === 'monthly') {
-      w.querySelector('.paywall__inner').innerHTML = `<div class="brandwrap">${brand('simbolo', { h: 64, on: 'dark' })}</div><h1>Pagamento confirmado! 🎉</h1><p>${st.plan === 'lifetime' ? (st.founder ? 'Bem-vindo aos Fundadores: o Profissional é seu para sempre. Obrigado!' : 'Seu Lembra é vitalício. Obrigado!') : (st.prepaid ? `Seu ${st.tier === 'essencial' ? 'Essencial' : 'Profissional'} está pago até ${new Date(st.paidUntil).toLocaleDateString('pt-BR')} (12 meses no Pix). Obrigado!` : `Seu plano ${st.tier === 'essencial' ? 'Essencial' : 'Profissional'} ${st.interval === 'year' ? 'anual' : 'mensal'} está ativo. Obrigado!`)}</p><button class="btn btn--primary btn--block" data-go>Começar a usar</button>`;
+      w.querySelector('.paywall__inner').innerHTML = `<div class="brandwrap">${brand('simbolo', { h: 64, on: 'dark' })}</div><h1>Pagamento confirmado! 🎉</h1><p>${st.plan === 'lifetime' ? (st.founder ? 'Bem-vindo aos Pioneiros: o Profissional é seu para sempre. Obrigado!' : 'Seu Lembra é vitalício. Obrigado!') : (st.prepaid ? `Seu ${st.tier === 'essencial' ? 'Essencial' : 'Profissional'} está pago até ${new Date(st.paidUntil).toLocaleDateString('pt-BR')} (12 meses no Pix). Obrigado!` : `Seu plano ${st.tier === 'essencial' ? 'Essencial' : 'Profissional'} ${st.interval === 'year' ? 'anual' : 'mensal'} está ativo. Obrigado!`)}</p><button class="btn btn--primary btn--block" data-go>Começar a usar</button>`;
       w.querySelector('[data-go]').onclick = () => { w.remove(); window.__calRender && window.__calRender(); };
       return true;
     }

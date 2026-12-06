@@ -15,7 +15,7 @@ Legenda: **[OK]** pronto · **[RISCO]** pode dar problema · **[BLOQUEIO]** reje
 | 4 | Terceiros | Google Firebase (Auth, Firestore) · Cloudflare (Workers, KV, Workers AI/Llama da Meta) · Anthropic (Claude, opcional, no servidor) · Stripe (pagamentos) · Apple/Google (entrega de push). Sem analytics de terceiros e sem anúncios. |
 | 5 | Permissões | Notificações (pedidas depois do cadastro, com explicação); Câmera (só ao tocar em "Postar story"); nada de localização, contatos ou microfone. |
 | 6 | Conta | Cadastro com e-mail e senha obrigatório (agenda sincronizada). Sem login social. |
-| 7 | Dinheiro | Assinatura digital (Essencial/Profissional mensal e anual, Fundadores vitalício, complemento Agenda compartilhada) **cobrada pela Stripe**. Teste grátis de 7 dias. |
+| 7 | Dinheiro | Assinatura digital (Essencial/Profissional mensal e anual, Pioneiros vitalício, complemento Agenda compartilhada) **cobrada pela Stripe**. Teste grátis de 7 dias. |
 | 8 | Conteúdo de usuário | Stories (fotos tiradas na hora, visíveis para amigos por 24 h), nome/foto no ranking e no perfil. IA gera texto (assistente e mensagens). |
 | 9 | Público | Profissionais adultos; cadastro exige 13+ anos. Tem recursos sociais (amigos, stories, ranking). |
 | 10 | Segredos | Nenhuma chave secreta no app: a chave do Firebase é pública por design (protegida pelas regras `firestore.rules`); chaves da IA e da Stripe ficam só no servidor (Cloudflare). **[OK]** |

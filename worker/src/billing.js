@@ -13,7 +13,7 @@ export const TRIAL_MS = 7 * 864e5; // 7 dias grátis, sem cartão
 /* Planos (nov/2026):
    - Essencial: agenda, modo Pessoal e avisos calculados. R$ 12,90/mês ou R$ 119,90/ano.
    - Profissional: tudo do Essencial + assistente com IA, cobrança de atraso e ranking. R$ 19,90/mês ou R$ 179,90/ano.
-   - Fundadores: Profissional para sempre, pagamento único de R$ 199, só para as primeiras 200 contas.
+   - Pioneiros: Profissional para sempre, pagamento único de R$ 199, só para as primeiras 200 contas.
    - Planos antigos (mensal R$ 9,90 e vitalício R$ 150) continuam valendo para quem já tem (equivalem ao Profissional). */
 export const FOUNDERS_MAX = 200;
 export const PLANS = {
@@ -21,7 +21,7 @@ export const PLANS = {
   essencial_ano: { name: 'Lembra Essencial · anual', amount: 11990, mode: 'subscription', interval: 'year', tier: 'essencial' },
   pro_mes: { name: 'Lembra Profissional · mensal', amount: 1990, mode: 'subscription', interval: 'month', tier: 'pro' },
   pro_ano: { name: 'Lembra Profissional · anual', amount: 17990, mode: 'subscription', interval: 'year', tier: 'pro' },
-  fundador: { name: 'Lembra Fundadores · Profissional para sempre', amount: 19900, mode: 'payment', tier: 'pro', founder: true },
+  fundador: { name: 'Lembra Pioneiros · Profissional para sempre', amount: 19900, mode: 'payment', tier: 'pro', founder: true },
   // anual no Pix: pagamento único que vale 12 meses (o Pix não renova sozinho; perto de vencer, o app avisa)
   essencial_ano_pix: { name: 'Lembra Essencial · 12 meses (Pix)', amount: 11990, mode: 'payment', tier: 'essencial', prepaidDays: 365 },
   pro_ano_pix: { name: 'Lembra Profissional · 12 meses (Pix)', amount: 17990, mode: 'payment', tier: 'pro', prepaidDays: 365 },
@@ -187,7 +187,7 @@ export async function startTrial(env, me, { deviceId, ip, cpf, now = Date.now() 
 }
 
 export async function billingStatus(env, me) {
-  // fundadores (a antiga dupla): para sempre, com a agenda compartilhada inclusa
+  // a antiga dupla (fundadores da empresa): para sempre, com a agenda compartilhada inclusa
   if (me.founder && me.ws !== 'main') {
     const b0 = await getBill(env, me.ws);
     if (!b0 || !b0.lifetime || !b0.founderTeam) { const now = Date.now(); await putBill(env, me.ws, { ...(b0 || { uid: me.ws, createdAt: now }), lifetime: true, comp: true, founderTeam: true, lifetimeAt: b0?.lifetimeAt || now, updatedAt: now }); }
@@ -260,8 +260,8 @@ export async function createCheckout(env, me, { plan, returnUrl }, fetchImpl = f
   if (!p.addon && p.mode === 'subscription' && prepaidLeft > 10 * 864e5) throw Object.assign(new Error(`Seu plano pago no Pix vale até ${new Date(b.prepaidUntil).toLocaleDateString('pt-BR')}. Faltando 10 dias, você renova no Pix ou passa para o cartão sem perder nenhum dia.`), { status: 409 });
   if (!p.addon && p.mode === 'subscription' && basePaid(b) && !(prepaidLeft > 0)) throw Object.assign(new Error('Você já tem uma assinatura. Para trocar de plano, use “Gerenciar assinatura”.'), { status: 409 });
   if (p.prepaidDays && b.subActive) throw Object.assign(new Error('Você já tem uma assinatura no cartão. Para trocar para o Pix, cancele em “Gerenciar assinatura” e pague o anual no Pix quando ela terminar.'), { status: 409 });
-  if (p.founder && Date.now() >= FOUNDERS_UNTIL) throw Object.assign(new Error('As vagas de Fundadores acabaram.'), { status: 409 });
-  if (p.founder && Number(await env.CAL.get('founders-count') || 0) >= FOUNDERS_MAX) throw Object.assign(new Error('As vagas de Fundadores acabaram.'), { status: 409 });
+  if (p.founder && Date.now() >= FOUNDERS_UNTIL) throw Object.assign(new Error('As vagas de Pioneiros acabaram.'), { status: 409 });
+  if (p.founder && Number(await env.CAL.get('founders-count') || 0) >= FOUNDERS_MAX) throw Object.assign(new Error('As vagas de Pioneiros acabaram.'), { status: 409 });
   if (p.addon) {
     if (!basePaid(b)) throw Object.assign(new Error('A agenda compartilhada é um complemento: primeiro assine o plano Mensal ou o Vitalício.'), { status: 409 });
     const cur = addonOf(b);
@@ -279,7 +279,7 @@ export async function createCheckout(env, me, { plan, returnUrl }, fetchImpl = f
     locale: 'pt-BR',
     allow_promotion_codes: 'true',
     line_items: { 0: { quantity: 1, price_data: price } },
-    // cartão em tudo; Pix só no pagamento único (Fundadores e anual no Pix) — a Stripe não renova Pix sozinha
+    // cartão em tudo; Pix só no pagamento único (Pioneiros e anual no Pix) — a Stripe não renova Pix sozinha
     payment_method_types: p.mode === 'payment' ? { 0: 'card', 1: 'pix' } : { 0: 'card' },
     metadata: { uid: me.ws, plan },
   };

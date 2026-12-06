@@ -24,7 +24,7 @@ O app das lojas usa **o mesmo código do site**, empacotado dentro do app (nada 
    - Capacidades no Xcode: **Push Notifications**, **In-App Purchase**. Não ative modos de segundo plano.
    - Android: `targetSdkVersion 36`; a permissão de notificação é pedida no momento certo pelo app; não use READ_MEDIA_IMAGES (a foto vem da câmera).
 4. **Produtos** (App Store Connect → Assinaturas, e Play Console → Produtos), com estes códigos:
-   `lembra.essencial.mensal`, `lembra.essencial.anual`, `lembra.profissional.mensal`, `lembra.profissional.anual`, `lembra.fundadores` (compra única), `lembra.dupla.mensal`, `lembra.equipe.mensal`.
+   `lembra.essencial.mensal`, `lembra.essencial.anual`, `lembra.profissional.mensal`, `lembra.profissional.anual`, `lembra.pioneiros` (compra única), `lembra.dupla.mensal`, `lembra.equipe.mensal`.
    Depois coloque no Cloudflare (Workers → Configurações → Variáveis, como **segredo**): `APPLE_ISSUER_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` (App Store Server API) e `GOOGLE_PLAY_SERVICE_ACCOUNT` (JSON da conta de serviço). Me avise que eu ligo a validação.
 5. **Notificações nativas**: Apple → chave APNs (.p8); Google → Firebase Cloud Messaging. O servidor passa a mandar para os dois tipos.
 6. **Conta de demonstração** para os revisores: `revisor.lembra@gmail.com` (crie e me passe a senha; eu deixo o plano liberado e coloco dados de exemplo).

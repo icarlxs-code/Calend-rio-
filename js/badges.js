@@ -253,8 +253,8 @@ one('especial', 'sextou', 'fridayClear', 1, 'Sextou em paz', 'sun', 'Chegou na s
 one('especial', 'segunda', 'mondayEarly', 4, 'Segunda sem medo', 'bolt', 'Concluiu algo antes das 9h em 4 segundas.', 'raro');
 one('especial', 'xp10k', 'xp', 10000, 'Dez mil XP', 'gem', 'Juntou 10.000 XP.', 'epico');
 one('especial', 'xp50k', 'xp', 50000, 'Cinquenta mil XP', 'gem', 'Juntou 50.000 XP.', 'lendario');
-add({ id: 'fundador', cat: 'especial', metric: 'founder', goal: 1, name: gp('Fundador', 'Fundadora', 'Desde o começo'), icon: 'crown', rarity: 'lendario',
-  desc: () => g('Entrou no Lembra como Fundador: está aqui desde o começo.', 'Entrou no Lembra como Fundadora: está aqui desde o começo.', 'Entrou no Lembra no grupo dos Fundadores: está aqui desde o começo.', pr()) });
+add({ id: 'fundador', cat: 'especial', metric: 'founder', goal: 1, name: gp('Pioneiro', 'Pioneira', 'Desde o começo'), icon: 'crown', rarity: 'lendario',
+  desc: () => g('Entrou no Lembra como Pioneiro: está aqui desde o começo.', 'Entrou no Lembra como Pioneira: está aqui desde o começo.', 'Entrou no Lembra no grupo dos Pioneiros: está aqui desde o começo.', pr()) });
 add({ id: 'vitalicio', cat: 'especial', metric: 'vip', goal: 1, name: () => 'Vitalício', icon: 'infinity', rarity: 'lendario', shape: 'rosette', hue: '#1C1C1E',
   desc: () => 'Recebeu o Lembra para sempre: um dos poucos membros Vitalícios do mundo.' });
 
