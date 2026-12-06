@@ -1,6 +1,6 @@
 {
-  "version": "2.66.0",
-  "build": "4oncaf25",
+  "version": "2.66.1",
+  "build": "5eyy6cxv",
   "date": "2026-12-06",
   "min": "2.58.5",
   "title": "Lembrete organizado e filmes em cartaz",
@@ -14,5 +14,5 @@
     "Finanças com um só número de quanto dá pra gastar por dia, e \"Próxima entrada\" / \"Próxima conta\".",
     "Novo evento com um único botão Salvar e todos os tipos à vista."
   ],
-  "builtAt": "2026-12-06T22:30:46.967Z"
+  "builtAt": "2026-12-06T22:40:25.383Z"
 }
