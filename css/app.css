@@ -4821,3 +4821,14 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .wday:has(.wday__mo) .wday__l { margin-top: 8px; }
 /* folhas altas ocupam a tela inteira (sem o recorte arredondado debaixo da barra do iPhone) */
 .sheet--tall { height: 100dvh; max-height: 100dvh; border-radius: 0; padding-top: var(--safe-t); }
+/* Remédios (2.59.0) */
+.pfin--rem .pfin__ic { background: #E3F4F3; color: #0E8C8A; }
+.rm-dose.is-pulei .cz4-row__t b { opacity: .6; }
+.rm-hist { display: grid; gap: 6px; }
+.rm-h { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; }
+.rm-h > span { width: 44px; color: var(--text-2); font-weight: 600; }
+.rm-h__d { font-style: normal; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 8px; background: var(--surface-2); color: var(--text-2); }
+.rm-h__d.is-tomei { background: #12A15022; color: #0B7A3B; }
+.rm-h__d.is-pulei { background: #8E8E9322; color: #636366; }
+.rm-h__d.is-falta { background: #D6336C1f; color: #B0204F; }
+[data-theme=dark] .rm-h__d.is-tomei { color: #6FE3A0; } [data-theme=dark] .rm-h__d.is-falta { color: #FF8FB1; } [data-theme=dark] .pfin--rem .pfin__ic { background: #0E8C8A33; color: #6FD6D3; }
