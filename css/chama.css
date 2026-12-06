@@ -1076,3 +1076,4 @@ button.cz4-row { cursor: pointer; }
 .cz3-grid.cz4-grid button span { white-space: normal !important; text-overflow: clip !important; }
 .phdr h1 { font-size: 26px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .phdr__row > div:first-child { min-width: 0; }
+.fz__auto .cz4-row__t small, .fz__analise small, .fz__analise span small { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; display: block; -webkit-line-clamp: unset !important; }
