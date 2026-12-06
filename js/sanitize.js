@@ -74,6 +74,8 @@ export function sanitizeItem(col, x) {
   if (col === 'settings') {
     if (/^seed-[\w-]{1,40}$/.test(x.id)) return { id: x.id, done: ids(x.done), updatedAt: x.updatedAt };
     // perfil de trabalho do espaço (profissão → tipos de compromisso e nomes)
+    // meta conjunta da equipe (Dupla/Equipe): porcentagem de cumprimento da semana
+    if (x.id === 'meta-equipe') return { id: 'meta-equipe', pct: [60, 70, 80, 90, 100].includes(Number(x.pct)) ? Number(x.pct) : null, updatedAt: x.updatedAt, updatedBy: safeId(x.updatedBy) };
     if (x.id === 'workprofile') return { id: 'workprofile', arch: str(x.arch, 30), profession: str(x.profession, 80), updatedAt: x.updatedAt };
     // personalização de cada pessoa (lembretes calculados pela ficha)
     if (/^persona-[\w-]{1,40}$/.test(x.id)) {

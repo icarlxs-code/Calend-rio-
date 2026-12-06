@@ -1,10 +1,11 @@
 {
-  "version": "2.60.1",
-  "build": "6x25pr2u",
+  "version": "2.61.0",
+  "build": "2nd7szbd",
   "date": "2026-12-06",
   "min": "2.58.5",
-  "title": "Textos mais claros e travas dos planos",
+  "title": "Dupla e Equipe: um ajuda o outro a cumprir",
   "notes": [
+    "Agenda compartilhada (Dupla e Equipe): quando um compromisso vence e não é concluído, o parceiro recebe um aviso 1 h depois. No compromisso, o botão \"Lembrar\" manda um toque na hora para o responsável. E no Placar da equipe dá para criar uma meta da semana para todos juntos (com aviso na sexta se estiver faltando).",
     "O assistente com Claude agora também cria, move e conclui lembretes (antes só na IA grátis); você sempre confirma antes.",
     "Cobrança de atraso fica só no Profissional, como prometido.",
     "Prêmios do ranking: deixamos claro que o desconto vale para quem assina pelo Stripe.",
@@ -15,8 +16,7 @@
     "Chip hormonal: informe a validade em anos e o Lembra avisa 2 meses antes de vencer, como no DIU e no implante.",
     "O plano de pagamento único agora se chama Pioneiros (R$ 199, Profissional para sempre). Nada muda no preço nem no que ele inclui.",
     "Ícone do app ajustado para ficar inteiro em qualquer formato de tela inicial do Android.",
-    "Seu quadro, dia após dia: o que você sentiu ontem entra em sincronia com o que sente hoje. O Lembra junta o Meu ciclo e a Minha saúde, mostra o que mudou nas possibilidades e por quê, e avisa quando a combinação de dias diferentes pede atenção.",
-    "Sintoma que se arrasta por semanas agora é apontado, mesmo fraco."
+    "Seu quadro, dia após dia: o que você sentiu ontem entra em sincronia com o que sente hoje. O Lembra junta o Meu ciclo e a Minha saúde, mostra o que mudou nas possibilidades e por quê, e avisa quando a combinação de dias diferentes pede atenção."
   ],
-  "builtAt": "2026-12-06T17:26:45.216Z"
+  "builtAt": "2026-12-06T17:34:06.489Z"
 }

@@ -4852,3 +4852,9 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .hb-dias { display: flex; flex-wrap: wrap; gap: 6px; }
 .hb-dia { padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--text); font-weight: 600; }
 .hb-dia.is-on { background: #E8890C; border-color: #E8890C; color: #fff; }
+/* Dupla/Equipe: meta conjunta e lembrar o parceiro (2.61.0) */
+.tboard__meta { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 12px 14px; margin: 8px 0 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
+.tboard__meta > span:first-child { font-size: 22px; }
+.tboard__meta small { display: block; color: var(--text-2); margin-top: 2px; }
+.tboard__meta.is-ok { border-color: #12A150; background: #12A15014; }
+.toquebtn { margin: 8px 8px 0 0; }
