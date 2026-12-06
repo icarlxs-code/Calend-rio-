@@ -940,7 +940,7 @@ function openDeepLink(hash = location.hash, tries = 0) {
     import('./views/support.js').then((m) => (/dono/.test(hash) ? m.openSupportInbox() : m.openSupport()));
     return true;
   }
-  const m = /^#\/(e|d|p)\/([\w-]+)/.exec(hash || '');
+  const m = /^#\/(e|d|p)\/([\w-]+)(?:\/(\d{4}-\d{2}-\d{2}))?/.exec(hash || '');
   if (!m) return false;
   window.PautaIntro && window.PautaIntro.finish(); // veio de uma notificação: vai direto ao ponto
   // app abrindo do zero: espera os dados chegarem (até ~10 s) antes de procurar o evento
@@ -950,7 +950,7 @@ function openDeepLink(hash = location.hash, tries = 0) {
     if (ui.space !== 'personal') { ui.space = 'personal'; saveUi(); shell(); }
     ui.ptab = 'p-hoje';
     render();
-    if (personal.item(m[2])) openPersonalEditor(m[2]);
+    if (personal.item(m[2])) import('./views/lembrete-ver.js').then((v) => v.openLembrete(m[2], m[3]) || openPersonalEditor(m[2]));
     return true;
   }
   if (m[1] === 'e' && !store.event(m[2]) && tries < 20) {
