@@ -4,9 +4,10 @@
 import { personal, savePersonal, removePersonal, primeiroNome } from './personal.js';
 import { todayKey, addDays, esc } from './utils.js';
 import { openSheet, sheetHead, toast, confirmDialog } from './components.js';
-import { capa, vazio } from './secoes.js';
+import { capa, vazio, privacidade } from './secoes.js';
 import { icon } from './icons.js';
 import { DIAS_SEM, meta, qtd, feitoEm, previstoEm, marca, alterna, ofensiva, recorde, taxa, pendenteHoje, avisosHabitos, textoFreq, feitosNaSemana, vezesSemana } from './meus-habitos-calc.js';
+import { momento } from './momento.js';
 
 export const meusHabitos = () => personal.items.filter((x) => x.kind === 'meuHabito').sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
 const fmt = (k) => `${Number(k.slice(8))}/${k.slice(5, 7)}`;
@@ -39,11 +40,11 @@ export function openHabitos() {
     return `${sheetHead('')}
     <div class="page page--sheet fz cz v2 hb">
       ${capa('habitos', '')}
-      <div class="sd3-top"><small>${icon('lock', 12)} só você vê</small><h1 class="sd3-top__t">Meus <span>hábitos</span></h1></div>
+      <div class="sd3-top"><small>${icon('lock', 12)} só você vê</small><h1 class="sd3-top__t">Meus <span>hábitos</span></h1><p class="sec-sub">Marque todo dia e veja a sua ofensiva crescer.</p></div>
       ${L.length ? '' : vazio('habitos', 'Nenhum hábito ainda', 'Água, leitura, caminhada: marque todo dia e veja a ofensiva crescer.')}
       <section class="cz4-list">${L.map(linha).join('')}
-        <button class="cz4-row" data-novo><span class="cz4-ic" style="--c:#0E8C8A">${icon('plus', 17)}</span><span class="cz4-row__t"><b>Novo hábito</b><small>Nome, frequência, meta e lembrete</small></span>${icon('right', 16)}</button></section>
-      <p class="fhelp">${icon('lock', 12)} Só você vê seus hábitos. O lembrete chega com o nome do hábito; se preferir, deixe discreto na tela bloqueada ao criar o hábito.</p>
+        <button class="cz4-row sec-cta" data-novo><span class="cz4-ic">${icon('plus', 20)}</span><span class="cz4-row__t"><b>Novo hábito</b><small>Nome, frequência, meta e lembrete</small></span>${icon('right', 16)}</button></section>
+      ${privacidade('Só você vê seus hábitos. O lembrete chega com o nome do hábito; se preferir, deixe discreto na tela bloqueada ao criar o hábito.')}
     </div>`;
   };
   openSheet({
@@ -57,7 +58,7 @@ export function openHabitos() {
           const h = acha(b.dataset.chk), t = todayKey(); if (!h) return;
           const n = meta(h) > 1 ? marca(h, t, qtd(h, t) >= meta(h) ? 0 : qtd(h, t) + 1) : alterna(h, t);
           savePersonal(n);
-          if (feitoEm(n, t) && !feitoEm(h, t)) { const o = ofensiva(n, t); toast(o.n > 1 ? `Feito ✓ · ofensiva de ${o.n} ${o.unidade} 🔥` : 'Feito ✓'); }
+          if (feitoEm(n, t) && !feitoEm(h, t)) { const o = ofensiva(n, t); toast(o.n > 1 ? `Feito ✓ · ofensiva de ${o.n} ${o.unidade} 🔥` : 'Feito ✓'); momento('habito', { umaVezPorDia: true, texto: o.n > 1 ? `Ofensiva de ${o.n} ${o.unidade}. Continua assim!` : 'Primeiro dia da sua ofensiva.' }); }
           re();
         }));
         s.el.querySelectorAll('[data-hab]').forEach((b) => (b.onclick = () => abreHabito(acha(b.dataset.hab), re)));

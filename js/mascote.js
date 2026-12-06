@@ -1190,3 +1190,9 @@ function dinheiroECiclo(out) {
   }
   if (CIC) { const f = CIC.falaDoCiclo(); if (f) out.push({ k: 'ciclo', t: f, m: 'amor', acoes: [{ label: 'Abrir meu ciclo', go: () => CIC.openCiclo() }, { label: 'Ok' }] }); }
 }
+
+/* tocou fora do mascote: o balão sai da frente (não fica cobrindo botões) */
+if (typeof document !== 'undefined') document.addEventListener('pointerdown', (e) => {
+  const B = document.querySelector('.snhbud'); const bub = B?.querySelector('.snhbud__bub.is-in');
+  if (bub && !B.contains(e.target)) bub.classList.remove('is-in');
+}, { passive: true, capture: true });

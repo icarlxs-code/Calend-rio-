@@ -3,7 +3,6 @@ import { avisaApagado, listaHtml } from '../lixeira.js';
 import { ajudante, ajudanteHtml } from '../ajudante.js';
 import { postStory } from '../stories.js';
 import { previewStory } from '../game.js';
-import { okFx } from '../okfx.js';
 import { store } from '../store.js';
 import { CONFIG } from '../../config.js';
 import { ui } from '../ui.js';
@@ -21,6 +20,7 @@ import { onDone } from '../reward.js';
 import { platformIcons } from '../platforms.js';
 import { openCompanyEditor } from './companies.js';
 import { levarHtml, ligaLevar, levarLista } from '../levar.js';
+import { momento } from '../momento.js';
 
 /* ======================== DETALHE ======================== */
 export function openEventDetail(id) {
@@ -216,7 +216,7 @@ function editorHtml(d, editing, rep) {
   return `
   ${sheetHead(editing ? `Editar ${EV()}` : `Novo ${EV()}`, {
     left: `<button class="btn-text" data-close>Cancelar</button>`,
-    right: `<button class="btn btn--primary btn--sm" data-save>Salvar</button>`,
+    right: `<button type="button" hidden data-save>Salvar</button>`,
   })}
   <form class="form form--fm" data-editor onsubmit="return false">
     ${editing || (() => { try { return localStorage.getItem('lembra.ajd.ev') === '1'; } catch { return false; } })() ? '' : ajudanteHtml()}
@@ -231,8 +231,7 @@ function editorHtml(d, editing, rep) {
     <div class="fgroup">
       <label class="flabel">O que é?</label>
       <div class="typegrid${TYPE_ORDER.indexOf(d.type) > 3 ? ' is-all' : ''}" data-typegrid>
-        ${TYPE_ORDER.map((t, i) => `<button type="button" class="typebtn tbadge--${t}${d.type === t ? ' is-on' : ''}${i > 3 ? ' typebtn--mais' : ''}"${typeStyle(t)} data-type="${t}">${icon(TYPES[t].icon, 20)}<span>${TYPES[t].label}</span></button>`).join('')}
-        ${TYPE_ORDER.length > 4 ? `<button type="button" class="typebtn typebtn--ver" data-vermais>${icon('dots', 20)}<span>Mais ${TYPE_ORDER.length - 4}</span></button>` : ''}
+        ${TYPE_ORDER.map((t, i) => `<button type="button" class="typebtn tbadge--${t}${d.type === t ? ' is-on' : ''}"${typeStyle(t)} data-type="${t}">${icon(TYPES[t].icon, 20)}<span>${TYPES[t].label}</span></button>`).join('')}
       </div>
     </div>
 
@@ -501,13 +500,13 @@ function mountEditor(api, d, original, rep) {
         activity: { notifyPartner: d.notifyPartner, kind: 'series', count: use.length, label: `${TYPES[d.type].label} ${REPEATS.find((x) => x.v === rep.mode)?.label.toLowerCase() || ''} às ${fmtTime(d.time)}`, sample: { companyId: d.companyId, date: use[0] } },
       });
       api.close();
-      okFx({ title: `${use.length} ${EV()}s marcados`, sub: `${REPEATS.find((x) => x.v === rep.mode)?.label || ''}${d.time ? ' · ' + fmtTime(d.time) : ''}`.replace(/^ · /, ''), item: { title: `${use.length} ${EV()}s`, date: use[0] } });
+      momento('evento', { titulo: `${use.length} ${EV()}s marcados!`, texto: `${REPEATS.find((x) => x.v === rep.mode)?.label || ''}${d.time ? ' · ' + fmtTime(d.time) : ''}`.replace(/^ · /, '') });
       return;
     } else {
       if (!(await checkBeforeSave(d, true, api, refreshAll))) return;
       await store.upsert('events', { ...d });
       api.close();
-      okFx({ title: `${EVc()} marcado`, sub: `${dayLabel(d.date)}${d.time ? ' · ' + fmtTime(d.time) : ''}`, item: { title: d.title || TYPES[d.type]?.label, date: d.date } });
+      momento('evento', { titulo: `${EVc()} marcado!`, texto: `${d.title || TYPES[d.type]?.label || ''} · ${dayLabel(d.date)}${d.time ? ' · ' + fmtTime(d.time) : ''}. Eu te lembro na hora certa.` });
       return;
     }
     api.close();

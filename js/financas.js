@@ -12,6 +12,9 @@ import { icon } from './icons.js';
 import { numeroBR, reaisTxt } from './frase-conta.js';
 import { sininho, vivo, alive } from './sininho.js';
 import { plano } from './fin-cerebro.js';
+import { momento } from './momento.js';
+/* comemora conta paga: antes do vencimento, em dia ou atrasada (mas paga) */
+const momentoConta = (x) => { const t = todayKey(); if (x.tipo === 'in') return momento('dinheiro', { titulo: 'Dinheiro recebido!', texto: `${brl(x.valor)} anotados.` }); if (x.date > t) return momento('conta-antecipada'); if (x.date < t) return momento('conta-atrasada-paga'); return momento('sucesso', { titulo: 'Conta paga!', texto: 'No dia certinho.' }); };
 
 export const brl = (v) => `R$ ${Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const ultimoDia = (mk) => { const [y, m] = mk.split('-').map(Number); return new Date(y, m, 0).getDate(); };
@@ -436,14 +439,13 @@ export function openFinancas() {
     const temSaldo = A.si || r.L.length;
     return `${sheetHead('', { left: `<button class="btn-text" data-hist>${icon('clock', 18)} Histórico</button>`, right: `<button class="iconbtn" data-olho aria-label="${oculto ? 'Mostrar valores' : 'Esconder valores'}">${icon(oculto ? 'eyeoff' : 'eye', 20)}</button>` })}
     <div class="page page--sheet fz v2">
-      ${capa('financas', '')}
       <div class="sd3-top fz2-top"><small>Financeiro · ${icon('lock', 12)} só você vê</small>
         <div class="fz2-mes"><h1 class="sd3-top__t">${esc(mesN)} <span>${esc(anoN)}</span></h1><button class="iconbtn" data-m="-1" aria-label="Mês anterior">${icon('left', 18)}</button><button class="iconbtn" data-m="1" aria-label="Próximo mês">${icon('right', 18)}</button></div></div>
 
-      <section class="sd3-hero fz2-hero${A.base < 0 ? ' is-neg' : ''}" style="--g:${A.base < 0 ? '#E5484D' : '#2BD17E'}">
+      <section class="sd3-hero fz2-hero${A.base < 0 ? ' is-neg' : ''}" style="--g:${A.base < 0 ? '#E5484D' : '#2BD17E'}">${capa('financas', '')}
         <button class="sd3-hero__top fz2-htop" data-saldo><i></i>${A.si ? 'Tenho nas contas' : 'Quanto tenho hoje?'} ${icon('edit', 12)}</button>
         <div class="fz__big fz2-big">${temSaldo ? num('saldo', A.atual ? A.base : r.saldo, 'data-delta data-zero="1"') : '<button class="fz2-vazio" data-saldo2>Toque para informar</button>'}</div>
-        <p class="sd3-hero__p">${!temSaldo ? 'Some o que você tem no banco e na carteira. Com isso eu calculo quanto dá pra gastar por dia.' : A.atual && r.L.length ? `Livre hoje <b class="fz2-livre">${V(A.livreDia || 0)}</b> · mais ${V(A.essencialDia || 0)}/dia separados pro dia a dia.` : `Saldo previsto para o fim de ${esc(mesN.toLowerCase())}.`}</p>
+        <p class="sd3-hero__p">${!temSaldo ? 'Some o que você tem no banco e na carteira. Com isso eu calculo quanto dá pra gastar por dia.' : A.atual && r.L.length ? `Livre hoje <b class="fz2-livre">${V(A.livreDia || 0)}</b>${A.essencialDia > 0 ? ` · mais ${V(A.essencialDia)}/dia separados pro dia a dia` : ''}.` : `Saldo previsto para o fim de ${esc(mesN.toLowerCase())}.`}</p>
         ${A.atual && r.L.length ? `<div class="sd3-hero__acts"><button class="l-live__b is-claro" data-como>${icon('cash', 16)} Como calculei</button></div>` : ''}
       </section>
       <div class="fz__acts">
@@ -460,16 +462,16 @@ export function openFinancas() {
         <button data-renda>${tile('briefcase', '#12A150')}<span><b>Meu salário / renda</b><small>cai sozinho todo mês</small></span>${icon('right', 16)}</button>
         <button data-fixa>${tile('bolt', '#2F6FE4')}<span><b>Minhas contas fixas</b><small>luz, água, aluguel, cartão…</small></span>${icon('right', 16)}</button></section>` : `
       <div class="l-bento fz2-bento">
-        ${destaque('A receber', proxIn, 'in', 'Nenhuma entrada prevista')}
-        ${destaque('A pagar', proxOut, 'out', 'Nenhuma conta pendente')}
+        ${destaque('Próxima entrada', proxIn, 'in', 'Nenhuma entrada prevista')}
+        ${destaque('Próxima conta', proxOut, 'out', 'Nenhuma conta pendente')}
       </div>
 
       ${(() => { const C = checagens().filter((c) => c.nivel >= 2); return C.length ? `<section class="fz__card fz__alertas"><div class="fz__dh"><span class="fz__masc">${sininho('desconfiado', { size: 64 })}</span><div class="fz__bal"><strong>${C.length === 1 ? 'Uma coisa não bate' : `${C.length} coisas não batem`}</strong><small>Conferi suas contas e achei isso:</small></div></div>${C.slice(0, 3).map((c) => `<div class="fz__al is-n${c.nivel}">${icon(c.ic, 18)}<div><b>${esc(c.titulo)}</b><small>${esc(c.texto)}</small><button class="fz__okb" data-disp="${esc(c.titulo)}">${icon('check', 13)} Está certo assim</button></div></div>`).join('')}${C.length > 3 ? `<button class="fz__mais" data-analise>Ver todos (${C.length}) ${icon('right', 14)}</button>` : ''}</section>` : ''; })()}
-      ${A.atual && r.L.length ? (() => { const { P, cv } = periodos(A); return `<section class="fz__card fz__tl"><h3 class="fin__h">${icon('route', 15)} Quanto dá pra gastar por dia</h3>
+      ${A.atual && r.L.length ? (() => { const { P, cv } = periodos(A); return `<section class="fz__card fz__tl"><h3 class="fin__h">${icon('route', 15)} Livre por dia, período a período</h3>
         ${P.map((p, i) => `<div class="fz__per${p.falta ? ' is-falta' : p.ok ? '' : ' is-baixo'}"><span class="fz__pd"><b>${dm(p.de)}${p.dias > 1 ? `–${dm(p.ate)}` : ''}</b><small>${i === 0 ? 'agora' : `cai ${esc(p.fontes.map((x) => x.title).join(', '))}`}</small></span>
-          <span class="fz__pt"><b>${V(p.porDia)}<em>/dia</em></b><small class="${p.falta || !p.ok ? 'is-out' : ''}">${p.falta ? `faltam ${V(p.falta)} para as contas` : p.ok ? `${V(p.livreDia)} livres + ${V(p.essencial)} pro básico` : `abaixo do básico (${V(cv.dia)}/dia)`}</small><small class="fz__flx">${[i ? `entra ${V(p.entra)}` : `tem ${V(p.entra)}`, p.sai ? `contas ${V(p.sai)}` : '', p.passa > 0.5 ? `<b>guarde ${V(p.passa)}</b> pro período seguinte` : ''].filter(Boolean).join(' · ')}</small></span></div>`).join('')}
+          <span class="fz__pt"><b>${V(p.ok && !p.falta ? p.livreDia : p.porDia)}<em>/dia</em></b><small class="${p.falta || !p.ok ? 'is-out' : ''}">${p.falta ? `faltam ${V(p.falta)} para as contas` : p.ok ? `livre · mais ${V(p.essencial)}/dia pro básico` : `abaixo do básico (${V(cv.dia)}/dia)`}</small><small class="fz__flx">${[i ? `entra ${V(p.entra)}` : `tem ${V(p.entra)}`, p.sai ? `contas ${V(p.sai)}` : '', p.passa > 0.5 ? `<b>guarde ${V(p.passa)}</b> pro período seguinte` : ''].filter(Boolean).join(' · ')}</small></span></div>`).join('')}
         <button class="fz__mais" data-como>Como calculei ${icon('right', 14)}</button></section>`; })() : ''}
-      ${!ord.length && A.atual && r.L.length ? `<section class="fz__card fz__dica"><div class="fz__dh"><span class="fz__masc">${sininho('comemora', { size: 64 })}</span><div class="fz__bal"><strong>Tudo pago por aqui!</strong><small>${proxIn ? `O próximo dinheiro cai ${dm(proxIn.date)}. Hoje dá pra gastar até ${V(A.porDia)}.` : 'Nenhuma conta pendente este mês. Que tal guardar uma parte?'}</small></div></div></section>` : ''}
+      ${!ord.length && A.atual && r.L.length ? `<section class="fz__card fz__dica"><div class="fz__dh"><span class="fz__masc">${sininho('comemora', { size: 64 })}</span><div class="fz__bal"><strong>Tudo pago por aqui!</strong><small>${proxIn ? `O próximo dinheiro cai ${dm(proxIn.date)}. Livre hoje: ${V(A.livreDia || 0)}.` : 'Nenhuma conta pendente este mês. Que tal guardar uma parte?'}</small></div></div></section>` : ''}
       ${A.atual && (ord.length || A.si) ? (() => { const Pl = plano(entradaCerebro(A)), ate = Pl.ate ? dm(Pl.ate) : 'o fim do mês';
         const ROT = { pagar: (p) => (p.atrasada || p.quando === t ? 'Pague hoje' : `Pague dia ${Number(p.quando.slice(8))}`), apertar: (p) => (p.quando === t ? 'Pague hoje' : `Pague dia ${Number(p.quando.slice(8))}`), segurar: () => `Segure até ${ate}`, depois: () => (Pl.proxIn ? `Com ${Pl.proxIn.title}` : 'Depois') };
         const sub = (p) => (p.acao === 'segurar' ? (p.custo >= 0.5 ? `${p.atraso} ${p.atraso === 1 ? 'dia' : 'dias'} de atraso custam ~${V(p.custo)}` : `esperar ${p.atraso} ${p.atraso === 1 ? 'dia' : 'dias'} quase não custa nada`) : p.acao === 'apertar' ? `aperta o dia a dia: ${p.porque}` : p.acao === 'depois' ? `vence ${dm(p.c.date)}` : p.porque);
@@ -479,7 +481,7 @@ export function openFinancas() {
         ${vis.length ? `<div class="cb__l">${vis.map((p) => `<div class="cb__r is-${p.acao}"><i>${esc(ROT[p.acao](p))}</i><span><b>${esc(p.c.title)}</b><small>${esc(sub(p))}</small></span><em>${V(p.c.valor)}</em></div>`).join('')}</div>` : ''}
         ${Pl.passos.length > 4 ? `<button class="fz__mais" data-vplano>${verPlano ? 'Ver menos' : `Ver o plano todo (${Pl.passos.length})`} ${icon(verPlano ? 'down' : 'right', 14)}</button>` : ''}
         ${Pl.dicas.slice(0, 2).map((d) => `<div class="cb__dica">${icon(d.ic, 16)}<span><b>${esc(d.t)}</b><small>${esc(d.d)}</small></span></div>`).join('')}
-        <div class="cb__acts"><button data-sim>${icon('cart', 16)} E se eu gastar…?</button><button data-vida>${icon('utensils', 16)} Viver: ${V(Pl.viver / Pl.janela)}/dia</button></div>
+        <div class="cb__acts"><button data-sim>${icon('cart', 16)} E se eu gastar…?</button><button data-vida>${icon('utensils', 16)} Custo de viver</button></div>
       </section>`; })() : ''}
 
       <section class="fz__sec">
@@ -500,7 +502,6 @@ export function openFinancas() {
       </section>
 
       <button class="fz__analise" data-analise>${tile('chart', '#E8590C', 18)}<span><b>Análise do mês</b><small>${A.nivel ? `${esc(A.nivel.t)} · nota ${A.nota}` : 'saúde financeira'} · para onde vai o dinheiro</small></span>${icon('right', 16)}</button>`}
-      <p class="fhelp center">${icon('lock', 12)} Só você vê</p>
 
     </div>
 `;
@@ -522,7 +523,7 @@ export function openFinancas() {
         on('[data-olho]', () => { oculto = !oculto; try { localStorage.setItem('lembra.fin.oculto', oculto ? '1' : '0'); } catch { /* ok */ } desenha(); });
         on('[data-mark]', async (b) => {
           const x = resumo(mk).L.find((y) => y.id === b.dataset.mark && y.date === b.dataset.d); if (!x) return;
-          await marcar(x); toast(x.done ? 'Desmarcado' : x.tipo === 'in' ? `Recebido: ${brl(x.valor)}` : `Pago: ${brl(x.valor)}`);
+          await marcar(x); toast(x.done ? 'Desmarcado' : x.tipo === 'in' ? `Recebido: ${brl(x.valor)}` : `Pago: ${brl(x.valor)}`); if (!x.done) momentoConta(x);
           re();
         });
         on('[data-abre]', (b) => {
@@ -752,7 +753,7 @@ function novoLancamento(tipo, modo, depois) {
         const jaFoi = agora && date <= t && repeat === 'none';
         const novo = savePersonal({ title, date, time: agora || tipo === 'in' ? null : '09:00', repeat, cat: tipo === 'in' ? 'receber' : 'pagar', fin: tipo, finCat: cat, ...(outroTxt ? { finOutro: outroTxt } : {}), valor, remind: jaFoi ? 'none' : 'auto', ...(jaFoi ? { done: true } : {}), ...(repeat === 'monthly' ? { diaMes: Number(date.slice(8)) } : {}) });
         if (novo && jaFoi && saldoInfo()) { registraMov(`${novo.id}|${date}`, tipo, valor, title); a.close(); depois && depois(); return toast(`${tipo === 'in' ? 'Somado ao' : 'Descontado do'} saldo: ${brl(saldoAtual())}`); }
-        toast(`${tipo === 'in' ? 'Entrada salva' : agora ? 'Gasto salvo' : 'Conta salva'}: ${reaisTxt(valor)}`); a.close(); depois && depois();
+        toast(`${tipo === 'in' ? 'Entrada salva' : agora ? 'Gasto salvo' : 'Conta salva'}: ${reaisTxt(valor)}`); if (tipo === 'in' && agora) momento('dinheiro', { texto: `${reaisTxt(valor)} somados.` }); a.close(); depois && depois();
       };
     },
   });
@@ -825,7 +826,7 @@ export function respostaDinheiro(q) {
       const c = s.el.querySelector('[data-como]'); if (c) c.onclick = () => openComoCalcula();
       s.el.querySelectorAll('[data-mk]').forEach((b) => (b.onclick = async () => {
         const x = resumo().L.find((y) => y.id === b.dataset.mk && y.date === b.dataset.d); if (!x) return;
-        await marcar(x); b.classList.add('is-on'); b.closest('.fz__row').classList.add('is-done'); toast(x.tipo === 'in' ? `Recebido: ${brl(x.valor)}` : `Pago: ${brl(x.valor)}`);
+        await marcar(x); b.classList.add('is-on'); b.closest('.fz__row').classList.add('is-done'); toast(x.tipo === 'in' ? `Recebido: ${brl(x.valor)}` : `Pago: ${brl(x.valor)}`); momentoConta(x);
       }));
     },
   });

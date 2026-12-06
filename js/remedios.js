@@ -5,9 +5,10 @@ import { personal, savePersonal, removePersonal, primeiroNome } from './personal
 import { todayKey, addDays, esc } from './utils.js';
 import { openSheet, sheetHead, toast, confirmDialog } from './components.js';
 import { icon } from './icons.js';
-import { capa, vazio } from './secoes.js';
+import { capa, vazio, comoFunciona, privacidade } from './secoes.js';
 import { carrega, busca, paraQue } from './remedios-busca.js';
 import { INTERVALOS, horarios, dosesDoDia, marca, aderencia, reposicao, avisosRemedios, fimTratamento, ativoEm } from './remedios-calc.js';
+import { momento } from './momento.js';
 
 export const remedios = () => personal.items.filter((x) => x.kind === 'remedio').sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
 const agoraHM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -43,13 +44,13 @@ export function openRemedios() {
     return `${sheetHead('')}
     <div class="page page--sheet fz cz v2 rm">
       ${capa('remedios', '')}
-      <div class="sd3-top"><small>${icon('lock', 12)} só você vê</small><h1 class="sd3-top__t">Meus <span>remédios</span></h1></div>
+      <div class="sd3-top"><small>${icon('lock', 12)} só você vê</small><h1 class="sd3-top__t">Meus <span>remédios</span></h1><p class="sec-sub">Cadastre seus remédios e receba o lembrete na hora certa.</p></div>
       ${L.length ? `<div class="rm-resumo"><div><b>${hoje.filter((x) => x.s === 'tomei').length}/${hoje.length}</b><small>doses hoje</small></div><div><b>${L.length}</b><small>${L.length === 1 ? 'remédio' : 'remédios'}</small></div><div><b>${L.filter((r) => reposicao(r, t)?.repor && ativoEm(r, t)).length}</b><small>para repor</small></div></div>
       <h3 class="sd3__h">Hoje</h3><section class="cz4-list">${hoje.length ? hoje.map(linhaDose).join('') : '<p class="fhelp">Nenhuma dose para hoje.</p>'}</section>` : vazio('remedios', 'Nenhum remédio ainda', 'Eu lembro na hora e aviso quando estiver acabando.')}
-      <h3 class="sd3__h">Seus remédios</h3>
-      <section class="cz4-list">${L.map(card).join('')}
-        <button class="cz4-row" data-novo><span class="cz4-ic" style="--c:#0E8C8A">${icon('plus', 17)}</span><span class="cz4-row__t"><b>Adicionar remédio</b><small>Nome, dose, horário e estoque</small></span>${icon('right', 16)}</button></section>
-      <p class="fhelp">${icon('lock', 12)} Na tela bloqueada, o aviso é discreto (“Hora do seu remédio”), a menos que você escolha mostrar o nome em cada remédio. O Lembra não sugere remédios nem doses; siga a receita e fale com seu médico ou farmacêutico.</p>
+      ${L.length ? `<h3 class="sd3__h">Seus remédios</h3><section class="cz4-list">${L.map(card).join('')}</section>` : ''}
+      <button class="cz4-row sec-cta" data-novo><span class="cz4-ic">${icon('plus', 20)}</span><span class="cz4-row__t"><b>Adicionar remédio</b><small>Nome, dose, horário e estoque</small></span>${icon('right', 16)}</button>
+      ${L.length ? '' : comoFunciona([['bell', 'Lembrete na hora certa', 'Aviso nos horários que você definir.'], ['check', 'Controle de doses', 'Marque o que tomou e veja o que ainda falta.'], ['box', 'Estoque do remédio', 'Eu aviso quando estiver acabando, antes de ficar sem.']])}
+      ${privacidade('Os avisos são discretos (“Hora do seu remédio”), e você escolhe se mostra o nome. O Lembra não sugere remédios nem doses: siga a receita e fale com seu médico ou farmacêutico.')}
     </div>`;
   };
   openSheet({
@@ -58,7 +59,7 @@ export function openRemedios() {
     onMount: (s) => {
       const re = () => setTimeout(() => { s.set(html()); bind(); }, 120);
       const acha = (id) => personal.items.find((x) => x.id === id);
-      const faz = (v, st) => { const [id, d, h] = v.split('|'), r = acha(id); if (!r) return; savePersonal(marca(r, d, h, st)); if (st) toast(st === 'tomei' ? 'Anotado: tomou ✓' : 'Anotado: pulou'); re(); };
+      const faz = (v, st) => { const [id, d, h] = v.split('|'), r = acha(id); if (!r) return; savePersonal(marca(r, d, h, st)); if (st === 'tomei') momento('remedio', { umaVezPorDia: true }); if (st) toast(st === 'tomei' ? 'Anotado: tomou ✓' : 'Anotado: pulou'); re(); };
       const bind = () => {
         s.el.querySelectorAll('[data-tom]').forEach((b) => (b.onclick = () => faz(b.dataset.tom, 'tomei')));
         s.el.querySelectorAll('[data-pul]').forEach((b) => (b.onclick = () => faz(b.dataset.pul, 'pulei')));
