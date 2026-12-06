@@ -12,3 +12,8 @@ app-nativo/www/
 # imagens geradas pelo Grok (servidor MCP local)
 grok-imagens/
 .capturas-*/
+
+# chaves de assinatura do app Android (nunca no repositório)
+*.keystore
+*.jks
+assinatura-play/

@@ -1,5 +1,5 @@
 /* Agenda compartilhada (complemento pago, à parte): o dono convida pessoas para a agenda de TRABALHO dele.
-   - +1 pessoa · R$ 7,90/mês   - +4 pessoas · R$ 29,90/mês (Fundadores/vitalício: R$ 4,90 e R$ 19,90)
+   - +1 pessoa · R$ 7,90/mês   - +4 pessoas · R$ 29,90/mês (Pioneiros/vitalício: R$ 4,90 e R$ 19,90)
    Não vem no plano Mensal nem no Vitalício. Quem é convidado não paga nada enquanto o dono mantiver o complemento.
    Cada pessoa usa o próprio login e continua com a própria agenda e o próprio modo Pessoal.
 

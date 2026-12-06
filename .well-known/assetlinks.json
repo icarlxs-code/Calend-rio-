@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "br.com.meulembra.app",
+      "sha256_cert_fingerprints": [
+        "E0:9D:8C:A0:71:11:0A:85:3B:32:33:A5:F5:CC:43:77:C9:7A:5E:04:BE:6E:64:03:B0:DE:5C:C0:05:A4:60:CA"
+      ]
+    }
+  }
+]

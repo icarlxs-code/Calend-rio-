@@ -23,7 +23,7 @@ export function metricas(L, now = Date.now()) {
   };
 }
 /* ---------- enquete 2027 ---------- */
-export const OPCOES = [['gratis', 'Grátis limitado'], ['essencial', 'Essencial'], ['profissional', 'Profissional'], ['fundadores', 'Fundadores']];
+export const OPCOES = [['gratis', 'Grátis limitado'], ['essencial', 'Essencial'], ['profissional', 'Profissional'], ['fundadores', 'Pioneiros']];
 export function mostraEnquete({ teste, i = {}, aberturas = 0, criada = 0, now = Date.now() }) {
   if (teste || i.choice) return false;
   if (aberturas < 2 && !(criada && now - criada > 864e5)) return false;

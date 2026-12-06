@@ -133,7 +133,7 @@ test('dono libera até uma data: tudo liberado até lá, depois precisa assinar'
   assert.equal(later.active, false); assert.equal(later.plan, 'expired');
 });
 
-test('Pix: Fundadores aceita cartão e Pix; assinatura só cartão; sem Pix na conta Stripe, cai para cartão', async () => {
+test('Pix: Pioneiros aceita cartão e Pix; assinatura só cartão; sem Pix na conta Stripe, cai para cartão', async () => {
   const env = mkEnv(); const calls = [];
   const ok = async (url, opt) => { calls.push(new URLSearchParams(opt.body)); return { ok: true, json: async () => ({ url: 'https://checkout.stripe.com/c/x' }) }; };
   await createCheckout(env, user('P'), { plan: 'fundador', returnUrl: 'https://x.test/' }, ok);
@@ -143,7 +143,7 @@ test('Pix: Fundadores aceita cartão e Pix; assinatura só cartão; sem Pix na c
   await createCheckout(env, user('Q'), { plan: 'pro_mes', returnUrl: 'https://x.test/' }, ok);
   assert.equal(calls[1].get('payment_method_types[0]'), 'card');
   assert.equal(calls[1].get('payment_method_types[1]'), null);
-  // conta Stripe sem Pix ligado: a Stripe recusa o "pix" → o Fundadores sai só no cartão (não quebra a venda)
+  // conta Stripe sem Pix ligado: a Stripe recusa o "pix" → o Pioneiros sai só no cartão (não quebra a venda)
   const semPix = async (url, opt) => {
     const b = new URLSearchParams(opt.body); calls.push(b);
     if (b.get('payment_method_types[1]') === 'pix') return { ok: false, status: 400, text: async () => JSON.stringify({ error: { message: 'The payment method type provided: pix is invalid. Please ensure the provided type is activated in your dashboard' } }), json: async () => ({ error: { message: 'The payment method type provided: pix is invalid.' } }) };

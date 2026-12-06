@@ -114,7 +114,7 @@ function subLine(u) {
   if (isAppOwner(u)) return 'Proprietário · acesso total (criador do app)';
   if (!p) return 'Nenhuma';
   const base = p.plan === 'monthly' ? `${p.tier === 'essencial' ? 'Essencial' : 'Profissional'} ${p.prepaid ? '12 meses no Pix' : p.interval === 'year' ? 'anual' : 'mensal'}${p.cancelAt ? ' (cancelada, vale até ' + new Date(p.cancelAt).toLocaleDateString('pt-BR') + ')' : p.paidUntil ? ' · renova ' + new Date(p.paidUntil).toLocaleDateString('pt-BR') : ''}`
-    : p.plan === 'lifetime' ? (p.vip ? `Vitalício de presente Nº ${pad(p.vip.no)}` : p.founderTeam ? 'Fundador · acesso para sempre' : p.comp ? 'Cortesia para sempre' : p.founder ? 'Fundadores (pago, para sempre)' : 'Vitalício (pago)')
+    : p.plan === 'lifetime' ? (p.vip ? `Vitalício de presente Nº ${pad(p.vip.no)}` : p.founderTeam ? 'Fundador · acesso para sempre' : p.comp ? 'Cortesia para sempre' : p.founder ? 'Pioneiros (pago, para sempre)' : 'Vitalício (pago)')
     : p.plan === 'comp' ? `Liberado até ${new Date(p.compUntil).toLocaleDateString('pt-BR')}` : p.plan === 'trial' ? 'Teste grátis' : 'Nenhuma';
   const add = p.addon && p.addon.active ? ` + agenda compartilhada ${p.addon.plan === 'equipe' ? 'Equipe' : 'Dupla'}${p.addon.gift ? ' (de presente)' : ''}` : '';
   return base + add;
@@ -404,7 +404,7 @@ export async function openAdmin() {
       <h3 class="ah">Dinheiro</h3>
       <div class="agroup">
         ${row('Total já recebido', brl(received), 'soma de tudo que as pessoas pagaram (menos reembolsos)')}
-        ${row('Fundadores / vitalícios vendidos', `${lifetime}`, `${money(founders * 199 + (lifetime - founders) * 150)} no total`)}
+        ${row('Pioneiros / vitalícios vendidos', `${lifetime}`, `${money(founders * 199 + (lifetime - founders) * 150)} no total`)}
         ${row('Assinantes (mensal e anual)', `${monthly}`, `${P.filter((p) => p.plan === 'monthly' && p.tier === 'essencial').length} Essencial · ${P.filter((p) => p.plan === 'monthly' && p.tier !== 'essencial').length} Profissional · ${P.filter((p) => p.plan === 'monthly' && p.interval === 'year').length} anuais`)}
         ${row('Agendas compartilhadas', `${addons.length}`, `${addons.filter((p) => p.addon.plan === 'equipe').length} Equipe · ${addons.filter((p) => p.addon.plan === 'dupla').length} Dupla`)}
         ${row('Conversão do teste', `${conv}%`, 'quem pagou ÷ quem testou')}
