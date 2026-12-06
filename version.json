@@ -1,18 +1,18 @@
 {
-  "version": "2.66.1",
-  "build": "5eyy6cxv",
+  "version": "2.66.2",
+  "build": "a4zcczi6",
   "date": "2026-12-06",
   "min": "2.58.5",
   "title": "Lembrete organizado e filmes em cartaz",
   "notes": [
+    "Ingresso de cinema organizado: quantidade de ingressos e a cadeira de cada pessoa",
     "Tocar na notificação abre o lembrete organizado: cor, quanto falta (h, min e s) e os próximos",
     "Ingresso guardado: filme, cinema, sala, cadeira e código",
     "Filmes em cartaz de verdade, com cartaz, para escolher",
     "Comemorações animadas: remédio tomado, hábito feito, evento salvo, conta paga (antes do prazo, em dia ou atrasada), dinheiro recebido, Papanicolau e cuidados em dia, e menstruação no seu ritmo.",
     "Menstruação atrasada: um aviso gentil, uma vez por dia, só dentro do app.",
     "Remédios, Hábitos, Meu ciclo, Minha saúde e Finanças com visual escuro mais limpo no tema escuro, botão principal em destaque e \"Como funciona?\".",
-    "Finanças com um só número de quanto dá pra gastar por dia, e \"Próxima entrada\" / \"Próxima conta\".",
-    "Novo evento com um único botão Salvar e todos os tipos à vista."
+    "Finanças com um só número de quanto dá pra gastar por dia, e \"Próxima entrada\" / \"Próxima conta\"."
   ],
-  "builtAt": "2026-12-06T22:40:25.383Z"
+  "builtAt": "2026-12-06T22:53:01.796Z"
 }
