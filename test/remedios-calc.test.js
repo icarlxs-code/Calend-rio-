@@ -46,5 +46,8 @@ test('avisos: nunca dizem o nome, e não lembram dose já marcada', () => {
   assert.ok(av.some((a) => a.id === 'rem-r1-2026-03-02-14:00'));
   assert.ok(av.some((a) => a.id.startsWith('rem-repor-')));
   for (const a of av) assert.doesNotMatch(`${a.title} ${a.body}`, /losartana|50 mg/i);
+  const pes = avisosRemedios([{ ...R, discreto: false }], '2026-03-02', { nDias: 1, agora, nome: 'Bia' });
+  assert.match(pes[0].title, /Bia, hora de tomar Losartana/); assert.match(pes[0].body, /50 mg/);
+  assert.match(avisosRemedios([R], '2026-03-02', { nDias: 1, agora, nome: 'Bia' })[0].title, /^💊 Bia, hora do seu remédio$/);
   assert.equal(avisosRemedios([{ ...R, lembrar: false }], '2026-03-02', { agora }).length, 0);
 });

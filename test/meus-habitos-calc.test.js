@@ -43,7 +43,9 @@ test('avisos: sem o nome, só se ainda não marcou, e nada sem horário', () => 
   const h = alterna({ ...H, hora: '20:00' }, '2026-03-02');
   const av = avisosHabitos([h], '2026-03-02', { nDias: 2, agora });
   assert.deepEqual(av.map((a) => a.id), ['hab-h1-2026-03-03']);
-  for (const a of av) assert.doesNotMatch(`${a.title} ${a.body}`, /ler|páginas/i);
+  for (const a of av) assert.match(a.title, /Ler 10 páginas/); // padrão: personalizado
+  const disc = avisosHabitos([{ ...h, discreto: true }], '2026-03-02', { nDias: 2, agora, nome: 'Ana' });
+  for (const a of disc) { assert.doesNotMatch(`${a.title} ${a.body}`, /ler|páginas/i); assert.match(a.title, /^✨ Ana, /); }
   assert.equal(avisosHabitos([H], '2026-03-02', { agora }).length, 0);
   assert.equal(avisosHabitos([{ ...H, hora: '20:00', pausado: true }], '2026-03-02', { agora }).length, 0);
 });

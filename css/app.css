@@ -4858,3 +4858,58 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .tboard__meta small { display: block; color: var(--text-2); margin-top: 2px; }
 .tboard__meta.is-ok { border-color: #12A150; background: #12A15014; }
 .toquebtn { margin: 8px 8px 0 0; }
+/* ---------- Kit de formulário (2.62.0): seções com ícone, chips, stepper, interruptor, resumo e salvar fixo ---------- */
+.fm { padding-bottom: calc(96px + var(--safe-b, 0px)); }
+.fm-hero { display: flex; align-items: center; gap: 14px; padding: 6px 2px 14px; }
+.fm-hero__ic { width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; background: color-mix(in srgb, var(--c, #E85A0C) 14%, transparent); color: var(--c, #E85A0C); flex: none; }
+.fm-hero__t { min-width: 0; }
+.fm-hero__t b { display: block; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+.fm-hero__t small { color: var(--text-2); font-size: 13px; }
+.fm-big { width: 100%; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 22px; font-weight: 700; padding: 4px 0 8px; outline: none; border-bottom: 2px solid var(--line); }
+.fm-big:focus { border-bottom-color: var(--accent); }
+.fm-big::placeholder { color: color-mix(in srgb, var(--text-2) 55%, transparent); font-weight: 600; }
+.fm-sec { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 4px 14px; margin: 0 0 12px; }
+.fm-sec__h { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); margin: 16px 2px 8px; }
+.fm-row { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 0; border-top: 1px solid var(--line); }
+.fm-row:first-child { border-top: 0; }
+.fm-row--col { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 0; }
+.fm-row--col > .fm-row__head { display: flex; align-items: center; gap: 12px; }
+.fm-ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--c, #E85A0C) 14%, transparent); color: var(--c, #E85A0C); }
+.fm-lab { flex: 1; min-width: 0; }
+.fm-lab b { display: block; font-size: 15px; font-weight: 650; }
+.fm-lab small { display: block; color: var(--text-2); font-size: 12.5px; margin-top: 1px; line-height: 1.35; }
+.fm-in { border: 0; background: var(--surface-2); color: var(--text); font: inherit; font-size: 15px; font-weight: 600; border-radius: 10px; padding: 8px 10px; min-width: 0; max-width: 55%; text-align: right; }
+.fm-in--full { max-width: none; width: 100%; text-align: left; padding: 11px 12px; }
+.fm-in[type=time] { color: var(--accent); min-width: 92px; text-align: center; }
+.fm-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.fm-chip { border: 1.5px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; font-size: 14px; font-weight: 650; padding: 9px 13px; border-radius: 12px; line-height: 1.1; }
+.fm-chip.is-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+.fm-chip small { display: block; font-size: 11px; font-weight: 600; opacity: .75; margin-top: 2px; }
+.fm-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.fm-dias .fm-chip { padding: 9px 0; text-align: center; }
+.fm-step { display: inline-flex; align-items: center; gap: 4px; background: var(--surface-2); border-radius: 12px; padding: 3px; flex: none; }
+.fm-step button { width: 34px; height: 34px; border: 0; border-radius: 9px; background: var(--surface); color: var(--text); display: grid; place-items: center; box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
+.fm-step output { min-width: 40px; text-align: center; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fm-help { color: var(--text-2); font-size: 12.5px; line-height: 1.4; margin: 2px 2px 0; }
+.fm-sum { border-radius: 18px; padding: 14px 16px; margin: 4px 0 12px; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, var(--surface)), var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
+.fm-sum__k { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.fm-sum__t { font-size: 16px; font-weight: 750; margin: 4px 0 2px; line-height: 1.3; }
+.fm-sum__s { color: var(--text-2); font-size: 13px; line-height: 1.45; }
+.fm-sum__prox { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.fm-sum__prox span { font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 8px; background: var(--surface-2); }
+.fm-save { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + var(--safe-b, 0px)); background: linear-gradient(to top, var(--bg, var(--surface)) 70%, transparent); z-index: 5; }
+.fm-save .btn { width: 100%; max-width: 560px; margin: 0 auto; display: flex; justify-content: center; min-height: 50px; font-size: 16px; }
+.sheet .fm-save { position: sticky; margin: 0 -16px; }
+
+/* Novo evento: tipos (4 + ver mais), empresas em linhas inteiras, redes em grade, dia curto */
+.typegrid .typebtn--mais { display: none; }
+.typegrid.is-all .typebtn--mais { display: flex; }
+.typebtn--ver { border-style: dashed; opacity: .85; }
+.cogrid { display: grid !important; grid-template-columns: 1fr !important; gap: 8px; overflow: visible !important; }
+.cogrid > * { width: 100%; min-width: 0; white-space: normal !important; text-align: left; justify-content: flex-start; }
+.cogrid > * span { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+.netgrid { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; overflow: visible !important; flex-wrap: wrap; }
+.netgrid > * { min-width: 0; width: auto !important; white-space: normal !important; }
+.evdate { position: relative; display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 12px; background: var(--input-bg, var(--surface-2, rgba(255,255,255,.06))); border: 1px solid var(--line, rgba(255,255,255,.12)); font-weight: 600; white-space: nowrap; }
+.evdate input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.form--fm { padding-bottom: 84px; }

@@ -87,14 +87,16 @@ export function pendenteHoje(h, d) {
 }
 
 /** avisos discretos pelo agendador do Pessoal */
-export function avisosHabitos(lista, hoje, { nDias = 3, agora = Date.now() } = {}) {
+export function avisosHabitos(lista, hoje, { nDias = 3, agora = Date.now(), nome = '' } = {}) {
+  const voc = nome ? `${nome}, ` : '';
   const at = (k, hr) => new Date(`${k}T${hr}:00`).getTime(), out = [];
   for (const h of lista) {
     if (!h?.hora || h.pausado) continue;
     for (let i = 0; i < nDias; i++) {
       const d = soma(hoje, i);
       if (!pendenteHoje(h, d)) continue;
-      out.push({ at: at(d, h.hora), title: '✨ Seu hábito de hoje', body: 'Toque para marcar que já fez.', id: `hab-${h.id}-${d}`, tag: `hab-${h.id}`, url: './#/habitos' });
+      const disc = h.discreto === true, M = meta(h), q = qtd(h, d);
+      out.push({ at: at(d, h.hora), title: disc ? `✨ ${voc}seu hábito de hoje` : `✨ ${voc}hora de: ${h.nome}`, body: disc ? 'Toque para marcar que já fez.' : `${M > 1 ? `Meta de hoje: ${M} (${q} feitos). ` : ''}${(() => { const o = ofensiva(h, soma(d, -1)).n; return o > 1 ? `Sua ofensiva está em ${o} 🔥 Não deixa cair!` : 'Toque para marcar que já fez.'; })()}`, id: `hab-${h.id}-${d}`, tag: `hab-${h.id}`, url: './#/habitos' });
     }
   }
   return out.filter((a) => a.at > agora - 60e3);
