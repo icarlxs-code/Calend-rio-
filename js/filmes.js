@@ -21,7 +21,10 @@ export async function carregaFilmes() {
   } catch { return []; }
 }
 
-const cartao = (f) => `<button type="button" class="pfilme" data-filme="${esc(f.t)}">${f.poster ? `<img src="${esc(f.poster)}" alt="" loading="lazy" width="92" height="138">` : '<span class="pfilme__sem"></span>'}<b>${esc(f.t)}</b>${f.tipo === 'estreia' ? '<small>Estreia</small>' : ''}</button>`;
+/* sem cartaz: só o nome do filme, num fundo de cor própria (nunca o mascote nem a marca) */
+const tom = (t) => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; };
+const capaNome = (f) => `<span class="pfilme__sem" style="--h:${tom(f.t)}"><i>${esc(f.t)}</i></span>`;
+const cartao = (f) => `<button type="button" class="pfilme" data-filme="${esc(f.t)}">${/^https:\/\/image\.tmdb\.org\//.test(f.poster || '') ? `<img src="${esc(f.poster)}" alt="Cartaz de ${esc(f.t)}" loading="lazy" width="92" height="138" data-sem="${esc(f.t)}">` : capaNome(f)}<b>${esc(f.t)}</b>${f.tipo === 'estreia' ? '<small>Estreia</small>' : ''}</button>`;
 
 /* liga a fileira de cartazes ao campo "Filme": filtra enquanto digita, toque preenche */
 export function ligaFilmes(box, input, aoEscolher) {
@@ -37,5 +40,7 @@ export function ligaFilmes(box, input, aoEscolher) {
   };
   box.addEventListener('click', (e) => { const b = e.target.closest('[data-filme]'); if (!b) return; input.value = b.dataset.filme; aoEscolher && aoEscolher(b.dataset.filme); desenha(); });
   input.addEventListener('input', desenha);
+  // cartaz que não carregou vira só o nome
+  box.addEventListener('error', (e) => { const im = e.target; if (im.tagName === 'IMG' && im.dataset.sem) im.outerHTML = capaNome({ t: im.dataset.sem }); }, true);
   carregaFilmes().then((L) => { lista = L; desenha(); });
 }
