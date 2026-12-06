@@ -8,7 +8,7 @@ import { todayKey, addDays, esc, diffDays } from './utils.js';
 import { openSheet, sheetHead, toast, confirmDialog, chooseDialog } from './components.js';
 import { icon } from './icons.js';
 import { sininho, vivo, alive } from './sininho.js';
-import { METODOS, metodoDe, semMenstruarOk, pausaDoMetodo, avisosDoMetodo, nomeSinal } from './ciclo-saude.js';
+import { METODOS, metodoDe, semMenstruarOk, pausaDoMetodo, avisosDoMetodo, anosDoMetodo, orientaEsquecimento, nomeSinal } from './ciclo-saude.js';
 import { estatCiclo, textoConfianca } from './ciclo-calc.js';
 import { perguntas, conselhoEvolucao, lerTexto, INCOMODA } from './ciclo-conversa.js';
 import { estado as estadoSaude } from './saude/dados.js';
@@ -35,6 +35,23 @@ export const GRUPOS_S = [
 export const SINTOMAS = Object.fromEntries(GRUPOS_S.flatMap(([, , o]) => Object.entries(o).map(([k, v]) => [k, v[0]])));
 export const metodoCfg = () => { const it = personal.items.find((x) => x.id === 'ciclo-metodo'); return it ? { ...it, id: it.metodo || 'nenhum' } : { id: 'nenhum' }; };
 const salvaMetodo = (cfg) => savePersonal({ ...cfg, id: 'ciclo-metodo', kind: 'cicloMetodo' });
+/* pílula diária: "tomei hoje" e esquecimentos (2.58.7) — fica separado do método para não se perder ao trocar o horário */
+export const pilulaLog = () => { const it = personal.items.find((x) => x.id === 'ciclo-pilula'); return { tomadas: it?.tomadas || [], esquecimentos: it?.esquecimentos || [] }; };
+const salvaPilula = (l) => savePersonal({ id: 'ciclo-pilula', kind: 'cicloPilula', tomadas: [...new Set(l.tomadas)].sort().slice(-120), esquecimentos: l.esquecimentos.slice(-60) });
+function marcaTomada(d) { const l = pilulaLog(); l.tomadas.push(d); l.esquecimentos = l.esquecimentos.filter((e) => e.date !== d); salvaPilula(l); }
+async function marcaEsqueci(d, p) {
+  const M = metodoDe(p.metodo?.id), mini = M.id === 'minipilula';
+  const v = await chooseDialog({ title: mini ? 'Quanto atrasou?' : 'Quantas esqueceu?', options: mini
+    ? [{ label: 'Menos de 3 h do horário', value: 'leve' }, { label: 'Mais de 3 h (ou não tomei)', value: 'grave' }]
+    : [{ label: 'Só 1 (menos de 48 h desde a última)', value: 'leve' }, { label: '2 ou mais seguidas', value: 'grave' }] });
+  if (!v) return false;
+  const seguidas = v === 'grave' && !mini ? 2 : 1, atrasoH = mini ? (v === 'grave' ? 24 : 2) : (v === 'grave' ? 48 : 24);
+  const restam = p.pausa && !p.pausa.emPausa ? p.pausa.ativo - p.pausa.dia : null;
+  const o = orientaEsquecimento(M.id, { atrasoH, seguidas, restamNaCartela: restam });
+  const l = pilulaLog(); l.esquecimentos = l.esquecimentos.filter((e) => e.date !== d); l.esquecimentos.push({ date: d, seguidas, atrasoH, grave: !!o?.grave }); l.tomadas = l.tomadas.filter((x) => x !== d); salvaPilula(l);
+  if (o) await confirmDialog({ title: o.grave ? 'Esqueceu: o que fazer' : 'Tudo bem, dá para resolver', html: `<ol>${o.passos.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><p class="fhelp">Confira também a bula da sua pílula: algumas marcas têm regras próprias. Na dúvida, fale com a farmácia ou o posto de saúde. Fonte: NHS (serviço de saúde do Reino Unido). Não é diagnóstico.</p>`, ok: 'Entendi', cancel: 'Fechar' });
+  return true;
+}
 /* abre a Minha saúde; se o pedaço do app não carregar (versão nova publicada), recarrega o app uma vez */
 function abreSaude(v) {
   import('./saude/tela.js').then((m) => (v === 'guia' ? m.openGuia() : m.openSaude())).catch((e) => {
@@ -57,7 +74,7 @@ export function estatisticaCiclo(hoje = todayKey()) { return estatCiclo({ diasMe
 export function previsao(hoje = todayKey()) {
   // as contas ficam em ciclo-calc.js: média ponderada dos ciclos (sem os fora da curva), duração só de menstruação
   // que terminou de verdade, faixa de confiança e período fértil pelo ciclo mais curto e o mais longo
-  const E = estatCiclo({ diasMen: diasMenstru(), fins: diasFim(), hoje });
+  const E = estatCiclo({ diasMen: diasMenstru(), fins: diasFim(), hoje, pilulas: regs().filter((x) => x.pilula).map((x) => x.date) });
   const ini = E.periodos.map((x) => x.ini), ciclos = E.ciclos, media = E.media, dur = E.dur;
   const dMen = diasMenstru();
   const ultimo = ini[ini.length - 1] || null;
@@ -72,17 +89,16 @@ export function previsao(hoje = todayKey()) {
   }
   if (!ultimo) return { ...base0, semDados: true };
   const prox = E.prox;
-  const atraso = diffDays(E.proxAte && E.confianca !== 'estimativa' ? E.proxAte : prox, hoje) > 0 ? diffDays(prox, hoje) : 0;
+  const atraso = diffDays(E.proxAte && (E.pilula || E.confianca !== 'estimativa') ? E.proxAte : prox, hoje) > 0 ? diffDays(prox, hoje) : 0;
   // ciclo menor que 21 dias: não dá para prever ovulação pelo calendário com segurança (melhor não mostrar do que mostrar errado)
-  const curto = media < 21;
-  const ovul = curto ? null : E.ovul, fertilDe = curto ? null : E.fertilDe, fertilAte = curto ? null : E.fertilAte;
+  const curto = media < 21, semFert = curto || !!E.pilula;
+  const ovul = semFert ? null : E.ovul, fertilDe = semFert ? null : E.fertilDe, fertilAte = semFert ? null : E.fertilAte;
   const diaCiclo = diffDays(ultimo, hoje) + 1;
   // menstruando: marcou hoje, ou começou e ainda não disse que parou (até o fim previsto + 2 dias de folga)
   const menstruando = dMen.includes(hoje) || (!!E.aberto && diffDays(E.aberto.ini, hoje) <= dur + 1);
-  let fase = curto ? 'entre menstruações' : 'lútea';
-  if (menstruando) fase = 'menstruação'; else if (curto) { /* sem fértil previsto */ } else if (hoje >= fertilDe && hoje <= fertilAte) fase = hoje === ovul ? 'ovulação (pico fértil)' : 'período fértil'; else if (hoje < fertilDe) fase = 'folicular';
-  const pil = regs().find((x) => x.pilula && x.date >= ultimo);
-  return { ...base0, proxDe: E.proxDe, proxAte: E.proxAte, pilula: pil ? pil.date : null, ultimo, prox, ovul, fertilDe, fertilAte, diaCiclo, fase, menstruando, atraso: atraso > 0 ? atraso : 0, ciclosMedidos: ciclos.length, curto, irregular: ciclos.length >= 3 && Math.max(...ciclos) - Math.min(...ciclos) > 7 };
+  let fase = semFert ? 'entre menstruações' : 'lútea';
+  if (menstruando) fase = 'menstruação'; else if (semFert) { /* sem fértil previsto */ } else if (hoje >= fertilDe && hoje <= fertilAte) fase = hoje === ovul ? 'ovulação (pico fértil)' : 'período fértil'; else if (hoje < fertilDe) fase = 'folicular';
+  return { ...base0, proxDe: E.proxDe, proxAte: E.proxAte, pilula: E.pilula || null, ultimo, prox, ovul, fertilDe, fertilAte, diaCiclo, fase, menstruando, atraso: atraso > 0 ? atraso : 0, ciclosMedidos: ciclos.length, curto, irregular: ciclos.length >= 3 && Math.max(...ciclos) - Math.min(...ciclos) > 7 };
 }
 /** a fase no idioma do funil de sintomas */
 const faseFunil = (p, t = todayKey()) => (p.menstruando ? 'menstru' : p.fertilDe && t >= p.fertilDe && t <= p.fertilAte ? 'fertil' : p.prox && diffDays(t, p.prox) >= 0 && diffDays(t, p.prox) <= 7 ? 'pre' : null);
@@ -149,7 +165,7 @@ export function alertasCiclo() {
     }
   }
   if (p.curto) out.push({ n: 2, ic: 'info', t: 'Seus ciclos estão curtos', d: `Em média ${p.media} dias entre uma menstruação e outra. Com ciclo assim, não dá para prever o período fértil pelo calendário. Se continuar, vale conversar com o ginecologista.` });
-  if (p.pilula) out.push({ n: 2, ic: 'pill', t: 'Tomou pílula do dia seguinte', d: `Em ${fmt(p.pilula)}. A próxima menstruação pode vir até 1 semana antes ou depois de ${fmt(p.prox)}. Se passar disso, faça um teste.` });
+  if (p.pilula) out.push({ n: 2, ic: 'pill', t: 'Tomou pílula do dia seguinte', d: `Em ${fmt(p.pilula)}. A próxima menstruação pode vir até 1 semana antes ou depois de ${fmt(p.prox)}, e esse ciclo fica fora da média. Se passar de ${fmt(p.proxAte)}, faça um teste.` });
   { const tp = regs().filter((x) => x.teste).slice(-1)[0]; if (tp && tp.teste === 'pos') out.push({ n: 3, ic: 'heart', t: 'Teste positivo', d: `Em ${fmt(tp.date)}. As previsões de menstruação não valem durante a gravidez. Procure o pré-natal na unidade de saúde.` }); }
   if (p.atraso >= 5 && !p.pilula) out.push({ n: 3, ic: 'alert', t: `Atrasada ${p.atraso} dias`, d: 'Se teve relação sem proteção, faça um teste de farmácia (mais confiável a partir do 1º dia de atraso). Estresse, viagem e mudança de rotina também atrasam.' });
   else if (p.atraso >= 1) out.push({ n: 2, ic: 'clock', t: `Atraso de ${p.atraso} ${p.atraso === 1 ? 'dia' : 'dias'}`, d: 'Pequenos atrasos são comuns. Se descer, toque em “Menstruei hoje”.' });
@@ -159,7 +175,7 @@ export function alertasCiclo() {
   if (H.some((h) => h.dur > 7)) out.push({ n: 2, ic: 'droplet', t: 'Menstruação longa', d: 'Teve menstruação com mais de 7 dias. Se acontecer de novo ou vier muito forte, procure orientação médica.' });
   if (p.irregular) out.push({ n: 1, ic: 'chart', t: 'Ciclos irregulares', d: 'A duração varia mais de 7 dias entre um ciclo e outro, então as previsões ficam menos precisas.' });
   const sexoFert = regs().filter((x) => x.sexo && !x.protegido && x.dentro !== false && x.date >= addDays(t, -10) && x.date >= p.fertilDe && x.date <= p.fertilAte);
-  if (sexoFert.length) out.push({ n: 3, ic: 'heart', t: 'Relação sem proteção no período fértil', d: 'Se não quer engravidar: a pílula do dia seguinte age melhor em até 72 h. Se a menstruação atrasar, faça um teste.' });
+  if (sexoFert.length) out.push({ n: 3, ic: 'heart', t: 'Relação sem proteção no período fértil', d: 'Se não quer engravidar: tome a pílula do dia seguinte o quanto antes. A de levonorgestrel age melhor em até 72 h (3 dias); a de ulipristal funciona até 120 h (5 dias). Nos dois casos, quanto antes melhor. Se a menstruação atrasar mais de 1 semana, faça um teste.' });
   if (regs().filter((x) => x.menstru).length && diffDays(diasMenstru().slice(-1)[0], t) > 60) out.push({ n: 1, ic: 'edit', t: 'Faz tempo que não anota', d: 'A última menstruação anotada foi há mais de 2 meses. Anote as recentes para as previsões voltarem a ficar certas.' });
   try { out.push(...padroes()); } catch { /* ok */ }
   return out.sort((a2, b2) => b2.n - a2.n);
@@ -227,7 +243,7 @@ export function openCiclo() {
     }
     const semana = modo === 'natural' ? Array.from({ length: 7 }, (_, i) => addDays(t, i - 3)) : [];
     const SEM3 = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-    const proxRows = modo === 'natural' && !p.fertilDe ? [['droplet', '#E91E63', 'Próxima menstruação', `${emDias(p.prox)} · seus ciclos são curtos`, dm(p.prox)]] : modo === 'natural' ? [
+    const proxRows = modo === 'natural' && !p.fertilDe ? [['droplet', '#E91E63', 'Próxima menstruação', `${emDias(p.prox)} · ${p.pilula ? 'pode variar 1 semana (pílula do dia seguinte)' : 'seus ciclos são curtos'}`, dm(p.prox)]] : modo === 'natural' ? [
       ['droplet', '#E91E63', 'Próxima menstruação', `${emDias(p.prox)}${p.ciclosMedidos ? '' : ' · estimado'}`, dm(p.prox)],
       ['sparkle', '#1E88E5', 'Período fértil', t > p.fertilAte ? 'já passou' : t >= p.fertilDe ? 'agora' : emDias(p.fertilDe), `${Number(p.fertilDe.slice(8))} a ${dm(p.fertilAte)}`],
       ['star', '#1565C0', 'Ovulação', t > p.ovul ? 'já passou' : emDias(p.ovul), dm(p.ovul)],
@@ -251,6 +267,11 @@ export function openCiclo() {
         <p class="cz3-hoje">${hs.length ? `<b>Hoje:</b> ${esc(hs.join(' · '))}` : esc(dica)}</p>
       </section>
       ${semana.length ? `<div class="cz4-sem">${semana.map((k) => `<button class="cz4-sem__d ${cls(k)}" data-dia="${k}"${k > t ? ' disabled' : ''}><small>${k === t ? 'hoje' : SEM3[new Date(`${k}T12:00`).getDay()]}</small><b>${Number(k.slice(8))}</b><i></i></button>`).join('')}</div>` : ''}
+      ${(() => { if (!M.diario || (p.pausa && p.pausa.emPausa)) return ''; const L = pilulaLog(), ont = addDays(t, -1), tom = L.tomadas.includes(t), esq = L.esquecimentos.some((e) => e.date === t); const ontSem = !L.tomadas.includes(ont) && !L.esquecimentos.some((e) => e.date === ont) && !(p.pausa && pausaDoMetodo(p.metodo, ont)?.emPausa) && (L.tomadas.length || L.esquecimentos.length);
+        return `<section class="cz4-list cz-pil">${tom ? `<div class="cz4-row"><span class="cz4-ic" style="--c:#12A150">${icon('check', 17)}</span><span class="cz4-row__t"><b>Pílula de hoje</b><small>Tomada ✓</small></span><button class="btn-text" data-pil-des="${t}">Desfazer</button></div>`
+          : `<div class="cz4-row"><span class="cz4-ic" style="--c:#F08C00">${icon('pill', 17)}</span><span class="cz4-row__t"><b>Pílula de hoje</b><small>${esq ? 'Marcada como esquecida' : 'Já tomou?'}</small></span><button class="btn btn--primary btn--sm" data-pil-tom="${t}">Tomei hoje</button>${esq ? '' : `<button class="btn-text" data-pil-esq="${t}">Esqueci</button>`}</div>`}
+          ${ontSem ? `<div class="cz4-row"><span class="cz4-ic" style="--c:#7A5AF8">${icon('clock', 17)}</span><span class="cz4-row__t"><b>E ontem?</b><small>Não ficou anotado</small></span><button class="btn-text" data-pil-tom="${ont}">Tomei</button><button class="btn-text" data-pil-esq="${ont}">Esqueci</button></div>` : ''}
+          <button class="cz4-row" data-pil-guia><span class="cz4-ic" style="--c:#0E8C8A">${icon('info', 17)}</span><span class="cz4-row__t"><b>Esqueci a pílula: o que fazer?</b><small>${L.esquecimentos.length ? `${L.esquecimentos.length} ${L.esquecimentos.length === 1 ? 'esquecimento anotado' : 'esquecimentos anotados'}` : 'Passo a passo'}</small></span>${icon('right', 16)}</button></section>`; })()}
       <h3 class="sd3__h">O que você quer fazer agora?</h3>
       <div class="cz3-grid cz4-grid">
         <button data-reg="men" style="--c:#E91E63"><i>${icon('droplet', 21)}</i><span>Menstruação</span></button>
@@ -295,6 +316,10 @@ export function openCiclo() {
         const sb = s.el.querySelector('[data-saude]'); if (sb) sb.onclick = () => abreSaude('saude');
         s.el.querySelectorAll('.cz3-ring__m [data-snh]').forEach((m2) => { alive(); vivo(m2, { gestos: ['pisca', 'sim'], cada: [4, 8] }); });
         const mb = s.el.querySelector('[data-metodo]'); if (mb) mb.onclick = () => abreMetodo(re);
+        s.el.querySelectorAll('[data-pil-tom]').forEach((b) => (b.onclick = () => { marcaTomada(b.dataset.pilTom); toast('Anotado ✓'); re(); }));
+        s.el.querySelectorAll('[data-pil-des]').forEach((b) => (b.onclick = () => { const l = pilulaLog(); l.tomadas = l.tomadas.filter((x) => x !== b.dataset.pilDes); salvaPilula(l); re(); }));
+        s.el.querySelectorAll('[data-pil-esq]').forEach((b) => (b.onclick = async () => { if (await marcaEsqueci(b.dataset.pilEsq, previsao())) re(); }));
+        const pg = s.el.querySelector('[data-pil-guia]'); if (pg) pg.onclick = () => { const M2 = metodoDe(previsao().metodo?.id), a = orientaEsquecimento(M2.id, { atrasoH: M2.id === 'minipilula' ? 2 : 24 }), b2 = orientaEsquecimento(M2.id, { atrasoH: 48, seguidas: 2 }); confirmDialog({ title: 'Esqueci a pílula', html: `<p><b>${M2.id === 'minipilula' ? 'Atrasou menos de 3 h (desogestrel: 12 h)' : 'Esqueceu 1 (menos de 48 h)'}</b></p><ol>${a.passos.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><p><b>${M2.id === 'minipilula' ? 'Atrasou mais que isso' : 'Esqueceu 2 ou mais'}</b></p><ol>${b2.passos.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><p class="fhelp">Confira também a bula. Fonte: NHS. Não é diagnóstico.</p>`, ok: 'Entendi', cancel: 'Fechar' }); };
         const vai = (sel) => { const el = s.el.querySelector(sel); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
         const ex = s.el.querySelector('[data-exames]'); if (ex) ex.onclick = async () => {
           const v = await chooseDialog({ title: 'Testes e exames', options: [{ label: 'Anotar teste de gravidez', value: 'teste' }, { label: 'Preventivo, mamografia e outros cuidados', value: 'cui' }] });
@@ -326,7 +351,7 @@ export function openCiclo() {
           if (ja) { removePersonal(ja.id); return re(); }
           savePersonal({ kind: 'ciclo', date: t, sexo: true, protegido: prot });
           const p = previsao();
-          if (!prot && p.fertilDe && t >= addDays(p.fertilDe, -2) && t <= addDays(p.fertilAte, 1)) await confirmDialog({ title: 'Anotado — atenção', text: `Hoje está ${t >= p.fertilDe && t <= p.fertilAte ? 'dentro' : 'perto'} do seu período fértil previsto. Se não quer engravidar, procure um serviço de saúde: a pílula do dia seguinte funciona melhor quanto antes (até 72 h). Se a menstruação atrasar, faça um teste.`, ok: 'Entendi' });
+          if (!prot && p.fertilDe && t >= addDays(p.fertilDe, -2) && t <= addDays(p.fertilAte, 1)) await confirmDialog({ title: 'Anotado — atenção', text: `Hoje está ${t >= p.fertilDe && t <= p.fertilAte ? 'dentro' : 'perto'} do seu período fértil previsto. Se não quer engravidar, procure um serviço de saúde: a pílula do dia seguinte funciona melhor quanto antes (levonorgestrel: até 72 h; ulipristal: até 120 h). Se a menstruação atrasar, faça um teste.`, ok: 'Entendi' });
           else toast('Anotado ✓ (só você vê)');
           re();
         }));
@@ -349,7 +374,7 @@ function metodoInfo(cfg) {
   if (m.id === 'nenhum') return 'Toque se usa pílula, DIU, implante, injeção…';
   if (m.diario && cfg.hora) return `Lembrete todo dia às ${cfg.hora.replace(':', 'h')}`;
   if (m.dias && cfg.dose) return `Próxima dose ${emDias(addDays(cfg.dose, m.dias))}`;
-  if (m.anos && cfg.colocado) return `Colocado em ${fmt(cfg.colocado)}/${cfg.colocado.slice(2, 4)} · vale ~${m.anos} anos`;
+  if (anosDoMetodo(cfg) && cfg.colocado) return `Colocado em ${fmt(cfg.colocado)}/${cfg.colocado.slice(2, 4)} · vale ~${anosDoMetodo(cfg)} anos`;
   return m.sangra === 'pode-parar' ? 'Sem menstruar é esperado' : 'Toque para ajustar';
 }
 /* rótulo curto e frase de uma linha para a lista de métodos (2.56.0) */
@@ -374,7 +399,8 @@ export function abreMetodo(depois) {
       ${m.cartela || m.ciclo ? `<label class="flabel">${m.id === 'anel' ? 'Dia que colocou o anel atual' : m.id === 'adesivo' ? 'Dia que colocou o 1º adesivo deste ciclo' : 'Dia que começou a cartela atual'}</label><input class="input" type="date" data-f="inicio" max="${todayKey()}" value="${esc(c.inicio || '')}">` : ''}
       ${m.diario ? `<label class="flabel">Horário do lembrete diário</label><input class="input" type="time" data-f="hora" value="${esc(c.hora || '21:00')}"><p class="fhelp">O aviso chega discreto ("seu cuidado diário"), sem dizer o que é.</p>` : ''}
       ${m.dias ? `<label class="flabel">Dia da última dose</label><input class="input" type="date" data-f="dose" max="${todayKey()}" value="${esc(c.dose || '')}">` : ''}
-      ${m.anos ? `<label class="flabel">Quando colocou</label><input class="input" type="date" data-f="colocado" max="${todayKey()}" value="${esc(c.colocado || '')}">` : ''}`;
+      ${m.anos || m.validade ? `<label class="flabel">Quando colocou</label><input class="input" type="date" data-f="colocado" max="${todayKey()}" value="${esc(c.colocado || '')}">` : ''}
+      ${m.validade ? `<label class="flabel">Validade (anos)</label><input class="input" type="number" inputmode="numeric" min="1" max="15" step="1" data-f="anos" placeholder="ex.: 1" value="${esc(c.anos || '')}"><p class="fhelp">Veja no papel da aplicação ou pergunte ao médico. Aviso 2 meses antes de vencer.</p>` : ''}`;
   };
   const lista = () => grupos.map((g) => { const [ic, c] = MT_GRUPO[g] || ['shield', '#7A5AF8']; return `<h4 class="mt__g">${esc(g)}</h4><div class="cz4-list mt__l">${METODOS.filter((m) => m.grupo === g).map((m) => { const [rot, sub] = MT_ROT[m.id] || [m.nome, '']; const on = m.id === sel; return `<button type="button" class="cz4-row mt__r${on ? ' is-on' : ''}" data-mid="${m.id}" aria-pressed="${on}"><span class="cz4-ic" style="--c:${c}">${icon(ic, 17)}</span><span class="cz4-row__t"><b>${esc(rot)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="mt__radio">${on ? icon('check', 14) : ''}</span></button>${on ? `<div class="mt__det" data-campos>${campos()}</div>` : ''}`; }).join('')}</div>`; }).join('');
   openSheet({
@@ -475,7 +501,7 @@ function registrar(tipo, depois) {
       ${tipo === 'sexo' && N.length ? `<label class="flabel">Usou camisinha / proteção?</label>${sim('prot', 'Sim', 'Não')}
         <div data-semprot${val.prot === '0' ? '' : ' hidden'}><label class="flabel">Houve ejaculação dentro?</label>${sim('dentro', 'Sim', 'Não')}<button type="button" class="cz__nsei${val.dentro === 'ns' ? ' is-on' : ''}" data-nsei>Não sei</button></div>${N.length > 1 ? '<p class="fhelp">A resposta vale para os dias novos marcados.</p>' : ''}` : ''}
       ${tipo === 'teste' && N.length ? `<label class="flabel">Resultado</label>${sim('res', 'Negativo', 'Positivo', 'neg', 'pos')}` : ''}
-      ${tipo === 'pilula' ? '<p class="fhelp">A pílula do dia seguinte pode <b>adiantar ou atrasar a próxima menstruação em até 1 semana</b>. Vou levar isso em conta na previsão.</p>' : ''}`;
+      ${tipo === 'pilula' ? '<p class="fhelp">A pílula do dia seguinte pode <b>adiantar ou atrasar a próxima menstruação em até 1 semana</b>. Esse ciclo fica fora da média e a previsão vira uma faixa de ±1 semana. A de levonorgestrel age melhor em até 72 h; a de ulipristal, até 120 h (5 dias). Quanto antes, melhor.</p>' : ''}`;
   };
   openSheet({
     className: 'sheet--tall',
@@ -530,7 +556,7 @@ function registrar(tipo, depois) {
         a.close();
         if (tipo === 'sexo' && N.length && !prot && dentro !== false) {
           const d = N[N.length - 1], q = previsao(), fe = !!q.fertilDe && d >= addDays(q.fertilDe, -2) && d <= addDays(q.fertilAte, 1), dias = diffDays(d, t);
-          await confirmDialog({ title: fe ? 'Atenção: dia fértil' : 'Anotado', html: `<p>${fe ? `O dia ${fmt(d)} está ${d >= q.fertilDe && d <= q.fertilAte ? 'dentro' : 'perto'} do seu período fértil previsto.` : 'Fora do período fértil previsto, a chance é menor, mas não é zero.'}</p><p>${dias <= 3 ? `Se não quer engravidar, a pílula do dia seguinte ainda funciona (melhor quanto antes, até 72 h; faz ${dias === 0 ? 'menos de 1 dia' : `${dias} ${dias === 1 ? 'dia' : 'dias'}`}).` : 'Já passou o prazo da pílula do dia seguinte (72 h).'} Se a menstruação atrasar, faça um teste de farmácia.</p>`, ok: 'Entendi', cancel: 'Fechar' });
+          await confirmDialog({ title: fe ? 'Atenção: dia fértil' : 'Anotado', html: `<p>${fe ? `O dia ${fmt(d)} está ${d >= q.fertilDe && d <= q.fertilAte ? 'dentro' : 'perto'} do seu período fértil previsto.` : 'Fora do período fértil previsto, a chance é menor, mas não é zero.'}</p><p>${dias <= 3 ? `Se não quer engravidar, a pílula do dia seguinte ainda funciona (quanto antes melhor; faz ${dias === 0 ? 'menos de 1 dia' : `${dias} ${dias === 1 ? 'dia' : 'dias'}`}). A de levonorgestrel age melhor em até 72 h; a de ulipristal, até 120 h.` : dias <= 5 ? 'Já passou de 72 h: a de levonorgestrel perde efeito, mas a de ulipristal ainda funciona até 120 h (5 dias). Procure uma farmácia ou unidade de saúde hoje.' : 'Já passou o prazo da pílula do dia seguinte (120 h). Procure uma unidade de saúde para orientação.'} Se a menstruação atrasar, faça um teste de farmácia.</p>`, ok: 'Entendi', cancel: 'Fechar' });
         } else if (tipo === 'teste' && N.length && val.res === 'pos') toast('Anotado. Procure uma unidade de saúde para o pré-natal 💗');
         else toast(`${partes} ✓`);
         depois && depois();
@@ -795,7 +821,7 @@ personal.extraAvisosCiclo = (now = Date.now()) => {
   const p = previsao(), t = todayKey(), out = [], at = (k, h) => new Date(`${k}T${h}:00`).getTime(), url = './#/p/hoje';
   { const c = cuidados().filter((x) => x.atrasado && x.feito); const d = `${t.slice(0, 8)}10`; if (c.length && d >= t) out.push({ at: at(d, '10:00'), title: '🩺 Um cuidado seu está atrasado', body: 'Toque para ver qual e marcar quando fizer.', id: `cic-cui-${d}`, tag: 'ciclo', url }); }
   try { const F = funilDoCiclo(t); if (F.possiveis.length) out.push({ at: at(t, '19:30'), title: '💗 E hoje, como você está?', body: 'Me conta os sinais de hoje: eu vou afunilando o que pode ser.', id: `cic-funil-${t}`, tag: 'ciclo', url }); } catch { /* ok */ }
-  for (const a of avisosDoMetodo(p.metodo, t)) out.push({ at: at(a.dia, a.hora), title: a.titulo, body: a.texto, id: `cic-${a.id}`, tag: 'ciclo', url });
+  for (const a of avisosDoMetodo({ ...p.metodo, tomadas: pilulaLog().tomadas }, t)) out.push({ at: at(a.dia, a.hora), title: a.titulo, body: a.texto, id: `cic-${a.id}`, tag: 'ciclo', url });
   // a conversa do dia vira aviso discreto (a tela bloqueada não diz o quê): parou? melhorou? como foi a consulta?
   try {
     const cv = './#/ciclo', Q = conversaHoje(t);

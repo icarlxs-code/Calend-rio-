@@ -45,3 +45,18 @@ test('sem dados suficientes: estimativa e faixa larga', () => {
   assert.equal(e.confianca, 'estimativa');
   assert.equal(e.prox, '2026-12-18');
 });
+
+test('pílula do dia seguinte: ciclo fica fora da média, faixa de ±7 dias e sem período fértil', () => {
+  const inis = ['2026-01-01', '2026-01-29', '2026-02-26', '2026-04-03', '2026-05-01'];
+  const diasMen = inis.flatMap((k) => faixa(k, 5));
+  const sem = estatCiclo({ diasMen, hoje: '2026-05-20' });
+  const com = estatCiclo({ diasMen, hoje: '2026-05-20', pilulas: ['2026-03-05'] });
+  assert.deepEqual(sem.ciclos, [28, 28, 36, 28]);
+  assert.deepEqual(com.ciclos, [28, 28, 28]); assert.equal(com.media, 28);
+  assert.equal(com.pilula, undefined);
+  const agora = estatCiclo({ diasMen, hoje: '2026-05-20', pilulas: ['2026-05-15'] });
+  assert.equal(agora.pilula, '2026-05-15');
+  assert.equal(agora.proxDe, soma(agora.prox, -7));
+  assert.equal(agora.proxAte, soma(agora.prox, 7));
+  assert.equal(agora.fertilDe, null);
+});

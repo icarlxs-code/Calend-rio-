@@ -54,3 +54,29 @@ test('avisos do método: pílula todo dia no horário (menos na pausa), injeçã
   const imp = avisosDoMetodo({ id: 'implante', colocado: '2024-03-01' }, '2026-12-01');
   assert.ok(imp.some((a) => a.id.startsWith('met-val')));
 });
+
+import { orientaEsquecimento, anosDoMetodo } from '../js/ciclo-saude.js';
+test('chip hormonal: validade informada gera aviso 2 meses antes', () => {
+  assert.equal(anosDoMetodo({ id: 'chip' }), null);
+  assert.equal(anosDoMetodo({ id: 'chip', anos: '2' }), 2);
+  assert.equal(anosDoMetodo({ id: 'implante' }), 3);
+  const av = avisosDoMetodo({ id: 'chip', colocado: '2026-01-10', anos: '1' }, '2026-01-11');
+  const v = av.find((a) => a.id.startsWith('met-val-'));
+  assert.ok(v); assert.equal(v.dia, '2026-11-11');
+  assert.doesNotMatch(v.titulo + v.texto, /chip|pílula|menstrua|fértil/i);
+});
+test('tomei hoje: não lembra de novo no dia já marcado', () => {
+  const cfg = { id: 'continua', hora: '21:00', tomadas: ['2026-03-01'] };
+  const av = avisosDoMetodo(cfg, '2026-03-01');
+  assert.ok(!av.some((a) => a.id === 'met-dia-2026-03-01'));
+  assert.ok(av.some((a) => a.id === 'met-dia-2026-03-02'));
+  for (const a of av) assert.doesNotMatch(a.titulo + a.texto, /pílula|menstrua|fértil/i);
+});
+test('esqueci a pílula: orientação por tipo', () => {
+  assert.equal(orientaEsquecimento('combinada', { seguidas: 1, atrasoH: 24 }).grave, false);
+  const g = orientaEsquecimento('combinada', { seguidas: 2, atrasoH: 48, restamNaCartela: 5 });
+  assert.equal(g.grave, true); assert.ok(g.passos.some((p) => /7 dias/.test(p))); assert.ok(g.passos.some((p) => /sem fazer a pausa/.test(p)));
+  const m = orientaEsquecimento('minipilula', { atrasoH: 5 });
+  assert.equal(m.grave, true); assert.ok(m.passos.some((p) => /2 dias/.test(p)));
+  assert.equal(orientaEsquecimento('cobre'), null);
+});

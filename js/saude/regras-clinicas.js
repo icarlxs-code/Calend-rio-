@@ -9,6 +9,8 @@ export const VERSAO_REGRAS = '2026.12.05-4';
 const ACESSO = '2026-12-05';
 export const FONTES = {
   'nhs-pelvic-pain': { nome: 'NHS — Pelvic pain', url: 'https://www.nhs.uk/conditions/pelvic-pain/', editora: 'National Health Service (Reino Unido)', acesso: ACESSO },
+  'nhs-missed-pill': { nome: 'NHS — What should I do if I miss a pill?', url: 'https://www.nhs.uk/contraception/methods/combined-pill/', editora: 'National Health Service (Reino Unido)', acesso: ACESSO },
+  'nhs-emergency-contraception': { nome: 'NHS — Emergency contraception (levonorgestrel até 72 h; ulipristal até 120 h)', url: 'https://www.nhs.uk/contraception/emergency-contraception/', editora: 'National Health Service (Reino Unido)', acesso: ACESSO },
   'nhs-headaches': { nome: 'NHS — Headaches', url: 'https://www.nhs.uk/conditions/headaches/', editora: 'National Health Service (Reino Unido)', acesso: ACESSO },
   'nhs-vaginal-discharge': { nome: 'NHS — Vaginal discharge', url: 'https://www.nhs.uk/conditions/vaginal-discharge/', editora: 'National Health Service (Reino Unido)', acesso: ACESSO },
   'nhs-ectopic': { nome: 'NHS — Ectopic pregnancy: symptoms', url: 'https://www.nhs.uk/conditions/ectopic-pregnancy/symptoms/', editora: 'National Health Service (Reino Unido)', revisada: '2022-08-23', acesso: ACESSO },

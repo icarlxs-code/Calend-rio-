@@ -32,9 +32,12 @@ export function aberto(per, hoje) {
 }
 
 /** estatística completa */
-export function estatCiclo({ diasMen = [], fins = new Set(), hoje, ignorar = new Set() } = {}) {
+export function estatCiclo({ diasMen = [], fins = new Set(), hoje, ignorar = new Set(), pilulas = [] } = {}) {
   const per = periodos(diasMen, fins, hoje);
   const inis = per.map((p) => p.ini);
+  // pílula do dia seguinte: o ciclo em que ela foi tomada fica fora da média (ela adianta ou atrasa a menstruação)
+  ignorar = new Set(ignorar);
+  for (let i = 1; i < inis.length; i++) if (pilulas.some((d) => d >= inis[i - 1] && d < inis[i])) ignorar.add(inis[i]);
   const brutos = inis.slice(1).map((k, i) => ({ k, n: dias(inis[i], k) })).filter((c) => c.n >= 10 && c.n <= 90 && !ignorar.has(c.k)).slice(-8);
   const md = mediana(brutos.map((c) => c.n));
   // fora da curva: mais de 10 dias longe da mediana (um mês de estresse ou pílula do dia seguinte não estraga a conta)
@@ -62,11 +65,19 @@ export function estatCiclo({ diasMen = [], fins = new Set(), hoje, ignorar = new
     else { out.fertilDe = soma(out.ovul, -5); out.fertilAte = soma(out.ovul, 1); }
     if (out.fertilAte < out.fertilDe) out.fertilAte = out.fertilDe;
   }
+  // tomou pílula do dia seguinte neste ciclo: a próxima pode vir até 1 semana antes ou depois, e o período fértil
+  // deste ciclo deixa de valer pelo calendário (NHS: emergency contraception)
+  const pil = pilulas.filter((d) => d >= ultimo && d <= (hoje || d)).sort().slice(-1)[0];
+  if (pil) {
+    out.pilula = pil;
+    out.proxDe = soma(out.prox, -7); out.proxAte = soma(out.prox, 7);
+    out.ovul = null; out.fertilDe = null; out.fertilAte = null;
+  }
   return out;
 }
 
 /** frase curta sobre o quanto dá para confiar */
-export const textoConfianca = (e) => ({
+export const textoConfianca = (e) => (e.pilula ? 'Você tomou pílula do dia seguinte neste ciclo: a menstruação pode vir até 1 semana antes ou depois, então a previsão é só uma faixa.' : {
   alta: `Seus ciclos são bem regulares (variam ~${Math.max(1, Math.round(e.dp || 1))} ${Math.round(e.dp || 1) === 1 ? 'dia' : 'dias'}): a previsão costuma acertar.`,
   media: `Seus ciclos variam uns ${Math.round(e.dp)} dias: pode vir alguns dias antes ou depois.`,
   baixa: `Seus ciclos variam bastante (~${Math.round(e.dp)} dias). A previsão é uma faixa larga; anotar todo mês ajuda a afinar.`,

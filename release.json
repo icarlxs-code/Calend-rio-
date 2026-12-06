@@ -1,9 +1,12 @@
 {
-  "version": "2.58.6",
+  "version": "2.58.7",
   "date": "2026-12-06",
   "min": "2.58.5",
-  "title": "Plano Pioneiros e preparação para a Google Play",
+  "title": "Meu ciclo: pílula do dia a dia, dia seguinte e chip",
   "notes": [
+    "Pílula diária: botão \"Tomei hoje\" e \"Esqueci\" no Meu ciclo, com o passo a passo do que fazer quando esquece (confira sempre a bula). Se já marcou que tomou, o lembrete do dia não chega.",
+    "Pílula do dia seguinte: agora mexe de verdade na previsão. Aquele ciclo fica fora da média, a próxima menstruação vira uma faixa de até 1 semana antes ou depois e o período fértil daquele ciclo deixa de ser mostrado. Inclui o prazo de 120 h da de ulipristal.",
+    "Chip hormonal: informe a validade em anos e o Lembra avisa 2 meses antes de vencer, como no DIU e no implante.",
     "O plano de pagamento único agora se chama Pioneiros (R$ 199, Profissional para sempre). Nada muda no preço nem no que ele inclui.",
     "Ícone do app ajustado para ficar inteiro em qualquer formato de tela inicial do Android.",
     "Seu quadro, dia após dia: o que você sentiu ontem entra em sincronia com o que sente hoje. O Lembra junta o Meu ciclo e a Minha saúde, mostra o que mudou nas possibilidades e por quê, e avisa quando a combinação de dias diferentes pede atenção.",
