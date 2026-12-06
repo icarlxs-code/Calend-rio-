@@ -35,6 +35,15 @@ export const GRUPOS_S = [
 export const SINTOMAS = Object.fromEntries(GRUPOS_S.flatMap(([, , o]) => Object.entries(o).map(([k, v]) => [k, v[0]])));
 export const metodoCfg = () => { const it = personal.items.find((x) => x.id === 'ciclo-metodo'); return it ? { ...it, id: it.metodo || 'nenhum' } : { id: 'nenhum' }; };
 const salvaMetodo = (cfg) => savePersonal({ ...cfg, id: 'ciclo-metodo', kind: 'cicloMetodo' });
+/* abre a Minha saúde; se o pedaço do app não carregar (versão nova publicada), recarrega o app uma vez */
+function abreSaude(v) {
+  import('./saude/tela.js').then((m) => (v === 'guia' ? m.openGuia() : m.openSaude())).catch((e) => {
+    console.error('abrir saúde', e);
+    const carga = /dynamically imported|Importing a module|Failed to fetch|Load failed/i.test(String(e && e.message));
+    if (carga && !sessionStorage.getItem('saude-reload')) { try { sessionStorage.setItem('saude-reload', '1'); } catch { /* sem storage */ } location.reload(); return; }
+    toast('Não consegui abrir agora. Tente de novo.');
+  });
+}
 const regs = () => personal.items.filter((x) => x.kind === 'ciclo').sort((a, b) => (a.date < b.date ? -1 : 1));
 export const registrosCiclo = () => regs();
 const diasMenstru = () => [...new Set(regs().filter((x) => x.menstru).map((x) => x.date))].sort();
@@ -283,7 +292,7 @@ export function openCiclo() {
         s.el.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { const [y, mm] = mes.split('-').map(Number); const d = new Date(y, mm - 1 + Number(b.dataset.m), 1); mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; s.set(html()); bind(); }));
         s.el.querySelectorAll('[data-dia]').forEach((b) => (b.onclick = () => { if (b.dataset.dia > todayKey()) return toast('Esse dia ainda não chegou.'); abreDia(b.dataset.dia, re); }));
         const cb = s.el.querySelector('[data-cuidados]'); if (cb) cb.onclick = () => abreCuidados(re);
-        const sb = s.el.querySelector('[data-saude]'); if (sb) sb.onclick = () => import('./saude/tela.js').then((m) => m.openSaude()).catch((e) => { console.error(e); toast('Não consegui abrir agora. Tente de novo.'); });
+        const sb = s.el.querySelector('[data-saude]'); if (sb) sb.onclick = () => abreSaude('saude');
         s.el.querySelectorAll('.cz3-ring__m [data-snh]').forEach((m2) => { alive(); vivo(m2, { gestos: ['pisca', 'sim'], cada: [4, 8] }); });
         const mb = s.el.querySelector('[data-metodo]'); if (mb) mb.onclick = () => abreMetodo(re);
         const vai = (sel) => { const el = s.el.querySelector(sel); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
@@ -294,7 +303,7 @@ export function openCiclo() {
         const mais = s.el.querySelector('[data-mais]'); if (mais) mais.onclick = async () => {
           const v = await chooseDialog({ title: 'Meu ciclo', options: [{ label: 'Meu método', value: 'metodo' }, { label: 'Minha saúde (sintomas e consulta)', value: 'saude' }, { label: 'Quando procurar o médico', value: 'guia' }, { label: 'Calendário', value: 'cal' }, { label: 'Histórico dos ciclos', value: 'ciclos' }] });
           if (v === 'metodo') abreMetodo(re);
-          else if (v === 'saude' || v === 'guia') import('./saude/tela.js').then((m) => (v === 'guia' ? m.openGuia() : m.openSaude())).catch((e) => { console.error(e); toast('Não consegui abrir agora. Tente de novo.'); });
+          else if (v === 'saude' || v === 'guia') abreSaude(v);
           else if (v === 'cal') setTimeout(() => vai('[data-cal]'), 200);
           else if (v === 'ciclos') setTimeout(() => (s.el.querySelector('[data-ciclos]') ? vai('[data-ciclos]') : toast('Os ciclos aparecem depois da primeira menstruação anotada.')), 200);
         };

@@ -1,8 +1,8 @@
 {
-  "version": "2.58.4",
-  "build": "o5e5sxur",
+  "version": "2.58.5",
+  "build": "baoq26vz",
   "date": "2026-12-05",
-  "min": "2.34.0",
+  "min": "2.58.5",
   "title": "Meu ciclo que conversa com você e assistente que conhece seus números",
   "notes": [
     "Seu quadro, dia após dia: o que você sentiu ontem entra em sincronia com o que sente hoje. O Lembra junta o Meu ciclo e a Minha saúde, mostra o que mudou nas possibilidades e por quê, e avisa quando a combinação de dias diferentes pede atenção.",
@@ -16,5 +16,5 @@
     "Diga \"gastei 45 na farmácia\", \"recebi um Pix de 150 da Maria\" ou \"estorno de 30 da Amazon\" e o assistente lança na hora (\"desfaz\" volta atrás).",
     "Avisos do ciclo discretos na tela bloqueada, e avisos de dinheiro que perguntam se você pagou e se o dinheiro entrou."
   ],
-  "builtAt": "2026-12-05T22:49:46.801Z"
+  "builtAt": "2026-12-06T00:33:01.767Z"
 }

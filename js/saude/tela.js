@@ -108,7 +108,17 @@ function tileSintoma(x, regs, t) {
 }
 function hub() {
   let pontos = [];
-  const html = () => {
+  /* se alguma parte quebrar com os dados da pessoa, a tela abre assim mesmo, sem essa parte */
+  const html = () => { try { return htmlTudo(); } catch (e) { console.error('saude hub', e); pontos = []; return htmlSimples(); } };
+  const htmlSimples = () => casca({ titulo: '', direita: menuBtn('data-menu'), corpo: `
+      <div class="sd3-top"><h1 class="sd3-top__t">Minha saúde</h1></div>
+      ${(() => { try { return secQuadro(); } catch { return ''; } })()}
+      <div class="l-bento sd3-bento">
+        <button class="l-tile l-tile--2 sd3-add is-larga" data-novo><span class="sd3-add__ic">${icon('plus', 20)}</span>Registrar o que estou sentindo</button>
+      </div>
+      <button class="sd3-ger" data-gerencia>${icon('trash', 15)} Ver e apagar registros</button>
+      <button class="sd3-guia" data-guia><span class="sd3-guia__ic">${icon('alert', 18)}</span><span><b>Quando procurar o médico</b><small>Os sinais que não são normais, do mais urgente ao que pode esperar uma consulta</small></span>${icon('right', 16)}</button>` });
+  const htmlTudo = () => {
     const t = todayKey(), an = D.ve(t, nome()), A = an.alertas, E = D.estado();
     D.guardaAlertas(A);
     const ativos = an.temporal.filter((x) => x.aberto);
@@ -149,7 +159,7 @@ function hub() {
       ${secQuadro()}
       <h3 class="sd3__h">Acompanhando ${ativos.length ? `<em>${ativos.length}</em>` : ''}</h3>
       <div class="l-bento sd3-bento">
-        ${ativos.map((x) => tileSintoma(x, regs(x.sintoma), t)).join('')}
+        ${ativos.map((x) => { try { return tileSintoma(x, regs(x.sintoma), t); } catch (e) { console.warn('tile', e); return ''; } }).join('')}
         <button class="l-tile l-tile--2 sd3-add${ativos.length % 2 ? '' : ' is-larga'}" data-novo><span class="sd3-add__ic">${icon('plus', 20)}</span>${ativos.length ? 'Registrar sintoma' : 'Registrar o que estou sentindo'}</button>
       </div>
       <h3 class="sd3__h">Seus dados</h3>
@@ -184,7 +194,7 @@ function hub() {
         }));
         explicaIa(s);
       };
-      liga();
+      try { liga(); } catch (e) { console.error("saude liga", e); }
     },
   });
 }
