@@ -2,6 +2,7 @@
    Sem lista (servidor sem chave ou sem internet), o campo continua livre para digitar. */
 import { CONFIG } from '../config.js';
 import { esc } from './utils.js';
+import { icon } from './icons.js';
 
 const K = 'lembra.filmes.v2', TTL = 3 * 3600e3;
 let mem = null;
@@ -40,7 +41,7 @@ export function ligaFilmes(box, input, aoEscolher, { sel, posterInput } = {}) {
     if (!sel || !t) { if (sel) sel.hidden = true; input.hidden = false; return false; }
     const f = escolhido(t), poster = posterInput?.value || f?.poster || '';
     if (posterInput && f?.poster) posterInput.value = f.poster;
-    sel.innerHTML = `${capaFilme(t, poster, 'pfsel__img')}<span class="pfsel__t"><small>${f?.tipo === 'reprise' ? 'Reprise' : f?.tipo === 'estreia' ? 'Pré-venda' : 'Seu filme'}</small><b>${esc(t)}</b></span><button type="button" class="pfsel__x" data-trocar>Trocar</button>`;
+    sel.innerHTML = `${capaFilme(t, poster, 'pfsel__img')}<span class="pfsel__t"><small>${f?.tipo === 'reprise' ? 'Filme · reprise' : f?.tipo === 'estreia' ? 'Filme · pré-venda' : 'Filme'}</small><b>${esc(t)}</b></span><button type="button" class="pfsel__x" data-trocar>${icon('repeat', 14)} Trocar</button>`;
     sel.hidden = false; input.hidden = true; box.hidden = true;
     return true;
   };

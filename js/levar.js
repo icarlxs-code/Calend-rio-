@@ -43,7 +43,7 @@ const REGRAS = [
   [/obra|reforma|pedreiro|eletricista|encanador|montagem de moveis/, ['Medidas anotadas', 'Fotos do problema', 'Ferramentas', 'Forma de pagamento', 'Orçamento']],
   [/creche|bebe|filho|crianca|parquinho|pediatra/, ['Fraldas', 'Lenços umedecidos', 'Roupa reserva', 'Mamadeira / lanche', 'Brinquedo', 'Remédios', 'Cartão de vacina']],
   [/acampamento|camping|pescaria|sitio|chacara/, ['Barraca / colchonete', 'Lanterna', 'Repelente', 'Protetor solar', 'Água', 'Canivete', 'Roupas extras', 'Carregador portátil', 'Kit de primeiros socorros']],
-  [/encontro|date|jantar|cinema/, ['Carteira / cartão', 'Perfume', 'Ingresso (se comprou)', 'Carregador portátil']],
+  [/encontro|date|jantar|cinema/, ['Carteira / cartão', 'Perfume', 'Ingresso', 'Carregador portátil']],
 ];
 
 /* sugestões para um título (no máximo 12, sem repetir) */

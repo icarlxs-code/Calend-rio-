@@ -66,7 +66,7 @@ export function openLembrete(id, dataPedida = '') {
         <div data-relogio>${feito ? '<div class="lv-cont lv-cont--dia"><b>Feito ✓</b><small>marcado como feito</small></div>' : relogio(it, date)}</div>
       </section>
       ${it.ingresso ? `<section class="lv-ing"><div class="lv-ing__top">${it.ingresso.filme ? capaFilme(it.ingresso.filme, it.ingresso.poster, 'lv-ing__img') : ''}<div><div class="lv-ing__h">${icon('ticket', 16)} Seu ingresso</div>${it.ingresso.filme ? `<b class="lv-ing__f">${esc(it.ingresso.filme)}</b>` : ''}${it.ingresso.local ? `<small class="lv-ing__l">${esc(it.ingresso.local)}</small>` : ''}</div></div>
-        <div class="lv-ing__g">${it.ingresso.sala ? `<span><small>Sala</small><b>${esc(it.ingresso.sala)}</b></span>` : ''}${it.ingresso.cadeira ? `<span><small>Cadeira</small><b>${esc(it.ingresso.cadeira)}</b></span>` : ''}</div>
+        <div class="lv-ing__g">${it.ingresso.sala ? `<span><small>Sala</small><b>${esc(it.ingresso.sala)}</b></span>` : ''}${it.ingresso.cadeira ? `<span><small>${(it.ingresso.cadeiras?.length || 1) > 1 ? `${it.ingresso.cadeiras.length} cadeiras` : 'Cadeira'}</small><b>${esc(it.ingresso.cadeira)}</b></span>` : it.ingresso.qtd > 1 ? `<span><small>Ingressos</small><b>${it.ingresso.qtd}</b></span>` : ''}</div>
         ${it.ingresso.codigo ? `<div class="lv-ing__c"><small>Código</small><b>${esc(it.ingresso.codigo)}</b></div>` : ''}</section>` : ''}
       ${det.length ? `<section class="lv-det">${det.map(([ic, tx]) => `<div>${icon(ic, 17)}<span>${esc(tx)}</span></div>`).join('')}</section>` : ''}
       <button class="btn ${feito ? 'btn--soft' : 'btn--primary'} btn--block lv-ok" data-feito>${icon('check', 18)} ${feito ? 'Desmarcar' : 'Marcar como feito'}</button>

@@ -43,17 +43,20 @@ const catTile = (cat, size = 40) => { const c = CATS[cat] || CATS.lembrete; retu
 /* ícone de cada coisa pelo que está escrito (cabelo → secador, conta de luz → lâmpada…); senão, o da categoria */
 /* Ingresso (cinema, teatro, show, jogo): sala, cadeira e código ficam guardados, caso o papel se perca */
 export const ehIngresso = (t) => /\b(cinema|filme|teatro|show|espet[aá]culo|pe[çc]a|musical|stand.?up|jogo|est[aá]dio|ingresso|sess[aã]o|concerto)\b/i.test(t || '');
-const ingressoHtml = (g = {}, on = false) => `<div class="fgroup ping" data-ingresso${on ? '' : ' hidden'}>
-  <div class="ping__h">${icon('ticket', 16)}<b>Seu ingresso</b><small>fica guardado se perder o papel</small></div>
-  <div class="ping__card">
-    <div class="pfsel" data-fsel hidden></div>
-    <input class="input" name="ing_filme" placeholder="Qual filme? Toque num cartaz ou digite" value="${esc(g.filme || '')}" maxlength="80"><input type="hidden" name="ing_poster" value="${esc(g.poster || '')}">
-    <div class="pfilmes" data-filmes hidden></div>
-    <div class="ping__sep"></div>
-    <label class="ping__f ping__f--full"><small>Cinema</small><input name="ing_local" placeholder="Ex.: Cinemark Shopping" value="${esc(g.local || '')}" maxlength="80"></label>
-    <div class="ping__row"><label class="ping__f"><small>Sala</small><input name="ing_sala" placeholder="4" value="${esc(g.sala || '')}" maxlength="20"></label><label class="ping__f"><small>Cadeira</small><input name="ing_cad" placeholder="F12" value="${esc(g.cadeira || '')}" maxlength="40"></label></div>
-    <label class="ping__f ping__f--full"><small>Código do ingresso</small><input name="ing_cod" placeholder="Opcional" value="${esc(g.codigo || '')}" maxlength="60" autocomplete="off"></label>
-  </div></div>`;
+const cadsDe = (g = {}) => (Array.isArray(g.cadeiras) && g.cadeiras.length ? g.cadeiras : String(g.cadeira || '').split(/[,;]\s*/).filter(Boolean));
+const assentos = (n, cads = []) => Array.from({ length: n }, (_, i) => `<input class="ping__seat" name="ing_seat" placeholder="${i === 0 ? 'Ex.: H5' : `Cadeira ${i + 1}`}" value="${esc(cads[i] || '')}" maxlength="8" autocomplete="off" aria-label="Cadeira ${i + 1}">`).join('');
+const ingressoHtml = (g = {}, on = false) => { const cads = cadsDe(g), n = Math.max(1, Math.min(10, Number(g.qtd) || cads.length || 1)); return `<div class="fgroup ping" data-ingresso${on ? '' : ' hidden'}>
+  <div class="pfsel" data-fsel hidden></div>
+  <input class="input ping__busca" name="ing_filme" placeholder="Qual filme? Toque num cartaz ou digite" value="${esc(g.filme || '')}" maxlength="80"><input type="hidden" name="ing_poster" value="${esc(g.poster || '')}">
+  <div class="pfilmes" data-filmes hidden></div>
+  <h4 class="ping__h">Informações do ingresso</h4>
+  <div class="ping__list">
+    <label class="ping__r">${icon('mappin', 18)}<span><small>Cinema</small><input name="ing_local" placeholder="Ex.: Park Shopping" value="${esc(g.local || '')}" maxlength="80"></span></label>
+    <div class="ping__2"><label class="ping__r">${icon('porta', 18)}<span><small>Sala</small><input name="ing_sala" placeholder="2" value="${esc(g.sala || '')}" maxlength="10" inputmode="numeric"></span></label>
+      <div class="ping__r">${icon('ticket', 18)}<span><small>Ingressos</small><span class="ping__qtd"><button type="button" data-qtd="-1" aria-label="Menos">${icon('minus', 14)}</button><b data-qtdn>${n}</b><button type="button" data-qtd="1" aria-label="Mais">${icon('plus', 14)}</button></span></span></div></div>
+    <div class="ping__r ping__r--seats">${icon('poltrona', 18)}<span><small data-seatl>${n > 1 ? 'Cadeiras' : 'Cadeira'}</small><span class="ping__seats" data-seats>${assentos(n, cads)}</span></span></div>
+    <label class="ping__r">${icon('codbarras', 18)}<span><small>Código do ingresso</small><input name="ing_cod" placeholder="Opcional" value="${esc(g.codigo || '')}" maxlength="60" autocomplete="off"></span></label>
+  </div></div>`; };
 export const itemTile = (it, size = 40) => { const l = it.cat !== 'aniversario' && itemLook(it.title || '', it.note || ''); return l ? tile(l.ic, l.g, size) : catTile(it.cat, size); };
 const listTile = (l, size = 40) => { const k = listIcon(l); return tile(k, LIST_ICONS[k].g, size); };
 
@@ -588,7 +591,15 @@ export function openPersonalEditor(id = null, preset = {}) {
       let filmesOn = false;
       const ligaF = () => { if (filmesOn || el.querySelector('[data-ingresso]')?.hidden) return; filmesOn = true; import('../filmes.js').then((m) => m.ligaFilmes(el.querySelector('[data-filmes]'), form.ing_filme, (t) => { if (/^(cinema|filme)$/i.test(form.title.value.trim())) { form.title.value = `Cinema: ${t}`; form.title.dispatchEvent(new Event('input')); } if (!catPicked) el.querySelector('.pcat[data-cat="compromisso"]')?.click(); if (!form.time.value) form.time.closest('.fgroup')?.classList.add('is-pede'); }, { sel: el.querySelector('[data-fsel]'), posterInput: form.ing_poster })); };
       ligaF();
-      form.title.addEventListener('input', () => { const ig = el.querySelector('[data-ingresso]'); if (ig && ehIngresso(form.title.value)) { ig.hidden = false; ligaF(); } });
+      const modoIng = () => { const on = !el.querySelector('[data-ingresso]')?.hidden; el.querySelector('.sheet')?.classList.toggle('is-ing', on); el.classList.toggle('is-ing', on); };
+      modoIng();
+      el.querySelectorAll('[data-qtd]').forEach((b) => (b.onclick = () => {
+        const box = el.querySelector('[data-seats]'), atuais = [...box.querySelectorAll('input')].map((x) => x.value);
+        const n = Math.max(1, Math.min(10, atuais.length + Number(b.dataset.qtd)));
+        box.innerHTML = assentos(n, atuais); el.querySelector('[data-qtdn]').textContent = n; el.querySelector('[data-seatl]').textContent = n > 1 ? 'Cadeiras' : 'Cadeira';
+        if (Number(b.dataset.qtd) > 0) box.querySelectorAll('input')[n - 1]?.focus();
+      }));
+      form.title.addEventListener('input', () => { const ig = el.querySelector('[data-ingresso]'); if (ig && ehIngresso(form.title.value)) { ig.hidden = false; ligaF(); modoIng(); } });
       form.title.addEventListener('input', () => {
         if (!catPicked && d.cat !== 'aniversario') { const g = guessCat(form.title.value); if (g !== d.cat && g !== 'lembrete') { d.cat = g; el.querySelectorAll('[data-cat]').forEach((x) => x.classList.toggle('is-on', x.dataset.cat === g)); } }
         prev();
@@ -610,7 +621,7 @@ export function openPersonalEditor(id = null, preset = {}) {
         const pedido = Number(form.dataset.diaMes) || Number(d.diaMes) || 0, ult = new Date(+date.slice(0, 4), +date.slice(5, 7), 0).getDate();
         const diaMes = repeat === 'monthly' ? (pedido && Math.min(pedido, ult) === +date.slice(8) ? pedido : +date.slice(8)) : 0;
         const { diaMes: _dm, valor: _v, ...resto } = d;
-        const ok = savePersonal({ ...resto, title, date, time: form.time.value || null, repeat, ...(diaMes ? { diaMes } : {}), ...(valor > 0 ? { valor } : {}), note: form.note.value.trim(), ...((() => { const g = { filme: form.ing_filme.value.trim(), poster: form.ing_filme.value.trim() ? form.ing_poster.value : '', local: form.ing_local.value.trim(), sala: form.ing_sala.value.trim(), cadeira: form.ing_cad.value.trim(), codigo: form.ing_cod.value.trim() }; return Object.values(g).some(Boolean) ? { ingresso: g } : { ingresso: null }; })()), levar: levarDe().map((x) => ({ ...x, ok: !!(d.levar || []).find((y) => y.t === x.t)?.ok })), birthYear: +form.birthYear.value || null, remind: form.remind.checked ? 'auto' : 'none' });
+        const ok = savePersonal({ ...resto, title, date, time: form.time.value || null, repeat, ...(diaMes ? { diaMes } : {}), ...(valor > 0 ? { valor } : {}), note: form.note.value.trim(), ...((() => { const g = { filme: form.ing_filme.value.trim(), poster: form.ing_filme.value.trim() ? form.ing_poster.value : '', local: form.ing_local.value.trim(), sala: form.ing_sala.value.trim(), cadeira: [...form.querySelectorAll('[name=ing_seat]')].map((x) => x.value.trim().toUpperCase()).filter(Boolean).join(', '), cadeiras: [...form.querySelectorAll('[name=ing_seat]')].map((x) => x.value.trim().toUpperCase()).filter(Boolean), qtd: form.querySelectorAll('[name=ing_seat]').length, codigo: form.ing_cod.value.trim() }; return [g.filme, g.local, g.sala, g.cadeira, g.codigo].some(Boolean) || g.qtd > 1 ? { ingresso: g } : { ingresso: null }; })()), levar: levarDe().map((x) => ({ ...x, ok: !!(d.levar || []).find((y) => y.t === x.t)?.ok })), birthYear: +form.birthYear.value || null, remind: form.remind.checked ? 'auto' : 'none' });
         a.close();
         if (ok) { if (!id) okFx({ title: 'Anotado!', sub: `${dayLabel(ok.date || todayKey())}${ok.time ? ' às ' + fmtTime(ok.time) : ''}`, item: ok }); else toast('Salvo ✓'); }
       };
