@@ -4976,3 +4976,87 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .sec-vazio--financas .sec-vazio__img { display: none; } /* arte bege não casa com preto + verde */
 .sec-vazio--agenda .sec-vazio__img img { object-fit: contain; }
 .sec-capa--financas { right: calc(var(--gutter) + 96px); top: 40px; width: 70px; height: 56px; }
+
+/* ===== Seções v2: modelo da dona (fundo escuro com brilho da cor da seção, arte integrada, CTA cheio) ===== */
+.sec-sub { margin: 6px 0 0; font-size: 14px; line-height: 1.4; color: var(--sec-sub, var(--muted)); max-width: 230px; }
+.sec-vazio__ic { display: none; }
+.sec-cta { margin: 14px 0 6px; width: 100%; border-radius: 20px !important; padding: 16px !important; color: #fff !important; border: 0 !important;
+  background: var(--sec-acc, #E8590C) !important;
+  box-shadow: none; }
+.sec-cta .cz4-ic { --c: #fff; width: 44px; height: 44px; border-radius: 14px; background: rgba(255,255,255,.95) !important; color: var(--sec-acc, #E8590C) !important; }
+.sec-cta b { font-size: 17px; color: #fff; } .sec-cta small { color: rgba(255,255,255,.85) !important; }
+.sec-cta > svg:last-child { color: #fff; }
+.sec-como { display: grid; gap: 10px; margin-bottom: 14px; }
+.sec-como__i, .sec-priv { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); }
+.sec-como__i b, .sec-priv b { display: block; font-size: 15px; } .sec-como__i small, .sec-priv small { display: block; font-size: 13px; line-height: 1.4; color: var(--muted); margin-top: 2px; }
+.sec-como__ic { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: var(--sec-acc, var(--brand));
+  background: color-mix(in srgb, var(--sec-acc, var(--brand)) 16%, transparent); }
+.sec-priv { margin: 4px 0 18px; }
+.sec-priv b { color: inherit; }
+.fz2-hero { position: relative; }
+.fz2-hero .sec-capa--financas { position: absolute; top: 0; right: 4px; width: 92px; height: 62px; }
+.sheet:has(.sec-capa--financas) .fz2-top .sd3-top__t span { color: var(--sec-acc); }
+.fz2-hero .fz2-htop { position: relative; z-index: 1; }
+
+/* tema escuro (forçado ou do sistema) */
+:root[data-theme="dark"] .sheet:has(.sec-capa--remedios), :root[data-theme="dark"] .sec-vazio--remedios { --sec: #1a110c; --sec-ink: #fff; --sec-sub: rgba(255,255,255,.72); --sec-acc: #FF7A33; }
+:root[data-theme="dark"] .sheet:has(.sec-capa--habitos), :root[data-theme="dark"] .sec-vazio--habitos { --sec: #1a140b; --sec-ink: #fff; --sec-sub: rgba(255,255,255,.72); --sec-acc: #F59E2B; }
+:root[data-theme="dark"] .sheet:has(.sec-capa--ciclo), :root[data-theme="dark"] .sec-vazio--ciclo { --sec: #1a0e15; --sec-ink: #fff; --sec-sub: rgba(255,255,255,.72); --sec-acc: #F0508A; }
+:root[data-theme="dark"] .sheet:has(.sec-capa--saude), :root[data-theme="dark"] .sec-vazio--saude { --sec: #1a0f12; --sec-ink: #fff; --sec-sub: rgba(255,255,255,.72); --sec-acc: #F27A96; }
+:root[data-theme="dark"] .sheet:has(.sec-capa--financas), :root[data-theme="dark"] .sec-vazio--financas { --sec: #0c1610; --sec-ink: #fff; --sec-sub: rgba(255,255,255,.72); --sec-acc: #34D873; }
+:root[data-theme="dark"] .sec-vazio--agenda { --sec: #10131f; --sec-ink: #fff; --sec-sub: rgba(255,255,255,.72); --sec-acc: #7C8CF5; }
+:root[data-theme="dark"] .sheet:has(.sec-capa) { background: radial-gradient(130% 55% at 100% 0%, color-mix(in srgb, var(--sec-acc) 13%, transparent), transparent 60%),
+  #0b0c0c; }
+:root[data-theme="dark"] .sheet:has(.sec-capa) .sheet__head, :root[data-theme="dark"] .sheet:has(.sec-capa) .sheet__grab, :root[data-theme="dark"] .sheet:has(.sec-capa) .sheet__inner { background: transparent; }
+:root[data-theme="dark"] .sheet:has(.sec-capa) .sec-capa { filter: none; }
+:root[data-theme="dark"] .sheet:has(.sec-capa) .page > .sec-capa { width: 136px; height: 104px; top: -6px; right: 6px; }
+:root[data-theme="dark"] .sheet:has(.sec-capa) .sec-capa + .sd3-top { padding-right: 130px; min-height: 96px; }
+:root[data-theme="dark"] .sheet:has(.sec-capa) .cz4-row, :root[data-theme="dark"] .sheet:has(.sec-capa) .sec-como__i, :root[data-theme="dark"] .sheet:has(.sec-capa) .sec-priv, :root[data-theme="dark"] .sheet:has(.sec-capa) .rm-resumo > div, :root[data-theme="dark"] .sheet:has(.sec-capa) .sd3-hero, :root[data-theme="dark"] .sheet:has(.sec-capa) .fz__card {
+  background: #151617; border: 1px solid rgba(255,255,255,.07); }
+:root[data-theme="dark"] .sheet:has(.sec-capa) .sec-priv { border-color: rgba(255,255,255,.07); background: #151617; }
+:root[data-theme="dark"] .sheet:has(.sec-capa) .sd3__h { color: rgba(255,255,255,.62); }
+:root[data-theme="dark"] .sec-vazio { background: #151617; color: #fff; border: 1px solid rgba(255,255,255,.07); }
+:root[data-theme="dark"] .sec-vazio:not(.sec-vazio--agenda) .sec-vazio__img { display: none; }
+:root[data-theme="dark"] .sec-vazio:not(.sec-vazio--agenda) .sec-vazio__ic { display: grid; place-items: center; grid-row: span 2; width: 64px; height: 64px; border-radius: 18px; color: var(--sec-acc);
+  background: color-mix(in srgb, var(--sec-acc) 12%, transparent); }
+:root[data-theme="dark"] .sec-vazio--financas { grid-template-columns: 64px 1fr; }
+:root[data-theme="dark"] .sheet:has(.sec-capa--financas) .fz__acts { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; gap: 8px !important; }
+:root[data-theme="dark"] .sheet:has(.sec-capa--financas) .fz__acts button { padding: 14px 2px 12px !important; border-radius: 20px; background: #151617 !important; border: 1px solid rgba(255,255,255,.07) !important; }
+:root[data-theme="dark"] .sheet:has(.sec-capa--financas) .fz__acts button:nth-child(1) { --tl: #34D873; }
+:root[data-theme="dark"] .sheet:has(.sec-capa--financas) .fz__acts button:nth-child(2) { --tl: #F0505A; }
+:root[data-theme="dark"] .sheet:has(.sec-capa--financas) .fz__acts button:nth-child(3) { --tl: #4C8DF6; }
+:root[data-theme="dark"] .sheet:has(.sec-capa--financas) .fz__acts button:nth-child(4) { --tl: #2CC5B0; }
+:root[data-theme="dark"] .sheet:has(.sec-capa--financas) .fz__acts i { color: var(--tl) !important; background: color-mix(in srgb, var(--tl) 14%, transparent) !important; }
+:root[data-theme="dark"] .sheet:has(.sec-capa--financas) .fz2-hero { border-color: rgba(255,255,255,.08); background: radial-gradient(120% 90% at 100% 0%, rgba(52,216,115,.10), transparent 60%), #141716; }
+@media (prefers-color-scheme: dark) {
+:root:not([data-theme="light"]) .sheet:has(.sec-capa--remedios), :root:not([data-theme="light"]) .sec-vazio--remedios { --sec: #1a110c; --sec-ink: #fff; --sec-sub: rgba(255,255,255,.72); --sec-acc: #FF7A33; }
+:root:not([data-theme="light"]) .sheet:has(.sec-capa--habitos), :root:not([data-theme="light"]) .sec-vazio--habitos { --sec: #1a140b; --sec-ink: #fff; --sec-sub: rgba(255,255,255,.72); --sec-acc: #F59E2B; }
+:root:not([data-theme="light"]) .sheet:has(.sec-capa--ciclo), :root:not([data-theme="light"]) .sec-vazio--ciclo { --sec: #1a0e15; --sec-ink: #fff; --sec-sub: rgba(255,255,255,.72); --sec-acc: #F0508A; }
+:root:not([data-theme="light"]) .sheet:has(.sec-capa--saude), :root:not([data-theme="light"]) .sec-vazio--saude { --sec: #1a0f12; --sec-ink: #fff; --sec-sub: rgba(255,255,255,.72); --sec-acc: #F27A96; }
+:root:not([data-theme="light"]) .sheet:has(.sec-capa--financas), :root:not([data-theme="light"]) .sec-vazio--financas { --sec: #0c1610; --sec-ink: #fff; --sec-sub: rgba(255,255,255,.72); --sec-acc: #34D873; }
+:root:not([data-theme="light"]) .sec-vazio--agenda { --sec: #10131f; --sec-ink: #fff; --sec-sub: rgba(255,255,255,.72); --sec-acc: #7C8CF5; }
+:root:not([data-theme="light"]) .sheet:has(.sec-capa) { background: radial-gradient(130% 55% at 100% 0%, color-mix(in srgb, var(--sec-acc) 13%, transparent), transparent 60%),
+  #0b0c0c; }
+:root:not([data-theme="light"]) .sheet:has(.sec-capa) .sheet__head, :root:not([data-theme="light"]) .sheet:has(.sec-capa) .sheet__grab, :root:not([data-theme="light"]) .sheet:has(.sec-capa) .sheet__inner { background: transparent; }
+:root:not([data-theme="light"]) .sheet:has(.sec-capa) .sec-capa { filter: none; }
+:root:not([data-theme="light"]) .sheet:has(.sec-capa) .page > .sec-capa { width: 136px; height: 104px; top: -6px; right: 6px; }
+:root:not([data-theme="light"]) .sheet:has(.sec-capa) .sec-capa + .sd3-top { padding-right: 130px; min-height: 96px; }
+:root:not([data-theme="light"]) .sheet:has(.sec-capa) .cz4-row, :root:not([data-theme="light"]) .sheet:has(.sec-capa) .sec-como__i, :root:not([data-theme="light"]) .sheet:has(.sec-capa) .sec-priv, :root:not([data-theme="light"]) .sheet:has(.sec-capa) .rm-resumo > div, :root:not([data-theme="light"]) .sheet:has(.sec-capa) .sd3-hero, :root:not([data-theme="light"]) .sheet:has(.sec-capa) .fz__card {
+  background: #151617; border: 1px solid rgba(255,255,255,.07); }
+:root:not([data-theme="light"]) .sheet:has(.sec-capa) .sec-priv { border-color: rgba(255,255,255,.07); background: #151617; }
+:root:not([data-theme="light"]) .sheet:has(.sec-capa) .sd3__h { color: rgba(255,255,255,.62); }
+:root:not([data-theme="light"]) .sec-vazio { background: #151617; color: #fff; border: 1px solid rgba(255,255,255,.07); }
+:root:not([data-theme="light"]) .sec-vazio:not(.sec-vazio--agenda) .sec-vazio__img { display: none; }
+:root:not([data-theme="light"]) .sec-vazio:not(.sec-vazio--agenda) .sec-vazio__ic { display: grid; place-items: center; grid-row: span 2; width: 64px; height: 64px; border-radius: 18px; color: var(--sec-acc);
+  background: color-mix(in srgb, var(--sec-acc) 12%, transparent); }
+:root:not([data-theme="light"]) .sec-vazio--financas { grid-template-columns: 64px 1fr; }
+:root:not([data-theme="light"]) .sheet:has(.sec-capa--financas) .fz__acts { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; gap: 8px !important; }
+:root:not([data-theme="light"]) .sheet:has(.sec-capa--financas) .fz__acts button { padding: 14px 2px 12px !important; border-radius: 20px; background: #151617 !important; border: 1px solid rgba(255,255,255,.07) !important; }
+:root:not([data-theme="light"]) .sheet:has(.sec-capa--financas) .fz__acts button:nth-child(1) { --tl: #34D873; }
+:root:not([data-theme="light"]) .sheet:has(.sec-capa--financas) .fz__acts button:nth-child(2) { --tl: #F0505A; }
+:root:not([data-theme="light"]) .sheet:has(.sec-capa--financas) .fz__acts button:nth-child(3) { --tl: #4C8DF6; }
+:root:not([data-theme="light"]) .sheet:has(.sec-capa--financas) .fz__acts button:nth-child(4) { --tl: #2CC5B0; }
+:root:not([data-theme="light"]) .sheet:has(.sec-capa--financas) .fz__acts i { color: var(--tl) !important; background: color-mix(in srgb, var(--tl) 14%, transparent) !important; }
+:root:not([data-theme="light"]) .sheet:has(.sec-capa--financas) .fz2-hero { border-color: rgba(255,255,255,.08); background: radial-gradient(120% 90% at 100% 0%, rgba(52,216,115,.10), transparent 60%), #141716; }
+}
+.cz4-list:has(> .sec-cta:only-child) { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }

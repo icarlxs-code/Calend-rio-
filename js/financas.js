@@ -436,11 +436,10 @@ export function openFinancas() {
     const temSaldo = A.si || r.L.length;
     return `${sheetHead('', { left: `<button class="btn-text" data-hist>${icon('clock', 18)} Histórico</button>`, right: `<button class="iconbtn" data-olho aria-label="${oculto ? 'Mostrar valores' : 'Esconder valores'}">${icon(oculto ? 'eyeoff' : 'eye', 20)}</button>` })}
     <div class="page page--sheet fz v2">
-      ${capa('financas', '')}
       <div class="sd3-top fz2-top"><small>Financeiro · ${icon('lock', 12)} só você vê</small>
         <div class="fz2-mes"><h1 class="sd3-top__t">${esc(mesN)} <span>${esc(anoN)}</span></h1><button class="iconbtn" data-m="-1" aria-label="Mês anterior">${icon('left', 18)}</button><button class="iconbtn" data-m="1" aria-label="Próximo mês">${icon('right', 18)}</button></div></div>
 
-      <section class="sd3-hero fz2-hero${A.base < 0 ? ' is-neg' : ''}" style="--g:${A.base < 0 ? '#E5484D' : '#2BD17E'}">
+      <section class="sd3-hero fz2-hero${A.base < 0 ? ' is-neg' : ''}" style="--g:${A.base < 0 ? '#E5484D' : '#2BD17E'}">${capa('financas', '')}
         <button class="sd3-hero__top fz2-htop" data-saldo><i></i>${A.si ? 'Tenho nas contas' : 'Quanto tenho hoje?'} ${icon('edit', 12)}</button>
         <div class="fz__big fz2-big">${temSaldo ? num('saldo', A.atual ? A.base : r.saldo, 'data-delta data-zero="1"') : '<button class="fz2-vazio" data-saldo2>Toque para informar</button>'}</div>
         <p class="sd3-hero__p">${!temSaldo ? 'Some o que você tem no banco e na carteira. Com isso eu calculo quanto dá pra gastar por dia.' : A.atual && r.L.length ? `Livre hoje <b class="fz2-livre">${V(A.livreDia || 0)}</b> · mais ${V(A.essencialDia || 0)}/dia separados pro dia a dia.` : `Saldo previsto para o fim de ${esc(mesN.toLowerCase())}.`}</p>
