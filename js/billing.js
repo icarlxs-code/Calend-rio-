@@ -144,7 +144,7 @@ const COMPARE = [
   ['Mensagens de ânimo e lembretes de cuidado', true, true],
   ['Assistente com IA que organiza a agenda por você', false, true],
   ['Cobrança de atraso: o app insiste até você resolver', false, true],
-  ['Ranking semanal com prêmios (meses grátis)', false, true],
+  ['Ranking com prêmios (desconto na fatura de quem assina pelo Stripe)', false, true],
 ];
 /* plano com tudo (Profissional): teste, vitalício, cortesia, equipe e quem assina o Profissional */
 export const hasPro = () => { const b = store.billing || {}; return !store.solo || emLancamento() || ['team', 'trial', 'lifetime', 'comp', 'shared'].includes(b.plan) || (b.plan === 'monthly' && b.tier !== 'essencial'); };

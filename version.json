@@ -1,10 +1,13 @@
 {
-  "version": "2.60.0",
-  "build": "lcjywse5",
+  "version": "2.60.1",
+  "build": "6bl2m3y5",
   "date": "2026-12-06",
   "min": "2.58.5",
-  "title": "Hábitos: meta diária, dias escolhidos e ofensiva de cada um",
+  "title": "Textos mais claros e travas dos planos",
   "notes": [
+    "O assistente com Claude agora também cria, move e conclui lembretes (antes só na IA grátis); você sempre confirma antes.",
+    "Cobrança de atraso fica só no Profissional, como prometido.",
+    "Prêmios do ranking: deixamos claro que o desconto vale para quem assina pelo Stripe.",
     "Novo: Hábitos. Crie hábitos para todo dia, algumas vezes por semana ou em dias escolhidos, com meta por dia (ex.: 8 copos de água). Marque com um toque, veja a semana, o calendário de 5 semanas e a ofensiva e o recorde de cada hábito. O lembrete chega discreto, só se ainda não marcou.",
     "Novo: Remédios. Cadastre nome, dose, intervalo e estoque; o Lembra avisa na hora (sem dizer o nome na tela bloqueada), você marca \"tomei\" ou \"pulei\", vê o histórico e a aderência de 7 e 30 dias, e recebe aviso quando estiver acabando.",
     "Pílula diária: botão \"Tomei hoje\" e \"Esqueci\" no Meu ciclo, com o passo a passo do que fazer quando esquece (confira sempre a bula). Se já marcou que tomou, o lembrete do dia não chega.",
@@ -13,10 +16,7 @@
     "O plano de pagamento único agora se chama Pioneiros (R$ 199, Profissional para sempre). Nada muda no preço nem no que ele inclui.",
     "Ícone do app ajustado para ficar inteiro em qualquer formato de tela inicial do Android.",
     "Seu quadro, dia após dia: o que você sentiu ontem entra em sincronia com o que sente hoje. O Lembra junta o Meu ciclo e a Minha saúde, mostra o que mudou nas possibilidades e por quê, e avisa quando a combinação de dias diferentes pede atenção.",
-    "Sintoma que se arrasta por semanas agora é apontado, mesmo fraco.",
-    "Seu método: nova opção \"Uso anticoncepcional e não menstruo\".",
-    "\"Hoje foi o último dia\": agora dá para dizer quando a menstruação parou. O Lembra aprende quanto dura a sua, avisa quando deve parar e a previsão fica mais certa a cada mês (com a precisão mostrada na tela).",
-    "Conversa do dia no Meu ciclo: a cólica de ontem melhorou? Ainda está descendo? Como foi a consulta? Você responde com um toque ou escreve do seu jeito, e o Lembra entende e anota os sintomas."
+    "Sintoma que se arrasta por semanas agora é apontado, mesmo fraco."
   ],
-  "builtAt": "2026-12-06T17:15:04.740Z"
+  "builtAt": "2026-12-06T17:21:44.561Z"
 }

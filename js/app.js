@@ -15,6 +15,7 @@ import { renderPreso, presoAte } from './ui-trava.js';
 import * as cofre from './cofre.js';
 import { CHAVE_LOCAL as LS_PESSOAL } from './personal.js';
 import { ui, saveUi } from './ui.js';
+import { podeCriarEv, ativoEv, textoLimite } from './limite.js';
 import { esc, isStandalone, todayKey, addDays, addMonths, monthKey, uid, toMin, nowMin, resizeImage } from './utils.js';
 import { TYPES, TYPE_ORDER, WORK, ent, isMarketing, applyArch, crew } from './constants.js';
 import { icon } from './icons.js';
@@ -1370,6 +1371,13 @@ function startApp() {
   if (store.solo && store.mode === 'cloud' && !store.billing) store.billing = lastKnown() || (founder ? { plan: 'lifetime', active: true, tier: 'pro', comp: true } : { plan: 'checking', active: false });
   // portão do plano: sem plano ativo nada é criado, alterado ou apagado (a ficha e os ajustes de rotina podem)
   store.gate = (col) => col === 'settings' || requireAccess();
+  store.hooks.limiteEv = (it, existing, lista = store.state.events) => {
+    if (!limitado()) return true;
+    const hoje = todayKey(), reabre = !existing || !ativoEv(existing, hoje);
+    if (!reabre || podeCriarEv(lista, it, hoje, true)) return true;
+    if (!store.hooks._limAvisou || Date.now() - store.hooks._limAvisou > 3000) { store.hooks._limAvisou = Date.now(); toast(textoLimite(), { ms: 6000, action: 'Ver planos', onAction: () => openPlans() }); }
+    return false;
+  };
   personal.gate = () => requireAccess(); personal.limitado = () => limitado(); personal.aoLimite = (t) => toast(t, { ms: 6000, action: 'Ver planos', onAction: () => openPlans() });
   syncWork();
   shell();

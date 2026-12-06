@@ -13,3 +13,14 @@ export function semAviso(L, hoje, limitado) { if (!limitado) return new Set(); r
 /** pode criar (ou reabrir) este item? */
 export const podeCriar = (L, item, hoje, limitado) => !limitado || !ativo(item, hoje) || ativos(L.filter((x) => x.id !== item.id), hoje).length < MAX;
 export const textoLimite = (now = Date.now()) => (revelado(now) ? `O plano grátis tem até ${MAX} lembretes ativos. Conclua ou apague algum, ou assine.` : 'O plano grátis tem um limite de lembretes. Assine ou reduza os lembretes.');
+/* Agenda de trabalho (2.60.1): o mesmo limite do Pessoal. Ocupa vaga o compromisso em aberto de hoje em diante
+   (ou atrasado sem concluir); uma série repetida conta 1. Nada é apagado: o que passa do limite só não avisa. */
+export const ativoEv = (e, hoje) => !!e && e.status !== 'feito' && !e.deletedAt && !!e.date && (e.date >= hoje || e.status === 'pendente');
+const chaveEv = (e) => e.seriesId || e.id;
+export function ativosEv(L, hoje) { const vistos = new Map(); for (const e of L) if (ativoEv(e, hoje)) { const k = chaveEv(e), o = vistos.get(k); if (!o || (e.createdAt || 0) < (o.createdAt || 0)) vistos.set(k, e); } return [...vistos.values()]; }
+export function semAvisoEv(L, hoje, limitado) {
+  if (!limitado) return new Set();
+  const fora = new Set(ativosEv(L, hoje).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).slice(MAX).map(chaveEv));
+  return new Set(L.filter((e) => fora.has(chaveEv(e))).map((e) => e.id));
+}
+export const podeCriarEv = (L, e, hoje, limitado) => !limitado || !ativoEv(e, hoje) || ativosEv(L.filter((x) => chaveEv(x) !== chaveEv(e)), hoje).length < MAX;

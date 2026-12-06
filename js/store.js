@@ -104,6 +104,8 @@ export const store = {
   async upsert(col, item) {
     if (this._locked(col)) return item;
     const existing = this.state[col]?.find((x) => x.id === item.id);
+    // plano grátis (2027): mesmo limite de lembretes ativos do Pessoal; só barra criar ou reabrir
+    if (col === 'events' && this.hooks.limiteEv && !this.hooks.limiteEv(item, existing)) return existing || null;
     if (existing && !this.canEdit(col, existing)) {
       // responsável marcando como feito/pendente: só o status pode mudar
       const SKIP = new Set(['status', 'doneAt', 'doneBy', 'updatedAt', 'updatedBy']);
@@ -136,6 +138,7 @@ export const store = {
   },
   async upsertMany(col, items, { activity = null } = {}) {
     if (this._locked(col)) return;
+    if (col === 'events' && this.hooks.limiteEv) { let lista = this.state.events.slice(); items = items.filter((it) => { const ok = this.hooks.limiteEv(it, lista.find((x) => x.id === it.id), lista); if (ok) lista = [...lista.filter((x) => x.id !== it.id), it]; return ok; }); if (!items.length) return; }
     items = items.filter((it) => {
       const existing = this.state[col]?.find((x) => x.id === it.id);
       return !existing || this.canEdit(col, existing);

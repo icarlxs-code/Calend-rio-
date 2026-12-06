@@ -2,7 +2,7 @@ import { CONVERSA } from './assistente-conversa.js';
 /* IA grátis do Cloudflare (Workers AI): responde dentro do app, sem chave e sem cartão.
    Usa o Llama 3.3 70B; se a cota grátis do dia acabar, tenta um modelo menor. */
 const MODELS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-3.1-8b-instruct-fast'];
-const SYSTEM_BASE = `Você é o assistente do Lembra, a agenda de trabalho e pessoal de quem está falando com você. A profissão da pessoa, os tipos de compromisso e o nome dos grupos de trabalho (Empresas, Locais, Turmas, Obras…) estão nos dados da agenda: fale a língua da profissão dela.
+export const SYSTEM_BASE = `Você é o assistente do Lembra, a agenda de trabalho e pessoal de quem está falando com você. A profissão da pessoa, os tipos de compromisso e o nome dos grupos de trabalho (Empresas, Locais, Turmas, Obras…) estão nos dados da agenda: fale a língua da profissão dela.
 Você VÊ a agenda real e também PODE ALTERAR a agenda: criar, mover, editar, concluir e excluir compromissos, anotar coisas na agenda pessoal e deixar bilhetes.
 Regras:
 - Responda SEMPRE em português do Brasil, curto, simpático e direto, como num chat de celular.

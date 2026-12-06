@@ -66,7 +66,7 @@ export async function openRanking({ kind = 'month' } = {}) {
       ${d.total ? `<div class="rkstage">${confete}${podium}</div>` : `<div class="rkempty">${icon('trophy', 40)}<b>Ninguém pontuou ainda ${cur === 'month' ? 'neste mês' : ''}</b><small>Seja a primeira pessoa do ranking!</small></div>`}
       ${rest.length ? `<div class="rklist">${rest.map(row).join('')}</div>` : ''}
       ${meOutsideTop ? `<div class="rklist rklist--me"><div class="rkgap">· · ·</div>${row(me)}</div>` : ''}
-      <button class="rkleague" data-league>${icon('trophy', 18)}<span><b>Liga semanal com prêmios</b><small>Para assinantes do plano mensal: o 1º do mês ganha o mês seguinte grátis</small></span>${icon('right', 16)}</button>
+      <button class="rkleague" data-league>${icon('trophy', 18)}<span><b>Liga semanal com prêmios</b><small>Só para quem assina pelo Stripe: o 1º do mês ganha o mês seguinte grátis</small></span>${icon('right', 16)}</button>
       <label class="rkpriv"><input type="checkbox" data-hide ${rankHidden() ? 'checked' : ''}><span>Aparecer sem nome e sem foto (anônimo)${isTeen() ? ' · ligado por padrão para menores de 18' : ''}</span></label>
       <p class="rkhow">Como ganhar XP: concluir no horário +20 · atrasado +8 · lembrete do Pessoal +12 · marcar compromisso +5 · abrir o app no dia +10 · dia 100% +40 · cada emblema dá XP extra.</p>
     </div>`;
