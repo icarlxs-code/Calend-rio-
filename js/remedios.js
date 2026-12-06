@@ -5,6 +5,8 @@ import { personal, savePersonal, removePersonal, primeiroNome } from './personal
 import { todayKey, addDays, esc } from './utils.js';
 import { openSheet, sheetHead, toast, confirmDialog } from './components.js';
 import { icon } from './icons.js';
+import { capa, vazio } from './secoes.js';
+import { carrega, busca, paraQue } from './remedios-busca.js';
 import { INTERVALOS, horarios, dosesDoDia, marca, aderencia, reposicao, avisosRemedios, fimTratamento, ativoEm } from './remedios-calc.js';
 
 export const remedios = () => personal.items.filter((x) => x.kind === 'remedio').sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
@@ -34,14 +36,16 @@ export function openRemedios() {
       ${x.s ? `<button class="btn-text" data-des="${x.r.id}|${x.d}|${x.h}">Desfazer</button>` : `<button class="btn btn--primary btn--sm" data-tom="${x.r.id}|${x.d}|${x.h}">Tomei</button><button class="btn-text" data-pul="${x.r.id}|${x.d}|${x.h}">Pulei</button>`}</div>`;
     const card = (r) => {
       const a = aderencia(r, t, 30, ag), rp = reposicao(r, t), fim = fimTratamento(r);
-      return `<button class="cz4-row" data-rem="${r.id}"><span class="cz4-ic" style="--c:${corPct(a.pct)}">${icon('pill', 17)}</span>
+      return `<button class="cz4-row" data-rem="${r.id}"><span class="cz4-ic" style="--c:${corPct(a.pct)}">${icon('lbRemedio', 17)}</span>
         <span class="cz4-row__t"><b>${esc(r.nome)}</b><small>${esc([r.dose, INTERVALOS.find(([h]) => h === Number(r.intervaloH))?.[1] || `de ${r.intervaloH} em ${r.intervaloH} h`, horarios(r).join(', ')].filter(Boolean).join(' · '))}${r.pausado ? ' · pausado' : ''}${fim ? ` · até ${fmt(fim)}` : ''}</small>
-        <small>${a.pct == null ? 'Sem doses ainda' : `Aderência 30 dias: ${a.pct}%`}${rp ? ` · ${rp.repor ? '⚠️ ' : ''}estoque para ${rp.diasRestam} ${rp.diasRestam === 1 ? 'dia' : 'dias'}` : ''}</small></span>${icon('right', 16)}</button>`;
+        ${r.info && paraQue(r.info) ? `<small class="rm-pq">${esc(paraQue(r.info))}</small>` : ''}<small>${a.pct == null ? 'Sem doses ainda' : `Aderência 30 dias: ${a.pct}%`}${rp ? ` · ${rp.repor ? '⚠️ ' : ''}estoque para ${rp.diasRestam} ${rp.diasRestam === 1 ? 'dia' : 'dias'}` : ''}</small></span>${icon('right', 16)}</button>`;
     };
     return `${sheetHead('')}
     <div class="page page--sheet fz cz v2 rm">
+      ${capa('remedios', '')}
       <div class="sd3-top"><small>${icon('lock', 12)} só você vê</small><h1 class="sd3-top__t">Remédios</h1></div>
-      ${L.length ? `<h3 class="sd3__h">Hoje</h3><section class="cz4-list">${hoje.length ? hoje.map(linhaDose).join('') : '<p class="fhelp">Nenhuma dose para hoje.</p>'}</section>` : `<p class="mt__intro">Cadastre os remédios que você toma: eu lembro na hora, você marca “tomei” ou “pulei”, e eu acompanho a aderência e aviso quando estiver acabando.</p>`}
+      ${L.length ? `<div class="rm-resumo"><div><b>${hoje.filter((x) => x.s === 'tomei').length}/${hoje.length}</b><small>doses hoje</small></div><div><b>${L.length}</b><small>${L.length === 1 ? 'remédio' : 'remédios'}</small></div><div><b>${L.filter((r) => reposicao(r, t)?.repor && ativoEm(r, t)).length}</b><small>para repor</small></div></div>
+      <h3 class="sd3__h">Hoje</h3><section class="cz4-list">${hoje.length ? hoje.map(linhaDose).join('') : '<p class="fhelp">Nenhuma dose para hoje.</p>'}</section>` : vazio('remedios', 'Nenhum remédio ainda', 'Cadastre o que você toma: eu lembro na hora, você marca “tomei” ou “pulei”, e eu aviso quando estiver acabando.')}
       <h3 class="sd3__h">Seus remédios</h3>
       <section class="cz4-list">${L.map(card).join('')}
         <button class="cz4-row" data-novo><span class="cz4-ic" style="--c:#0E8C8A">${icon('plus', 17)}</span><span class="cz4-row__t"><b>Adicionar remédio</b><small>Nome, dose, horário e estoque</small></span>${icon('right', 16)}</button></section>
@@ -107,7 +111,7 @@ function abreRemedio(r, depois) {
     interruptor de uso contínuo, stepper de estoque e resumo com as próximas doses antes de salvar */
 function editaRemedio(r, depois, repor = false) {
   const st = { nome: r?.nome || '', dose: r?.dose || '', intervaloH: Number(r?.intervaloH) || 24, inicio: r?.inicio || '08:00', continuo: !(Number(r?.dias) > 0), dias: Number(r?.dias) || 7,
-    temEstoque: r ? r.estoque !== '' && r.estoque != null : false, estoque: Number(r?.estoque) || 30, porDose: Number(r?.porDose) || 1, avisarDias: r?.avisarDias === '' || r?.avisarDias == null ? 5 : Number(r.avisarDias), discreto: r?.discreto !== false };
+    temEstoque: r ? r.estoque !== '' && r.estoque != null : false, estoque: Number(r?.estoque) || 30, porDose: Number(r?.porDose) || 1, avisarDias: r?.avisarDias === '' || r?.avisarDias == null ? 5 : Number(r.avisarDias), discreto: r?.discreto !== false, info: r?.info || null };
   const CH = [[24, '1x ao dia'], [12, '12 em 12 h'], [8, '8 em 8 h'], [6, '6 em 6 h'], [4, '4 em 4 h']];
   const row = (ic, c, lab, sub, ctl) => `<div class="fm-row"><span class="fm-ic" style="--c:${c}">${icon(ic, 17)}</span><span class="fm-lab"><b>${lab}</b>${sub ? `<small>${sub}</small>` : ''}</span>${ctl}</div>`;
   const step = (k, min, max, passo = 1) => `<span class="fm-step"><button type="button" data-st="${k}" data-d="-${passo}" aria-label="Menos">${icon('minus', 16)}</button><output data-o="${k}">${st[k]}</output><button type="button" data-st="${k}" data-d="${passo}" data-min="${min}" data-max="${max}" aria-label="Mais">${icon('plus', 16)}</button></span>`;
@@ -123,7 +127,9 @@ function editaRemedio(r, depois, repor = false) {
   const corpo = () => `
       <div class="fm-hero"><span class="fm-hero__ic" style="--c:#0E8C8A">${icon('lbRemedio', 24)}</span><span class="fm-hero__t"><b>${r ? 'Editar remédio' : 'Novo remédio'}</b><small>Eu lembro na hora e acompanho o estoque.</small></span></div>
       <div class="fm-sec__h">Remédio</div>
-      <section class="fm-sec"><div class="fm-row fm-row--col"><input class="fm-big" data-f="nome" maxlength="60" placeholder="Nome do remédio" value="${esc(st.nome)}" autocomplete="off">
+      <section class="fm-sec"><div class="fm-row fm-row--col"><input class="fm-big" data-f="nome" maxlength="80" placeholder="Nome do remédio" value="${esc(st.nome)}" autocomplete="off" autocapitalize="words" role="combobox" aria-autocomplete="list" aria-controls="rm-sug">
+        <div class="rm-sug" id="rm-sug" role="listbox" data-sug hidden></div>
+        ${st.info ? `<div class="rm-info">${icon('lbSaude', 16)}<span>${paraQue(st.info) ? `<b>${esc(paraQue(st.info))}</b>` : ''}${st.info.principio ? `<small>Princípio ativo: ${esc(st.info.principio)}</small>` : ''}<small class="rm-info__f">Fonte: Anvisa · não substitui a bula nem a receita</small></span></div>` : ''}
         <input class="fm-in fm-in--full" data-f="dose" maxlength="40" placeholder="Dose · Ex.: 1 comprimido de 50 mg" value="${esc(st.dose)}"></div></section>
       <div class="fm-sec__h">Horários</div>
       <section class="fm-sec">
@@ -152,6 +158,20 @@ function editaRemedio(r, depois, repor = false) {
         box.querySelectorAll('[data-sw]').forEach((b) => (b.onchange = () => { st[b.dataset.sw] = b.dataset.sw === 'continuo' ? b.checked : b.checked; re(); }));
         box.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => { const k = b.dataset.st, mm = box.querySelector(`[data-st="${k}"][data-max]`); st[k] = Math.max(Number(mm.dataset.min), Math.min(Number(mm.dataset.max), (Number(st[k]) || 0) + Number(b.dataset.d))); re(); }));
         const ini = box.querySelector('[data-f="inicio"]'); if (ini) ini.onchange = re;
+        // autocomplete da base da Anvisa (carrega só agora) + opção de remédio personalizado
+        const nm = box.querySelector('[data-f="nome"]'), sug = box.querySelector('[data-sug]'); let tm = 0, achados = [];
+        const fecha = () => { sug.hidden = true; sug.innerHTML = ''; };
+        const mostra = async () => {
+          const q = nm.value.trim(); if (q.length < 2) return fecha();
+          let L = []; try { L = busca(await carrega(), q, 6); } catch { /* sem rede: segue como personalizado */ }
+          if (nm.value.trim() !== q) return; achados = L;
+          sug.innerHTML = L.map((x, i) => `<button type="button" class="rm-sug__i" role="option" data-pick="${i}"><b>${esc(x.nome)}</b>${paraQue(x) ? `<small>${esc(paraQue(x))}</small>` : ''}${x.principio ? `<small class="rm-sug__p">${esc(x.principio)}</small>` : ''}</button>`).join('')
+            + `<button type="button" class="rm-sug__i rm-sug__pers" data-pers>${icon('plus', 15)}<span><b>Adicionar “${esc(q)}”</b><small>Remédio personalizado (fora da lista da Anvisa)</small></span></button>`;
+          sug.hidden = false;
+          sug.querySelectorAll('[data-pick]').forEach((b) => (b.onclick = () => { const x = achados[Number(b.dataset.pick)]; nm.value = x.nome; st.info = { classe: x.classe, principio: x.principio, indicacao: x.indicacao }; re(); box.querySelector('[data-f="dose"]')?.focus(); }));
+          sug.querySelector('[data-pers]').onclick = () => { ler(); st.info = null; fecha(); re(); };
+        };
+        nm.oninput = () => { st.info = null; box.querySelector('.rm-info')?.remove(); clearTimeout(tm); tm = setTimeout(mostra, 140); };
         box.querySelectorAll('[data-f="nome"],[data-f="dose"]').forEach((i) => (i.onchange = () => { ler(); const sm = box.querySelector('.fm-sum'); if (sm) sm.outerHTML = resumo(); }));
       };
       bind();
@@ -159,7 +179,7 @@ function editaRemedio(r, depois, repor = false) {
       s.el.querySelector('[data-ok]').onclick = () => {
         ler();
         if (!st.nome) { toast('Escreva o nome do remédio.'); box.querySelector('[data-f="nome"]').focus(); return; }
-        const novo = { ...(r || {}), kind: 'remedio', nome: st.nome, dose: st.dose, intervaloH: st.intervaloH, inicio: st.inicio || '08:00', dias: st.continuo ? '' : st.dias, estoque: st.temEstoque ? st.estoque : '', porDose: st.porDose, avisarDias: st.avisarDias, discreto: st.discreto, desde: r?.desde || todayKey(), hist: r?.hist || [] };
+        const novo = { ...(r || {}), kind: 'remedio', nome: st.nome, dose: st.dose, intervaloH: st.intervaloH, inicio: st.inicio || '08:00', dias: st.continuo ? '' : st.dias, estoque: st.temEstoque ? st.estoque : '', porDose: st.porDose, avisarDias: st.avisarDias, discreto: st.discreto, info: st.info || null, desde: r?.desde || todayKey(), hist: r?.hist || [] };
         if (r && String(r.dias ?? '') !== String(novo.dias)) novo.desde = todayKey(); // mudou a duração: conta a partir de hoje
         savePersonal(novo); s.close(); toast('Salvo ✓ Os avisos já estão agendados.'); depois && depois();
       };

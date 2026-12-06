@@ -7,6 +7,7 @@ import { novoLote } from './lixeira-core.js';
 import { store } from './store.js';
 import { todayKey, addDays, esc } from './utils.js';
 import { openSheet, sheetHead, toast } from './components.js';
+import { capa, vazio as ilustraVazio } from './secoes.js';
 import { icon } from './icons.js';
 import { numeroBR, reaisTxt } from './frase-conta.js';
 import { sininho, vivo, alive } from './sininho.js';
@@ -435,6 +436,7 @@ export function openFinancas() {
     const temSaldo = A.si || r.L.length;
     return `${sheetHead('', { left: `<button class="btn-text" data-hist>${icon('clock', 18)} Histórico</button>`, right: `<button class="iconbtn" data-olho aria-label="${oculto ? 'Mostrar valores' : 'Esconder valores'}">${icon(oculto ? 'eyeoff' : 'eye', 20)}</button>` })}
     <div class="page page--sheet fz v2">
+      ${capa('financas', '')}
       <div class="sd3-top fz2-top"><small>Financeiro · ${icon('lock', 12)} só você vê</small>
         <div class="fz2-mes"><h1 class="sd3-top__t">${esc(mesN)} <span>${esc(anoN)}</span></h1><button class="iconbtn" data-m="-1" aria-label="Mês anterior">${icon('left', 18)}</button><button class="iconbtn" data-m="1" aria-label="Próximo mês">${icon('right', 18)}</button></div></div>
 
@@ -452,6 +454,7 @@ export function openFinancas() {
       </div>
       <button class="cz4-row fz__auto" data-auto><span class="cz4-ic" style="--c:#0E8C8A">${icon('download', 17)}</span><span class="cz4-row__t"><b>Trazer do banco, sem digitar</b><small>Extrato, fatura ou notificação do Nubank, Inter, Mercado Pago…</small></span>${icon('right', 16)}</button>
 
+      ${vazio ? ilustraVazio('financas', 'Nenhum lançamento ainda', 'Anote o saldo, as contas e o que entra: eu organizo o mês e aviso antes de vencer.') : ''}
       ${vazio ? `<section class="fz__card fz__comeca"><h3>Comece em 3 toques</h3>
         <button data-saldo2>${tile('bank', '#0E8C8A')}<span><b>Quanto tenho hoje</b><small>some todas as contas</small></span>${icon('right', 16)}</button>
         <button data-renda>${tile('briefcase', '#12A150')}<span><b>Meu salário / renda</b><small>cai sozinho todo mês</small></span>${icon('right', 16)}</button>

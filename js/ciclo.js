@@ -6,6 +6,7 @@ import { store } from './store.js';
 import { CONFIG } from '../config.js';
 import { todayKey, addDays, esc, diffDays } from './utils.js';
 import { openSheet, sheetHead, toast, confirmDialog, chooseDialog } from './components.js';
+import { capa } from './secoes.js';
 import { icon } from './icons.js';
 import { sininho, vivo, alive } from './sininho.js';
 import { METODOS, metodoDe, semMenstruarOk, pausaDoMetodo, avisosDoMetodo, anosDoMetodo, orientaEsquecimento, nomeSinal } from './ciclo-saude.js';
@@ -252,6 +253,7 @@ export function openCiclo() {
     const CU = cuidados(), cuOk = CU.filter((c) => !c.atrasado).length;
     return `${sheetHead('')}
     <div class="page page--sheet fz cz v2">
+      ${capa('ciclo', '')}
       <div class="sd3-top"><small>${esc(data)} · ${icon('lock', 12)} só você vê</small><h1 class="sd3-top__t">Meu ciclo</h1></div>
       ${cardConversa()}
       <section class="cz3-hero cz4-hero" style="--g:${cor}">
