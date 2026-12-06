@@ -4,7 +4,8 @@
    com o resultado — transparente e justo, para gerar uma competição saudável.
    Só o modo Trabalho compartilhado entra aqui: o modo Pessoal de cada um continua privado. */
 import { store } from '../store.js';
-import { openSheet, sheetHead, avatar } from '../components.js';
+import { openSheet, sheetHead, avatar, chooseDialog, toast } from '../components.js';
+import { metaConjunta, METAS } from '../dupla.js';
 import { icon } from '../icons.js';
 import { esc, todayKey, addDays, fmtTime } from '../utils.js';
 
@@ -58,6 +59,8 @@ export function openTeamBoard() {
       <div class="seg3 tboard__seg">${[['semana', 'Esta semana'], ['passada', 'Semana passada'], ['mes', 'Este mês']].map(([k, l]) => `<button class="seg3__btn${period === k ? ' is-on' : ''}" data-period="${k}"><b>${l}</b></button>`).join('')}</div>
       <p class="tboard__sub">${esc(label)} · só compromissos de trabalho que já venceram contam</p>
       ${meRow >= 0 && list[meRow].due ? `<div class="tboard__me">${meRow === 0 ? '🏆 Você está em <b>1º lugar</b>! Continue assim.' : `Você está em <b>${meRow + 1}º</b>. ${list[0].pct - (list[meRow].pct || 0) > 0 ? `Faltam ${list[0].pct - list[meRow].pct} pontos percentuais para alcançar ${esc(list[0].m.name)}.` : 'Empatado com o 1º lugar!'}`}</div>` : ''}
+      ${(() => { const meta = store.state.settings?.find((x) => x.id === 'meta-equipe')?.pct, mc = metaConjunta(list, meta);
+        return `<button class="tboard__meta${mc.bateu ? ' is-ok' : ''}" data-meta><span>🎯</span><span><b>${mc.meta ? `Meta da equipe: ${mc.meta}%` : 'Criar uma meta da equipe'}</b><small>${mc.meta ? (mc.pct == null ? 'Nada vencido ainda no período' : mc.bateu ? `Vocês estão em ${mc.pct}%: meta batida! 🎉` : `Vocês estão em ${mc.pct}%. Juntos, concluam no horário o que falta.`) : 'Uma porcentagem de cumprimento para todos juntos. Toque para escolher.'}</small></span></button>`; })()}
       <div class="tboard__rows">${list.map((x, i) => `<div class="tbr${open === x.m.id ? ' is-open' : ''}">
         <button class="tbr__top" data-who="${esc(x.m.id)}">
           <span class="tbr__pos tbr__pos--${i < 3 && x.due ? i + 1 : 0}">${x.due ? i + 1 : '–'}</span>
@@ -77,6 +80,12 @@ export function openTeamBoard() {
     html: html(),
     onMount: (x) => {
       x.el.querySelectorAll('[data-period]').forEach((b) => (b.onclick = () => { period = b.dataset.period; open = null; x.set(html()); }));
+      const mb = x.el.querySelector('[data-meta]'); if (mb) mb.onclick = async () => {
+        const v = await chooseDialog({ title: 'Meta da equipe na semana', options: [...METAS.map((p) => ({ label: `${p}% cumprido no horário`, value: String(p) })), { label: 'Sem meta', value: '0' }] });
+        if (v == null) return;
+        await store.upsert('settings', { id: 'meta-equipe', pct: Number(v) || null });
+        toast(Number(v) ? `Meta de ${v}% para todos. Na sexta eu aviso se estiver faltando.` : 'Meta removida.'); x.set(html());
+      };
       x.el.querySelectorAll('[data-who]').forEach((b) => (b.onclick = () => { open = open === b.dataset.who ? null : b.dataset.who; x.set(html()); }));
     },
   });

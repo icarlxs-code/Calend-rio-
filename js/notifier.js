@@ -7,6 +7,8 @@ import { piadaFixa } from './humor.js';
 import { folga } from './habito.js';
 import { store } from './store.js';
 import { semAvisoEv } from './limite.js';
+import { cobrancaParceiro, metaConjunta, avisoMeta, podeTocar, msgToque } from './dupla.js';
+import { teamScores } from './views/teamboard.js';
 import { limitado, hasPro } from './billing.js';
 import { WORK } from './constants.js';
 import { api, server } from './avisos.js';
@@ -160,6 +162,16 @@ export function buildSchedule(now = Date.now()) {
       }));
     }
   });
+  // Dupla/Equipe: cobrança mútua (o parceiro fica sabendo do que venceu e não foi concluído) e meta conjunta da semana
+  try {
+    const time = store.team.map((m) => m.id);
+    items.push(...cobrancaParceiro(evs, time, { now, allowedFor, nameOf }));
+    const meta = store.state.settings?.find((x) => x.id === 'meta-equipe')?.pct;
+    if (meta && time.length > 1) {
+      const t = todayKey(), seg = addDays(t, -((new Date(`${t}T12:00`).getDay() + 6) % 7)), sexta = addDays(seg, 4);
+      items.push(...avisoMeta(metaConjunta(teamScores(seg, addDays(seg, 6), now), meta), sexta, time, now));
+    }
+  } catch (e) { console.warn('dupla', e); }
   // resumo do dia (8h) e da véspera (20h)
   for (let i = 0; i < 4; i++) {
     const day = addDays(todayKey(), i);
@@ -224,3 +236,14 @@ export const syncSchedule = debounce(async () => {
 }, 3000);
 
 export { isPostType };
+
+/* "Lembrar o parceiro": aviso na hora para quem é responsável (no máximo 1 a cada 30 min por compromisso e pessoa) */
+const TOQUES = 'lembra.toques';
+export async function lembrarParceiro(ev, para, now = Date.now()) {
+  let log = {}; try { log = JSON.parse(localStorage.getItem(TOQUES) || '{}'); } catch { /* ok */ }
+  if (!podeTocar(log, ev.id, para, now)) return { erro: 'Você já lembrou há pouco. Dá um tempinho 😉' };
+  const r = await notify([para], msgToque(nameOf(store.me), semNome(ev)), `toque-${ev.id}`, `./#/e/${ev.id}`);
+  if (r && r.error) return { erro: r.error };
+  log[`${ev.id}|${para}`] = now; try { localStorage.setItem(TOQUES, JSON.stringify(log)); } catch { /* ok */ }
+  return { ok: true };
+}

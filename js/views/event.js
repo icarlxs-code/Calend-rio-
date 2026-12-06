@@ -53,6 +53,7 @@ function detailHtml(id) {
     <div class="seg seg--status"${mine || store.canComplete(e) ? '' : ' hidden'}>
       ${STATUS_ORDER.map((s) => `<button class="seg__btn${e.status === s ? ' is-on' : ''} st-${s}" data-status="${s}">${s === 'feito' ? icon('check', 14) : ''}${STATUS[s].label}</button>`).join('')}
     </div>
+    ${store.team.length > 1 && store.mode === 'cloud' && e.status !== 'feito' && e.status !== 'cancelado' ? (e.assignees || []).filter((m) => m && m !== store.me && store.member(m)).map((m) => `<button class="btn btn--soft btn--sm toquebtn" data-toque="${esc(m)}">👋 Lembrar ${esc((store.member(m).name || '').split(' ')[0])}</button>`).join('') : ''}
 
     ${e.status === 'feito' && (e.assignees || []).concat(e.createdBy).includes(store.me) && store.mode === 'cloud' ? `<button class="storybtn" data-act="story"><span class="storybtn__ic">${icon('camera', 20)}</span>${(() => { const P = previewStory('w', `e:${e.id}`); return P.ja ? '<span><b>Postar outro story</b><small>O bônus dessa você já ganhou ✔️ · some em 24 h</small></span></button>' : `<span><b>Postar story do que você fez</b><small>${P.got ? `+${P.total} XP agora` : 'Foto tirada agora'}${P.badges[0] ? ` · desbloqueia “${esc(P.badges[0].name())}”` : P.lv1 > P.lv0 ? ` · sobe pro nível ${P.lv1}` : ' · XP em dobro'} · some em 24 h</small></span><i class="storybtn__x2">2×</i></button>`; })()}` : ''}
     <ul class="rows">
@@ -95,6 +96,13 @@ function mountDetail(api, id) {
     const b = el.querySelector(`[data-act="${name}"]`);
     if (b) b.onclick = fn;
   };
+  el.querySelectorAll('[data-toque]').forEach((b) => (b.onclick = async () => {
+    b.disabled = true;
+    const { lembrarParceiro } = await import('../notifier.js');
+    const r = await lembrarParceiro(store.event(id), b.dataset.toque);
+    toast(r.ok ? `Pronto: ${store.member(b.dataset.toque)?.name?.split(' ')[0] || 'a pessoa'} recebeu o lembrete 👋` : r.erro);
+    if (!r.ok) b.disabled = false;
+  }));
   act('edit', () => openEventEditor({ id }));
   act('story', () => { const e = store.event(id); postStory({ title: e.title || TYPES[e.type]?.label || '', ref: `e:${id}`, kind: 'w' }); });
 
