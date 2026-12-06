@@ -5062,3 +5062,15 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 :root:not([data-theme="light"]) .sheet:has(.sec-capa--financas) .fz2-hero { border-color: rgba(255,255,255,.08); background: radial-gradient(120% 90% at 100% 0%, rgba(52,216,115,.10), transparent 60%), #141716; }
 }
 .cz4-list:has(> .sec-cta:only-child) { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+
+/* Momentos: confirmação animada (GIF + frase + Continuar) */
+.momento { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 24px; background: rgba(0,0,0,.45); opacity: 0; transition: opacity .2s ease; }
+.momento.is-on { opacity: 1; } .momento.is-saindo { opacity: 0; }
+.momento__card { width: min(320px, 100%); display: grid; justify-items: center; gap: 6px; text-align: center; padding: 22px 20px 18px; border-radius: 26px; background: var(--surface, #fff); color: var(--text); box-shadow: 0 24px 60px -20px rgba(0,0,0,.5); transform: translateY(14px) scale(.96); transition: transform .28s cubic-bezier(.2,1.3,.4,1); }
+.momento.is-on .momento__card { transform: none; }
+.momento__gif { width: 140px; height: 140px; object-fit: contain; margin-bottom: 4px; }
+.momento__t { font-size: 19px; line-height: 1.25; }
+.momento__s { font-size: 14px; line-height: 1.45; color: var(--muted); }
+.momento__ok { width: 100%; margin-top: 12px; }
+.momento--calmo .momento__card { transition-duration: .5s; }
+.momento.is-parado .momento__card { transition: none; }

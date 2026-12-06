@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { capa, vazio, comoFunciona, privacidade } from './secoes.js';
 import { carrega, busca, paraQue } from './remedios-busca.js';
 import { INTERVALOS, horarios, dosesDoDia, marca, aderencia, reposicao, avisosRemedios, fimTratamento, ativoEm } from './remedios-calc.js';
+import { momento } from './momento.js';
 
 export const remedios = () => personal.items.filter((x) => x.kind === 'remedio').sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
 const agoraHM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -58,7 +59,7 @@ export function openRemedios() {
     onMount: (s) => {
       const re = () => setTimeout(() => { s.set(html()); bind(); }, 120);
       const acha = (id) => personal.items.find((x) => x.id === id);
-      const faz = (v, st) => { const [id, d, h] = v.split('|'), r = acha(id); if (!r) return; savePersonal(marca(r, d, h, st)); if (st) toast(st === 'tomei' ? 'Anotado: tomou ✓' : 'Anotado: pulou'); re(); };
+      const faz = (v, st) => { const [id, d, h] = v.split('|'), r = acha(id); if (!r) return; savePersonal(marca(r, d, h, st)); if (st === 'tomei') momento('remedio', { umaVezPorDia: true }); if (st) toast(st === 'tomei' ? 'Anotado: tomou ✓' : 'Anotado: pulou'); re(); };
       const bind = () => {
         s.el.querySelectorAll('[data-tom]').forEach((b) => (b.onclick = () => faz(b.dataset.tom, 'tomei')));
         s.el.querySelectorAll('[data-pul]').forEach((b) => (b.onclick = () => faz(b.dataset.pul, 'pulei')));

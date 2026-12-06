@@ -3,7 +3,6 @@ import { avisaApagado, listaHtml } from '../lixeira.js';
 import { ajudante, ajudanteHtml } from '../ajudante.js';
 import { postStory } from '../stories.js';
 import { previewStory } from '../game.js';
-import { okFx } from '../okfx.js';
 import { store } from '../store.js';
 import { CONFIG } from '../../config.js';
 import { ui } from '../ui.js';
@@ -21,6 +20,7 @@ import { onDone } from '../reward.js';
 import { platformIcons } from '../platforms.js';
 import { openCompanyEditor } from './companies.js';
 import { levarHtml, ligaLevar, levarLista } from '../levar.js';
+import { momento } from '../momento.js';
 
 /* ======================== DETALHE ======================== */
 export function openEventDetail(id) {
@@ -500,13 +500,13 @@ function mountEditor(api, d, original, rep) {
         activity: { notifyPartner: d.notifyPartner, kind: 'series', count: use.length, label: `${TYPES[d.type].label} ${REPEATS.find((x) => x.v === rep.mode)?.label.toLowerCase() || ''} às ${fmtTime(d.time)}`, sample: { companyId: d.companyId, date: use[0] } },
       });
       api.close();
-      okFx({ title: `${use.length} ${EV()}s marcados`, sub: `${REPEATS.find((x) => x.v === rep.mode)?.label || ''}${d.time ? ' · ' + fmtTime(d.time) : ''}`.replace(/^ · /, ''), item: { title: `${use.length} ${EV()}s`, date: use[0] } });
+      momento('evento', { titulo: `${use.length} ${EV()}s marcados!`, texto: `${REPEATS.find((x) => x.v === rep.mode)?.label || ''}${d.time ? ' · ' + fmtTime(d.time) : ''}`.replace(/^ · /, '') });
       return;
     } else {
       if (!(await checkBeforeSave(d, true, api, refreshAll))) return;
       await store.upsert('events', { ...d });
       api.close();
-      okFx({ title: `${EVc()} marcado`, sub: `${dayLabel(d.date)}${d.time ? ' · ' + fmtTime(d.time) : ''}`, item: { title: d.title || TYPES[d.type]?.label, date: d.date } });
+      momento('evento', { titulo: `${EVc()} marcado!`, texto: `${d.title || TYPES[d.type]?.label || ''} · ${dayLabel(d.date)}${d.time ? ' · ' + fmtTime(d.time) : ''}. Eu te lembro na hora certa.` });
       return;
     }
     api.close();

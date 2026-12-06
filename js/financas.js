@@ -12,6 +12,9 @@ import { icon } from './icons.js';
 import { numeroBR, reaisTxt } from './frase-conta.js';
 import { sininho, vivo, alive } from './sininho.js';
 import { plano } from './fin-cerebro.js';
+import { momento } from './momento.js';
+/* comemora conta paga: antes do vencimento, em dia ou atrasada (mas paga) */
+const momentoConta = (x) => { const t = todayKey(); if (x.tipo === 'in') return momento('dinheiro', { titulo: 'Dinheiro recebido!', texto: `${brl(x.valor)} anotados.` }); if (x.date > t) return momento('conta-antecipada'); if (x.date < t) return momento('conta-atrasada-paga'); return momento('sucesso', { titulo: 'Conta paga!', texto: 'No dia certinho.' }); };
 
 export const brl = (v) => `R$ ${Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const ultimoDia = (mk) => { const [y, m] = mk.split('-').map(Number); return new Date(y, m, 0).getDate(); };
@@ -521,7 +524,7 @@ export function openFinancas() {
         on('[data-olho]', () => { oculto = !oculto; try { localStorage.setItem('lembra.fin.oculto', oculto ? '1' : '0'); } catch { /* ok */ } desenha(); });
         on('[data-mark]', async (b) => {
           const x = resumo(mk).L.find((y) => y.id === b.dataset.mark && y.date === b.dataset.d); if (!x) return;
-          await marcar(x); toast(x.done ? 'Desmarcado' : x.tipo === 'in' ? `Recebido: ${brl(x.valor)}` : `Pago: ${brl(x.valor)}`);
+          await marcar(x); toast(x.done ? 'Desmarcado' : x.tipo === 'in' ? `Recebido: ${brl(x.valor)}` : `Pago: ${brl(x.valor)}`); if (!x.done) momentoConta(x);
           re();
         });
         on('[data-abre]', (b) => {
@@ -751,7 +754,7 @@ function novoLancamento(tipo, modo, depois) {
         const jaFoi = agora && date <= t && repeat === 'none';
         const novo = savePersonal({ title, date, time: agora || tipo === 'in' ? null : '09:00', repeat, cat: tipo === 'in' ? 'receber' : 'pagar', fin: tipo, finCat: cat, ...(outroTxt ? { finOutro: outroTxt } : {}), valor, remind: jaFoi ? 'none' : 'auto', ...(jaFoi ? { done: true } : {}), ...(repeat === 'monthly' ? { diaMes: Number(date.slice(8)) } : {}) });
         if (novo && jaFoi && saldoInfo()) { registraMov(`${novo.id}|${date}`, tipo, valor, title); a.close(); depois && depois(); return toast(`${tipo === 'in' ? 'Somado ao' : 'Descontado do'} saldo: ${brl(saldoAtual())}`); }
-        toast(`${tipo === 'in' ? 'Entrada salva' : agora ? 'Gasto salvo' : 'Conta salva'}: ${reaisTxt(valor)}`); a.close(); depois && depois();
+        toast(`${tipo === 'in' ? 'Entrada salva' : agora ? 'Gasto salvo' : 'Conta salva'}: ${reaisTxt(valor)}`); if (tipo === 'in' && agora) momento('dinheiro', { texto: `${reaisTxt(valor)} somados.` }); a.close(); depois && depois();
       };
     },
   });
@@ -824,7 +827,7 @@ export function respostaDinheiro(q) {
       const c = s.el.querySelector('[data-como]'); if (c) c.onclick = () => openComoCalcula();
       s.el.querySelectorAll('[data-mk]').forEach((b) => (b.onclick = async () => {
         const x = resumo().L.find((y) => y.id === b.dataset.mk && y.date === b.dataset.d); if (!x) return;
-        await marcar(x); b.classList.add('is-on'); b.closest('.fz__row').classList.add('is-done'); toast(x.tipo === 'in' ? `Recebido: ${brl(x.valor)}` : `Pago: ${brl(x.valor)}`);
+        await marcar(x); b.classList.add('is-on'); b.closest('.fz__row').classList.add('is-done'); toast(x.tipo === 'in' ? `Recebido: ${brl(x.valor)}` : `Pago: ${brl(x.valor)}`); momentoConta(x);
       }));
     },
   });

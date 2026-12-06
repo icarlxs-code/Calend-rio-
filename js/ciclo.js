@@ -14,6 +14,7 @@ import { estatCiclo, textoConfianca } from './ciclo-calc.js';
 import { perguntas, conselhoEvolucao, lerTexto, INCOMODA } from './ciclo-conversa.js';
 import { estado as estadoSaude } from './saude/dados.js';
 import { quadro } from './saude/quadro.js';
+import { momento } from './momento.js';
 
 const LS = 'lembra.ciclo.on';
 export function cicloLigado() {
@@ -185,6 +186,7 @@ const SINT_IC = { colica: 'bolt', humor: 'brain', cabeca: 'pulse', seios: 'heart
 const FASES = { 'menstruação': ['#E91E63', 'droplet'], folicular: ['#F18D53', 'sprout'], 'período fértil': ['#1E88E5', 'sparkle'], 'ovulação (pico fértil)': ['#1565C0', 'star'], 'lútea': ['#F57C00', 'moon'] };
 
 export function openCiclo() {
+  try { const pa = previsao(); if (pa.atraso >= 3) setTimeout(() => momento('ciclo-atrasada', { umaVezPorDia: true, titulo: `Sua menstruação está ${pa.atraso} dias atrasada` }), 700); } catch { /* sem dados */ }
   let mes = todayKey().slice(0, 7);
   const html = () => {
     const p = previsao(), t = todayKey(), hojeReg = regs().filter((x) => x.date === t), H = historico(), AL = alertasCiclo();
@@ -308,7 +310,7 @@ export function openCiclo() {
     onMount: (s) => {
       const re = () => setTimeout(() => { s.set(html()); bind(); }, 150);
       const regHoje = (t) => regs().find((x) => x.date === t && !x.menstru && !x.sexo) || null;
-      const toggleMen = (k) => { const r = regs().find((x) => x.date === k && x.menstru); if (r) removePersonal(r.id); else savePersonal({ kind: 'ciclo', date: k, menstru: true }); re(); };
+      const toggleMen = (k) => { const r = regs().find((x) => x.date === k && x.menstru); if (r) removePersonal(r.id); else { const p0 = previsao(), novo = !diasMenstru().includes(addDays(k, -1)); savePersonal({ kind: 'ciclo', date: k, menstru: true }); if (novo && p0.prox && !p0.semMenstruar && Math.abs(diffDays(p0.prox, k)) <= 3) momento('ciclo'); } re(); };
       const bind = () => {
         const m = s.el.querySelector('.fz__masc [data-snh]'); if (m) { alive(); vivo(m, { gestos: ['pisca', 'sim'], cada: [3, 7] }); }
         s.el.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { const [y, mm] = mes.split('-').map(Number); const d = new Date(y, mm - 1 + Number(b.dataset.m), 1); mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; s.set(html()); bind(); }));
@@ -879,4 +881,4 @@ export function cuidados() {
     return { ...c, feito: f || null, vence, atrasado: !f || (vence && vence < todayKey()) };
   });
 }
-export function marcaCuidado(k, data) { const it = personal.items.find((x) => x.id === 'ciclo-cuidados'); savePersonal({ id: 'ciclo-cuidados', kind: 'cuidados', feitos: { ...(it?.feitos || {}), [k]: data } }); }
+export function marcaCuidado(k, data) { const it = personal.items.find((x) => x.id === 'ciclo-cuidados'); savePersonal({ id: 'ciclo-cuidados', kind: 'cuidados', feitos: { ...(it?.feitos || {}), [k]: data } }); if (data) momento(k === 'preventivo' ? 'papanicolau' : 'sucesso', k === 'preventivo' ? {} : { titulo: 'Parabéns, você se cuidou!', texto: 'Cuidado em dia.' }); }

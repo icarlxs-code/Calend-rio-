@@ -7,6 +7,7 @@ import { openSheet, sheetHead, toast, confirmDialog } from './components.js';
 import { capa, vazio, privacidade } from './secoes.js';
 import { icon } from './icons.js';
 import { DIAS_SEM, meta, qtd, feitoEm, previstoEm, marca, alterna, ofensiva, recorde, taxa, pendenteHoje, avisosHabitos, textoFreq, feitosNaSemana, vezesSemana } from './meus-habitos-calc.js';
+import { momento } from './momento.js';
 
 export const meusHabitos = () => personal.items.filter((x) => x.kind === 'meuHabito').sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
 const fmt = (k) => `${Number(k.slice(8))}/${k.slice(5, 7)}`;
@@ -57,7 +58,7 @@ export function openHabitos() {
           const h = acha(b.dataset.chk), t = todayKey(); if (!h) return;
           const n = meta(h) > 1 ? marca(h, t, qtd(h, t) >= meta(h) ? 0 : qtd(h, t) + 1) : alterna(h, t);
           savePersonal(n);
-          if (feitoEm(n, t) && !feitoEm(h, t)) { const o = ofensiva(n, t); toast(o.n > 1 ? `Feito ✓ · ofensiva de ${o.n} ${o.unidade} 🔥` : 'Feito ✓'); }
+          if (feitoEm(n, t) && !feitoEm(h, t)) { const o = ofensiva(n, t); toast(o.n > 1 ? `Feito ✓ · ofensiva de ${o.n} ${o.unidade} 🔥` : 'Feito ✓'); momento('habito', { umaVezPorDia: true, texto: o.n > 1 ? `Ofensiva de ${o.n} ${o.unidade}. Continua assim!` : 'Primeiro dia da sua ofensiva.' }); }
           re();
         }));
         s.el.querySelectorAll('[data-hab]').forEach((b) => (b.onclick = () => abreHabito(acha(b.dataset.hab), re)));
