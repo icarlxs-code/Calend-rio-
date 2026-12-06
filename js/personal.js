@@ -504,7 +504,7 @@ export function buildPersonalSchedule(now = Date.now()) {
       if (done || it.remind === 'none') continue;
       const c = { emoji: emojiOf(it) };
       const name = `${c.emoji} ${it.title}`;
-      const url = `./#/p/${it.id}`, tag = `p-${it.id}`;
+      const url = `./#/p/${it.id}/${date}`, tag = `p-${it.id}`;
       const k = (s) => `p-${it.id}-${date}-${s}`;
       // conta a pagar: aviso na véspera, às 19h, com o valor (dá tempo de separar o dinheiro)
       if (it.cat === 'pagar' && !ehRemedio(it) && !(Number(it.valor) > 0 && personal.extraAvisos)) add(at(addDays(date, -1), '19:00'), `${c.emoji} Amanhã vence`, `${it.title}${comValor(it)}`, k('v1'), tag, url);

@@ -41,7 +41,7 @@ const firstName = () => store.member(store.me)?.name || '';
 export const tile = (ic, g, size = 40, cls = '') => `<span class="ptile ${cls}" style="--s:${size}px;--g1:${g[0]};--g2:${g[1]}">${icon(ic, Math.round(size * 0.52))}</span>`;
 const catTile = (cat, size = 40) => { const c = CATS[cat] || CATS.lembrete; return tile(c.ic, c.g, size); };
 /* ícone de cada coisa pelo que está escrito (cabelo → secador, conta de luz → lâmpada…); senão, o da categoria */
-const itemTile = (it, size = 40) => { const l = it.cat !== 'aniversario' && itemLook(it.title || '', it.note || ''); return l ? tile(l.ic, l.g, size) : catTile(it.cat, size); };
+export const itemTile = (it, size = 40) => { const l = it.cat !== 'aniversario' && itemLook(it.title || '', it.note || ''); return l ? tile(l.ic, l.g, size) : catTile(it.cat, size); };
 const listTile = (l, size = 40) => { const k = listIcon(l); return tile(k, LIST_ICONS[k].g, size); };
 
 /* ---------- peças ---------- */
@@ -391,7 +391,7 @@ export const personalActions = {
     if (b.dataset.k.slice(0, 7) !== (ui.pMonth || monthKey(todayKey()))) ui.pMonth = b.dataset.k.slice(0, 7);
     window.__calRender && window.__calRender();
   },
-  'p-open': (b) => openPersonalEditor(b.dataset.id),
+  'p-open': (b) => import('./lembrete-ver.js').then((m) => m.openLembrete(b.dataset.id, b.dataset.date) || openPersonalEditor(b.dataset.id)),
   financas: () => openFinancas(),
   ciclo: () => openCiclo(),
   remedios: () => openRemedios(),
