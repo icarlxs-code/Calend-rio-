@@ -27,20 +27,37 @@ const capaNome = (f) => `<span class="pfilme__sem" style="--h:${tom(f.t)}"><i>${
 const cartao = (f) => `<button type="button" class="pfilme" data-filme="${esc(f.t)}">${/^https:\/\/(image\.tmdb\.org|ingresso-a\.akamaihd\.net)\//.test(f.poster || '') ? `<img src="${esc(f.poster)}" alt="Cartaz de ${esc(f.t)}" loading="lazy" width="92" height="138" data-sem="${esc(f.t)}">` : capaNome(f)}<b>${esc(f.t)}</b>${f.tipo === 'estreia' ? '<small>Pré-venda</small>' : f.tipo === 'reprise' ? '<small>Reprise</small>' : ''}</button>`;
 
 /* liga a fileira de cartazes ao campo "Filme": filtra enquanto digita, toque preenche */
-export function ligaFilmes(box, input, aoEscolher) {
+const ehPoster = (u) => /^https:\/\/(image\.tmdb\.org|ingresso-a\.akamaihd\.net)\//.test(u || '');
+export const capaFilme = (t, poster, cls = '') => (ehPoster(poster) ? `<img class="${cls}" src="${esc(poster)}" alt="Cartaz de ${esc(t)}" loading="lazy" data-sem="${esc(t)}">` : capaNome({ t }));
+
+/* liga o campo "Filme": cartazes para escolher; depois de escolher, vira um cartão com o cartaz e "Trocar" */
+export function ligaFilmes(box, input, aoEscolher, { sel, posterInput } = {}) {
   if (!box || !input) return;
   let lista = [];
+  const escolhido = (t) => lista.find((f) => norm(f.t) === norm(t));
+  const mostraSel = () => {
+    const t = input.value.trim();
+    if (!sel || !t) { if (sel) sel.hidden = true; input.hidden = false; return false; }
+    const f = escolhido(t), poster = posterInput?.value || f?.poster || '';
+    if (posterInput && f?.poster) posterInput.value = f.poster;
+    sel.innerHTML = `${capaFilme(t, poster, 'pfsel__img')}<span class="pfsel__t"><small>${f?.tipo === 'reprise' ? 'Reprise' : f?.tipo === 'estreia' ? 'Pré-venda' : 'Seu filme'}</small><b>${esc(t)}</b></span><button type="button" class="pfsel__x" data-trocar>Trocar</button>`;
+    sel.hidden = false; input.hidden = true; box.hidden = true;
+    return true;
+  };
   const desenha = () => {
     const q = norm(input.value).trim();
-    if (q && lista.some((f) => norm(f.t) === q)) { box.innerHTML = ''; box.hidden = true; return; }
+    if (q && escolhido(input.value)) { box.innerHTML = ''; box.hidden = true; return; }
     const L = (q ? lista.filter((f) => norm(f.t).includes(q) || norm(f.o).includes(q)) : lista).slice(0, q ? 30 : 40);
     box.innerHTML = L.length ? `<p class="pfilmes__h">${q ? 'Achei em cartaz' : 'Em cartaz agora'} · toque para escolher</p><div class="pfilmes__row">${L.map(cartao).join('')}</div>`
       : q ? '<p class="pfilmes__h">Não está na lista? Pode deixar escrito do seu jeito.</p>' : '';
     box.hidden = !box.innerHTML;
   };
-  box.addEventListener('click', (e) => { const b = e.target.closest('[data-filme]'); if (!b) return; input.value = b.dataset.filme; aoEscolher && aoEscolher(b.dataset.filme); desenha(); });
-  input.addEventListener('input', desenha);
-  // cartaz que não carregou vira só o nome
-  box.addEventListener('error', (e) => { const im = e.target; if (im.tagName === 'IMG' && im.dataset.sem) im.outerHTML = capaNome({ t: im.dataset.sem }); }, true);
-  carregaFilmes().then((L) => { lista = L; desenha(); });
+  box.addEventListener('click', (e) => { const b = e.target.closest('[data-filme]'); if (!b) return; input.value = b.dataset.filme; if (posterInput) posterInput.value = escolhido(b.dataset.filme)?.poster || ''; aoEscolher && aoEscolher(b.dataset.filme); if (!mostraSel()) desenha(); });
+  sel?.addEventListener('click', (e) => { if (!e.target.closest('[data-trocar]')) return; input.value = ''; if (posterInput) posterInput.value = ''; sel.hidden = true; input.hidden = false; desenha(); input.focus(); });
+  input.addEventListener('input', () => { if (posterInput) posterInput.value = ''; desenha(); });
+  input.addEventListener('change', () => { if (input.value.trim()) mostraSel(); });
+  const erro = (e) => { const im = e.target; if (im.tagName === 'IMG' && im.dataset.sem) im.outerHTML = capaNome({ t: im.dataset.sem }); };
+  box.addEventListener('error', erro, true); sel?.addEventListener('error', erro, true);
+  if (input.value.trim()) mostraSel();
+  carregaFilmes().then((L) => { lista = L; if (!(input.value.trim() && mostraSel())) desenha(); });
 }

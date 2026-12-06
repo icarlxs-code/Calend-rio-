@@ -5158,3 +5158,33 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .pfilme__sem { display: flex; align-items: flex-end; padding: 10px 8px; box-sizing: border-box; border: 0 !important; background: linear-gradient(160deg, hsl(var(--h) 55% 32%), hsl(calc(var(--h) + 40) 60% 14%)) !important; }
 .pfilme__sem i { font: 800 14px/1.15 var(--font-display, inherit); font-style: normal; color: #fff; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
 .pfilme:has(.pfilme__sem) > b { visibility: hidden; height: 0; }
+/* Ingresso no Anotar: cartão de bilhete */
+.ping__h { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.ping__h svg { align-self: center; color: var(--accent, #FF7A1A); }
+.ping__h b { font-size: 16px; }
+.ping__h small { font-size: 12.5px; color: var(--text-3); }
+.ping__card { display: grid; gap: 10px; padding: 14px; border-radius: 22px; background: var(--surface); border: 1.5px dashed var(--line); }
+.ping__sep { height: 0; border-top: 1.5px dashed var(--line); margin: 2px -14px; }
+.ping__row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ping__f { display: grid; gap: 4px; padding: 9px 12px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); }
+.ping__f small { font: 700 11px/1 var(--font-body); text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); }
+.ping__f input { width: 100%; min-width: 0; border: 0; background: none; padding: 0; font: 600 18px/1.2 var(--font-body); color: var(--text); outline: none; }
+.ping__f input::placeholder { color: var(--text-3); font-weight: 500; opacity: .7; }
+.ping__f:focus-within { border-color: var(--accent, #FF7A1A); }
+.pfsel { display: flex; align-items: center; gap: 12px; }
+.pfsel__img, .pfsel .pfilme__sem { flex: none; width: 64px !important; height: 96px !important; border-radius: 10px; object-fit: cover; padding: 6px; }
+.pfsel__img { padding: 0; }
+.pfsel .pfilme__sem i { font-size: 11px; }
+.pfsel__t { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.pfsel__t small { font: 700 11px/1 var(--font-body); text-transform: uppercase; letter-spacing: .06em; color: var(--accent, #FF7A1A); }
+.pfsel__t b { font-size: 19px; line-height: 1.15; }
+.pfsel__x { flex: none; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: 600 13px/1 var(--font-body); }
+.fgroup.is-pede .input { border-color: var(--accent, #FF7A1A); }
+.lv-ing__top { display: flex; gap: 12px; align-items: center; }
+.lv-ing__img, .lv-ing__top .pfilme__sem { flex: none; width: 70px !important; height: 104px !important; border-radius: 10px; object-fit: cover; padding: 6px; }
+.lv-ing__img { padding: 0; }
+.lv-ing__top .pfilme__sem i { font-size: 11px; }
+.lv-ing__l { display: block; margin-top: 2px; font-size: 14px; color: var(--text-2); }
+.ping, .ping__card, .ping__card > * { min-width: 0; }
+.ping__card .pfilmes__row { margin: 0 -14px; padding: 0 14px 4px; }
+.ping__card .pfilmes { overflow: hidden; margin: 0 -14px; padding: 0 14px; }
