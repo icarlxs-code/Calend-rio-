@@ -137,9 +137,9 @@ export function renderToday() {
       acts: prim(`data-action="toggle-done" data-id="${alvo.id}"`, `${icon('check', 18)} Concluir`) + sec(`data-action="adiar-1h" data-id="${alvo.id}"`, 'Adiar 1 h') };
   } else F = { mood: 'comemora', lbl: `${greeting()}${me ? ', ' + me.name : ''}`, tit: 'Dia 100%! 🏆', sub: 'Tudo feito. Que tal deixar amanhã pronto?', acts: prim(`data-action="new-event" data-date="${amanha}"`, 'Planejar amanhã') };
   const atalhos = F.vazio ? `<div class="foco__atalhos">
-      <button data-action="new-event-preset" data-title="Tomar remédio" data-time="08:00" data-date="${date}">💊 Tomar remédio <b>08:00</b></button>
-      <button data-action="new-event-preset" data-title="Pagar uma conta" data-date="${date === today ? amanha : date}">💸 Pagar uma conta <b>${date === today ? 'amanhã' : ''}</b></button>
-      <button data-action="new-event-preset" data-title="Aniversário de alguém" data-date="${date}">🎂 Aniversário de alguém</button>
+      <button data-action="new-event-preset" data-title="Reunião" data-time="09:00" data-date="${date}">🤝 Reunião <b>09:00</b></button>
+      <button data-action="new-event-preset" data-title="Ligar para cliente" data-time="14:00" data-date="${date}">📞 Ligar para cliente <b>14:00</b></button>
+      <button data-action="new-event-preset" data-title="Prazo de entrega" data-date="${date === today ? amanha : date}">📦 Prazo de entrega <b>${date === today ? 'amanhã' : ''}</b></button>
     </div>` : '';
   const prog = evs.length ? `<button class="foco__prog" data-action="toggle-types" aria-expanded="${!!ui.showTypes}">
       <span>${done} de ${evs.length} ${date === today ? 'hoje' : ''}</span><i class="foco__bar"><b style="width:${pct}%"></b></i>${dias >= 1 ? `<span>🔥 ${dias} ${dias === 1 ? 'dia' : 'dias'}</span>` : ''}

@@ -519,6 +519,10 @@ export function buildPersonalSchedule(now = Date.now()) {
     }
   }
   // dinheiro: contas (3 dias antes, véspera, no dia, atrasada) e entradas (véspera e no dia), inclusive salário e empresas
+  // Hábitos (módulo próprio): lembrete só se ainda não marcou, sem dizer qual
+  if (personal.extraAvisosHabitos && prefs.reminders !== false) try { for (const a of personal.extraAvisosHabitos(now)) add(a.at, a.title, a.body, a.id, a.tag, a.url); } catch (e) { console.warn('avisos hábitos', e); }
+  // Remédios (módulo próprio): dose na hora e 30 min depois se não marcou, e aviso de reposição — sempre sem o nome
+  if (personal.extraAvisosRemedios && prefs.reminders !== false) try { for (const a of personal.extraAvisosRemedios(now)) add(a.at, a.title, a.body, a.id, a.tag, a.url); } catch (e) { console.warn('avisos remédios', e); }
   if (personal.extraAvisosCiclo) try { for (const a of personal.extraAvisosCiclo(now)) add(a.at, a.title, a.body, a.id, a.tag, a.url); } catch (e) { console.warn('avisos ciclo', e); }
   // Minha saúde: check-in discreto (a tela bloqueada só mostra "Como você está hoje?"). Frequência adaptativa:
   // com sintoma ativo, todo dia; sem, a cada 3 dias; se ela não responde há 2 semanas, uma vez por semana.

@@ -360,6 +360,8 @@ const actions = {
   plans: () => openPlans(),
   financas: () => import('./financas.js').then((m) => m.openFinancas()),
   ciclo: () => import('./ciclo.js').then((m) => m.openCiclo()),
+  remedios: () => import('./remedios.js').then((m) => m.openRemedios()),
+  habitos: () => import('./meus-habitos.js').then((m) => m.openHabitos()),
   'ciclo-liga': () => import('./ciclo.js').then((m) => { m.ligaCiclo(true); m.openCiclo(); }),
   'gratis-info': () => openSheet({ className: 'sheet--dialog', html: `<div class="dialog gratisdlg">
       <span class="gratisdlg__ic">${icon('gift', 30)}</span>
@@ -905,6 +907,8 @@ function openDeepLink(hash = location.hash, tries = 0) {
     return true;
   }
   if (/^#\/ciclo$/.test(hash || '')) { history.replaceState(null, '', location.pathname + location.search); window.PautaIntro && window.PautaIntro.finish(); import('./ciclo.js').then((m) => m.openCiclo()); return true; }
+  if (/^#\/habitos$/.test(hash || '')) { history.replaceState(null, '', location.pathname + location.search); window.PautaIntro && window.PautaIntro.finish(); import('./meus-habitos.js').then((m) => m.openHabitos()); return true; }
+  if (/^#\/remedios$/.test(hash || '')) { history.replaceState(null, '', location.pathname + location.search); window.PautaIntro && window.PautaIntro.finish(); import('./remedios.js').then((m) => m.openRemedios()); return true; }
   if (/^#\/saude$/.test(hash || '')) { history.replaceState(null, '', location.pathname + location.search); window.PautaIntro && window.PautaIntro.finish(); import('./saude/tela.js').then((m) => m.openSaude()); return true; }
   if (/^#\/stories$/.test(hash || '')) { history.replaceState(null, '', location.pathname + location.search); import('./stories.js').then((m) => m.openStoriesFeed()); return true; }
   const fr = /^#\/frase\/([A-Za-z0-9-]{3,40})$/.exec(hash || '');
@@ -1374,10 +1378,10 @@ function startApp() {
   import('./rede.js').then((r) => r.repintaRede()).catch(() => {});
   window.addEventListener('lembra:recusada', () => toast('Uma alteração não foi aceita pela nuvem. Ela continua guardada neste aparelho.', { ms: 6000 }));
   startPersonal();
-  Promise.all([import('./financas.js'), import('./ciclo.js')]).then(() => window.dispatchEvent(new Event('lembra:done'))).catch((e) => console.warn('financeiro', e)); // avisos de contas e "descontar do saldo?"
+  Promise.all([import('./financas.js'), import('./ciclo.js'), import('./remedios.js'), import('./meus-habitos.js')]).then(() => window.dispatchEvent(new Event('lembra:done'))).catch((e) => console.warn('financeiro', e)); // avisos de contas e "descontar do saldo?"
   import('./stories.js').then((m) => m.ligaPuxar()).catch(() => {}); // puxar da esquerda abre a câmera do story
   import('./motion/auto.js').catch((e) => console.warn('animações', e));
-  personal.onSaved = (b, a) => { if (a && (['renda', 'saldo', 'ciclo', 'movs', 'vida', 'cuidados', 'finImport', 'cicloConfirma', 'cicloMetodo', 'cicloConversa'].includes(a.kind) || a.fin || Number(a.valor) > 0 || a.cat === 'pagar' || a.cat === 'receber')) return; /* dinheiro não vira foto/story nem XP */ import('./rank.js').then((r) => r.rankPersonal(b, a)); import('./game.js').then((gm) => gm.onPersonal(b, a)).catch(() => {}); };
+  personal.onSaved = (b, a) => { if (a && (['renda', 'saldo', 'ciclo', 'movs', 'vida', 'cuidados', 'finImport', 'cicloConfirma', 'cicloMetodo', 'cicloConversa', 'cicloPilula', 'remedio', 'meuHabito'].includes(a.kind) || a.fin || Number(a.valor) > 0 || a.cat === 'pagar' || a.cat === 'receber')) return; /* dinheiro não vira foto/story nem XP */ import('./rank.js').then((r) => r.rankPersonal(b, a)); import('./game.js').then((gm) => gm.onPersonal(b, a)).catch(() => {}); };
   // conquistas: XP, níveis e emblemas (concluir, marcar, bilhetes); começa depois que a agenda carregou
   store.hooks.game = (b, a) => {
     // uso (só contagem): compromisso criado / concluído

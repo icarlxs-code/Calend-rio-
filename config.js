@@ -19,7 +19,7 @@ export const CONFIG = {
   legalName: 'Lembra',
   // Lei do comércio eletrônico (Decreto 7.962/2013): quem vende online mostra CPF ou CNPJ e um endereço.
   // Preencha antes de anunciar, ex.: legalId: '', legalAddress: ''.
-  legalId: '',
+  legalId: '190.165.537-70',
   legalAddress: '',
   // WhatsApp de atendimento (só números, com DDI e DDD), ex.: '5521999998888'. Aparece na página de apresentação e nos Ajustes.
   supportWhatsapp: '',

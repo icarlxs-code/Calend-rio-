@@ -24,7 +24,7 @@ export const METODOS = [
   { id: 'inj-mensal', nome: 'Injeção mensal', grupo: 'Injeção', sangra: 'normal', dias: 30, txt: 'Costuma vir um sangramento por mês. A próxima dose é a cada 30 dias (confirme a janela com seu médico).' },
   { id: 'inj-tri', nome: 'Injeção trimestral', grupo: 'Injeção', sangra: 'pode-parar', dias: 90, txt: 'Muitas mulheres param de menstruar depois de algumas doses: é esperado. A dose é a cada 3 meses.' },
   { id: 'implante', nome: 'Implante no braço', grupo: 'Longa duração', sangra: 'pode-parar', anos: 3, txt: 'O mais comum é sangrar pouco ou de vez em quando; algumas param. Vale por 3 anos (confirme com seu médico).' },
-  { id: 'chip', nome: 'Chip hormonal (ex.: "chip da beleza")', grupo: 'Longa duração', sangra: 'pode-parar', txt: 'Esses implantes hormonais costumam parar a menstruação. Atenção: nem todo "chip" é anticoncepcional — confirme com seu médico se ele protege contra gravidez.' },
+  { id: 'chip', nome: 'Chip hormonal (ex.: "chip da beleza")', grupo: 'Longa duração', sangra: 'pode-parar', validade: true, txt: 'Esses implantes hormonais costumam parar a menstruação. Atenção: nem todo "chip" é anticoncepcional — confirme com seu médico se ele protege contra gravidez.' },
   { id: 'siu', nome: 'DIU hormonal', grupo: 'Longa duração', sangra: 'pode-parar', anos: 5, txt: 'O fluxo diminui bastante e muitas param de menstruar: é esperado. A validade varia de 3 a 8 anos conforme o modelo.' },
   { id: 'anel', nome: 'Anel vaginal', grupo: 'Outros', sangra: 'pausa', ciclo: [21, 7], txt: '3 semanas com o anel, 1 semana sem: a menstruação vem na semana sem.' },
   { id: 'adesivo', nome: 'Adesivo', grupo: 'Outros', sangra: 'pausa', ciclo: [21, 7], semanal: true, txt: 'Troca 1 vez por semana por 3 semanas e faz 1 semana de pausa, quando vem a menstruação.' },
@@ -48,12 +48,35 @@ export function pausaDoMetodo(cfg, hoje) {
 }
 
 /** avisos do método: todos discretos (a tela de bloqueio não conta o que é: nada de pílula, anel, adesivo, menstruação) */
+/** validade em anos: a que ela informou (chip hormonal) ou a do método (DIU, implante) */
+export function anosDoMetodo(cfg) {
+  const m = metodoDe(cfg?.id), n = Number(cfg?.anos);
+  return n > 0 && n <= 15 ? n : m.anos || null;
+}
+
+/* ---------- esqueceu a pílula? (NHS: "What should I do if I miss a pill?"; confira sempre a bula) ---------- */
+export function orientaEsquecimento(metodoId, { atrasoH = 24, seguidas = 1, restamNaCartela = null } = {}) {
+  const m = metodoDe(metodoId);
+  if (!m.diario) return null;
+  if (m.id === 'minipilula') {
+    if (atrasoH < 3) return { grave: false, passos: ['Tome agora e siga no horário de sempre. Menos de 3 h de atraso (12 h no caso do desogestrel) ainda conta como em dia.'] };
+    return { grave: true, passos: ['Tome a pílula esquecida assim que lembrar (só uma, mesmo que tenha esquecido mais) e a próxima no horário de sempre, mesmo que sejam 2 no mesmo dia.', 'Use camisinha nos próximos 2 dias.', 'Se teve relação sem proteção desde o esquecimento, procure a pílula do dia seguinte.'] };
+  }
+  if (seguidas <= 1 && atrasoH < 48) return { grave: false, passos: ['Tome a esquecida agora, mesmo que sejam 2 no mesmo dia, e siga a cartela normalmente.', 'Esquecer 1 pílula (menos de 48 h desde a última) não tira a proteção.'] };
+  const passos = ['Tome a última esquecida agora (deixe as outras esquecidas de lado) e siga a cartela no horário de sempre, mesmo que sejam 2 no mesmo dia.', 'Use camisinha nos próximos 7 dias.'];
+  if (m.cartela) passos.push(restamNaCartela != null && restamNaCartela <= 7 ? 'Restam 7 pílulas ou menos na cartela: emende a próxima cartela sem fazer a pausa.' : 'Se restarem 7 pílulas ou menos na cartela, emende a próxima sem fazer a pausa.');
+  passos.push('Se esqueceu na 1ª semana da cartela e teve relação sem proteção, procure a pílula do dia seguinte.');
+  return { grave: true, passos };
+}
+
 export function avisosDoMetodo(cfg, hoje, dias = 8) {
   const m = metodoDe(cfg?.id), out = [];
   if (!cfg || m.id === 'nenhum') return out;
   const p = pausaDoMetodo(cfg, hoje);
+  const tomadas = new Set(cfg.tomadas || []);
   if (m.diario && cfg.hora) for (let i = 0; i < dias; i++) {
     const d = mais(hoje, i);
+    if (tomadas.has(d)) continue; // já marcou "tomei hoje": não precisa lembrar
     if (p) { const q = pausaDoMetodo(cfg, d); if (q && q.emPausa) continue; }
     out.push({ dia: d, hora: cfg.hora, titulo: '💗 Seu cuidado diário', texto: 'Está na hora. Toque para marcar que já fez.', id: `met-dia-${d}` });
   }
@@ -70,8 +93,9 @@ export function avisosDoMetodo(cfg, hoje, dias = 8) {
     out.push({ dia: mais(prox, -antes), hora: '10:00', titulo: '💉 Próxima dose chegando', texto: `Sua próxima dose é em ${antes} dias (${+prox.slice(8)}/${prox.slice(5, 7)}). Já deixa marcado.`, id: `met-dose-a-${prox}` });
     out.push({ dia: prox, hora: '09:00', titulo: '💉 Dia da dose', texto: 'Hoje é o dia da sua próxima dose. Atrasar pode diminuir a proteção.', id: `met-dose-${prox}` });
   }
-  if (m.anos && cfg.colocado) {
-    const vence = mais(cfg.colocado, Math.round(m.anos * 365.25));
+  const anos = anosDoMetodo(cfg);
+  if (anos && cfg.colocado) {
+    const vence = mais(cfg.colocado, Math.round(anos * 365.25));
     out.push({ dia: mais(vence, -60), hora: '10:00', titulo: '🗓️ Validade chegando', texto: 'Um cuidado seu vence em 2 meses. Toque para ver e marcar a consulta.', id: `met-val-${vence}` });
   }
   return out.filter((a) => a.dia >= hoje);
