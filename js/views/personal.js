@@ -5,6 +5,7 @@ import { avisaApagado, listaHtml } from '../lixeira.js';
 import { numeroBR, reaisTxt } from '../frase-conta.js';
 import { cartaoFinancas, openFinancas } from '../financas.js';
 import { cartaoCiclo, openCiclo } from '../ciclo.js';
+import { themeCard } from './settings.js';
 import { cartaoRemedios, openRemedios } from '../remedios.js';
 import { cartaoHabitos, openHabitos } from '../meus-habitos.js';
 import { disposicao, acessorios, fraseDaHora } from '../hora.js';
@@ -229,8 +230,6 @@ function renderLists() {
   <div class="page ppage">
     <button class="pmemocard" data-action="ptab" data-tab="p-notas">${tile('note', ['#FFB86B', '#FF7A59'], 44)}
       <span><strong>Notas</strong><small>${memos.length ? `Última: ${esc(memos[0].text.slice(0, 48))}` : 'O que você fez ou onde deixou as coisas, com dia e hora'}</small></span>${icon('right', 16)}</button>
-    <button class="pmemocard" data-action="minhas-frases">${tile('sparkles', ['#FFB347', '#E85A0C'], 44)}
-      <span><strong>Minhas frases</strong><small>As frases das notificações, prontas para postar</small></span>${icon('right', 16)}</button>
     ${lists.length ? `<div class="pgrid">${lists.map(listCard).join('')}<button class="plistcard plistcard--new" data-action="p-newlist">${icon('plus', 22)}<strong>Nova lista</strong></button></div>`
       : emptyCard('listcheck', 'Suas listas', 'Mercado, coisas pra fazer, ideias, presentes… tudo num lugar só, sem data.')}
     ${presets.length ? section('Começar rápido', `<div class="pchips">${presets.map((p) => `<button class="pchip" data-action="p-newlist" data-name="${esc(p.name)}" data-ic="${p.ic}">${tile(p.ic, LIST_ICONS[p.ic].g, 24)}${esc(p.name)}</button>`).join('')}<button class="pchip" data-action="p-newlist">${tile('plus', ['#B9B2C6', '#8A8296'], 24)}Outra</button></div>`) : ''}
@@ -268,8 +267,11 @@ function renderPSettings() {
   const totals = { events: personal.events.length, lists: personal.lists.length, bdays: birthdays().length };
   return `${header(`${icon('lock', 11)} Só você vê`, 'Ajustes')}
   <div class="page ppage">
-    ${perfilHero({ pessoal: true, n: totals.events + totals.lists, nTxt: 'Guardados' })}
+    ${perfilHero({ pessoal: true, n: totals.events + totals.lists, nTxt: 'Anotações' })}
     <div class="glist"><button class="glist__row" data-action="space" data-space="work"><span class="glist__ic" style="--c:#1C1C1E">${icon('briefcase', 18)}</span><span class="glist__txt"><b>Ir para o Trabalho</b><small>${store.team.length > 1 ? (isMarketing() ? 'Agenda da dupla, empresas e clientes' : 'Agenda compartilhada da equipe') : isMarketing() ? 'Suas empresas e clientes' : 'Seus compromissos de trabalho'}</small></span>${icon('right', 16)}</button></div>
+
+    <div class="glist">${[['financas', 'lbFinancas', '#17A35C', 'Finanças', 'Saldo, contas e quanto dá pra gastar'], ['remedios', 'lbRemedio', '#E8590C', 'Meus remédios', 'Horários, doses e estoque'], ['habitos', 'lbHabito', '#EA7A12', 'Meus hábitos', 'Metas do dia e ofensiva'], ['ciclo', 'lbCiclo', '#D6336C', 'Meu ciclo', 'Menstruação, previsões e saúde']].map(([a, ic, c, t, s]) => `<button class="glist__row" data-action="${a}"><span class="glist__ic" style="--c:${c}">${icon(ic, 18)}</span><span class="glist__txt"><b>${t}</b><small>${s}</small></span>${icon('right', 16)}</button>`).join('')}</div>
+    ${themeCard()}
 
     ${section(`${icon('bell', 16)} Avisos no celular`, `
       <div class="pnotice ${ok ? 'is-ok' : 'is-warn'}">${ok ? '✅ Ligados neste celular.' : install ? '⚠️ No iPhone, abra o app pelo ícone da Tela de Início para receber avisos.' : perm === 'denied' ? '⚠️ Bloqueados. Ajustes do iPhone → Notificações → Lembra.' : '⚠️ Ainda não ligados neste celular.'}

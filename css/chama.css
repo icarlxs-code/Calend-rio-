@@ -1074,3 +1074,5 @@ button.cz4-row { cursor: pointer; }
 .hdr--hoje .hdr__ola { font-size: 26px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cz3-grid.cz4-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } .cz3-grid.cz4-grid button span { min-width: 0; overflow-wrap: normal; word-break: normal; hyphens: none; font-size: 13px; line-height: 1.2; }
 .cz3-grid.cz4-grid button span { white-space: normal !important; text-overflow: clip !important; }
+.phdr h1 { font-size: 26px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.phdr__row > div:first-child { min-width: 0; }

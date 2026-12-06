@@ -33,7 +33,7 @@ export function perfilHero({ pessoal = false, n = 0, nTxt = '' } = {}) {
 /* cor do ícone e frase curta de cada assunto (pelo título que já existe) */
 const LINHAS = [
   [/avisos no celular|^notifica/i, '#FF9500', 'Lembretes, resumo do dia e mensagens'],
-  [/uso de hoje/i, '#FFB800', 'Quanto da cota diária da IA já foi usada'],
+  [/uso de hoje/i, '#FFB800', 'Quanto do assistente você já usou hoje'],
   [/ícone próprio/i, '#FF2D55', 'O Pessoal como se fosse outro app'],
   [/privacidade/i, '#8E8E93', 'Quem consegue ver o que você anota'],
   [/sua conta|quem está usando/i, '#0A84FF', 'Seu acesso e os aparelhos conectados'],

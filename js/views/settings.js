@@ -56,9 +56,7 @@ export function renderSettings() {
           : grow({ attrs: 'data-action="support" data-allow-locked', ic: 'headset', c: '#0A84FF', t: 'Falar com o suporte', s: 'Chat com a equipe do Lembra · respondemos em até 24h' })) : CONFIG.supportWhatsapp || CONFIG.supportEmail ? grow({ attrs: 'data-action="support"', ic: CONFIG.supportWhatsapp ? 'phone' : 'mail', c: CONFIG.supportWhatsapp ? '#25D366' : '#0A84FF', t: 'Ajuda e atendimento', s: CONFIG.supportWhatsapp ? 'Fale com a gente no WhatsApp' : 'Fale com a gente por e-mail' }) : ''}
       </div>
     </section>
-    ${cloud && (store.user?.email || '').toLowerCase() === (CONFIG.adminEmail || '').toLowerCase() ? `<section class="block"><div class="glist">${grow({ attrs: 'data-action="admin"', ic: 'chart', c: '#0A84FF', t: 'Painel do dono', s: 'Receita, pessoas e saúde do app' })}</div></section>` : ''}
-    <section class="block"><div class="glist">${grow({ attrs: 'data-action="financas"', ic: 'cash', c: '#17A35C', t: 'Financeiro', s: 'Contas, recebimentos por empresa e quanto você pode gastar' })}${grow({ attrs: 'data-action="ciclo-liga"', ic: 'droplet', c: '#D6336C', t: 'Meu ciclo', s: 'Menstruação, período fértil e previsões (só você vê)' })}</div></section>
-    ${cloud && (window.__equipe?.perms?.length || window.__equipe?.confirmar) ? `<section class="block"><div class="glist">${grow({ attrs: 'data-action="staff"', ic: 'shield', c: '#5856D6', t: 'Painel da equipe', s: 'Números, suporte, denúncias e equipe (conforme o seu cargo)' })}</div></section>` : ''}
+    <section class="block"><div class="glist">${grow({ attrs: 'data-action="financas"', ic: 'cash', c: '#17A35C', t: 'Financeiro', s: 'Contas, recebimentos por empresa e quanto você pode gastar' })}</div></section>
     <section class="block">
       <h2 class="block__title">${icon('user', 16)} ${cloud ? 'Sua conta' : 'Quem está usando este celular?'}</h2>
       ${cloud
@@ -75,7 +73,7 @@ export function renderSettings() {
     ${routineSection()}
 
     <section class="block">
-      <h2 class="block__title">${icon('sparkle', 16)} Assistente e Claude</h2>
+      <h2 class="block__title">${icon('sparkle', 16)} Assistente</h2>
       <div class="card card--row">
         ${icon('sparkle', 22)}
         <div><strong>Assistente automático ativo</strong><small>Confere conflitos, tempo livre e melhores horários sozinho, sem internet e sem chave.</small></div>
@@ -149,6 +147,7 @@ export function renderSettings() {
         <button class="list__row" data-action="check-update">${icon('refresh', 18)}<span>Procurar atualização agora</span>${icon('right', 16, 'muted')}</button>
       </div>
     </section>
+    ${(() => { const dono = cloud && (store.user?.email || '').toLowerCase() === (CONFIG.adminEmail || '').toLowerCase(), eq = cloud && (window.__equipe?.perms?.length || window.__equipe?.confirmar); return dono || eq ? `<section class="block aj-adm"><h2 class="block__title">${icon('shield', 16)} Administração</h2><p class="fhelp">Só aparece para quem cuida do Lembra.</p><div class="glist">${dono ? grow({ attrs: 'data-action="admin"', ic: 'chart', c: '#0A84FF', t: 'Painel do dono', s: 'Receita, pessoas e saúde do app' }) : ''}${eq ? grow({ attrs: 'data-action="staff"', ic: 'shield', c: '#5856D6', t: 'Painel da equipe', s: 'Números, suporte, denúncias e equipe (conforme o seu cargo)' }) : ''}</div></section>` : ''; })()}
     ${cloud ? `<section class="block">
       <button class="logoutbig" data-action="logout">${icon('logout', 20)}<span>Sair da conta</span></button>
       <p class="fhelp center">Conectado como ${esc(store.user?.email || '')}</p>
@@ -159,7 +158,7 @@ export function renderSettings() {
 
 /* Ficha da pessoa: profissão + índice calculado (abre para editar) */
 const motionOn = () => { try { return localStorage.getItem('lembra.motion') !== '0'; } catch { return true; } };
-function themeCard() {
+export function themeCard() {
   const cur = themePref();
   return `<section class="block">
     <h2 class="block__title">${icon('sun', 16)} Aparência</h2>
