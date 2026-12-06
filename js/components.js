@@ -145,6 +145,9 @@ export function openSheet({ html, onMount, className = '', onClose }) {
     set(h) {
       inner.innerHTML = h;
       onMount && onMount(api);
+      // botão de salvar fixo vira rodapé FORA da área que rola: nunca cobre o conteúdo
+      panel.querySelectorAll(':scope > .fm-save').forEach((x) => x.remove());
+      const ft = inner.querySelector('.fm-save'); if (ft) panel.appendChild(ft);
     },
     close() {
       if (api.closed) return;
