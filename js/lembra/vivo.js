@@ -10,8 +10,8 @@
    Coordenadas: px do desenho do corpo oficial (772×816), y para baixo. Chão do boneco em CHAO. */
 
 export const CHAO = [384, 902];
-export const OMBRO = { l: [72, 526], r: [696, 526] };        // simétricos em volta do centro (x = 384)
-export const BRACO = [92, 84];                               // ombro→cotovelo, cotovelo→punho
+export const OMBRO = { l: [40, 518], r: [728, 518] };        // simétricos em volta do centro (x = 384)
+export const BRACO = [88, 82];                               // ombro→cotovelo, cotovelo→punho
 export const QUADRIL = { l: [240, 700], r: [528, 700] };
 export const PERNA = 92;                                     // quadril→tornozelo
 
@@ -69,36 +69,41 @@ vec3 luzCorpo(vec2 p) {
 /* volume nas bordas de um membro: claro do lado da luz, sombra (meia-lua) do outro, como nas peças oficiais */
 vec3 volume(vec3 c, float d, vec2 n, float R) {
   float e = 1. - smoothstep(0., R, -d); float l = dot(n, normalize(vec2(-0.55, -0.83)));
-  if (l > 0.) c = mix(c, vec3(1., 0.86, 0.68), e * l * 0.22); else c = mix(c, vec3(0.70, 0.17, 0.), e * e * (-l) * 0.55);
+  if (l > 0.) c = mix(c, vec3(1., 0.86, 0.68), e * l * 0.26); else c = mix(c, vec3(0.74, 0.20, 0.), e * e * (-l) * 0.3);
   return c;
 }
 
 /* MÃO: palma + 4 dedos + polegar (no quadro do punho: +x = para onde a mão aponta, +y = lado do polegar) */
 float maoD(vec2 q, vec4 H, out float vinco) {
   float abre = H.y, fecha = H.z, modo = floor(abs(H.w) + 0.5);          // 1 normal, 2 joinha, 3 aponta
-  vec2 pc = vec2(50., 0.); float d = elipse(q - pc, vec2(60., 58.));
+  vec2 pc = vec2(44., 0.); float d = elipse(q - pc, vec2(54., 56.));
   vinco = 1e5; float dAnt = 1e5;
   for (int i = 0; i < 4; i++) {
     float k = float(i) - 1.5;                                            // de -1.5 (lado do polegar) a 1.5 (mindinho)
-    vec2 base = pc + vec2(34. - abs(k) * 7., k * -25.);
+    vec2 base = pc + vec2(30. - abs(k) * 9., k * -21.);
     float fe = (modo > 2.5 && i == 0) ? 0. : fecha;                        // apontando: o indicador fica esticado
-    float ang = -k * (0.06 + 0.17 * abre) * (1. - fe), L = (34. - abs(k + 0.5) * 3.) * (1. - 0.55 * fe) * ((modo > 2.5 && i == 0) ? 1.45 : 1.), r = 21. - max(k, 0.) * 1.6;
+    float ang = -k * (0.09 + 0.16 * abre) * (1. - fe), L = (28. - abs(k + 0.5) * 3.) * (1. - 0.62 * fe) * ((modo > 2.5 && i == 0) ? 1.8 : 1.), r = 15.5 - max(k, 0.) * 1.2;
     vec2 dir = vec2(cos(ang), sin(ang)); vec2 tip = base + dir * L;
     float df = tubo(q, base, tip, r, r * 0.96);
     if (i > 0 && df < -1. && dAnt < -1.) vinco = min(vinco, abs(df - dAnt));
-    dAnt = df; d = smin(d, df, 7.);
+    dAnt = df; d = smin(d, df, 5.);
   }
   // polegar: sai do lado de dentro (virado para o corpo), dobra por cima quando a mão fecha
-  vec2 tb = pc + vec2(-18., 42.); float ta = 0.95 - 0.55 * fecha + 0.15 * abre; float tl = 30.;
-  if (modo > 1.5 && modo < 2.5) { ta = 1.62; tl = 36.; tb = pc + vec2(4., 30.); }                    // joinha: polegar pra cima
+  vec2 tb = pc + vec2(-14., 38.); float ta = 0.95 - 0.55 * fecha + 0.15 * abre; float tl = 24.;
+  if (modo > 1.5 && modo < 2.5) { ta = 1.62; tl = 32.; tb = pc + vec2(4., 30.); }                    // joinha: polegar pra cima
   vec2 tt = tb + vec2(cos(ta), sin(ta)) * tl;
-  d = smin(d, tubo(q, tb, tt, 22., 19.), 9.);
+  d = smin(d, tubo(q, tb, tt, 19., 17.), 9.);
   return d;
 }
 float bracoD(vec2 p, vec2 S, vec2 E, vec2 Wr, vec4 H, out float vinco) {
-  float d = tubo(p, S, E, 62., 56.); d = smin(d, tubo(p, E, Wr, 56., 49.), 22.);
+  // braço de borracha: uma curva só (sem cotovelo quebrado), afinando do ombro ao punho
+  float d = 1e5; vec2 a = S;
+  for (int i = 1; i <= 8; i++) {
+    float t = float(i) / 8.; vec2 b = mix(mix(S, E, t), mix(E, Wr, t), t);
+    d = min(d, tubo(p, a, b, mix(51., 44., t - 0.125), mix(51., 44., t))); a = b;
+  }
   vec2 q = gira(p - Wr, H.x); q.y *= sign(H.w);                             // sinal de H.w: lado do polegar
-  return smin(d, maoD(q, H, vinco), 12.);
+  return smin(d, maoD(q, H, vinco), 16.);
 }
 
 void main() {
@@ -138,7 +143,7 @@ void main() {
   float dL = (length(p - uSL) < 420.) ? bracoD(p, uSL, uEL, uWL, uHL, vL) : 400.;
   float dR = (length(p - uSR) < 420.) ? bracoD(p, uSR, uER, uWR, uHR, vR) : 400.;
   // perto do ombro a união é macia (o braço cresce de dentro do corpo); longe, o braço passa POR CIMA do corpo
-  float kL = mix(30., 0.5, smoothstep(50., 120., length(p - uSL))), kR = mix(30., 0.5, smoothstep(50., 120., length(p - uSR)));
+  float kL = mix(44., 0.5, smoothstep(50., 115., length(p - uSL))), kR = mix(44., 0.5, smoothstep(50., 115., length(p - uSR)));
   float dU = smin(smin(dB, dL, kL), dR, kR);
 
   // corpo (frente) + a parte fundida do ombro
@@ -146,9 +151,9 @@ void main() {
     float aU = cob(dU) * (1. - cob(dOco) * cob(dB));
     vec3 c = luzCorpo(p);
     // sombra dos braços no corpo (só longe do ombro, onde o braço passa na frente)
-    vec2 o = vec2(-6., -10.); float sL = 1. - smoothstep(-2., 18., (length(p + o - uSL) < 420.) ? bracoD(p + o, uSL, uEL, uWL, uHL, vL) : 400.);
-    float sR = 1. - smoothstep(-2., 18., (length(p + o - uSR) < 420.) ? bracoD(p + o, uSR, uER, uWR, uHR, vR) : 400.);
-    c = mix(c, vec3(0.55, 0.13, 0.), 0.30 * max(sL * smoothstep(80., 150., length(p - uSL)), sR * smoothstep(80., 150., length(p - uSR))) * cob(dB));
+    vec2 o = vec2(-4., -8.); float sL = 1. - smoothstep(-4., 26., (length(p + o - uSL) < 420.) ? bracoD(p + o, uSL, uEL, uWL, uHL, vL) : 400.);
+    float sR = 1. - smoothstep(-4., 26., (length(p + o - uSR) < 420.) ? bracoD(p + o, uSR, uER, uWR, uHR, vR) : 400.);
+    c = mix(c, vec3(0.55, 0.13, 0.), 0.24 * max(sL * smoothstep(50., 130., length(p - uSL)), sR * smoothstep(50., 130., length(p - uSR))) * cob(dB));
     col = sobre(col, c, aU);
   }
 
@@ -206,10 +211,11 @@ void main() {
     float v; float e = 1.5;
     vec2 n = normalize(vec2(bracoD(p + vec2(e, 0.), S, E, Wr, H, v) - bracoD(p - vec2(e, 0.), S, E, Wr, H, v), bracoD(p + vec2(0., e), S, E, Wr, H, v) - bracoD(p - vec2(0., e), S, E, Wr, H, v)) + 1e-5);
     float vinco = s == 0 ? vL : vR;
-    vec3 c = luzCorpo(p); c = volume(c, d, n, 30.);
-    c = mix(c, vec3(0.62, 0.17, 0.), (1. - smoothstep(0.6, 2.2, vinco)) * 0.45 * cob(d + 2.));       // vinco entre os dedos
-    float junto = smoothstep(60., 125., length(p - S));                                             // no ombro: vira corpo
-    float a = cob(d) * mix(1., junto, smoothstep(12., -30., dB));                                              // fora do corpo: braço inteiro
+    vec3 c = luzCorpo(p); c = volume(c, d, n, 44.);
+    c = mix(c, vec3(0.58, 0.14, 0.), (1. - smoothstep(0.8, 3.2, vinco)) * 0.6 * cob(d + 2.));       // vinco entre os dedos
+    // no ombro (dentro do corpo) o braço se dissolve na pele: nasce do corpo, sem ombreira nem recorte
+    float a = cob(d) * mix(1., smoothstep(10., 85., length(p - S)), cob(dB + 6.));
+    if (s == 0) { float vv; float dO = (length(p - uSR) < 420.) ? bracoD(p + vec2(-5., -9.), uSR, uER, uWR, uHR, vv) : 400.; c = mix(c, vec3(0.55, 0.13, 0.), 0.32 * (1. - smoothstep(-2., 20., dO))); }   // o braço da frente faz sombra no de trás
     col = sobre(col, c, a);
   }
   gl_FragColor = col;
@@ -263,6 +269,13 @@ export class Vivo {
 const mola = (v, a, k, dt) => v + (a - v) * (1 - Math.exp(-k * dt));
 const sm = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 /** cotovelo pelo IK: ombro S, alvo do punho T, dobra ±1 */
+export function curva(S, T, dobra, [L1, L2] = BRACO) {
+  // braço de borracha: se o punho está perto, o braço faz um arco macio; se está longe, estica (elástico)
+  const dx = T[0] - S[0], dy = T[1] - S[1], d = Math.hypot(dx, dy) || 1e-6, L = L1 + L2;
+  const folga = Math.sqrt(Math.max(0, L * L - d * d)) * 0.62;
+  const C = [(S[0] + T[0]) / 2 - (dy / d) * folga * dobra, (S[1] + T[1]) / 2 + (dx / d) * folga * dobra];
+  return [C, T.slice()];
+}
 export function ik(S, T, dobra, [L1, L2] = BRACO) {
   let dx = T[0] - S[0], dy = T[1] - S[1]; const d0 = Math.hypot(dx, dy) || 1e-6, d = Math.max(Math.abs(L1 - L2) + 1, Math.min(L1 + L2 - 0.5, d0));
   const ux = dx / d0, uy = dy / d0, a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
@@ -276,13 +289,13 @@ export class Lembra {
   constructor() {
     this.t = 0;
     this.s = { olhar: [0, 0], olharA: [0, 0], vira: 0, viraA: 0, humor: 'feliz', pisca: 1.6, piscando: 0, alegre: 0, fala: 0,
-      andar: 0, fase: 0, x: 0, vx: 0, badalo: [0, 0], acoes: [], pulso: {}, maoA: { l: [0.15, 0.35], r: [0.15, 0.35] }, angA: {},
+      andar: 0, fase: 0, x: 0, vx: 0, badalo: [0, 0], acoes: [], pulso: {}, ombroA: {}, maoA: { l: [0.15, 0.35], r: [0.15, 0.35] }, angA: {},
       sob: [0, 0], boca: [1, 1, 1, 0], lingua: 1 };
   }
   olha(x, y) { this.s.olhar = [x, y]; } virar(v) { this.s.vira = v; } humor(h) { this.s.humor = h; } falar(seg) { this.s.fala = seg; } andar(v) { this.s.andar = v; }
   acao(nome, dur) { this.s.acoes = this.s.acoes.filter((a) => a.nome !== nome); this.s.acoes.push({ nome, t0: this.t, dur }); }
   tchau(seg = 2.4) { this.acao('tchau', seg); } pulo() { this.acao('pulo', 0.95); } comemora(seg = 1.6) { this.acao('comemora', seg); }
-  aponta(seg = 1.8) { this.acao('aponta', seg); } joinha(seg = 1.6) { this.acao('joinha', seg); }
+  aponta(seg = 1.8) { this.acao('aponta', seg); } cruza(seg = 2.2) { this.acao('cruza', seg); } joinha(seg = 1.6) { this.acao('joinha', seg); }
   peso(n, ent = 0.2, sai = 0.25) { const a = this.s.acoes.find((q) => q.nome === n); if (!a) return 0; const d = this.t - a.t0; return d >= a.dur ? 0 : Math.min(sm(d / ent), sm((a.dur - d) / sai)); }
   fase(n) { const a = this.s.acoes.find((q) => q.nome === n); return a ? (this.t - a.t0) / a.dur : -1; }
 
@@ -309,22 +322,29 @@ export class Lembra {
     // BRAÇOS
     const braco = {};
     for (const [lado, k] of [['l', -1], ['r', 1]]) {
-      const S = OMBRO[lado];
+      const S0 = OMBRO[lado];
       // solto: para fora e para baixo, mão relaxada apontando pro chão, palma virada pro corpo
-      let alvo = [S[0] + k * 132 + Math.sin(f) * 24 * anda, S[1] + 104], ang = Math.PI / 2 - k * 0.7, mao = 'solta', dobra = k > 0 ? -1 : 1;
+      let alvo = [S0[0] + k * 96 + Math.sin(f) * 20 * anda, S0[1] + 140], ang = Math.PI / 2 - k * 0.5, mao = 'solta', dobra = k > 0 ? 1 : -1;
+      // o ombro DESLIZA pela lateral do corpo: vai pra frente quando a mão vem pro meio e balança ao andar
+      const S = s.ombroA[lado] || (s.ombroA[lado] = S0.slice());
       const mix = (w, a2, ang2, m2, d2) => { if (w <= 0) return; alvo = [alvo[0] + (a2[0] - alvo[0]) * w, alvo[1] + (a2[1] - alvo[1]) * w]; ang += Math.atan2(Math.sin(ang2 - ang), Math.cos(ang2 - ang)) * w; if (w > 0.5) { mao = m2; if (d2) dobra = d2; } };
-      if (lado === 'r') { const w = this.peso('tchau'); mix(w, [S[0] + 84, S[1] - 150], -Math.PI / 2 + 0.25 + (w > 0.6 ? Math.sin(t * Math.PI * 2 * 2.4) * 0.4 : 0), 'tchau', 1); }
-      mix(this.peso('comemora'), [S[0] + k * 76, S[1] - 150 + Math.sin(t * 12) * 6], -Math.PI / 2 + k * 0.4, 'aberta', k > 0 ? 1 : -1);
-      if (lado === 'r') mix(this.peso('aponta'), [S[0] + 168, S[1] - 20], -0.12, 'aponta', 1);
-      if (lado === 'r') mix(this.peso('joinha'), [S[0] + 122, S[1] - 40], -0.05, 'joinha', 1);
-      if (sobe > 30) mix(Math.min(1, sobe / 90), [S[0] + k * 96, S[1] - 100], -Math.PI / 2 + k * 0.7, 'aberta', k > 0 ? 1 : -1);
+      if (lado === 'r') { const w = this.peso('tchau'); mix(w, [S[0] + 90, S[1] - 140], -Math.PI / 2 + 0.25 + (w > 0.6 ? Math.sin(t * Math.PI * 2 * 2.4) * 0.4 : 0), 'tchau', 1); }
+      mix(this.peso('comemora'), [S[0] + k * 80, S[1] - 150 + Math.sin(t * 12) * 6], -Math.PI / 2 + k * 0.4, 'aberta', k > 0 ? 1 : -1);
+      if (lado === 'r') mix(this.peso('aponta'), [S[0] + 168, S[1] - 34], -0.12, 'aponta');
+      if (lado === 'r') mix(this.peso('joinha'), [S[0] + 150, S[1] - 64], -0.05, 'joinha');
+      { const w = this.peso('cruza', 0.35, 0.35); mix(w, [384 - k * 84, 684 + (k > 0 ? 6 : -6)], k > 0 ? Math.PI - 0.15 : 0.15, 'solta', k > 0 ? -1 : 1); }
+      if (sobe > 30) mix(Math.min(1, sobe / 90), [S[0] + k * 100, S[1] - 96], -Math.PI / 2 + k * 0.7, 'aberta', k > 0 ? 1 : -1);
+      // para onde o ombro vai: a mão que cruza pro outro lado puxa o ombro pra frente (pro meio do corpo)
+      const meio = Math.max(0, -k * (alvo[0] - 384)) / 200, dentro2 = Math.min(1, Math.max(0, k * (S0[0] - alvo[0]) / 180));
+      const alvoS = [S0[0] - k * (70 * Math.max(meio, dentro2 * 0.6)) + Math.sin(f) * 14 * anda * -k, S0[1] + 26 * Math.max(meio, dentro2 * 0.6) - Math.max(0, S0[1] - alvo[1]) * 0.12];
+      S[0] = mola(S[0], alvoS[0], 10, dt); S[1] = mola(S[1], alvoS[1], 10, dt);
       const P = s.pulso[lado] || (s.pulso[lado] = alvo.slice()); P[0] = mola(P[0], alvo[0], 14, dt); P[1] = mola(P[1], alvo[1], 14, dt);
-      const [E, W] = ik(S, P, dobra);
+      const [E, W] = curva(S, P, dobra);
       const a0 = s.angA[lado] ?? ang; const an = a0 + Math.atan2(Math.sin(ang - a0), Math.cos(ang - a0)) * (1 - Math.exp(-16 * dt)); s.angA[lado] = an;
       const MF = MAOS[mao] || MAOS.solta, MA = s.maoA[lado]; MA[0] = mola(MA[0], MF[0], 12, dt); MA[1] = mola(MA[1], MF[1], 12, dt);
       // polegar SEMPRE do lado de dentro (virado para o corpo/cabeça): palma para dentro, como gente
       const perp = [-Math.sin(an), Math.cos(an)], dentro = [384 - W[0], 300 - W[1]], pol = perp[0] * dentro[0] + perp[1] * dentro[1] >= 0 ? 1 : -1;
-      braco[lado] = { S, E, W, ang: an, abre: MA[0], fecha: MA[1], polegar: pol * (mao === 'joinha' ? 2 : mao === 'aponta' ? 3 : 1) };
+      braco[lado] = { S: S.slice(), E, W, ang: an, abre: MA[0], fecha: MA[1], polegar: pol * (mao === 'joinha' ? 2 : mao === 'aponta' ? 3 : 1) };
     }
     // PERNAS: giram no quadril (dentro do sino)
     const perna = {};
