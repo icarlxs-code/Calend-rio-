@@ -6,6 +6,8 @@
 import { store } from './store.js';
 import { personal } from './personal.js';
 import { todayKey, addDays } from './utils.js';
+import { iaOk } from './ia-consent.js';
+import { humorDe, humorParaIA } from './humor-dia.js';
 
 export const turno = (d = new Date()) => (d.getHours() < 12 ? 'manha' : d.getHours() < 18 ? 'tarde' : 'noite');
 export const TURNOS = ['manha', 'tarde', 'noite'];
@@ -43,7 +45,8 @@ export function contexto() {
     atrasados = (personal.events || []).filter((e) => (e.repeat || 'none') === 'none' && !e.done && e.date < t && e.date >= addDays(t, -30)).length;
   } catch { /* agenda ainda carregando */ }
   let vida = p.vida; if (!vida) vida = ler('lembra.vida', null);
-  return { nome: String(p.nickname || store.user?.displayName || '').split(' ')[0], pronome: p.pronoun || '', vida, hoje, amanha, atrasados, feitos, gostos: preferidos(), time: p.teamId || '' };
+  let humor = ''; try { humor = humorParaIA(humorDe(personal.prefs, t)); } catch { /* ok */ }
+  return { nome: String(p.nickname || store.user?.displayName || '').split(' ')[0], pronome: p.pronoun || '', vida, hoje, amanha, atrasados, feitos, gostos: preferidos(), time: p.teamId || '', ...(humor ? { humor } : {}) };
 }
 
 /* ---------- busca no servidor ---------- */
@@ -51,8 +54,8 @@ const LS_F = (dia, tu) => `lembra.fala.${dia}.${tu}`;
 let buscando = false;
 async function pede(onde, momento) {
   const { api, server } = await import('./avisos.js');
-  if (store.mode !== 'cloud' || !store.user || !server()) return '';
-  const r = await api('/fala', { ws: '', onde, momento, ctx: contexto() });
+  if (store.mode !== 'cloud' || !store.user || !server() || !iaOk()) return ''; // sem a autorização da pessoa, nada vai para a IA
+  const r = await api('/fala', { ws: '', ia: true, onde, momento, ctx: contexto() });
   return r && r.t ? String(r.t) : '';
 }
 /** a frase do momento já guardada (ou null): a tela usa esta, senão a frase do app */

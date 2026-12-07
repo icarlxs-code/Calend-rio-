@@ -33,13 +33,13 @@ export const fimTratamento = (r) => (Number(r?.dias) > 0 && r.desde ? soma(r.des
 export function dosesDoDia(r, d) {
   if (!ativoEm(r, d)) return [];
   const H = r.hist || [];
-  return horarios(r).map((h) => { const m = H.find((x) => x.d === d && x.h === h); return { d, h, s: m ? m.s : null }; });
+  return horarios(r).map((h) => { const m = H.find((x) => x.d === d && x.h === h); return { d, h, s: m ? m.s : null, ...(m && m.m ? { mo: m.m } : {}) }; });
 }
 
 /** marca tomei/pulei (ou desmarca com s = null); tomei desconta do estoque, desmarcar devolve */
-export function marca(r, d, h, s, agora = Date.now()) {
+export function marca(r, d, h, s, agora = Date.now(), motivo = '') {
   const H = (r.hist || []).filter((x) => !(x.d === d && x.h === h)), antes = (r.hist || []).find((x) => x.d === d && x.h === h);
-  if (s) H.push({ d, h, s, at: agora });
+  if (s) H.push({ d, h, s, at: agora, ...(motivo && MOTIVOS.some(([k]) => k === motivo) ? { m: motivo } : {}) });
   H.sort((a, b) => (a.d + a.h).localeCompare(b.d + b.h));
   const out = { ...r, hist: H.slice(-600) };
   const pd = Number(r.porDose) || 1;
@@ -77,8 +77,69 @@ export function reposicao(r, hoje) {
   return { diasRestam, acaba: diasRestam != null ? soma(hoje, diasRestam) : null, repor: precisa && diasRestam <= avisar, avisar };
 }
 
+/* pílula anticoncepcional diária (para não lembrar duas vezes quando o Meu ciclo já lembra da pílula) */
+const ANTICONC = /anticoncep|contracep|p[ií]lula|yasmin|\byaz\b|selene|diane|tamisa|microvlar|ciclo ?21|\blevel\b|cerazette|nactali|elani|\biumi\b|qlaira|gestinol|minian|femina|adoless|siblima|drospirenona|desogestrel|gestodeno|etinilestradiol|noretisterona|ciproterona/i;
+export const ehAnticoncepcional = (r) => !!r && ANTICONC.test(`${r.nome || ''} ${r.info?.classe || ''} ${r.info?.principio || ''} ${r.info?.indicacao || ''}`) && !/emerg|dia seguinte|levonorgestrel 1,5/i.test(`${r.nome || ''} ${r.info?.indicacao || ''}`);
+
+/* "O que aconteceu?" quando a dose ficou sem marcar: [chave, texto, ícone]. A resposta ensina o Lembra:
+   "não estava comigo" liga o aviso de pôr o remédio na bolsa antes de sair; "acabou" zera o estoque. */
+export const MOTIVOS = [
+  ['tomei', 'Tomei, só não marquei', 'check'],
+  ['agora', 'Vou tomar agora', 'clock'],
+  ['esqueci', 'Esqueci de tomar', 'bulb'],
+  ['longe', 'Não estava comigo', 'shoppingbag'],
+  ['acabou', 'O remédio acabou', 'box'],
+  ['mal', 'Me fez mal / efeito ruim', 'alert'],
+];
+/** motivos das doses perdidas nos últimos N dias: { esqueci: 2, longe: 1, … } */
+export function motivosRecentes(r, hoje, n = 30) {
+  const de = soma(hoje, -(n - 1)), out = {};
+  for (const x of r?.hist || []) if (x.s === 'pulei' && x.m && x.d >= de && x.d <= hoje) out[x.m] = (out[x.m] || 0) + 1;
+  return out;
+}
+/* a dose cai fora de casa? (no expediente/aula daquele dia; folga não conta) */
+const dow = (k) => new Date(`${k}T12:00`).getDay();
+function janelaFora(rot, d) {
+  if (!rot) return null;
+  if ((rot.daysOff || []).includes(dow(d))) return null;
+  const dh = rot.dayHours && rot.dayHours[dow(d)];
+  const ini = (dh && dh.start) || rot.workStart, fim = (dh && dh.end) || rot.workEnd;
+  return ini && fim ? [min(ini), min(fim)] : null;
+}
+const lista2 = (L) => (L.length > 1 ? `${L.slice(0, -1).join(', ')} e ${L[L.length - 1]}` : L[0]);
+/**
+ * "Leva o remédio na bolsa": nos dias de trabalho/aula em que alguma dose cai no expediente, um aviso antes de sair.
+ * Quem já respondeu "não estava comigo" recebe o aviso com esse lembrete. A pessoa pode desligar por remédio (levar: false).
+ * @param rot { workStart, workEnd, daysOff, dayHours } (a rotina da ficha); onde: 'trabalho' | 'aula'
+ */
+export function avisosLevar(lista, hoje, rot, { nDias = 3, agora = Date.now(), nome = '', onde = 'trabalho', folgas = [] } = {}) {
+  if (!rot) return [];
+  const at = (k, h) => new Date(`${k}T${h}:00`).getTime(), out = [], voc = nome ? `${nome}, ` : '';
+  for (let i = 0; i < nDias; i++) {
+    const d = soma(hoje, i), jan = folgas.includes(d) ? null : janelaFora(rot, d); if (!jan) continue; // folga que ela contou: não sai de casa
+    const horas = new Set(); let ficouEmCasa = false;
+    for (const r of lista) {
+      if (!r || r.lembrar === false || r.levar === false) continue;
+      for (const x of dosesDoDia(r, d)) { const m = min(x.h); if (!x.s && m >= jan[0] && m <= jan[1]) horas.add(x.h); }
+      if (motivosRecentes(r, hoje, 30).longe) ficouEmCasa = true;
+    }
+    if (!horas.size) continue;
+    const hs = lista2([...horas].sort()), sair = Math.max(min('05:30'), jan[0] - 40);
+    const k = [...d].reduce((a, c) => a + c.charCodeAt(0), 0) % 4;
+    const corpo = ficouEmCasa
+      ? `Da última vez ele ficou em casa 😅 Hoje tem dose às ${hs}, no horário ${onde === 'aula' ? 'da aula' : 'do trabalho'}. Já põe na bolsa?`
+      : [`Hoje tem dose às ${hs}, no horário ${onde === 'aula' ? 'da aula' : 'do trabalho'}. Põe na bolsa ou na mochila antes de sair 😉`,
+        `Dose às ${hs} e você vai estar ${onde === 'aula' ? 'na aula' : 'no trabalho'}: o remédio vai junto? 🎒`,
+        `Antes de sair: remédio na bolsa! A dose das ${hs} pega você fora de casa 💊`,
+        `Checklist de saída: chave, celular… e o remédio da dose das ${hs} 🎒`][k];
+    out.push({ at: at(d, hm(sair)), title: `🎒 ${voc}leva o remédio`, body: corpo, id: `rem-levar-${d}`, tag: 'rem-levar', url: './#/remedios' });
+  }
+  return out.filter((a) => a.at > agora - 60e3);
+}
+
 /** avisos discretos (o nome do remédio nunca vai para a tela bloqueada) */
-export function avisosRemedios(lista, hoje, { nDias = 3, agora = Date.now(), nome = '' } = {}) {
+export function avisosRemedios(lista, hoje, { nDias = 3, agora = Date.now(), nome = '', dorme = '22:30', acorda = '06:30' } = {}) {
+  const dormindo = (m) => { const a = min(dorme), b = min(acorda), x = ((m % 1440) + 1440) % 1440; return a > b ? x >= a || x < b : x >= a && x < b; };
   const voc = nome ? `${nome}, ` : '';
   const at = (k, h) => new Date(`${k}T${h}:00`).getTime(), out = [], url = './#/remedios';
   for (const r of lista) {
@@ -93,6 +154,8 @@ export function avisosRemedios(lista, hoje, { nDias = 3, agora = Date.now(), nom
         else if (voc) { g.title = `💊 ${voc}hora do seu remédio`; a.title = `💊 ${voc}já tomou seu remédio?`; }
         out.push({ at: at(d, x.h), title: g.title, body: g.body, id: `rem-${r.id}-${d}-${x.h}`, tag: `rem-${r.id}`, url });
         out.push({ at: at(d, x.h) + 30 * 60e3, title: a.title, body: 'Toque para marcar que tomou ou pulou.', id: `rem-${r.id}-${d}-${x.h}-dep`, tag: `rem-${r.id}`, url });
+        // 2 h depois e ainda sem marcar (só em remédio de 6 em 6 h ou mais espaçado): pergunta o que houve
+        if ((Number(r.intervaloH) || 24) >= 6 && !dormindo(min(x.h) + 120)) out.push({ at: at(d, x.h) + 120 * 60e3, title: `💊 ${voc}aconteceu alguma coisa?`, body: `A dose das ${x.h} ficou sem marcar. Esqueceu, ou não estava com você? Toque pra me contar.`, id: `rem-${r.id}-${d}-${x.h}-oq`, tag: `rem-${r.id}`, url: `./#/remedios/dose/${r.id}/${d}/${x.h.replace(':', '')}` });
       }
     }
     const rp = reposicao(r, hoje);

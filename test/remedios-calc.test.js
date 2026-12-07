@@ -51,3 +51,57 @@ test('avisos: nunca dizem o nome, e não lembram dose já marcada', () => {
   assert.match(avisosRemedios([R], '2026-03-02', { nDias: 1, agora, nome: 'Bia' })[0].title, /^💊 Bia, hora do seu remédio$/);
   assert.equal(avisosRemedios([{ ...R, lembrar: false }], '2026-03-02', { agora }).length, 0);
 });
+
+import { MOTIVOS, motivosRecentes, avisosLevar } from '../js/remedios-calc.js';
+const ROT = { workStart: '08:00', workEnd: '18:00', daysOff: [0, 6], dayHours: {} };
+test('dose esquecida: 2 h depois pergunta o que aconteceu (sem o nome do remédio)', () => {
+  const r = { ...R, discreto: true, hist: [] };
+  const L = avisosRemedios([r], '2026-03-02', { nDias: 1, agora: new Date('2026-03-02T00:00:00').getTime() });
+  const oq = L.find((a) => a.id === 'rem-r1-2026-03-02-14:00-oq');
+  assert.ok(oq); assert.match(oq.title, /aconteceu alguma coisa/); assert.match(oq.body, /14:00/);
+  assert.doesNotMatch(oq.title + oq.body, /Losartana/);
+  assert.equal(oq.url, './#/remedios/dose/r1/2026-03-02/1400');
+  assert.equal(oq.at - new Date('2026-03-02T14:00:00').getTime(), 2 * 3600e3);
+  // remédio de 4 em 4 h não ganha a terceira pergunta (a próxima dose já vem logo)
+  assert.equal(avisosRemedios([{ ...r, intervaloH: 4 }], '2026-03-02', { nDias: 1, agora: 0 }).filter((a) => /-oq$/.test(a.id)).length, 0);
+});
+test('o motivo fica no histórico e é contado', () => {
+  let r = marca(R, '2026-03-01', '14:00', 'pulei', 1, 'longe');
+  r = marca(r, '2026-03-02', '14:00', 'pulei', 2, 'esqueci');
+  r = marca(r, '2026-03-02', '22:00', 'pulei', 3, 'inventado');
+  assert.equal(r.hist.find((x) => x.d === '2026-03-01').m, 'longe');
+  assert.equal(r.hist.find((x) => x.h === '22:00').m, undefined);
+  assert.deepEqual(motivosRecentes(r, '2026-03-02'), { longe: 1, esqueci: 1 });
+  assert.ok(MOTIVOS.length >= 6);
+});
+test('leva na bolsa: dia de trabalho com dose no expediente avisa antes de sair; folga não', () => {
+  // 02/03/2026 é segunda; 07/03 é sábado
+  const seg = avisosLevar([R], '2026-03-02', ROT, { nDias: 1, agora: 0 });
+  assert.equal(seg.length, 1); assert.match(seg[0].body, /14:00/); assert.match(seg[0].title, /leva o remédio/);
+  assert.equal(new Date(seg[0].at).getHours() * 60 + new Date(seg[0].at).getMinutes(), 7 * 60 + 20); // 40 min antes das 8h
+  assert.equal(avisosLevar([R], '2026-03-07', ROT, { nDias: 1, agora: 0 }).length, 0);
+  // dose só às 06:00 e 22:00 (fora do expediente): não precisa levar
+  assert.equal(avisosLevar([{ ...R, intervaloH: 16, inicio: '06:00' }], '2026-03-02', ROT, { nDias: 1, agora: 0 }).length, 0);
+  // desligado no remédio
+  assert.equal(avisosLevar([{ ...R, levar: false }], '2026-03-02', ROT, { nDias: 1, agora: 0 }).length, 0);
+  // quem disse "não estava comigo" recebe o lembrete disso
+  const r2 = marca(R, '2026-02-27', '14:00', 'pulei', 1, 'longe');
+  assert.match(avisosLevar([r2], '2026-03-02', ROT, { nDias: 1, agora: 0 })[0].body, /ficou em casa/);
+  // expediente próprio do dia (sábado até 13h) conta
+  const sab = avisosLevar([{ ...R, intervaloH: 12, inicio: '00:00' }], '2026-03-07', { ...ROT, daysOff: [0], dayHours: { 6: { start: '08:00', end: '13:00' } } }, { nDias: 1, agora: 0 });
+  assert.equal(sab.length, 1); assert.match(sab[0].body, /12:00/);
+});
+import { ehAnticoncepcional } from '../js/remedios-calc.js';
+test('reconhece pílula anticoncepcional (para não avisar 2 vezes com o Meu ciclo)', () => {
+  assert.equal(ehAnticoncepcional({ nome: 'Yasmin' }), true);
+  assert.equal(ehAnticoncepcional({ nome: 'Selene' }), true);
+  assert.equal(ehAnticoncepcional({ nome: 'Genérico', info: { principio: 'Drospirenona + etinilestradiol' } }), true);
+  assert.equal(ehAnticoncepcional({ nome: 'Losartana' }), false);
+  assert.equal(ehAnticoncepcional({ nome: 'Pílula do dia seguinte' }), false);
+});
+test('a pergunta "aconteceu alguma coisa?" não chega de madrugada', () => {
+  const L = avisosRemedios([{ ...R, intervaloH: 8, inicio: '06:00' }], '2026-03-02', { nDias: 1, agora: 0, dorme: '22:30', acorda: '06:30' });
+  assert.ok(L.some((a) => a.id.endsWith('06:00-oq')));
+  assert.ok(L.some((a) => a.id.endsWith('14:00-oq')));
+  assert.ok(!L.some((a) => a.id.endsWith('22:00-oq'))); // seria à meia-noite
+});

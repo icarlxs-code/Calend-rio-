@@ -822,7 +822,8 @@ function requirePhoto(tries = 0) {
   if (me.photo || created < PHOTO_FROM || document.querySelector('.photogate')) return;
   // espera a ficha, os termos e a tela de planos saírem da frente
   // (e também perguntas abertas, como "entrar na agenda de quem te convidou?", e comemorações de conquistas)
-  if (document.querySelector('.ficha, .vficha, .sheet-wrap.is-open, .nv, .termsgate, .paywall.is-open, .sheet--dialog, .gx, .pkr') || pendingInvite()) { if (tries < 200) setTimeout(() => requirePhoto(tries + 1), 3000); return; }
+  // veio de uma notificação (remédio, ritmo, lembrete…): não interrompe o que a pessoa foi resolver
+  if (document.querySelector('.ficha, .vficha, .sheet-wrap.is-open, .nv, .termsgate, .paywall.is-open, .sheet--dialog, .gx, .pkr') || pendingInvite() || (window.__deepAt && Date.now() - window.__deepAt < 180e3)) { if (tries < 200) setTimeout(() => requirePhoto(tries + 1), 3000); return; }
   const w = document.createElement('div');
   w.className = 'photogate';
   w.innerHTML = `<div class="photogate__in">
@@ -919,7 +920,12 @@ function openDeepLink(hash = location.hash, tries = 0) {
   }
   if (/^#\/ciclo$/.test(hash || '')) { history.replaceState(null, '', location.pathname + location.search); window.PautaIntro && window.PautaIntro.finish(); import('./ciclo.js').then((m) => m.openCiclo()); return true; }
   if (/^#\/habitos$/.test(hash || '')) { history.replaceState(null, '', location.pathname + location.search); window.PautaIntro && window.PautaIntro.finish(); import('./meus-habitos.js').then((m) => m.openHabitos()); return true; }
-  if (/^#\/remedios$/.test(hash || '')) { history.replaceState(null, '', location.pathname + location.search); window.PautaIntro && window.PautaIntro.finish(); import('./remedios.js').then((m) => m.openRemedios()); return true; }
+  const rit = /^#\/ritmo(?:\/([a-z0-9 %-]{2,40}))?$/.exec(hash || '');
+  if (rit) { window.__deepAt = Date.now(); history.replaceState(null, '', location.pathname + location.search); window.PautaIntro && window.PautaIntro.finish(); if (ui.space !== 'personal') { ui.space = 'personal'; saveUi(); shell(); } let n = 0; const vai = () => (personal.ready ? import('./ritmo.js').then((m) => m.openRitmo(decodeURIComponent(rit[1] || ''))) : ++n < 30 && setTimeout(vai, 500)); vai(); return true; }
+  // "Passando pra saber de você" (aviso da noite nos dias difíceis): abre o "Como você tá?" no Pessoal
+  if (/^#\/humor$/.test(hash || '')) { window.__deepAt = Date.now(); history.replaceState(null, '', location.pathname + location.search); window.PautaIntro && window.PautaIntro.finish(); if (ui.space !== 'personal') { ui.space = 'personal'; saveUi(); shell(); } let n = 0; const vai = () => (personal.ready ? import('./humor-ui.js').then((m) => m.abreHumor()) : ++n < 30 && setTimeout(vai, 500)); vai(); return true; }
+  const rmd = /^#\/remedios(?:\/dose\/([\w-]{2,64})\/(\d{4}-\d{2}-\d{2})\/(\d{4}))?$/.exec(hash || '');
+  if (rmd) { window.__deepAt = Date.now(); history.replaceState(null, '', location.pathname + location.search); window.PautaIntro && window.PautaIntro.finish(); if (ui.space !== 'personal') { ui.space = 'personal'; saveUi(); shell(); } let n = 0; const foco = rmd[1] ? { id: rmd[1], d: rmd[2], h: `${rmd[3].slice(0, 2)}:${rmd[3].slice(2)}` } : null; const vai = () => (personal.ready ? import('./remedios.js').then((m) => m.openRemedios(foco)) : ++n < 30 && setTimeout(vai, 500)); vai(); return true; }
   if (/^#\/saude$/.test(hash || '')) { history.replaceState(null, '', location.pathname + location.search); window.PautaIntro && window.PautaIntro.finish(); import('./saude/tela.js').then((m) => m.openSaude()); return true; }
   if (/^#\/stories$/.test(hash || '')) { history.replaceState(null, '', location.pathname + location.search); import('./stories.js').then((m) => m.openStoriesFeed()); return true; }
   const fr = /^#\/frase\/([A-Za-z0-9-]{3,40})$/.exec(hash || '');
@@ -950,6 +956,7 @@ function openDeepLink(hash = location.hash, tries = 0) {
   const m = /^#\/(e|d|p)\/([\w-]+)(?:\/(\d{4}-\d{2}-\d{2}))?/.exec(hash || '');
   if (!m) return false;
   window.PautaIntro && window.PautaIntro.finish(); // veio de uma notificação: vai direto ao ponto
+  window.__deepAt = Date.now();
   // app abrindo do zero: espera os dados chegarem (até ~10 s) antes de procurar o evento
   if (m[1] === 'p') {
     if (m[2] !== 'hoje' && !personal.item(m[2]) && tries < 20) { setTimeout(() => openDeepLink(hash, tries + 1), 500); return true; }
@@ -1406,7 +1413,7 @@ function startApp() {
   Promise.all([import('./financas.js'), import('./ciclo.js'), import('./remedios.js'), import('./meus-habitos.js')]).then(() => window.dispatchEvent(new Event('lembra:done'))).catch((e) => console.warn('financeiro', e)); // avisos de contas e "descontar do saldo?"
   import('./stories.js').then((m) => m.ligaPuxar()).catch(() => {}); // puxar da esquerda abre a câmera do story
   import('./motion/auto.js').catch((e) => console.warn('animações', e));
-  personal.onSaved = (b, a) => { if (a && (['renda', 'saldo', 'ciclo', 'movs', 'vida', 'cuidados', 'finImport', 'cicloConfirma', 'cicloMetodo', 'cicloConversa', 'cicloPilula', 'remedio', 'meuHabito'].includes(a.kind) || a.fin || Number(a.valor) > 0 || a.cat === 'pagar' || a.cat === 'receber')) return; /* dinheiro não vira foto/story nem XP */ import('./rank.js').then((r) => r.rankPersonal(b, a)); import('./game.js').then((gm) => gm.onPersonal(b, a)).catch(() => {}); };
+  personal.onSaved = (b, a) => { if (a && a.origem === 'ritmo' && a.date < todayKey()) return; /* "já fiz" de um dia que passou: é registro, não conta como feito hoje */ if (a && (['renda', 'saldo', 'ciclo', 'movs', 'vida', 'cuidados', 'finImport', 'cicloConfirma', 'cicloMetodo', 'cicloConversa', 'cicloPilula', 'remedio', 'meuHabito'].includes(a.kind) || a.fin || Number(a.valor) > 0 || a.cat === 'pagar' || a.cat === 'receber')) return; /* dinheiro não vira foto/story nem XP */ import('./rank.js').then((r) => r.rankPersonal(b, a)); import('./game.js').then((gm) => gm.onPersonal(b, a)).catch(() => {}); };
   // conquistas: XP, níveis e emblemas (concluir, marcar, bilhetes); começa depois que a agenda carregou
   store.hooks.game = (b, a) => {
     // uso (só contagem): compromisso criado / concluído
@@ -1829,7 +1836,7 @@ navigator.serviceWorker?.addEventListener('message', (ev) => {
 window.addEventListener('hashchange', () => {
   // abriu um convite com o app já aberto
   if (/^#\/convite\//.test(location.hash)) { captureInvite(); return maybeAcceptInvite(); }
-  if (/^#\/((e|d|p)\/|suporte|ranking|vitalicio|amigos|amigo\/|stories|visitas|privado|frase|frases|retro\/|vitoria\/|noticia\/)/.test(location.hash)) return openDeepLink();
+  if (/^#\/((e|d|p)\/|suporte|ranking|vitalicio|amigos|amigo\/|stories|visitas|privado|frase|frases|retro\/|vitoria\/|noticia\/|ritmo|humor$|ciclo$|habitos$|remedios|saude$|junto\/)/.test(location.hash)) return openDeepLink();
   if (/^#\/(c|v)\//.test(location.hash)) location.reload();
 });
 

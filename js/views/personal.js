@@ -11,7 +11,9 @@ import { themeCard } from './settings.js';
 import { cartaoRemedios, openRemedios } from '../remedios.js';
 import { cartaoHabitos, openHabitos } from '../meus-habitos.js';
 import { disposicao, acessorios, fraseDaHora } from '../hora.js';
-import { habitosDe, fraseHabito } from '../habitos.js';
+import { fraseHabito } from '../habitos.js';
+import { humorDe, humorInfo, balaoComHumor, pesado } from '../humor-dia.js';
+import { devePerguntar, perguntaHtml, respostaHtml, registraHumor, pulaHoje, respondeTrabalho, ondeHoje, falaFolga } from '../humor-ui.js';
 import { botaoMensagens } from '../social.js';
 import { ajudante, ajudanteHtml } from '../ajudante.js';
 import { cena, boneco3d, momento } from '../cena.js';
@@ -22,6 +24,7 @@ import { okFx } from '../okfx.js';
 import {
   personal, CATS, REPEATS, LIST_PRESETS, occurrences, overdue, savePersonal, removePersonal, toggleDone, parseQuick,
   doneOn, birthdays, phraseOfDay, quoteOfDay, addMemo, guessCat, newList, addEntry, toggleEntry, removeEntry, clearDone, savePrefs, LIST_ICONS, listIcon,
+  meusRitmos,
 } from '../personal.js';
 import { modoSwitch, openSheet, sheetHead, toast, confirmDialog, avatar, meRing } from '../components.js';
 import { isMarketing } from '../constants.js';
@@ -122,6 +125,31 @@ function bentoPessoal(G, today) {
     ${L ? `<div class="l-tile l-tile--2 l-tile--glow" data-action="profile" data-lvtile><span class="l-tile__lab">${icon('bolt', 14)} Nível</span><b class="l-tile__big">${L.level}</b><span class="l-xp"><i style="width:${Math.round(L.pct * 100)}%"></i></span><small class="l-tile__foot">${L.need.toLocaleString('pt-BR')} XP pro nível ${L.level + 1}</small></div>` : ''}
   </div>`;
 }
+/* o mascote do Hoje: atrasado = desconfiado, tudo feito = comemora; e, se a pessoa contou como está, no tom dela */
+function baseDoMascote(t, late, pending, today) {
+  const hk = humorDe(personal.prefs, t), r = humorResp(t);
+  if (r) return humorInfo(r.k)?.snh || 'feliz';
+  if (pesado(hk)) return humorInfo(hk).snh;
+  return late.length ? 'desconfiado' : !pending && today.length ? 'comemora' : hk === 'feliz' ? 'comemora' : 'feliz';
+}
+const humorResp = (t) => (ui.humorResp && ui.humorResp.d === t && Date.now() - ui.humorResp.at < 10 * 60e3 ? ui.humorResp : null);
+/* o balão do Hoje, na ordem: a resposta ao "como você tá?" (logo depois de responder) · a pergunta (uma vez
+   por dia) · atrasados e pendentes (sem pressão num dia pesado) · o ritmo dos cuidados · a frase da hora */
+function balaoHoje(t, late, pending, today) {
+  const r = humorResp(t);
+  if (r) return respostaHtml(r, t);
+  if (devePerguntar(t)) return perguntaHtml(t);
+  const so = (bal) => ({ bal, extra: '' });
+  const leve = balaoComHumor(humorDe(personal.prefs, t), { atrasados: late.length, pendentes: pending });
+  const frase = (() => { const q = quoteOfDay(t); return q.t.length < 90 ? `<small>“${esc(q.t)}”</small>` : ''; })();
+  if (leve) return so(`${esc(leve)}${frase}`);
+  if (late.length) return so(`${late.length === 1 ? 'Ficou 1 coisa pra trás. Bora juntos?' : `Ficaram ${late.length} pra trás. Bora juntos?`}${frase}`);
+  if (!pending && today.length) return so(`Tudo feito hoje. Que orgulho!${frase}`);
+  if (pending) return so(`${pending === 1 ? 'Uma coisa' : `${pending} coisas`} pra hoje. Eu te lembro na hora.${frase}`);
+  // o Lembra aprende o ritmo: se esqueceu de marcar algo que sempre marca, ele pergunta
+  try { const h = meusRitmos(t).find((x) => x.situacao === 'atrasado' || x.situacao === 'chegando'); const f = h && fraseHabito(h, '', t); if (f) return so(`${esc(f.texto)} <button type="button" class="pcena__ir" data-action="ritmo" data-k="${esc(h.chave)}">Responder ›</button>${frase}`); } catch { /* ok */ }
+  return so(`${fraseDaHora()}${frase}`);
+}
 /* ---------- Hoje ---------- */
 function renderHome() {
   const t = todayKey();
@@ -139,9 +167,7 @@ function renderHome() {
     ${faixaConvites()}
     ${bentoPessoal(G, today)}
     <div class="pfins">${cartaoFinancas()}${cartaoCiclo()}${cartaoRemedios()}${cartaoHabitos()}</div>
-    <div class="pcena">${cena()}${(() => { const base = late.length ? 'desconfiado' : !pending && today.length ? 'comemora' : 'feliz', d = disposicao(base); return `<span class="pcena__fig pcena__fig--snh" data-hr-fig data-base="${base}">${sininho(d.mood, { size: 128 })}${acessorios(d)}</span>`; })()}<p class="pcena__bal">${late.length ? (late.length === 1 ? 'Ficou 1 coisa pra trás. Bora juntos?' : `Ficaram ${late.length} pra trás. Bora juntos?`) : !pending && today.length ? 'Tudo feito hoje. Que orgulho!' : pending ? `${pending === 1 ? 'Uma coisa' : `${pending} coisas`} pra hoje. Eu te lembro na hora.` : (() => { // o Lembra aprende o ritmo: se esqueceu de marcar algo que sempre marca, ele pergunta
-      try { const h = habitosDe(personal.events, t).find((x) => x.situacao === 'atrasado' || x.situacao === 'chegando'); const f = h && fraseHabito(h, '', t); if (f) return esc(f.texto); } catch { /* ok */ }
-      return fraseDaHora(); })()}${(() => { const q = quoteOfDay(t); return q.t.length < 90 ? `<small>“${esc(q.t)}”</small>` : ''; })()}</p></div>
+    ${(() => { const b = balaoHoje(t, late, pending, today), base = baseDoMascote(t, late, pending, today), d = disposicao(base); return `<div class="pcena">${cena()}<span class="pcena__fig pcena__fig--snh" data-hr-fig data-base="${base}">${sininho(d.mood, { size: 128 })}${acessorios(d)}</span><p class="pcena__bal">${b.bal}</p></div>${b.extra ? `<div class="pcena__mais">${b.extra}</div>` : ''}`; })()}
     <form class="pquick" data-form="pquick" onsubmit="return false">
       ${icon('sparkle', 18)}
       <input name="q" placeholder="Marque, anote ou pergunte…" aria-label="Falar com o assistente" autocomplete="off" enterkeyhint="send" maxlength="400">
@@ -292,7 +318,7 @@ function renderPSettings() {
     ${perfilHero({ pessoal: true, n: totals.events + totals.lists, nTxt: 'Anotações' })}
     <div class="glist"><button class="glist__row" data-action="space" data-space="work"><span class="glist__ic" style="--c:#1C1C1E">${icon('briefcase', 18)}</span><span class="glist__txt"><b>Ir para o Trabalho</b><small>${store.team.length > 1 ? (isMarketing() ? 'Agenda da dupla, empresas e clientes' : 'Agenda compartilhada da equipe') : isMarketing() ? 'Suas empresas e clientes' : 'Seus compromissos de trabalho'}</small></span>${icon('right', 16)}</button></div>
 
-    <div class="glist">${[['financas', 'lbFinancas', '#17A35C', 'Finanças', 'Saldo, contas e quanto dá pra gastar'], ['remedios', 'lbRemedio', '#E8590C', 'Meus remédios', 'Horários, doses e estoque'], ['habitos', 'lbHabito', '#EA7A12', 'Meus hábitos', 'Metas do dia e ofensiva'], ['ciclo', 'lbCiclo', '#D6336C', 'Meu ciclo', 'Menstruação, previsões e saúde']].map(([a, ic, c, t, s]) => `<button class="glist__row" data-action="${a}"><span class="glist__ic" style="--c:${c}">${icon(ic, 18)}</span><span class="glist__txt"><b>${t}</b><small>${s}</small></span>${icon('right', 16)}</button>`).join('')}</div>
+    <div class="glist">${[['financas', 'lbFinancas', '#17A35C', 'Finanças', 'Saldo, contas e quanto dá pra gastar'], ['remedios', 'lbRemedio', '#E8590C', 'Meus remédios', 'Horários, doses e estoque'], ['habitos', 'lbHabito', '#EA7A12', 'Meus hábitos', 'Metas do dia e ofensiva'], ['ciclo', 'lbCiclo', '#D6336C', 'Meu ciclo', 'Menstruação, previsões e saúde'], ['ritmo', 'repeat', '#7A5AF8', 'Seus ritmos', 'Cabelo, unha, dentista: eu aprendo e te lembro']].map(([a, ic, c, t, s]) => `<button class="glist__row" data-action="${a}"><span class="glist__ic" style="--c:${c}">${icon(ic, 18)}</span><span class="glist__txt"><b>${t}</b><small>${s}</small></span>${icon('right', 16)}</button>`).join('')}</div>
     ${themeCard()}
 
     ${section(`${icon('bell', 16)} Avisos no celular`, `
@@ -306,6 +332,9 @@ function renderPSettings() {
         <label class="list__row"><span><b>Frequência</b><small>das mensagens de ânimo</small></span><select class="input input--inline" name="freq"><option value="alta"${prefs.freq === 'alta' ? ' selected' : ''}>A cada 1h30</option><option value="normal"${prefs.freq === 'normal' ? ' selected' : ''}>A cada 1h30–2h30</option><option value="calma"${prefs.freq === 'calma' ? ' selected' : ''}>A cada 3–4h</option></select></label>
         <label class="list__row"><span><b>Beber água</b><small>de hora em hora, das 8h às 21h30</small></span><input type="checkbox" class="switch" name="water" ${prefs.water ? 'checked' : ''}></label>
         <label class="list__row"><span><b>Hora de comer</b><small>almoço e jantar</small></span><input type="checkbox" class="switch" name="meals" ${prefs.meals ? 'checked' : ''}></label>
+        <label class="list__row"><span><b>Antes de sair</b><small>o que levar: no cinema, carregador e o da pipoca; na consulta, documento e carteirinha</small></span><input type="checkbox" class="switch" name="levarAviso" ${prefs.levarAviso !== false ? 'checked' : ''}></label>
+        <label class="list__row"><span><b>Seus ritmos</b><small>cabelo, unha, dentista: aviso no dia de costume</small></span><input type="checkbox" class="switch" name="ritmo" ${prefs.ritmo !== false ? 'checked' : ''}></label>
+        <label class="list__row"><span><b>Como você tá?</b><small>pergunto uma vez por dia e falo no seu tom</small></span><input type="checkbox" class="switch" name="humorAviso" ${prefs.humorAviso !== false ? 'checked' : ''}></label>
         <label class="list__row"><span><b>Versículos e fé</b><small>uma palavra da Bíblia de manhã e à noite</small></span><input type="checkbox" class="switch" name="faith" ${prefs.faith ? 'checked' : ''}></label>
       </form>
       ${ok ? `<button class="btn btn--soft btn--block" data-action="notify-test">${icon('bell', 16)} Enviar aviso de teste</button><button class="btn btn--soft btn--block" data-action="p-nudge-test">${icon('sparkles', 16)} Receber uma mensagem agora</button>` : ''}<button class="btn btn--ghost btn--block" data-action="notif-diario">${icon('list', 16)} Ver o que o servidor enviou</button>`)}
@@ -419,6 +448,12 @@ export const personalActions = {
   'junto-convites': () => abreConvites(),
   remedios: () => openRemedios(),
   habitos: () => openHabitos(),
+  ritmo: (b) => import('../ritmo.js').then((m) => m.openRitmo(b?.dataset?.k || '')),
+  // "Como você tá hoje?": guarda, responde no balão e o mascote muda de cara
+  humor: (b) => { const k = b?.dataset?.h; if (!k) return; ui.humorResp = registraHumor(k); window.__calRender && window.__calRender(); },
+  'humor-pula': () => { pulaHoje(); window.__calRender && window.__calRender(); },
+  desabafo: () => import('./vida.js').then((m) => m.escuta()),
+  trab: (b) => { const folga = b?.dataset?.v === 'folga', onde = ondeHoje(); respondeTrabalho(folga); toast(folga ? falaFolga(onde) : 'Bom trabalho! Tô contigo 💪'); window.__calRender && window.__calRender(); },
   'memo-agenda': (b) => { const m = personal.item(b.dataset.id); if (m) import('./assistant.js').then((x) => x.openAssistant(m.text, { agenda: true, nota: m.id })); },
   'memo-del': async (b) => {
     const m = personal.item(b.dataset.id);
@@ -571,7 +606,7 @@ export function openPersonalEditor(id = null, preset = {}) {
       <div class="fgroup"><label class="flabel" for="p-title" data-title-label>${d.cat === 'aniversario' ? 'De quem?' : 'O quê?'}</label><div class="ptitlerow"><span data-tprev>${itemTile(d, 38)}</span><input id="p-title" class="input" name="title" value="${esc(d.title)}" placeholder="${d.cat === 'aniversario' ? 'Ex.: Aniversário da Maria' : 'Ex.: Fazer cabelo, pagar conta de luz…'}" maxlength="120" autocomplete="off"></div></div>
       <div class="fgroup row2">
         <div><label class="flabel" for="p-date">Dia</label><input id="p-date" class="input" type="date" name="date" value="${d.date}"></div>
-        <div><label class="flabel" for="p-time">Horário (opcional)</label><input id="p-time" class="input" type="time" name="time" value="${d.time || ''}" step="300"></div>
+        <div><label class="flabel" for="p-time">Horário (opcional)</label><div class="pquando${d.time ? '' : ' is-vazio'}"><input id="p-time" class="input" type="time" name="time" value="${d.time || ''}" step="300"><span class="pquando__ph" aria-hidden="true">Sem horário</span></div></div>
       </div>
       <div class="fgroup row2">
         <div><label class="flabel" for="p-rep">Repetir</label><select id="p-rep" class="input" name="repeat">${Object.entries(REPEATS).map(([k, l]) => `<option value="${k}"${(d.repeat || 'none') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -592,22 +627,27 @@ export function openPersonalEditor(id = null, preset = {}) {
       const el = a.el, form = el.querySelector('form');
       // o ícone muda enquanto a pessoa escreve (cabelo → secador, conta de luz → lâmpada…)
       let catPicked = !!old;
-      if (!old) ajudante(el, form);
+      const lb = old ? { reage() {} } : ajudante(el, form);
+      const reage = (fn) => import('../reacoes.js').then((R) => lb.reage(fn(R))).catch(() => {});
+      const pron = store.profile?.pronoun || personal.prefs.pronoun || '';
       const vIn = form.valor;
       if (vIn) vIn.addEventListener('input', () => { const dg = vIn.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 9); vIn.value = dg ? `R$ ${(Number(dg) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ''; });
       const levarDe = ligaLevar(el, form.title, d.levar || []);
       // perguntas próprias do tipo (cabelo, unha, massagem…), amigos que vão junto e, no cinema, busca do cinema + sessões
-      const fx = ligaFicha(el, form.title, { inicial: d.ficha, cat: () => d.cat, pronome: store.profile?.pronoun || personal.prefs.pronoun || '' });
+      const fx = ligaFicha(el, form.title, { inicial: d.ficha, cat: () => d.cat, pronome: pron, aoEscolher: ({ tipo, valor }) => reage((R) => R.reacaoEscolha({ tipo, valor, pronome: pron })) });
       const jt = ligaJuntos(el, d);
       const copiaJ = !!(d.junto && d.junto.owner && d.junto.owner !== store.user?.uid);
       if (copiaJ) ['title', 'date', 'time'].forEach((n) => { if (form[n]) { form[n].readOnly = true; form[n].classList.add('is-trava'); } });
+      // horário vazio mostra "Sem horário" (o iPhone deixa o campo em branco)
+      const marcaHora = () => form.time.closest('.pquando')?.classList.toggle('is-vazio', !form.time.value);
+      ['input', 'change', 'blur'].forEach((ev) => form.time.addEventListener(ev, marcaHora));
       let cineP = null;
-      const ligaC = () => { if (cineP || el.querySelector('[data-ingresso]')?.hidden) return; cineP = import('../cinemas.js').then((m) => { const c = m.ligaCinema(form.ing_local, el.querySelector('[data-cines]'), { cidInput: form.ing_cid, tidInput: form.ing_tid, sessoesBox: el.querySelector('[data-sessoes]'), filme: () => form.ing_filme.value.trim(), aoSessao: ({ data, h, sala }) => { if (copiaJ) return; form.date.value = data; form.time.value = h; if (sala) form.ing_sala.value = sala; form.time.closest('.fgroup')?.classList.remove('is-pede'); toast(`Sessão marcada: ${fmtTime(h)}${sala ? ` · sala ${sala}` : ''}`); } }); c.atualizaSessoes(); return c; }).catch(() => null); };
+      const ligaC = () => { if (cineP || el.querySelector('[data-ingresso]')?.hidden) return; cineP = import('../cinemas.js').then((m) => { const c = m.ligaCinema(form.ing_local, el.querySelector('[data-cines]'), { cidInput: form.ing_cid, tidInput: form.ing_tid, sessoesBox: el.querySelector('[data-sessoes]'), filme: () => form.ing_filme.value.trim(), aoEscolher: (c) => reage((R) => R.reacaoCinema(c.rede, pron)), aoSessao: ({ data, h, sala }) => { if (copiaJ) return; form.date.value = data; form.time.value = h; marcaHora(); if (sala) form.ing_sala.value = sala; form.time.closest('.fgroup')?.classList.remove('is-pede'); toast(`Sessão marcada: ${fmtTime(h)}${sala ? ` · sala ${sala}` : ''}`); } }); c.atualizaSessoes(); return c; }).catch(() => null); };
       const ll = el.querySelector('[data-llista]');
       if (ll) ll.onclick = (e) => { const b = e.target.closest('[data-li]'); if (!b) return; const L = (d.levar || []).map((x, i) => (i === +b.dataset.li ? { ...x, ok: !x.ok } : x)); d.levar = L; savePersonal({ ...personal.item(old.id), levar: L }); ll.innerHTML = levarLista(L); if (L.every((x) => x.ok)) toast('Tudo na bolsa! 🎒'); };
       const prev = () => { const p = el.querySelector('[data-tprev]'); if (p) p.innerHTML = itemTile({ ...d, title: form.title.value }, 38); };
       let filmesOn = false;
-      const ligaF = () => { if (filmesOn || el.querySelector('[data-ingresso]')?.hidden) return; filmesOn = true; import('../filmes.js').then((m) => m.ligaFilmes(el.querySelector('[data-filmes]'), form.ing_filme, (t) => { if (/^(cinema|filme)(:.*)?$/i.test(form.title.value.trim())) { form.title.value = `Cinema: ${t}`; form.title.dispatchEvent(new Event('input')); } if (!catPicked) el.querySelector('.pcat[data-cat="compromisso"]')?.click(); if (!form.time.value) form.time.closest('.fgroup')?.classList.add('is-pede'); cineP?.then((c) => c && c.atualizaSessoes()); }, { sel: el.querySelector('[data-fsel]'), posterInput: form.ing_poster, aoTom: (t) => {
+      const ligaF = () => { if (filmesOn || el.querySelector('[data-ingresso]')?.hidden) return; filmesOn = true; import('../filmes.js').then((m) => m.ligaFilmes(el.querySelector('[data-filmes]'), form.ing_filme, (t) => { if (/^(cinema|filme)(:.*)?$/i.test(form.title.value.trim())) { form.title.value = `Cinema: ${t}`; form.title.dispatchEvent(new Event('input')); } if (!catPicked) el.querySelector('.pcat[data-cat="compromisso"]')?.click(); reage((R) => R.reacaoFilme(t, pron)); if (!form.time.value) form.time.closest('.fgroup')?.classList.add('is-pede'); cineP?.then((c) => c && c.atualizaSessoes()); }, { sel: el.querySelector('[data-fsel]'), posterInput: form.ing_poster, aoTom: (t) => {
         /* filho direto da folha: o topo e a alça ficam com a mesma cor (antes ficava uma faixa opaca no topo) */ const sh = el.closest('.sheet') || el; let v = sh.querySelector(':scope > .ing-tom'); if (!v) { v = document.createElement('div'); v.className = 'ing-tom'; v.setAttribute('aria-hidden', 'true'); sh.prepend(v); }
         if (t) { v.style.setProperty('--ta', t.acc.join(',')); v.style.setProperty('--tm', t.med.join(',')); requestAnimationFrame(() => v.classList.add('is-on')); } else v.classList.remove('is-on');
       } })); };
@@ -622,9 +662,12 @@ export function openPersonalEditor(id = null, preset = {}) {
       }));
       form.title.addEventListener('input', () => { const ig = el.querySelector('[data-ingresso]'); if (ig && ehIngresso(form.title.value)) { ig.hidden = false; ligaF(); ligaC(); modoIng(); } });
       form.title.addEventListener('input', () => {
-        if (!catPicked && d.cat !== 'aniversario' && !/^cinema\b/i.test(form.title.value.trim())) { const g = guessCat(form.title.value); if (g !== d.cat && g !== 'lembrete') { d.cat = g; el.querySelectorAll('[data-cat]').forEach((x) => x.classList.toggle('is-on', x.dataset.cat === g)); } }
+        if (!catPicked && d.cat !== 'aniversario' && !/^cinema\b/i.test(form.title.value.trim())) { const g = guessCat(form.title.value); if (g !== d.cat && g !== 'lembrete') { d.cat = g; el.querySelectorAll('[data-cat]').forEach((x) => x.classList.toggle('is-on', x.dataset.cat === g)); mostraTipo(); } }
         prev();
       });
+      // o tipo escolhido sempre à vista na linha que rola de lado
+      const mostraTipo = (suave = true) => { const b = el.querySelector('.pcat.is-on'), w = b?.parentElement; if (!b || !w) return; const x = b.offsetLeft - (w.clientWidth - b.offsetWidth) / 2; w.scrollTo({ left: Math.max(0, x), behavior: suave ? 'smooth' : 'auto' }); };
+      requestAnimationFrame(() => mostraTipo(false));
       el.querySelectorAll('[data-cat]').forEach((b) => (b.onclick = () => {
         catPicked = true;
         d.cat = b.dataset.cat;
@@ -632,7 +675,7 @@ export function openPersonalEditor(id = null, preset = {}) {
         el.querySelector('[data-by]').hidden = d.cat !== 'aniversario';
         el.querySelector('[data-title-label]').textContent = d.cat === 'aniversario' ? 'De quem?' : 'O quê?';
         if (d.cat === 'aniversario' && form.repeat.value === 'none') form.repeat.value = 'yearly';
-        fx.redetecta();
+        fx.redetecta(); mostraTipo(); reage((R) => R.reacaoTipo(d.cat, pron));
         prev();
       }));
       el.querySelector('[data-save]').onclick = () => {

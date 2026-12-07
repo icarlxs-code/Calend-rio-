@@ -17,7 +17,7 @@ function campoHtml(c, v) {
 }
 
 /* liga a ficha ao campo de título. Devolve () => ficha para salvar ({ tipo, v } ou null) */
-export function ligaFicha(el, inputTitulo, { inicial = null, cat = () => '', pronome = '' } = {}) {
+export function ligaFicha(el, inputTitulo, { inicial = null, cat = () => '', pronome = '', aoEscolher = null } = {}) {
   const box = el.querySelector('[data-ficha]'); if (!box) return { valor: () => null, tipo: () => null, redetecta() {} };
   const guardados = new Map(); // valores por tipo (se a pessoa troca o título e volta, não perde)
   if (inicial?.tipo) guardados.set(inicial.tipo, { ...(inicial.v || {}) });
@@ -42,6 +42,7 @@ export function ligaFicha(el, inputTitulo, { inicial = null, cat = () => '', pro
       else v[k] = v[k] === o.dataset.op ? '' : o.dataset.op;
       const on = g.dataset.tipo === 'multi' ? (v[k] || []) : [v[k]];
       g.querySelectorAll('[data-op]').forEach((b) => { const ok = on.includes(b.dataset.op); b.classList.toggle('is-on', ok); b.setAttribute('aria-pressed', ok); b.innerHTML = `${ok ? icon('check', 13) : ''}${esc(b.dataset.op)}`; });
+      if (aoEscolher && on.includes(o.dataset.op)) aoEscolher({ tipo: tipo.k, campo: k, valor: o.dataset.op });
       conta(); return;
     }
     const n = e.target.closest('[data-n]');

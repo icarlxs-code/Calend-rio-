@@ -1,8 +1,9 @@
 /* Ver um lembrete (sem editar): o que a notificação abre.
    Cor da categoria, quando é, quanto falta (horas, minutos e segundos, ao vivo),
    detalhes e os próximos lembretes, cada um com a sua cor. Editar fica num botão. */
-import { personal, CATS, REPEATS, occurrences, doneOn, toggleDone } from '../personal.js';
-import { openSheet, sheetHead } from '../components.js';
+import { personal, CATS, REPEATS, occurrences, doneOn, toggleDone, savePersonal } from '../personal.js';
+import { itensSair } from '../levar.js';
+import { openSheet, sheetHead, toast } from '../components.js';
 import { icon } from '../icons.js';
 import { itemTile, openPersonalEditor } from './personal.js';
 import { esc, todayKey, addDays, fmtTime, fmtDayLong, diffDays } from '../utils.js';
@@ -57,8 +58,9 @@ export function openLembrete(id, dataPedida = '') {
       it.repeat && it.repeat !== 'none' ? ['repeat', REPEATS[it.repeat] || 'Repete'] : null,
       Number(it.valor) > 0 ? ['cash', reaisTxt(it.valor)] : null,
       it.note ? ['note', it.note] : null,
-      it.levar?.length ? ['shoppingbag', `Levar: ${it.levar.map((x) => x.t || x).join(', ')}`] : null,
     ].filter(Boolean);
+    // pra levar: a lista da pessoa ou a sugestão do tipo (cinema: carregador, pipoca…) — é o que o aviso "antes de sair" lembra
+    const LV = feito ? [] : itensSair(it);
     return `${sheetHead('', { left: '<button class="btn-text" data-close>Fechar</button>', right: `<button class="btn btn--soft btn--sm" data-editar>${icon('edit', 15)} Editar</button>` })}
     <div class="page page--sheet lv" style="--pc:${c.color};--g1:${c.g[0]};--g2:${c.g[1]}">
       <section class="lv-hero">
@@ -72,28 +74,35 @@ export function openLembrete(id, dataPedida = '') {
         <div class="lv-ing__g">${it.ingresso.sala ? `<span><small>Sala</small><b>${esc(it.ingresso.sala)}</b></span>` : ''}${it.ingresso.cadeira ? `<span><small>${(it.ingresso.cadeiras?.length || 1) > 1 ? `${it.ingresso.cadeiras.length} cadeiras` : 'Cadeira'}</small><b>${esc(it.ingresso.cadeira)}</b></span>` : it.ingresso.qtd > 1 ? `<span><small>Ingressos</small><b>${it.ingresso.qtd}</b></span>` : ''}</div>
         ${it.ingresso.codigo ? `<div class="lv-ing__c"><small>Código</small><b>${esc(it.ingresso.codigo)}</b></div>` : ''}</section>` : ''}
       ${(() => { const R = resumoFicha(it), tp = it.ficha?.tipo ? tipoDe(it.ficha.tipo) : null; return R.length ? `<section class="lv-fx" style="--fx1:${tp.g[0]};--fx2:${tp.g[1]}"><div class="lv-fx__h"><span class="lv-fx__ic">${icon(tp.ic, 16)}</span><b>${esc(tp.nome)}</b></div>${R.map(([l, v]) => `<div class="lv-fx__r"><small>${esc(l)}</small><b>${esc(v)}</b></div>`).join('')}</section>` : ''; })()}
+      ${LV.length ? `<section class="lv-levar"><div class="lv-levar__h">${icon('shoppingbag', 16)}<b>Pra levar</b><small>${LV.filter((x) => x.ok).length} de ${LV.length}</small></div><div class="lv-levar__l">${LV.map((x, i) => `<button type="button" class="lv-levar__i${x.ok ? ' is-ok' : ''}" data-lv="${i}" aria-pressed="${x.ok}"><span>${x.ok ? icon('check', 13) : ''}</span>${esc(x.t)}</button>`).join('')}</div></section>` : ''}
       ${det.length ? `<section class="lv-det">${det.map(([ic, tx]) => `<div>${icon(ic, 17)}<span>${esc(tx)}</span></div>`).join('')}</section>` : ''}
       <button class="btn ${feito ? 'btn--soft' : 'btn--primary'} btn--block lv-ok" data-feito>${icon('check', 18)} ${feito ? 'Desmarcar' : 'Marcar como feito'}</button>
       ${prox.length ? `<h3 class="sd3__h">Próximos lembretes</h3><section class="lv-lista">${prox.map(linhaProx).join('')}</section>` : ''}
     </div>`;
   };
+  // set() já chama onMount: os botões são ligados UMA vez a cada desenho, sempre nesta folha (nunca numa
+  // folha antiga que ainda está saindo da tela) — ligar duas vezes fazia "Marcar como feito" marcar e desmarcar
   const s = openSheet({
     className: 'sheet--tall lv-sheet',
     html: html(),
     onClose: () => clearInterval(tick),
-    onMount: () => bind(),
+    onMount: (a) => bind(a.panel),
   });
-  function bind() {
-    const el = document.querySelector('.lv-sheet');
+  function bind(el) {
     if (!el) return;
     el.querySelector('[data-editar]')?.addEventListener('click', () => { s.close(); setTimeout(() => openPersonalEditor(it.id), 260); });
-    el.querySelector('[data-feito]')?.addEventListener('click', () => { toggleDone(it, date); s.set(html()); bind(); });
-    el.querySelectorAll('[data-ver]').forEach((b) => b.addEventListener('click', () => { it = personal.item(b.dataset.ver) || it; date = b.dataset.d; s.set(html()); bind(); el.querySelector('.sheet__inner')?.scrollTo({ top: 0, behavior: 'smooth' }); }));
+    el.querySelector('[data-feito]')?.addEventListener('click', () => { toggleDone(it, date); s.set(html()); });
+    el.querySelectorAll('[data-lv]').forEach((b) => b.addEventListener('click', () => {
+      const atual = personal.item(it.id) || it, i = +b.dataset.lv;
+      const L = itensSair(atual).map((x, j) => (j === i ? { ...x, ok: !x.ok } : x));
+      savePersonal({ ...atual, levar: L }); s.set(html());
+      if (L.every((x) => x.ok)) toast('Tudo na bolsa! 🎒');
+    }));
+    el.querySelectorAll('[data-ver]').forEach((b) => b.addEventListener('click', () => { it = personal.item(b.dataset.ver) || it; date = b.dataset.d; s.set(html()); s.el.scrollTo({ top: 0, behavior: 'smooth' }); }));
   }
-  bind();
   tick = setInterval(() => {
     if (s.closed) return clearInterval(tick);
-    const r = document.querySelector('.lv-sheet [data-relogio]');
+    const r = s.panel.querySelector('[data-relogio]');
     if (r && it.time && !doneOn(it, date)) r.innerHTML = relogio(it, date);
   }, 1000);
   return true;

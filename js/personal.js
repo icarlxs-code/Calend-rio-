@@ -9,11 +9,13 @@ import { marca, desmarca, novoLote, apagado, conteudo, vencido } from './lixeira
 import { ehRemedio, tituloSeguro, avisoRemedio } from '../functions/remedio.js';
 import { iaOk } from './ia-consent.js';
 import { store } from './store.js';
-import { todayKey, addDays, fromKey, pad, uid } from './utils.js';
+import { todayKey, addDays, fromKey, pad, uid, diffDays } from './utils.js';
 import { server, api } from './avisos.js';
 import { streak } from './reward.js';
 import { itemLook } from './itemicons.js';
 import { avisoDaFicha } from './fichas.js';
+import { avisoSair } from './levar.js';
+import { humorDe, pesado, avisoNoite } from './humor-dia.js';
 import * as cofre from './cofre.js';
 
 export const CATS = {
@@ -516,6 +518,9 @@ export function buildPersonalSchedule(now = Date.now()) {
       const foto = (it.junto?.pessoas || []).find((p) => !p.eu && p.foto && (p.st === 'ok' || p.st === 'dono'))?.foto; // evento com amigo: a foto dele no aviso
       // conta a pagar: aviso na véspera, às 19h, com o valor (dá tempo de separar o dinheiro)
       if (it.cat === 'pagar' && !ehRemedio(it) && !(Number(it.valor) > 0 && personal.extraAvisos)) add(at(addDays(date, -1), '19:00'), `${c.emoji} Amanhã vence`, `${it.title}${comValor(it)}`, k('v1'), tag, url);
+      // "antes de sair": o que levar (cinema: carregador e o dinheiro da pipoca; consulta: documento e carteirinha;
+      // a lista que a pessoa montou, se tiver). 1h30 antes, ou na véspera quando é cedo ou precisa preparar.
+      if (prefs.levarAviso !== false && it.cat !== 'aniversario' && !ehRemedio(it)) { const sa = avisoSair(it, date, { acorda: prefs.wake, dorme: prefs.sleep }); if (sa) add(at(sa.date, sa.time), comNome(sa.titulo, primeiroNome()), sa.texto, k('sair'), tag, url); }
       if (it.cat === 'aniversario') {
         add(at(addDays(date, -1), '20:00'), 'Amanhã tem aniversário 🎂', `${it.title} — ${fichaAviso(it, 'd1', date)?.texto || 'já pensou no presente?'}`, k('d1'), tag, url);
         add(at(date, '08:00'), 'Hoje é aniversário 🎂', `${it.title} — ${fichaAviso(it, 'd0', date)?.texto || 'não esquece de dar os parabéns!'}`, k('d0'), tag, url);
@@ -546,13 +551,20 @@ export function buildPersonalSchedule(now = Date.now()) {
   // com sintoma ativo, todo dia; sem, a cada 3 dias; se ela não responde há 2 semanas, uma vez por semana.
   try { const nm = primeiroNome(); for (const a of avisosSaude(t)) add(a.at, comNome(a.title, nm), a.body, a.id, 'p-saude', './#/saude'); } catch (e) { console.warn('saúde', e); }
   if (personal.extraAvisos) try { for (const a of personal.extraAvisos(now)) add(a.at, a.title, a.body, a.id, a.tag, a.url); } catch (e) { console.warn('avisos fin', e); }
-  // hábitos que a pessoa costuma marcar (cabelo todo dia 15…): um toque perto da data e outro se passar sem marcar
-  try {
-    const nomeH = personal.prefs?.nickname || (store.profile?.name || '').split(' ')[0] || '';
-    for (const h of habitosDe(personal.events, t)) {
-      const quando = h.situacao === 'atrasado' ? (h.atraso > 10 ? null : t) : addDays(h.previsto, -2) < t ? t : addDays(h.previsto, -2);
-      const f = fraseHabito(h, nomeH, quando || t); if (!f) continue;
-      if (quando) add(at(quando, '10:30'), `🔔 ${f.titulo}`, f.texto, `hab-${h.chave}-${h.previsto}-${h.situacao}`, 'p-habito', './#/p/hoje');
+  // ritmo dos cuidados (cabelo, unha, dentista…): o Lembra aprende de quanto em quanto tempo a pessoa faz e,
+  // no dia de costume, pergunta "Esqueceu de cortar o cabelo? Mês passado você cortou no dia 10". Se ela já
+  // marcou o próximo, não manda nada; se passar 5 dias sem marcar, mais um toque (e só). Assunto íntimo
+  // (ginecologista, terapia) fica discreto na tela bloqueada. Tocar abre "Seus ritmos" naquele cuidado.
+  if (prefs.reminders !== false && prefs.ritmo !== false) try {
+    const nomeH = primeiroNome();
+    for (const h of meusRitmos(t)) {
+      if (h.situacao === 'em-dia') continue;
+      const url = `./#/ritmo/${encodeURIComponent(h.chave)}`, id = (s) => `hab-${h.chave}-${h.previsto}-${s}`;
+      const aviso = (dia) => { const f = fraseHabito({ ...h, atraso: diffDays(h.previsto, dia), situacao: 'atrasado' }, nomeH, dia); return f && (h.sensivel ? { titulo: '🔔 Um cuidado seu', texto: 'Já faz um tempinho. Toque pra ver 💛' } : f); };
+      // aprendido e mensal (ou mais): 2 dias antes, para dar tempo de agendar
+      if (h.aprendido && h.intervalo >= 20) { const d = addDays(h.previsto, -2); if (d >= t) { const f = fraseHabito({ ...h, atraso: -2, situacao: 'chegando' }, nomeH, d); if (f) add(at(d, '10:30'), h.sensivel ? '🔔 Um cuidado seu' : f.titulo, h.sensivel ? 'Tá chegando a data. Toque pra ver 💛' : f.texto, id('d-2'), 'p-habito', url); } }
+      if (h.previsto >= t) { const f = aviso(h.previsto); if (f) add(at(h.previsto, '10:30'), f.titulo, f.texto, id('d0'), 'p-habito', url); }
+      const d5 = addDays(h.previsto, 5); if (d5 >= t) { const f = aviso(d5); if (f) add(at(d5, '18:30'), f.titulo, f.texto, id('d5'), 'p-habito', url); }
     }
   } catch (e) { console.warn('hábitos', e); }
   // resumo da manhã (o dia de hoje) e da noite (o dia de amanhã)
@@ -565,15 +577,22 @@ export function buildPersonalSchedule(now = Date.now()) {
     if (prefs.night) add(at(addDays(d, -1), '21:00'), `Amanhã: ${list.length} ${list.length > 1 ? 'coisas' : 'coisa'} na agenda 🌙`, body, `pn-${d}-${list.length}`, 'p-noite', './#/p/hoje');
   }
   // sequência de dias em jogo: um toque no começo da noite (só se ainda não concluiu nada hoje)
+  // como a pessoa disse que está hoje: num dia pesado (cansada, preocupada, triste) não tem cobrança de sequência;
+  // nos dias tristes ou de preocupação, à noite o Lembra passa pra saber se melhorou (discreto na tela bloqueada)
+  const humorHoje = humorDe(prefs, t);
+  if (prefs.reminders !== false && prefs.humorAviso !== false) { const hn = avisoNoite(humorHoje, { dorme: prefs.sleep }); if (hn) add(at(t, hn.time), comNome(hn.titulo, primeiroNome()), hn.texto, `humor-${t}`, 'p-humor', './#/humor'); }
   const st = streak();
-  if (prefs.nudges !== false && st.days >= 2 && !st.today) {
+  if (prefs.nudges !== false && st.days >= 2 && !st.today && !pesado(humorHoje)) {
     const sleep = /^\d{2}:\d{2}$/.test(prefs.sleep || '') ? prefs.sleep : '22:30';
     const [sh, sm] = sleep.split(':').map(Number);
     const when = Math.min(20 * 60, sh * 60 + sm - 90);
     if (when > 12 * 60) add(at(t, `${String(Math.floor(when / 60)).padStart(2, '0')}:${String(when % 60).padStart(2, '0')}`), `🔥 ${st.days} dias seguidos`, 'Sua sequência está em jogo. Conclua uma coisa hoje e ela continua crescendo 💪', `streak-${t}`, 'streak', './');
   }
-  return out.sort((a, b) => a.at - b.at).slice(0, 300);
+  const ritmo = out.filter((x) => x.tag === 'p-habito').sort((a, b) => a.at - b.at).slice(0, 20);
+  return [...out.filter((x) => x.tag !== 'p-habito').sort((a, b) => a.at - b.at).slice(0, 300 - ritmo.length), ...ritmo].sort((a, b) => a.at - b.at);
 }
+/** os ritmos da pessoa (cuidados que ela repete), respeitando "não lembrar mais" e "me lembra depois" */
+export const meusRitmos = (t = todayKey()) => habitosDe(personal.events, t, { cala: personal.prefs.ritmoCala || {}, adia: personal.prefs.ritmoAdia || {} });
 export function avisosSaude(t, itens = personal.items, prefs = personal.prefs) {
   if (prefs.saudeCheckin === false || !itens.some((x) => x.id === 'saude-consentimento' && x.aceito)) return [];
   const S = itens.filter((x) => x.kind === 'saude');
@@ -610,7 +629,7 @@ export function personalProfile() {
     tomorrow: occurrences(addDays(t, 1), addDays(t, 1)).map(ev),
     overdue: overdue().slice(0, 10).map((it) => ({ title: it.title, cat: it.cat, time: it.time || null, done: false })),
     lastByCat, nextByCat,
-    habitos: habitosDe(personal.events, t).filter((h) => h.situacao !== 'longe').slice(0, 5).map(({ nome, titulo, intervalo, dia, ultimo, previsto, situacao }) => ({ nome, titulo, intervalo, dia, ultimo, previsto, situacao })),
+    habitos: meusRitmos(t).filter((h) => h.situacao !== 'longe').slice(0, 5).map(({ nome, titulo, intervalo, dia, ultimo, previsto, situacao }) => ({ nome, titulo, intervalo, dia, ultimo, previsto, situacao })),
     birthdays: birthdays().slice(0, 10).map((b) => ({ name: b.item.title.replace(/^anivers[aá]rio (d[aoe] )?/i, ''), inDays: Math.round((Date.parse(b.next) - Date.parse(t)) / 864e5) })),
     lists: personal.lists.map((l) => ({ name: l.name, open: (l.entries || []).filter((e) => !e.done).length })),
   };
@@ -635,3 +654,5 @@ if (typeof window !== 'undefined') window.addEventListener('lembra:done', () => 
 setInterval(() => { lastSig = ''; syncPersonalSchedule(); }, 3 * 3600e3);
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) syncPersonalSchedule(); });
 if (typeof window !== 'undefined') window.__lembraAvisos = () => buildPersonalSchedule();
+// robô de teste (só no emulador local): cria compromissos com datas passadas para testar o que o Lembra aprende
+try { if (typeof window !== 'undefined' && localStorage.getItem('cal.emulator') === '1' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__lembraPessoal = { savePersonal, savePrefs, personal, meusRitmos, buildPersonalSchedule }; } catch { /* ok */ }

@@ -41,6 +41,10 @@ const salvaMetodo = (cfg) => savePersonal({ ...cfg, id: 'ciclo-metodo', kind: 'c
 export const pilulaLog = () => { const it = personal.items.find((x) => x.id === 'ciclo-pilula'); return { tomadas: it?.tomadas || [], esquecimentos: it?.esquecimentos || [] }; };
 const salvaPilula = (l) => savePersonal({ id: 'ciclo-pilula', kind: 'cicloPilula', tomadas: [...new Set(l.tomadas)].sort().slice(-120), esquecimentos: l.esquecimentos.slice(-60) });
 function marcaTomada(d) { const l = pilulaLog(); l.tomadas.push(d); l.esquecimentos = l.esquecimentos.filter((e) => e.date !== d); salvaPilula(l); }
+/** a pílula diária já é lembrada pelo Meu ciclo? (método de pílula com horário) — Meus remédios usa para não avisar 2 vezes */
+export const pilulaComLembrete = () => { const m = metodoCfg(); return metodoDe(m.id)?.diario && m.hora ? m : null; };
+/** marcou "tomei" na pílula em Meus remédios: o Meu ciclo fica sabendo (e vice-versa pela lista de tomadas) */
+export const marcaPilulaTomada = (d, sim = true) => { const l = pilulaLog(); if (sim) { if (!l.tomadas.includes(d)) marcaTomada(d); } else if (l.tomadas.includes(d)) { l.tomadas = l.tomadas.filter((x) => x !== d); salvaPilula(l); } };
 async function marcaEsqueci(d, p) {
   const M = metodoDe(p.metodo?.id), mini = M.id === 'minipilula';
   const v = await chooseDialog({ title: mini ? 'Quanto atrasou?' : 'Quantas esqueceu?', options: mini

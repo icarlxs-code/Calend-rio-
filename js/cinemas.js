@@ -50,7 +50,7 @@ export function ligaCinema(input, lista, ops = {}) {
       const c = L[+b.dataset.i], r = rotulo(c);
       input.value = r.rede ? `${r.rede} ${r.nome}` : r.nome;
       if (ops.cidInput) ops.cidInput.value = c.cid; if (ops.tidInput) ops.tidInput.value = c.id;
-      escolhido = true; fecha(); api.atualizaSessoes();
+      escolhido = true; fecha(); api.atualizaSessoes(); if (ops.aoEscolher) ops.aoEscolher({ ...c, rede: r.rede });
     }));
   };
   const busca = async () => {

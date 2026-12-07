@@ -3,6 +3,7 @@
 import { store, saveProfileQuiet } from '../store.js';
 import { openSheet, sheetHead, toast } from '../components.js';
 import { esc } from '../utils.js';
+import { iaOk } from '../ia-consent.js';
 import { RELACOES, FILHOS, ANIMO, COM_PAR, NAO_DIZER, limpaVida, respondeu, risco, respostaDeRisco, respostaReserva, RESPOSTA_SIM, EMERGENCIA, FECHO, perguntaDoPar } from '../vida.js';
 
 const LS_ = () => `lembra.vida.${store.user?.uid || 'local'}`; // por conta: nunca passa de uma conta para outra no mesmo celular
@@ -139,12 +140,35 @@ export function conversaDoPar({ resposta } = {}) {
   }
   return a;
 }
+/** desabafo livre (vem do "como você tá?"): a pessoa escreve, o mascote responde curto. Nada fica guardado.
+    Risco (se machucar, violência) mostra os números de ajuda na hora, sem depender da IA. */
+export function escuta({ fala = 'O que tá pesando? Pode me contar, fica só entre a gente.' } = {}) {
+  let etapa = 'conta', resp = '', perigo = null;
+  const corpo = () => {
+    if (etapa === 'conta') return `<p class="vida__fala">${esc(fala)}</p><textarea class="input" name="t" rows="4" maxlength="600" placeholder="Escreva aqui…" aria-label="O que você quer contar"></textarea><button class="btn btn--primary btn--block" data-env>Enviar</button><p class="fhelp">${iaOk() ? 'Sua mensagem vai para a IA só para escrever a resposta e não fica guardada.' : 'A resposta é escrita aqui no seu celular. Nada fica guardado.'}</p>`;
+    if (etapa === 'pensando') return '<div class="fx__load"><i></i><i></i><i></i></div>';
+    return `<p class="vida__fala">${esc(resp)}</p>${perigo ? emergenciaHtml() : `<a class="vida__cvv" href="tel:188">Se quiser conversar com uma pessoa agora: CVV, 188, 24h, de graça</a>`}<p class="vida__fecho">${esc(FECHO)}</p><button class="btn btn--primary btn--block" data-close>Obrigado(a)</button>`;
+  };
+  const a = openSheet({ className: 'vidapapo', html: `${sheetHead('')}<div class="page page--sheet vida" data-corpo>${corpo()}</div>`, onMount: (x) => liga(x) });
+  function liga(x) {
+    const env = x.el.querySelector('[data-env]');
+    if (env) env.onclick = async () => {
+      const texto = (x.el.querySelector('textarea[name="t"]').value || '').trim();
+      if (!texto) return;
+      perigo = risco(texto); etapa = 'pensando'; redesenha();
+      ({ fala: resp, perigo } = await responde(texto, perigo));
+      etapa = 'fim'; redesenha();
+    };
+  }
+  function redesenha() { const c = a.el.querySelector('[data-corpo]'); if (c) { c.innerHTML = corpo(); liga(a); } }
+  return a;
+}
 /** a resposta: risco = resposta pronta (não depende da IA); senão a IA grátis, curtinha; sem IA, uma frase carinhosa */
 async function responde(texto, perigo) {
   if (perigo) return { fala: respostaDeRisco(perigo), perigo };
   try {
     const { api, server } = await import('../avisos.js');
-    if (store.mode === 'cloud' && server()) {
+    if (store.mode === 'cloud' && server() && iaOk()) { // o texto só vai para a IA com a autorização da pessoa
       const r = await api('/desabafo', { ws: '', texto, vida: vidaAtual(), pronome: store.profile?.pronoun || '' });
       if (r && r.risco) return { fala: respostaDeRisco(r.risco), perigo: r.risco };
       if (r && r.texto) return { fala: r.texto, perigo: null };

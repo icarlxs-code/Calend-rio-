@@ -5190,7 +5190,7 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .ping__card .pfilmes { overflow: hidden; margin: 0 -14px; padding: 0 14px; }
 
 /* ===== Modo ingresso: Anotar enxuto e organizado ===== */
-.is-ing .ajd, .is-ing .fgroup:has(> .pcats) { display: none; }
+.is-ing .fgroup:has(> .pcats) { display: none; } /* no cinema o Lembra fica: ele reage ao filme e ao cinema */
 .is-ing .form { gap: 12px; }
 .is-ing .form .input { min-height: 46px; padding: 10px 14px; font-size: 16px; border-radius: 14px; }
 .is-ing .flabel { font-size: 13px; margin-bottom: 4px; color: var(--text-3); }
@@ -5375,3 +5375,116 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 /* Anotar com a cor do filme: o topo fica fosco por cima do que rola (nada aparece "atravessado" atrás do título) */
 .sheet:has(> .ing-tom.is-on) .sheet__head { background: color-mix(in srgb, var(--bg) 64%, transparent); -webkit-backdrop-filter: saturate(1.5) blur(16px); backdrop-filter: saturate(1.5) blur(16px); }
 .sheet:has(> .ing-tom.is-on) .sheet__inner { overscroll-behavior-y: none; }
+
+/* Editor do Pessoal: tipos numa linha só (rolando de lado), sem quebrar o nome; data e hora sem quebrar */
+.pcats:has(> .pcat) { flex-wrap: nowrap !important; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 4px; scrollbar-width: none; scroll-snap-type: x proximity; }
+.pcats:has(> .pcat)::-webkit-scrollbar { display: none; }
+.pcat { flex: none; white-space: nowrap; min-height: 44px; scroll-snap-align: start; }
+.pcat > span { white-space: nowrap; line-height: 1.15; }
+input[type="date"].input, input[type="time"].input { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; min-height: 50px; min-width: 0; width: 100%; -webkit-appearance: none; appearance: none; }
+input[type="date"].input::-webkit-date-and-time-value, input[type="time"].input::-webkit-date-and-time-value { text-align: left; white-space: nowrap; }
+input[type="date"].input, input[type="time"].input { position: relative; padding-right: 44px; }
+input[type="date"].input::-webkit-calendar-picker-indicator, input[type="time"].input::-webkit-calendar-picker-indicator { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); margin: 0; cursor: pointer; }
+.pses__hs { padding-right: 24px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent); }
+.pquando { position: relative; }
+.pquando__ph { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text-3, var(--muted)); pointer-events: none; display: none; font-size: 16px; }
+.pquando.is-vazio .pquando__ph { display: block; }
+.pquando.is-vazio input[type="time"].input { color: transparent; }
+.pquando.is-vazio input[type="time"].input:focus { color: inherit; }
+.pquando.is-vazio:focus-within .pquando__ph { display: none; }
+
+/* Seus ritmos (cabelo, unha, dentista…): o que o Lembra aprendeu e quando é o próximo */
+.rit__hero { display: flex; align-items: center; gap: 12px; padding: 6px 2px 12px; }
+.rit__fig { flex: none; width: 76px; }
+.rit__bub { position: relative; margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--surface-2, #FFF0E6); color: var(--text); font-weight: 600; font-size: 15px; line-height: 1.38; }
+.rit__bub::before { content: ''; position: absolute; left: -7px; top: 50%; width: 14px; height: 14px; background: inherit; transform: translateY(-50%) rotate(45deg); border-radius: 3px; }
+.rit__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.rit__it { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); padding: 14px; border: 1.5px solid transparent; transition: border-color .3s ease, box-shadow .3s ease; }
+.rit__it.is-foco { border-color: #7A5AF8; box-shadow: 0 0 0 4px rgba(122, 90, 248, .14), var(--shadow); }
+.rit__top { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.rit__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rit__t b { font-size: 16px; line-height: 1.2; color: var(--text); }
+.rit__t small { font-size: 12.5px; line-height: 1.3; color: var(--text-2, #6b6b75); }
+.rit__st { flex: none; align-self: flex-start; font-size: 12px; font-weight: 800; padding: 5px 9px; border-radius: 999px; white-space: nowrap; }
+.rit__st--ok { background: rgba(23, 163, 92, .13); color: #128048; }
+.rit__st--vem { background: rgba(122, 90, 248, .13); color: #5B3FD9; }
+.rit__st--hoje { background: #FF6B1A; color: #fff; }
+.rit__st--atraso { background: rgba(229, 52, 31, .13); color: #C42B17; }
+.rit__st--longe { background: var(--surface-2, #F2F2F5); color: var(--text-2, #6b6b75); }
+.rit__datas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.rit__datas > span { display: flex; flex-direction: column; gap: 1px; padding: 9px 11px; border-radius: 12px; background: var(--surface-2, #F7F7FA); min-width: 0; }
+.rit__datas small { font-size: 11.5px; font-weight: 700; color: var(--text-3, #8a8a94); text-transform: uppercase; letter-spacing: .02em; }
+.rit__datas b { font-size: 17px; color: var(--text); }
+.rit__datas em { font-style: normal; font-size: 12.5px; color: var(--text-2, #6b6b75); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rit__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.rit__q { flex: 1 0 100%; font-size: 13.5px; font-weight: 700; color: var(--text); }
+.rit__b { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; min-width: 0; padding: 0 10px; border-radius: 12px; border: 0; background: var(--surface-2, #F2F2F5); color: var(--text); font: 700 14px/1 inherit; cursor: pointer; white-space: nowrap; }
+.rit__b--ok { background: #FF6B1A; color: #fff; }
+.rit__b--x { flex: 0 0 42px; padding: 0; color: var(--text-2, #6b6b75); }
+.rit__b--data { position: relative; flex: 0 0 52px; padding: 0; overflow: hidden; }
+.rit__b--data input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.rit__b:active { transform: scale(.97); }
+.rit__vazio { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); color: var(--text-2, #6b6b75); font-size: 14px; line-height: 1.45; }
+.rit__vazio svg { flex: none; color: #7A5AF8; margin-top: 2px; }
+.rit__vazio b { color: var(--text); }
+.rit__cal { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; padding: 12px 14px; border-radius: 16px; background: var(--surface-2, #F7F7FA); }
+.rit__cal > small { font-size: 12px; font-weight: 700; color: var(--text-3, #8a8a94); text-transform: uppercase; letter-spacing: .02em; }
+.rit__calit { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rit__rod { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 16px; }
+:root[data-theme="dark"] .rit__st--ok { color: #5BE09A; }
+:root[data-theme="dark"] .rit__st--vem { color: #B9A8FF; }
+:root[data-theme="dark"] .rit__st--atraso { color: #FF8F80; }
+.pcena__ir { display: inline-flex; margin-left: 4px; padding: 2px 9px; border: 0; border-radius: 999px; background: #FF6B1A; color: #fff; font: 800 13px/1.5 inherit; cursor: pointer; vertical-align: 1px; }
+
+/* Remédios: "O que aconteceu?" com a dose e os motivos das doses perdidas */
+.rm-oq h3 { margin: 0 0 4px; font-size: 19px; line-height: 1.25; }
+.rm-oq__l { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 6px; }
+.rm-oq__b { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 0 14px; border: 1.5px solid var(--line, rgba(0,0,0,.08)); border-radius: 14px; background: var(--surface); color: var(--text); font: 650 15.5px/1.2 inherit; text-align: left; cursor: pointer; }
+.rm-oq__b svg { flex: none; color: var(--text-2, #6b6b75); }
+.rm-oq__b.is-ok { border-color: rgba(18, 161, 80, .35); }
+.rm-oq__b.is-ok svg { color: #12A150; }
+.rm-oq__b:active { transform: scale(.98); }
+.rm-mot { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 10px 0 14px; padding: 12px 14px; }
+.rm-mot > b { flex: 1 0 100%; font-size: 14px; }
+.rm-mot > span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--surface-2, #F2F2F5); font-size: 13px; color: var(--text); }
+.rm-mot > span i { font-style: normal; font-weight: 800; color: #D6336C; }
+.rm-mot > small { flex: 1 0 100%; font-size: 13px; line-height: 1.4; color: var(--text-2, #6b6b75); }
+/* Remédio (detalhe): os números 7 dias / 30 dias / estoque ficam legíveis no tema claro (fora da capa escura) */
+.page.rm > .cz3-chips > div { background: var(--surface); border-color: var(--line, rgba(0,0,0,.08)); box-shadow: var(--shadow); }
+.page.rm > .cz3-chips small { color: var(--text-2, #6b6b75); }
+.page.rm > .cz3-chips b { color: var(--text); font-size: 18px; }
+.rm-h__d.is-vem { background: transparent; box-shadow: inset 0 0 0 1px var(--line-2, rgba(0,0,0,.18)); color: var(--text-3, #8a8a94); }
+
+/* Ver lembrete: "Pra levar" (o mesmo checklist do aviso "antes de sair") */
+.lv-levar { border-radius: 18px; background: var(--surface); border: 1px solid var(--line); padding: 12px 14px 8px; }
+.lv-levar__h { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; color: var(--pc); }
+.lv-levar__h b { font-size: 15px; color: var(--text); }
+.lv-levar__h small { margin-left: auto; font: 700 12px/1 var(--font-body); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.lv-levar__l { display: grid; }
+.lv-levar__i { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 6px 0; border: 0; background: none; color: var(--text); font: 500 15px/1.3 var(--font-body); text-align: left; cursor: pointer; }
+.lv-levar__i + .lv-levar__i { border-top: 1px solid var(--line); }
+.lv-levar__i span { width: 24px; height: 24px; border-radius: 8px; border: 2px solid var(--line-2, rgba(0,0,0,.2)); display: grid; place-items: center; color: #fff; flex: none; transition: background .15s, border-color .15s; }
+.lv-levar__i.is-ok { color: var(--text-3); text-decoration: line-through; }
+.lv-levar__i.is-ok span { background: #17A35C; border-color: #17A35C; }
+
+/* "Como você tá hoje?" — a pergunta no balão do mascote e os 5 botões logo abaixo da cena */
+.pcena__mais { display: grid; gap: 8px; margin-top: -4px; }
+.phum { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.phum__b { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 66px; padding: 8px 2px 7px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); color: var(--text); font: inherit; cursor: pointer; transition: transform .12s ease, border-color .15s, background .15s; }
+.phum__b i { font-style: normal; font-size: 26px; line-height: 1; }
+.phum__b small { max-width: 100%; font: 700 11px/1.15 var(--font-body); color: var(--text-2); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.phum__b:active { transform: scale(.95); }
+.phum__b.is-on { border-color: #FF6B1A; background: color-mix(in srgb, #FF6B1A 10%, var(--surface)); }
+.phum__x { display: inline; padding: 0; border: 0; background: none; color: #8A5A3C; font: 700 13px/1.4 var(--font-body); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.phum__cvv { display: block; padding: 12px 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); color: var(--text); font-size: 14px; line-height: 1.35; text-decoration: none; }
+.phum__cvv b { color: #E8590C; }
+.phum__trab { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); color: var(--text); font-weight: 700; font-size: 15px; }
+.phum__trab > span:last-child { display: flex; gap: 6px; flex: none; }
+.phum__trab button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--surface-2); color: var(--text); font: 800 14px/1 var(--font-body); cursor: pointer; }
+.phum__trab button[data-v="sim"] { background: #FF6B1A; color: #fff; }
+.hum { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-bottom: 6px; text-align: center; }
+.hum__fig { display: block; width: 96px; height: 96px; }
+.hum__q { margin: 0; color: var(--text); font-size: 18px; font-weight: 700; line-height: 1.4; }
+.hum .phum { width: 100%; }
+.hum__p { margin: 0; }
+.vida__cvv { display: block; color: var(--text-2); font-size: 14px; text-align: center; }

@@ -35,6 +35,9 @@ export async function retrato(env, me, c = {}, now = Date.now()) {
     const an = { bem: 'animado(a)', normal: 'normal', desanimado: 'meio desanimado(a)', dificil: 'passando por uma fase difícil' }[v.animo];
     if (an) L.push(`Ânimo: ${an}.`);
   }
+  // como ela disse que está hoje (do "Como você tá?" do app): o tom da fala acompanha
+  const humor = { feliz: 'feliz', 'bem, tranquilo(a)': 'bem, tranquilo(a)', 'cansado(a)': 'cansado(a)', 'preocupado(a)': 'preocupado(a)', triste: 'triste' }[c.humor];
+  if (humor) L.push(`Hoje contou que está ${humor}.${/triste|cansad|preocupad/.test(humor) ? ' Acolha, sem cobrança, sem piada e sem pressa.' : ''}`);
   const hoje = lista(c.hoje, 6), amanha = lista(c.amanha, 4);
   if (hoje.length) L.push(`Agenda de hoje: ${hoje.join('; ')}.`);
   if (amanha.length) L.push(`Amanhã: ${amanha.join('; ')}.`);

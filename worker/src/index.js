@@ -1320,6 +1320,8 @@ async function handle(req, env) {
 
   // fala do mascote escrita pela IA com o contexto da pessoa (tela inicial 3x por dia e quando ela toca nele)
   if (url.pathname === '/fala') {
+    // a fala usa a agenda e o que a pessoa contou: só com a autorização dela para a IA (o app manda ia: true)
+    if (body.ia !== true) return reply(env, req, { ok: true, t: '', motivo: 'sem-autorizacao' });
     const r = await geraFala(env, me, { onde: body.onde === 'toque' ? 'toque' : 'tela', momento: ['manha', 'tarde', 'noite'].includes(body.momento) ? body.momento : '', ctx: body.ctx && typeof body.ctx === 'object' ? body.ctx : {} });
     return reply(env, req, { ok: true, ...r });
   }
