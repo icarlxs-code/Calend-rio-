@@ -5227,3 +5227,9 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .is-ing .levar__c.is-on { background: color-mix(in srgb, var(--accent, #FF7A1A) 12%, var(--surface)); border-color: var(--accent, #FF7A1A); color: var(--text); }
 .is-ing .levar__c.is-on::before { border-color: var(--accent, #FF7A1A); background: var(--accent, #FF7A1A) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/12px no-repeat; }
 .is-ing .levar__add .input { min-height: 42px; }
+/* ingresso: nada passa da largura da tela; fileira de cartazes rola de lado */
+.ping { grid-template-columns: minmax(0, 1fr); }
+.ping > *, .ping__list > *, .ping__2 > * { min-width: 0; }
+.ping .pfilmes { min-width: 0; overflow: hidden; }
+.ping .pfilmes__row { overflow-x: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; overscroll-behavior-x: contain; scroll-snap-type: x proximity; }
+.ping .pfilme { scroll-snap-align: start; }

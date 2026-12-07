@@ -44,7 +44,7 @@ const catTile = (cat, size = 40) => { const c = CATS[cat] || CATS.lembrete; retu
 /* Ingresso (cinema, teatro, show, jogo): sala, cadeira e código ficam guardados, caso o papel se perca */
 export const ehIngresso = (t) => /\b(cinema|filme|teatro|show|espet[aá]culo|pe[çc]a|musical|stand.?up|jogo|est[aá]dio|ingresso|sess[aã]o|concerto)\b/i.test(t || '');
 const cadsDe = (g = {}) => (Array.isArray(g.cadeiras) && g.cadeiras.length ? g.cadeiras : String(g.cadeira || '').split(/[,;]\s*/).filter(Boolean));
-const assentos = (n, cads = []) => Array.from({ length: n }, (_, i) => `<input class="ping__seat" name="ing_seat" placeholder="${i === 0 ? 'Ex.: H5' : `Cadeira ${i + 1}`}" value="${esc(cads[i] || '')}" maxlength="8" autocomplete="off" aria-label="Cadeira ${i + 1}">`).join('');
+const assentos = (n, cads = []) => Array.from({ length: n }, (_, i) => `<input class="ping__seat" name="ing_seat" placeholder="${i === 0 ? 'H5' : `${i + 1}ª`}" value="${esc(cads[i] || '')}" maxlength="8" autocomplete="off" aria-label="Cadeira ${i + 1}">`).join('');
 const ingressoHtml = (g = {}, on = false) => { const cads = cadsDe(g), n = Math.max(1, Math.min(10, Number(g.qtd) || cads.length || 1)); return `<div class="fgroup ping" data-ingresso${on ? '' : ' hidden'}>
   <div class="pfsel" data-fsel hidden></div>
   <input class="input ping__busca" name="ing_filme" placeholder="Qual filme? Toque num cartaz ou digite" value="${esc(g.filme || '')}" maxlength="80"><input type="hidden" name="ing_poster" value="${esc(g.poster || '')}">
@@ -568,7 +568,7 @@ export function openPersonalEditor(id = null, preset = {}) {
       </div>
       <div class="fgroup row2">
         <div><label class="flabel" for="p-rep">Repetir</label><select id="p-rep" class="input" name="repeat">${Object.entries(REPEATS).map(([k, l]) => `<option value="${k}"${(d.repeat || 'none') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
-        <div><label class="flabel" for="p-valor">Valor (opcional)</label><input id="p-valor" class="input" name="valor" inputmode="decimal" autocomplete="off" placeholder="R$ 0,00" value="${d.valor ? esc(String(d.valor).replace('.', ',')) : ''}"></div>
+        <div><label class="flabel" for="p-valor">Valor (opcional)</label><input id="p-valor" class="input" name="valor" inputmode="numeric" autocomplete="off" placeholder="R$ 0,00" value="${d.valor ? `R$ ${Number(d.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ''}"></div>
         <div data-by ${d.cat === 'aniversario' ? '' : 'hidden'}><label class="flabel" for="p-year">Ano que nasceu</label><input id="p-year" class="input" type="number" inputmode="numeric" name="birthYear" value="${d.birthYear || ''}" placeholder="opcional" min="1900" max="2100"></div>
       </div>
       ${ingressoHtml(d.ingresso, !!d.ingresso || ehIngresso(d.title))}
@@ -584,6 +584,8 @@ export function openPersonalEditor(id = null, preset = {}) {
       // o ícone muda enquanto a pessoa escreve (cabelo → secador, conta de luz → lâmpada…)
       let catPicked = !!old;
       if (!old) ajudante(el, form);
+      const vIn = form.valor;
+      if (vIn) vIn.addEventListener('input', () => { const dg = vIn.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 9); vIn.value = dg ? `R$ ${(Number(dg) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ''; });
       const levarDe = ligaLevar(el, form.title, d.levar || []);
       const ll = el.querySelector('[data-llista]');
       if (ll) ll.onclick = (e) => { const b = e.target.closest('[data-li]'); if (!b) return; const L = (d.levar || []).map((x, i) => (i === +b.dataset.li ? { ...x, ok: !x.ok } : x)); d.levar = L; savePersonal({ ...personal.item(old.id), levar: L }); ll.innerHTML = levarLista(L); if (L.every((x) => x.ok)) toast('Tudo na bolsa! 🎒'); };
@@ -623,6 +625,8 @@ export function openPersonalEditor(id = null, preset = {}) {
         const { diaMes: _dm, valor: _v, ...resto } = d;
         const ok = savePersonal({ ...resto, title, date, time: form.time.value || null, repeat, ...(diaMes ? { diaMes } : {}), ...(valor > 0 ? { valor } : {}), note: form.note.value.trim(), ...((() => { const g = { filme: form.ing_filme.value.trim(), poster: form.ing_filme.value.trim() ? form.ing_poster.value : '', local: form.ing_local.value.trim(), sala: form.ing_sala.value.trim(), cadeira: [...form.querySelectorAll('[name=ing_seat]')].map((x) => x.value.trim().toUpperCase()).filter(Boolean).join(', '), cadeiras: [...form.querySelectorAll('[name=ing_seat]')].map((x) => x.value.trim().toUpperCase()).filter(Boolean), qtd: form.querySelectorAll('[name=ing_seat]').length, codigo: form.ing_cod.value.trim() }; return [g.filme, g.local, g.sala, g.cadeira, g.codigo].some(Boolean) || g.qtd > 1 ? { ingresso: g } : { ingresso: null }; })()), levar: levarDe().map((x) => ({ ...x, ok: !!(d.levar || []).find((y) => y.t === x.t)?.ok })), birthYear: +form.birthYear.value || null, remind: form.remind.checked ? 'auto' : 'none' });
         a.close();
+        // tem valor: pergunta se desconta (ou soma) no Financeiro agora; uma vez por lembrete/dia
+        if (ok && valor > 0 && !(old && Number(old.valor) === valor) && ok.cat !== 'pagar' && ok.cat !== 'receber') setTimeout(() => import('../financas.js').then((f) => f.perguntaSaldo({ k: `${ok.id}|${ok.date}`, tipo: 'out', valor, titulo: ok.title, feito: true })).catch(() => {}), 900);
         if (ok) { if (!id) okFx({ title: 'Anotado!', sub: `${dayLabel(ok.date || todayKey())}${ok.time ? ' às ' + fmtTime(ok.time) : ''}`, item: ok }); else toast('Salvo ✓'); }
       };
       const del = el.querySelector('[data-del]');
