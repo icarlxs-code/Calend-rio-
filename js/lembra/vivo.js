@@ -10,7 +10,7 @@
    Coordenadas: px do desenho do corpo oficial (772×816), y para baixo. Chão do boneco em CHAO. */
 
 export const CHAO = [384, 902];
-export const OMBRO = { l: [40, 518], r: [728, 518] };        // simétricos em volta do centro (x = 384)
+export const OMBRO = { l: [60, 548], r: [708, 548] };        // simétricos em volta do centro (x = 384)
 export const BRACO = [88, 82];                               // ombro→cotovelo, cotovelo→punho
 export const QUADRIL = { l: [240, 700], r: [528, 700] };
 export const PERNA = 92;                                     // quadril→tornozelo
@@ -73,26 +73,39 @@ vec3 volume(vec3 c, float d, vec2 n, float R) {
   return c;
 }
 
-/* MÃO: palma + 4 dedos + polegar (no quadro do punho: +x = para onde a mão aponta, +y = lado do polegar) */
-float maoD(vec2 q, vec4 H, out float vinco) {
+/* MÃO em CAMADAS (como desenho): palma, dedos (cada um com 2 falanges que dobram) e polegar por cima.
+   Cada camada tem o próprio contorno e faz sombrinha na de baixo — é isso que deixa cada dedo legível. */
+float tintaW;   // espessura da linha de contorno (depende do tamanho na tela)
+void camada(float dl, inout float d, inout float baixo, inout float tinta, float k) {
+  if (dl < -tintaW) tinta = 0.;                                                   // coberto por esta camada: o que estava embaixo some
+  float cobre = smoothstep(-0.5, -2.5, baixo);                                     // só desenha contorno onde há algo embaixo
+  float linha = (1. - smoothstep(tintaW * 0.45, tintaW, abs(dl))) * cobre;
+  float somb = (dl > 0. ? 1. - smoothstep(0., tintaW * 4., dl) : 0.) * cobre * 0.45;
+  tinta = max(tinta, max(linha, somb));
+  d = smin(d, dl, k); baixo = min(baixo, dl);
+}
+vec2 rot2(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
+float maoD(vec2 q, vec4 H, float braco, out float tinta) {
   float abre = H.y, fecha = H.z, modo = floor(abs(H.w) + 0.5);          // 1 normal, 2 joinha, 3 aponta
-  vec2 pc = vec2(44., 0.); float d = elipse(q - pc, vec2(54., 56.));
-  vinco = 1e5; float dAnt = 1e5;
-  for (int i = 0; i < 4; i++) {
-    float k = float(i) - 1.5;                                            // de -1.5 (lado do polegar) a 1.5 (mindinho)
-    vec2 base = pc + vec2(30. - abs(k) * 9., k * -21.);
-    float fe = (modo > 2.5 && i == 0) ? 0. : fecha;                        // apontando: o indicador fica esticado
-    float ang = -k * (0.09 + 0.16 * abre) * (1. - fe), L = (28. - abs(k + 0.5) * 3.) * (1. - 0.62 * fe) * ((modo > 2.5 && i == 0) ? 1.8 : 1.), r = 15.5 - max(k, 0.) * 1.2;
-    vec2 dir = vec2(cos(ang), sin(ang)); vec2 tip = base + dir * L;
-    float df = tubo(q, base, tip, r, r * 0.96);
-    if (i > 0 && df < -1. && dAnt < -1.) vinco = min(vinco, abs(df - dAnt));
-    dAnt = df; d = smin(d, df, 5.);
+  vec2 pc = vec2(46., 0.);
+  float d = braco, baixo = braco; tinta = 0.;
+  camada(elipse(q - pc, vec2(58., 60.)), d, baixo, tinta, 16.);
+  for (int j = 0; j < 4; j++) {
+    int i = 3 - j; float k = float(i) - 1.5;                               // do mindinho (atrás) ao indicador (na frente)
+    float fe = (modo > 2.5 && i == 0) ? 0. : fecha;
+    vec2 base = pc + vec2(30. - abs(k) * 8., k * -22.);
+    float ang = -k * (0.08 + 0.16 * abre) * (1. - fe);
+    float L = (38. - abs(k + 0.5) * 4.) * ((modo > 2.5 && i == 0) ? 1.3 : 1.), r = 17.5 - max(k, 0.) * 1.3;
+    vec2 u = vec2(cos(ang), sin(ang)); vec2 m = base + u * L * 0.55;
+    vec2 tip = m + rot2(u, fe * 2.75) * L * 0.5;                                 // a ponta dobra pra dentro quando fecha
+    camada(tubo(q, base - u * 6., m, r, r * 0.97), d, baixo, tinta, 5.);
+    camada(tubo(q, m, tip, r * 0.97, r * 0.9), d, baixo, tinta, fe > 0.3 ? 0.5 : 3.);
   }
-  // polegar: sai do lado de dentro (virado para o corpo), dobra por cima quando a mão fecha
-  vec2 tb = pc + vec2(-14., 38.); float ta = 0.95 - 0.55 * fecha + 0.15 * abre; float tl = 24.;
-  if (modo > 1.5 && modo < 2.5) { ta = 1.62; tl = 32.; tb = pc + vec2(4., 30.); }                    // joinha: polegar pra cima
+  // polegar por cima, do lado de dentro (virado pro corpo)
+  vec2 tb = pc + vec2(-16., 40.); float ta = 0.95 - 0.75 * fecha + 0.15 * abre; float tl = 34.;
+  if (modo > 1.5 && modo < 2.5) { ta = 1.62; tl = 40.; tb = pc + vec2(2., 30.); }                    // joinha: polegar pra cima
   vec2 tt = tb + vec2(cos(ta), sin(ta)) * tl;
-  d = smin(d, tubo(q, tb, tt, 19., 17.), 9.);
+  camada(tubo(q, tb, tt, 20., 17.), d, baixo, tinta, 6.);
   return d;
 }
 float bracoD(vec2 p, vec2 S, vec2 E, vec2 Wr, vec4 H, out float vinco) {
@@ -103,10 +116,11 @@ float bracoD(vec2 p, vec2 S, vec2 E, vec2 Wr, vec4 H, out float vinco) {
     d = min(d, tubo(p, a, b, mix(51., 44., t - 0.125), mix(51., 44., t))); a = b;
   }
   vec2 q = gira(p - Wr, H.x); q.y *= sign(H.w);                             // sinal de H.w: lado do polegar
-  return smin(d, maoD(q, H, vinco), 16.);
+  return maoD(q / 1.3, H, d / 1.3, vinco) * 1.3;            // mão grande e gordinha (escala 1.3)
 }
 
 void main() {
+  tintaW = max(2.6, uPx * 1.2) / 1.3;
   vec2 sc = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
   vec2 p = (uInv * vec3(sc, 1.)).xy;
   vec4 col = vec4(0.);
@@ -143,7 +157,7 @@ void main() {
   float dL = (length(p - uSL) < 420.) ? bracoD(p, uSL, uEL, uWL, uHL, vL) : 400.;
   float dR = (length(p - uSR) < 420.) ? bracoD(p, uSR, uER, uWR, uHR, vR) : 400.;
   // perto do ombro a união é macia (o braço cresce de dentro do corpo); longe, o braço passa POR CIMA do corpo
-  float kL = mix(44., 0.5, smoothstep(50., 115., length(p - uSL))), kR = mix(44., 0.5, smoothstep(50., 115., length(p - uSR)));
+  float kL = mix(60., 0.5, smoothstep(60., 150., length(p - uSL))), kR = mix(60., 0.5, smoothstep(60., 150., length(p - uSR)));
   float dU = smin(smin(dB, dL, kL), dR, kR);
 
   // corpo (frente) + a parte fundida do ombro
@@ -153,7 +167,7 @@ void main() {
     // sombra dos braços no corpo (só longe do ombro, onde o braço passa na frente)
     vec2 o = vec2(-4., -8.); float sL = 1. - smoothstep(-4., 26., (length(p + o - uSL) < 420.) ? bracoD(p + o, uSL, uEL, uWL, uHL, vL) : 400.);
     float sR = 1. - smoothstep(-4., 26., (length(p + o - uSR) < 420.) ? bracoD(p + o, uSR, uER, uWR, uHR, vR) : 400.);
-    c = mix(c, vec3(0.55, 0.13, 0.), 0.24 * max(sL * smoothstep(50., 130., length(p - uSL)), sR * smoothstep(50., 130., length(p - uSR))) * cob(dB));
+    c = mix(c, vec3(0.55, 0.13, 0.), 0.24 * max(sL * smoothstep(120., 200., length(p - uSL)), sR * smoothstep(120., 200., length(p - uSR))) * cob(dB));
     col = sobre(col, c, aU);
   }
 
@@ -212,9 +226,9 @@ void main() {
     vec2 n = normalize(vec2(bracoD(p + vec2(e, 0.), S, E, Wr, H, v) - bracoD(p - vec2(e, 0.), S, E, Wr, H, v), bracoD(p + vec2(0., e), S, E, Wr, H, v) - bracoD(p - vec2(0., e), S, E, Wr, H, v)) + 1e-5);
     float vinco = s == 0 ? vL : vR;
     vec3 c = luzCorpo(p); c = volume(c, d, n, 44.);
-    c = mix(c, vec3(0.58, 0.14, 0.), (1. - smoothstep(0.8, 3.2, vinco)) * 0.6 * cob(d + 2.));       // vinco entre os dedos
+    c = mix(c, vec3(0.52, 0.12, 0.), vinco * 0.62 * cob(d + 1.));                                  // contornos e sombrinhas entre dedos/palma
     // no ombro (dentro do corpo) o braço se dissolve na pele: nasce do corpo, sem ombreira nem recorte
-    float a = cob(d) * mix(1., smoothstep(10., 85., length(p - S)), cob(dB + 6.));
+    float a = cob(d) * mix(1., smoothstep(40., 170., length(p - S)), cob(dB + 4.));
     if (s == 0) { float vv; float dO = (length(p - uSR) < 420.) ? bracoD(p + vec2(-5., -9.), uSR, uER, uWR, uHR, vv) : 400.; c = mix(c, vec3(0.55, 0.13, 0.), 0.32 * (1. - smoothstep(-2., 20., dO))); }   // o braço da frente faz sombra no de trás
     col = sobre(col, c, a);
   }
@@ -337,7 +351,7 @@ export class Lembra {
       // para onde o ombro vai: a mão que cruza pro outro lado puxa o ombro pra frente (pro meio do corpo)
       const meio = Math.max(0, -k * (alvo[0] - 384)) / 200, dentro2 = Math.min(1, Math.max(0, k * (S0[0] - alvo[0]) / 180));
       const alvoS = [S0[0] - k * (70 * Math.max(meio, dentro2 * 0.6)) + Math.sin(f) * 14 * anda * -k, S0[1] + 26 * Math.max(meio, dentro2 * 0.6) - Math.max(0, S0[1] - alvo[1]) * 0.12];
-      S[0] = mola(S[0], alvoS[0], 10, dt); S[1] = mola(S[1], alvoS[1], 10, dt);
+      S[0] = S0[0]; S[1] = S0[1];   // ombro FIXO: quem estica e curva é o braço (borracha)
       const P = s.pulso[lado] || (s.pulso[lado] = alvo.slice()); P[0] = mola(P[0], alvo[0], 14, dt); P[1] = mola(P[1], alvo[1], 14, dt);
       const [E, W] = curva(S, P, dobra);
       const a0 = s.angA[lado] ?? ang; const an = a0 + Math.atan2(Math.sin(ang - a0), Math.cos(ang - a0)) * (1 - Math.exp(-16 * dt)); s.angA[lado] = an;
