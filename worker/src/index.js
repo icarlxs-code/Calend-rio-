@@ -321,6 +321,14 @@ async function handle(req, env) {
   if (url.pathname === '/' || url.pathname === '/health') return reply(env, req, { ok: true, servico: 'Lembra', chat: !!(env.ANTHROPIC_API_KEY || env.AI) });
   // público (página de apresentação): quantas vagas de Pioneiros ainda existem — número real, sem dado pessoal
   // público: filmes em cartaz no Brasil (sem dado pessoal), para escolher no ingresso do lembrete
+  // público: devolve o cartaz (só dos dois sites de cartazes) com CORS, para o app tirar a cor dele
+  if (url.pathname === '/public/capa') {
+    const u = url.searchParams.get('u') || '';
+    if (!/^https:\/\/(ingresso-a\.akamaihd\.net|image\.tmdb\.org)\/[\w./%-]{1,300}$/.test(u)) return new Response('não', { status: 400 });
+    const r = await fetch(u, { cf: { cacheTtl: 86400, cacheEverything: true } }).catch(() => null);
+    if (!r || !r.ok || !/^image\//.test(r.headers.get('content-type') || '')) return new Response('sem cartaz', { status: 404 });
+    return new Response(r.body, { headers: { 'content-type': r.headers.get('content-type'), 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=86400' } });
+  }
   if (url.pathname === '/public/filmes') return reply(env, req, await filmesEmCartaz(env));
   if (url.pathname === '/public/founders') return reply(env, req, { left: Math.max(0, 200 - Number(await env.CAL.get('founders-count') || 0)), max: 200 });
   // Abre o lembrete direto na tela "Adicionar ao Calendário" do iPhone (sem menu de apps)

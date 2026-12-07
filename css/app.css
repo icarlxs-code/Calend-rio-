@@ -5233,3 +5233,12 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .ping .pfilmes { min-width: 0; overflow: hidden; }
 .ping .pfilmes__row { overflow-x: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; overscroll-behavior-x: contain; scroll-snap-type: x proximity; }
 .ping .pfilme { scroll-snap-align: start; }
+/* cor do cartaz no fundo do Anotar (bem suave; some ao apagar) */
+.sheet:has(> .ing-tom) { isolation: isolate; }
+.ing-tom { position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: inherit; opacity: 0; transition: opacity .7s ease;
+  background: radial-gradient(140% 60% at 85% 0%, rgba(var(--ta), .42), transparent 65%), radial-gradient(100% 45% at 0% 100%, rgba(var(--ta), .20), transparent 72%), linear-gradient(180deg, rgba(var(--tm), .16), transparent 55%); }
+.ing-tom.is-on { opacity: 1; }
+.sheet:has(> .ing-tom) > :not(.ing-tom) { position: relative; z-index: 1; }
+.sheet:has(> .ing-tom.is-on) .sheet__inner, .sheet:has(> .ing-tom.is-on) .sheet__head, .sheet:has(> .ing-tom.is-on) .sheet__grab { background: transparent; }
+.sheet:has(> .ing-tom.is-on) .ping__r, .sheet:has(> .ing-tom.is-on) .ping .pfsel, .sheet:has(> .ing-tom.is-on) .levar__c, .sheet:has(> .ing-tom.is-on) .form .input { background: color-mix(in srgb, var(--surface) 78%, transparent); }
+@media (prefers-reduced-motion: reduce) { .ing-tom { transition: none; } }
