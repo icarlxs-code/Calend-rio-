@@ -1,13 +1,17 @@
 {
-  "version": "2.69.3",
-  "build": "aasegkqd",
+  "version": "2.70.0",
+  "build": "3kclhisp",
   "date": "2026-12-07",
   "min": "2.58.5",
-  "title": "Mãos mais naturais",
+  "title": "Lembra mais vivo",
   "notes": [
-    "Tchau de verdade: o antebraço fica parado e a mão abana pelo punho",
-    "Mãos soltas ficam penduradas ao lado do corpo também no app (antes podiam ficar espetadas pra fora)",
-    "A mão acompanha o corpo com um balancinho atrasado quando o Lembra se mexe"
+    "Mãos com borda lisa (sem serrilhado) e na mesma cor do braço; braço e mão formam uma linha só",
+    "Braço em repouso mais reto e natural, balançando junto quando ele anda ou corre",
+    "A mão que passa na frente do rosto fica por cima da sobrancelha, do olho e da boca",
+    "Novos gestos: coçar o olho (o olho aperta e a bochecha sobe), mão no queixo, braços cruzados e muque",
+    "Novas expressões: nervoso, esforço, nocaute, nojo, medo, confiante e dúvida (olhos em X e ><, gota de suor, boca ondulada)",
+    "Dedos abrem e fecham suavemente na troca de gesto e a mão gesticula enquanto ele fala",
+    "No cartão do tempo, a luz muda com o clima: sol quente, chuva fria com gotas batendo, neve acumulando no topo e luar de noite"
   ],
-  "builtAt": "2026-12-07T13:58:25.234Z"
+  "builtAt": "2026-12-07T16:39:13.620Z"
 }

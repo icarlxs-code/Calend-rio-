@@ -124,6 +124,14 @@ const EMO = {
   descolado: { lid: 0, happy: 0, brow: [0, 0, -4], mouth: 'fechada', arms: ['baixo', 10, 'baixo', -10], amp: 0.8, breath: 3, fx: 'oculos', lean: 2 },
   zonzo: { lid: 0.1, happy: 0, brow: [8, 12, 4, -8], mouth: 'fechada', arms: ['baixo', 6, 'baixo', -2], amp: 0, breath: 3, sag: 0.02, fx: 'espiral' },
   chorando: { lid: 0, happy: 1, brow: [-22, 22, 4], mouth: 'choro', lagrima: true, arms: ['baixo', -2, 'baixo', 2], amp: 0.5, breath: 3.4, look: [0, -6], sag: 0.03, fx: 'lagrima' },
+  // novas reações (folhas de expressão): nervoso (suor + boca ondulada), esforço (><), nocaute (X), nojo, medo, confiante, dúvida
+  nervoso: { lid: 0.05, happy: 0, brow: [-20, 20, -6], mouth: 'fechada', boca: 'onda', arms: ['baixo', 2, 'baixo', -2], amp: 0.5, breath: 2, pupil: 0.78, enf: 'suor', loop: 'tremer' },
+  esforco: { lid: 0, happy: 0, brow: [30, -30, 18], mouth: 'dentes', fx: 'aperta', arms: ['baixo', 16, 'baixo', -16], amp: 0, breath: 1.6, enf: 'suor', loop: 'tremer' },
+  nocaute: { lid: 0, happy: 0, brow: [-14, 14, 2], mouth: 'o', fx: 'xis', arms: ['baixo', -4, 'baixo', 4], amp: 0, breath: 3.6, sag: 0.04 },
+  nojo: { lid: 0.35, happy: 0, brow: [26, -10, 14, -4], mouth: 'fechada', boca: 'onda', arms: ['baixo', 0, 'baixo', 0], amp: 0.4, breath: 3, look: [-16, 6], lean: -2 },
+  medo: { lid: 0, happy: 0, brow: [-26, 26, -22], mouth: 'oo', pupil: 0.62, enf: 'suor', arms: ['baixo', 4, 'baixo', -4], amp: 0, breath: 1.2, loop: 'tremer', lean: -1 },
+  confiante: { lid: 0.28, happy: 0, brow: [8, -6, -4, -14], mouth: 'canto', arms: ['baixo', 10, 'baixo', -10], amp: 0.8, breath: 3.2, lean: 1.5, look: [6, 0] },
+  duvida: { lid: 0.12, happy: 0, brow: [16, -12, 8, -18], mouth: 'canto', enf: 'duvida', arms: ['baixo', 2, 'baixo', -2], amp: 0.6, breath: 3.4, look: [14, -10] },
   emocionado: { lid: 0, happy: 0, brow: [-16, 16, -4], mouth: 'riso', arms: ['baixo', 8, 'baixo', -8], amp: 1, breath: 2.8, blush: 1, fx: 'brilho', lagrima: true, enf: 'brilhos' },
 };
 /* desenha o símbolo no lugar da pupila (o olho continua piscando e acompanhando o olhar) */
@@ -163,6 +171,12 @@ function enfeite(c, tipo, t) {
       const cx = x + d * k * 60, cy = 330 - k * 110, r = 26 + k * 20;
       for (const [ox, oy, rr] of [[0, 0, 1], [-r * 0.8, r * 0.3, 0.7], [r * 0.8, r * 0.3, 0.7]]) { c.beginPath(); c.arc(cx + ox, cy + oy, r * rr, 0, Math.PI * 2); c.fill(); c.stroke(); }
     }
+  } else if (tipo === 'suor') {                                    // gota de suor escorrendo da testa
+    const k = ciclo(t * 0.55), y = 250 + k * 120;
+    c.globalAlpha = Math.min(1, (1 - k) * 2.5);
+    c.fillStyle = '#7CCBFF'; c.strokeStyle = '#2E8BD6'; c.lineWidth = 6;
+    c.beginPath(); c.moveTo(1235, y - 52); c.quadraticCurveTo(1268, y - 6, 1262, y + 12); c.arc(1235, y + 12, 27, 0, Math.PI); c.quadraticCurveTo(1202, y - 6, 1235, y - 52); c.fill(); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.ellipse(1225, y + 4, 7, 11, 0.3, 0, Math.PI * 2); c.fill();
   } else if (tipo === 'zzz') {
     c.fillStyle = '#3A2418'; c.textAlign = 'center'; c.textBaseline = 'middle';
     for (let i = 0; i < 3; i++) { const k = ciclo(t * 0.35 + i / 3); c.globalAlpha = Math.sin(k * Math.PI); c.font = `900 ${50 + k * 40}px Nunito, system-ui, sans-serif`; c.fillText('z', 1250 + k * 90, 300 - k * 200); }
@@ -184,6 +198,67 @@ function enfeite(c, tipo, t) {
   } else if (tipo === 'susto') {
     c.strokeStyle = '#FFC21A'; c.lineWidth = 18; const p = 0.85 + 0.15 * Math.abs(Math.sin(t * 6));
     [[-0.9, 0], [-0.45, 18], [0, 30]].forEach(([a, d]) => { const x = 1270, y = 240; c.beginPath(); c.moveTo(x + Math.cos(a - 0.6) * (60 + d) * p, y + Math.sin(a - 0.6) * (60 + d) * p - 40); c.lineTo(x + Math.cos(a - 0.6) * (120 + d) * p, y + Math.sin(a - 0.6) * (120 + d) * p - 40); c.stroke(); });
+  }
+  c.restore();
+}
+/* LUZ DO TEMPO no próprio Lembra (cartão do clima): o sol esquenta o lado de onde vem a luz, a chuva esfria e deixa a
+   pele molhada (brilhos escorrendo) e as gotas batem no sino e espirram, a neve azula a sombra, os flocos pousam e
+   vão acumulando um montinho no topo; de noite ele fica mais escuro com um contorno de luar.
+   Tudo em 'source-atop': só pinta por cima do que já é o boneco (nada vaza pro fundo). */
+// contorno de cima do sino (medido no desenho do corpo, de 20 em 20 unidades a partir de x = 620), com a argola
+const TOPO = [681, 641, 575, 470, 413, 374, 344, 320, 300, 284, 270, 259, 227, 171, 145, 129, 118, 111, 108, 107, 111, 117, 127, 144, 172, 251, 260, 271, 285, 304, 327, 358, 400, 464, 590, 642, 675, 717];
+const sinoY = (x, semArgola) => { const u = Math.max(0, Math.min(TOPO.length - 1.001, (x - 620) / 20)), i = Math.floor(u), f = u - i;
+  if (semArgola && x > 845 && x < 1115) { const f2 = (x - 845) / 270; return 246 + (252 - 246) * f2 - Math.sin(f2 * Math.PI) * 16; } // o domo por baixo da argola
+  return TOPO[i] + (TOPO[i + 1] - TOPO[i]) * f; };
+const hsh = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+function luzDoTempo(c, cfg, t) {
+  const k = cfg.k, noite = !!cfg.noite, chove = ['chuva', 'pancadas', 'tempestade'].includes(k), neva = k === 'neve' || k === 'frio' && cfg.neve;
+  const X0 = 238, Y0 = -230, W = 1500, H = 1310;
+  c.save(); c.globalCompositeOperation = 'source-atop';
+  const grad = (x0, y0, x1, y1, stops) => { const g = c.createLinearGradient(x0, y0, x1, y1); stops.forEach(([o, col]) => g.addColorStop(o, col)); c.fillStyle = g; c.fillRect(X0, Y0, W, H); };
+  if (noite) {
+    c.fillStyle = 'rgba(24,32,78,.34)'; c.fillRect(X0, Y0, W, H);                                                  // noite: tudo mais escuro e azulado
+    grad(1400, 150, 1050, 500, [[0, 'rgba(190,210,255,.42)'], [1, 'rgba(190,210,255,0)']]);                       // contorno de luar
+  } else if (k === 'sol' || k === 'calor') {
+    grad(1380, 60, 900, 640, [[0, 'rgba(255,236,170,.5)'], [0.55, 'rgba(255,200,120,.12)'], [1, 'rgba(255,200,120,0)']]); // luz quente do sol
+    grad(560, 900, 900, 600, [[0, 'rgba(150,40,0,.2)'], [1, 'rgba(150,40,0,0)']]);                                 // sombra do lado oposto, mais marcada
+  } else if (k === 'parcial') {
+    grad(1380, 80, 950, 600, [[0, 'rgba(255,232,170,.32)'], [1, 'rgba(255,232,170,0)']]);
+  } else if (k === 'nublado' || k === 'neblina') {
+    c.fillStyle = k === 'neblina' ? 'rgba(220,228,236,.22)' : 'rgba(120,130,150,.14)'; c.fillRect(X0, Y0, W, H);  // luz difusa, sem sombra dura
+  }
+  if (chove) {
+    c.fillStyle = k === 'tempestade' ? 'rgba(40,60,110,.26)' : 'rgba(70,100,150,.17)'; c.fillRect(X0, Y0, W, H);  // luz fria da chuva
+    c.strokeStyle = 'rgba(255,255,255,.42)'; c.lineCap = 'round';                                                   // pele molhada: brilhos escorrendo
+    for (let i = 0; i < 9; i++) { const x = 700 + hsh(i, 1) * 560, y0 = Math.max(sinoY(x, 1) + 30, 660) + hsh(i, 2) * 200, d = ((t * 0.35 + hsh(i, 3)) % 1) * 120;
+      c.lineWidth = 5 + hsh(i, 4) * 5; c.globalAlpha = 0.5 + 0.5 * Math.sin(Math.PI * ((t * 0.35 + hsh(i, 3)) % 1)); c.beginPath(); c.moveTo(x, y0 + d); c.lineTo(x + 2, y0 + d + 34 + hsh(i, 5) * 40); c.stroke(); }
+    c.globalAlpha = 1;
+  }
+  if (neva) {
+    grad(980, 120, 980, 900, [[0, 'rgba(225,238,255,.3)'], [1, 'rgba(150,180,235,.2)']]);                          // neve: luz fria e azulada
+  }
+  c.restore();
+  // partículas que BATEM no boneco (desenhadas por cima, normal)
+  c.save();
+  if (chove) {
+    const N = k === 'tempestade' ? 26 : 16, vel = k === 'tempestade' ? 2.2 : 1.6;
+    for (let i = 0; i < N; i++) {
+      const x = 640 + hsh(i, 7) * 680, yb = sinoY(x), ph = (t * vel + hsh(i, 8)) % 1, y = -260 + ph * (yb + 260);
+      if (ph < 0.93) { c.strokeStyle = 'rgba(150,200,255,.75)'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 6, y - 46); c.lineTo(x, y); c.stroke(); }
+      else { const u = (ph - 0.93) / 0.07; c.strokeStyle = `rgba(170,215,255,${0.85 * (1 - u)})`; c.lineWidth = 5;              // espirro na hora que bate
+        for (const a of [-2.4, -1.9, -1.2, -0.7]) { c.beginPath(); c.moveTo(x + Math.cos(a) * 8, yb + Math.sin(a) * 8); c.lineTo(x + Math.cos(a) * (14 + u * 34), yb + Math.sin(a) * (14 + u * 30) + u * u * 20); c.stroke(); } }
+    }
+  }
+  if (neva) {
+    const acu = Math.min(1, (cfg.dt || 0) / 25);                                       // o montinho cresce devagar (25 s)
+    if (acu > 0.02) { c.fillStyle = '#F6FAFF'; c.strokeStyle = 'rgba(160,185,225,.8)'; c.lineWidth = 5; c.beginPath();
+      c.moveTo(740, sinoY(740, 1) + 4); for (let x = 740; x <= 1220; x += 10) c.lineTo(x, sinoY(x, 1) - (Math.sin(((x - 740) / 480) * Math.PI) * 46 + 6) * acu - Math.sin(x * 0.07) * 5 * acu);
+      for (let x = 1220; x >= 740; x -= 10) c.lineTo(x, sinoY(x, 1) + 10 * Math.sin(((x - 740) / 480) * Math.PI)); c.closePath(); c.fill(); c.stroke(); }
+    c.fillStyle = '#FFFFFF';
+    for (let i = 0; i < 18; i++) {
+      const x0 = 620 + hsh(i, 9) * 720, ph = (t * 0.22 + hsh(i, 10)) % 1, x = x0 + Math.sin(t * 1.3 + i) * 26, yb = sinoY(x), y = -260 + ph * (yb + 270), r = 7 + hsh(i, 11) * 8;
+      c.globalAlpha = y > yb - 10 ? Math.max(0, 1 - (y - yb + 10) / 20) : 0.92; c.beginPath(); c.arc(x, Math.min(y, yb - 2), r, 0, Math.PI * 2); c.fill();
+    }
   }
   c.restore();
 }
@@ -333,13 +408,21 @@ class Rig {
     const f = this.forma && this.forma[side];
     if (f && this.t < f[1]) return f[0];
     if (this.mood === 'bravo') return 'soco';
+    if (this.voz && !this.calm && pose !== 'baixo') return ['aberta', 'oi', 'relax', 'oi'][Math.floor(this.t / 0.55 + (side === 'l' ? 0 : 2)) % 4]; // falando: a mão gesticula
     return pose === 'cima' ? 'aberta' : 'oi'; // solta ao lado do corpo: mão reta de lado (polegar pro corpo), nunca a palma virada pra fora
+  }
+  /* desenha a mão; logo depois de uma troca de forma, a forma anterior ainda aparece por baixo e some (~0,16 s):
+     os dedos "fecham" e "abrem" em vez de trocar de uma vez */
+  maoX(g, side, k, vira, pop) {
+    const q = this.fm && this.fm[side];
+    if (q && q.antes && q.antes !== k && pop < 1 && temMao(q.antes)) { g.save(); g.globalAlpha *= 1 - pop; maoForma(g, q.antes, { vira, pop: 1 }); g.restore(); }
+    maoForma(g, k, { vira, pop });
   }
   maoGesto(side, k, dur) { this.forma = this.forma || {}; this.forma[side] = [k, this.t + dur]; }
   /* troca de forma com um "estalinho" (a mão encolhe um tiquinho e volta), em vez de sumir e aparecer */
   popDe(side, k) {
     this.fm = this.fm || {}; const q = this.fm[side];
-    if (!q || q.k !== k) { this.fm[side] = { k, t: q ? this.t : -9 }; return q ? 0 : 1; }
+    if (!q || q.k !== k) { this.fm[side] = { k, t: q ? this.t : -9, antes: q ? q.k : null }; return q ? 0 : 1; }
     const u = Math.min(1, (this.t - q.t) / 0.16); return this.calm ? 1 : 1 - (1 - u) ** 3;
   }
   /* alvo da mão (vetor ombro→mão no quadro do braço), suavizado em ângulo e distância: troca de pose vira um
@@ -392,7 +475,7 @@ class Rig {
     if (this.calm) now = true; // reduzir movimento: troca a expressão na hora
     if (this.sleeping) this.wake();
     s.lid.t = e.lid; s.happy.t = e.happy; s.bL.t = e.brow[0]; s.bR.t = e.brow[1]; s.bY.t = e.brow[2]; s.bYr.t = e.brow[3] ?? e.brow[2];
-    s.blush.t = e.blush || 0; s.sag.t = e.sag || 0; s.pz.t = e.pupil || 1; this.fx = e.fx || ''; this.lagri = !!e.lagrima; this.enf = e.enf || '';
+    s.blush.t = e.blush || 0; s.sag.t = e.sag || 0; s.pz.t = e.pupil || 1; this.fx = e.fx || ''; this.boca = e.boca || ''; this.lagri = !!e.lagrima; this.enf = e.enf || '';
     s.px.t = e.look ? e.look[0] : 0; s.py.t = e.look ? e.look[1] : 0;
     s.lean.t = e.lean || 0; s.bx.t = 0; s.by.t = 0; s.fL.t = 0; s.fR.t = 0;
     if (!this.dr) this.arms(e.arms);                // no ar, os braços continuam abertos
@@ -537,6 +620,28 @@ class Rig {
       const m0 = this.mouth; s.pz.t = 0.75; this.setMouth('oo'); s.bY.t = -24; s.by.vel -= 220; s.sq.vel -= 2; s.lean.t = 3;
       this.at(0.8, () => { s.pz.t = e.pupil || 1; this.setMouth(m0); s.bY.t = e.brow[2]; s.lean.t = e.lean || 0; });
       this.next.idle = this.t + 1.1;
+    } else if (name === 'cruza' || name === 'biceps') {             // braços cruzados (emburrado/esperando) ou mostrando o muque
+      const cruz = name === 'cruza', t0 = this.t, dur = cruz ? 2.6 : 2.2, m0 = this.mouth;
+      this.toque = this.toque || {};
+      const P = cruz ? { l: [1075, 770], r: [885, 735] } : { l: [575, 455], r: [1385, 455] };
+      ['l', 'r'].forEach((sd, i) => { const [x, y] = P[sd]; this.toque[sd] = { ate: t0 + dur, forma: cruz ? 'relax' : 'soco', aperta: 0,
+        pos: (t) => { const u = t - t0; return cruz ? [x, y + Math.sin(u * 2.2 + i) * 4] : [x + (sd === 'l' ? -1 : 1) * Math.sin(Math.min(1, u / 0.3) * Math.PI / 2) * 10, y - Math.abs(Math.sin(u * 5)) * 18 * Math.min(1, u / 0.4)]; } }; });
+      if (cruz) { this.setMouth('fechada'); s.bY.t = (e.brow[2] || 0) + 10; s.bYr.t = (e.brow[3] ?? e.brow[2]) + 10; s.lean.t = -1; s.px.t = 14; }
+      else { this.setMouth('riso'); s.bY.t = (e.brow[2] || 0) - 10; s.bYr.t = (e.brow[3] ?? e.brow[2]) - 10; s.sq.vel += 1.2; }
+      this.at(dur - 0.15, () => { this.setMouth(m0); s.bY.t = e.brow[2] || 0; s.bYr.t = e.brow[3] ?? e.brow[2]; s.lean.t = e.lean || 0; s.px.t = 0; });
+      this.next.idle = this.t + dur + 0.4;
+    } else if (name === 'cocaOlho' || name === 'queixo') {          // mão vai ATÉ o rosto, passando por cima dele
+      const sd = opt && opt.lado === 'r' ? 'r' : 'l', [ex, ey, ew, eh] = LAY['olho-' + sd], [mx, my, mw, mh] = LAY['boca-fechada'];
+      const olho = name === 'cocaOlho', t0 = this.t, dur = olho ? 1.9 : 2.6;
+      const cx = olho ? ex + ew * (sd === 'l' ? 0.42 : 0.58) : mx + mw * (sd === 'l' ? 0.12 : 0.88), cy = olho ? ey + eh * 0.42 : my + mh * 0.95;
+      this.toque = this.toque || {};
+      this.toque[sd] = { ate: t0 + dur, forma: 'soco', aperta: olho ? 1 : 0.35,
+        pos: (t) => { const u = t - t0, k = Math.min(1, u / 0.35); return [cx + (olho ? Math.sin(u * 14) * 22 * k : 0), cy + (olho ? Math.cos(u * 14) * 10 * k : Math.sin(u * 3) * 6)]; } };
+      const m0 = this.mouth, w0 = sd === 'l' ? 'wL' : 'wR';
+      if (olho) { s[w0].t = 0.7; this.setMouth('canto'); if (sd === 'l') s.bY.t = (e.brow[2] || 0) - 10; else s.bYr.t = (e.brow[3] ?? e.brow[2]) - 10; s.lean.t = sd === 'l' ? -1.5 : 1.5; }
+      else { s.py.t = -12; s.px.t = sd === 'l' ? 10 : -10; this.setMouth('fechada'); s.lean.t = sd === 'l' ? 1.2 : -1.2; if (sd === 'l') s.bYr.t = (e.brow[3] ?? e.brow[2]) - 14; else s.bY.t = (e.brow[2] || 0) - 14; }
+      this.at(dur - 0.15, () => { s[w0].t = 0; s.bY.t = e.brow[2] || 0; s.bYr.t = e.brow[3] ?? e.brow[2]; s.px.t = 0; s.py.t = 0; s.lean.t = e.lean || 0; this.setMouth(m0); });
+      this.next.idle = this.t + dur + 0.4;
     } else if (name === 'coca') {                                 // coça a cabeça pensando
       const back = e.arms; this.front = null; s.px.t = 12; s.py.t = -14; s.lean.t = 1.5; s.bYr.t = (e.brow[3] ?? e.brow[2]) - 14; // pensando: cabeça inclinada, olhar pra cima e sobrancelha levantada (sem braço ao lado da cabeça, que parecia orelha)
       for (let i = 0; i < 3; i++) this.at(0.2 + i * 0.3, () => { s.lean.t = i % 2 ? 0.5 : 2.5; });
@@ -826,19 +931,24 @@ class Rig {
         if (pp0) {
           let wx0 = (pp0[0] - ax) * w, wy0 = (pp0[1] - ay) * h;
           // braço em DESCANSO: a mão fica pendurada ao lado do corpo, por fora da barriga do sino (não espetada pra fora)
-          const descanso = this.maosNovas && !pm && pose === 'baixo' && !(this.forma && this.forma[side] && this.forma[side][1] > this.t);
-          if (descanso) {
-            const [hx, hy] = side === 'l' ? [548, 838] : [1412, 838], ox = px + dobra(py), dx = hx - ox, dy = hy - py, c0 = Math.cos(-ar), s0 = Math.sin(-ar);
+          const tq = this.maosNovas && !pm && this.toque && this.toque[side] && this.toque[side].ate > this.t ? this.toque[side] : null;
+          const descanso = !tq && this.maosNovas && !pm && pose === 'baixo' && !(this.forma && this.forma[side] && this.forma[side][1] > this.t);
+          if (descanso || tq) {
+            // DESCANSO: a mão pendurada ao lado do corpo, balançando com o ângulo do braço (anda/corre → braço vai e volta)
+            // TOQUE: a mão vai até um ponto do rosto (coçar o olho, mão no queixo…), por CIMA do rosto
+            const e0 = EMO[this.mood] || {}, a0 = ((e0.arms ? e0.arms[side === 'l' ? 1 : 3] : 0) * Math.PI) / 180, sw = tq ? 0 : (ar - a0) * 0.85;
+            let [hx, hy] = tq ? tq.pos(this.t) : side === 'l' ? [548, 838] : [1412, 838]; if (tq) hx += (-s.lean.vel * 1.1 + s.px.v * 0.12) + dobra(560);
+            const ox = px + dobra(py), dx0 = hx - ox, dy0 = hy - py, dx = Math.cos(sw) * dx0 - Math.sin(sw) * dy0, dy = Math.sin(sw) * dx0 + Math.cos(sw) * dy0, c0 = Math.cos(-ar), s0 = Math.sin(-ar);
             wx0 = c0 * dx - s0 * dy; wy0 = s0 * dx + c0 * dy; const dl = Math.hypot(wx0, wy0) || 1; wx0 -= wx0 / dl * 30; wy0 -= wy0 / dl * 30;
           }
           if (this.maosNovas) [wx0, wy0] = this.alvoMao(side, wx0, wy0); // a mão desliza até a pose nova, em arco (não passa por dentro do ombro)
           const fora = (Math.cos(ar) * -wy0 - Math.sin(ar) * wx0) * (side === 'l' ? -1 : 1) > 0 ? 1 : -1; // a curvinha do braço vai para fora do corpo
-          const P0 = pm ? pegaDe(mao) : null, kf = pm ? formaDaPega(P0) : this.formaDe(side, pose);
+          const P0 = pm ? pegaDe(mao) : null, kf = pm ? formaDaPega(P0) : tq ? tq.forma : this.formaDe(side, pose);
           if (temMao(kf)) {
             // BRAÇO COM COTOVELO (duas partes, curva macia de massinha): ombro → cotovelo → punho → mão.
             // A mão fica onde a peça desenhada tinha a palma (+ um tiquinho pra fora); o cotovelo sai pelo IK de dois ossos.
             const d0 = Math.hypot(wx0, wy0) || 1, ux = wx0 / d0, uy = wy0 / d0, Hx = wx0 + ux * 30, Hy = wy0 + uy * 30, dH = d0 + 30;
-            const D = alcance(kf), tot = dH * 1.12, L1 = Math.min(tot * 0.46, tot - D - 24), L2 = tot - L1, dd = Math.max(Math.abs(L1 - L2) + 1, Math.min(dH, L1 + L2 - 1));
+            const D = alcance(kf), tot = dH * (descanso ? 1.04 : tq ? 1.08 : 1.12), L1 = Math.min(tot * 0.46, tot - D - 24), L2 = tot - L1, dd = Math.max(Math.abs(L1 - L2) + 1, Math.min(dH, L1 + L2 - 1));
             const xe = (L1 * L1 - L2 * L2 + dd * dd) / (2 * dd), he = Math.sqrt(Math.max(0, L1 * L1 - xe * xe));
             // o cotovelo dobra para FORA do corpo (e um pouco pra baixo, como gente); muda de lado devagar, nunca num pulo
             const nwx = Math.cos(ar) * -uy - Math.sin(ar) * ux, nwy = Math.sin(ar) * -uy + Math.cos(ar) * ux;
@@ -879,7 +989,7 @@ class Rig {
               const K = 1.32, Dm = alcance(kf) * (0.86 + 0.14 * pop), Gx = Ax + Math.cos(ga) * Dm, Gy = Ay + Math.sin(ga) * Dm;
               g.save(); g.translate(Gx, Gy); g.rotate(ga + Math.PI / 2); g.scale(K, K); g.translate(-P0.x, -P0.y); mao(g, this.t); g.restore();
               tubo();
-              g.save(); g.translate(Ax, Ay); g.rotate(ga); maoForma(g, kf, { vira, pop }); g.restore();
+              g.save(); g.translate(Ax, Ay); g.rotate(ga); this.maoX(g, side, kf, vira, pop); g.restore();
             } else if (pm) {
               tubo();
               // SEGURANDO de lado (copo, celular) ou pela alça: o objeto fica PRESO na mão e gira junto com o punho
@@ -887,10 +997,10 @@ class Rig {
               const Gx = Ax + cg * gx - sg * gy, Gy = Ay + sg * gx + cg * gy, K = 1.32;
               let ro = ga - (vira ? -b : b) - (P0.tipo === 'alca' ? Math.PI / 2 : 0); ro += Math.round((th - ar - ro) / Math.PI) * Math.PI;
               g.save(); g.translate(Gx, Gy); g.rotate(ro); g.scale(K, K); g.translate(-P0.x, -P0.y); mao(g, this.t); g.restore();
-              g.save(); g.translate(Ax, Ay); g.rotate(ga); maoForma(g, kf, { vira, pop }); g.restore();
+              g.save(); g.translate(Ax, Ay); g.rotate(ga); this.maoX(g, side, kf, vira, pop); g.restore();
             } else {
               tubo();
-              g.save(); g.translate(Ax, Ay); g.rotate(ga); maoForma(g, kf, { vira, pop }); g.restore();
+              g.save(); g.translate(Ax, Ay); g.rotate(ga); this.maoX(g, side, kf, vira, pop); g.restore();
             }
           } else if (pm) {
             // SEGURANDO: a luva fecha em volta do cabo; o punho segura o objeto na inclinação dele (com inércia)
@@ -963,6 +1073,7 @@ class Rig {
         // NASCE na borda do corpo, como se saísse de dentro dele
         ['l', 'r'].forEach((side) => {
           const rz = this.raiz && this.raiz[side]; if (!rz || (this.front && this.front[side])) return;
+          if (this.toque && this.toque[side] && this.toque[side].ate > this.t) return; // mão no rosto: o braço passa inteiro por cima do corpo
           const [M, Ex, Ey, Ax, Ay] = rz, Px = Ex + (Ax - Ex) * 0.25, Py = Ey + (Ay - Ey) * 0.25;
           o3.setTransform(M); const q = o3.createLinearGradient(0, 0, Px, Py);
           q.addColorStop(0, '#000'); q.addColorStop(0.62, '#000'); q.addColorStop(1, 'rgba(0,0,0,0)');
@@ -993,6 +1104,15 @@ class Rig {
     const fx = (-s.lean.vel * 1.1 + s.px.v * 0.12) * fk + dobra(560), fy = -s.by.vel * 0.012 * fk;
     c.save(); c.translate(fx, fy);
     // bochechas
+    { // a bochecha se mexe com o toque da mão: sobe e alarga (a pele "amassa")
+      const tq = this.toque || {}, alvo = { l: tq.l && tq.l.ate > this.t ? tq.l.aperta || 0 : 0, r: tq.r && tq.r.ate > this.t ? tq.r.aperta || 0 : 0 };
+      this.boch = this.boch || { l: 0, r: 0 }; const kk = this.calm ? 1 : 0.18;
+      // a mão esquerda da tela (side 'l') toca o olho do lado 'l'
+      this.boch.l += (alvo.l - this.boch.l) * kk; this.boch.r += (alvo.r - this.boch.r) * kk;
+      for (const [sd, bx, byy] of [['l', 790, 640], ['r', 1150, 648]]) { const b = this.boch[sd]; if (b < 0.02) continue;
+        c.save(); c.globalAlpha = 0.55 * b; const gq = c.createRadialGradient(bx, byy - 20 * b, 6, bx, byy - 20 * b, 90); gq.addColorStop(0, 'rgba(255,150,110,.9)'); gq.addColorStop(1, 'rgba(255,150,110,0)');
+        c.fillStyle = gq; c.beginPath(); c.ellipse(bx, byy - 20 * b, 90 * (1 + 0.15 * b), 60 * (1 - 0.12 * b), 0, 0, Math.PI * 2); c.fill(); c.restore(); }
+    }
     if (s.blush.v > 0.02) { c.globalAlpha = 0.5 * s.blush.v; c.fillStyle = '#FF8E7A'; [[790, 640], [1150, 648]].forEach(([x, y]) => { c.beginPath(); c.ellipse(x, y, 46, 26, 0, 0, Math.PI * 2); c.fill(); }); c.globalAlpha = 1; }
     // tontura: as pupilas giram em círculo, cada olho para um lado
     const dz = { l: [0, 0], r: [0, 0] };
@@ -1015,6 +1135,13 @@ class Rig {
         return;
       }
       const [x, y, w, h] = L['olho-' + side], cx = x + w / 2, cy = y + h / 2;
+      if (this.fx === 'xis' || this.fx === 'aperta') {                 // olhos em X (nocaute) ou apertados > < (esforço/dor)
+        const d = side === 'l' ? 1 : -1, r = w * 0.3, p = this.fx === 'aperta' ? 1 + Math.sin(this.t * 22) * 0.04 : 1;
+        c.save(); c.translate(cx + d * X.eyeDx, cy + X.eyeDy); c.scale(p, p); c.strokeStyle = INK; c.lineWidth = 17; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath();
+        if (this.fx === 'xis') { c.moveTo(-r, -r); c.lineTo(r, r); c.moveTo(r, -r); c.lineTo(-r, r); }
+        else { c.moveTo(-d * r, -r * 0.8); c.lineTo(d * r * 0.75, 0); c.lineTo(-d * r, r * 0.8); }
+        c.stroke(); c.restore(); return;
+      }
       c.save(); c.translate(cx + (side === 'l' ? -1 : 1) * X.eyeDx, cy + X.eyeDy); c.scale(X.eye, X.eye); c.translate(-cx, -cy);
       const h0 = Math.min(1, Math.max(0, s.happy.v)), hp = h0 < 0.4 ? 0 : h0 > 0.6 ? 1 : (h0 - 0.4) / 0.2, open = 1 - hp; // olho aberto OU fechado de alegria (sem ficar no meio)
       if (open > 0.02) {
@@ -1030,6 +1157,14 @@ class Rig {
         c.restore();
         // pálpebra (piscar, sono, desconfiança): cobre o olho inteiro, inclusive a borda
         const lid = Math.min(1, Math.max(0, s.lid.v + (side === 'l' ? s.wL.v : s.wR.v))); // cada olho tem a sua pálpebra (piscadinha de um olho só)
+        const bo = this.boch ? this.boch[side] || 0 : 0;                                    // mão apertando a bochecha: ela empurra o olho por baixo
+        if (bo > 0.01) {
+          c.save(); c.beginPath(); c.ellipse(cx, cy, w / 2 + 3, h / 2 + 3, 0, 0, Math.PI * 2); c.clip();
+          const by = y + h + 8 - (h * 0.55) * bo;
+          c.fillStyle = SKIN; c.beginPath(); c.moveTo(x - 10, y + h + 12); c.lineTo(x - 10, by + 10); c.quadraticCurveTo(cx, by - 22 * bo, x + w + 10, by + 10); c.lineTo(x + w + 10, y + h + 12); c.closePath(); c.fill();
+          c.strokeStyle = SKIN_EDGE; c.lineWidth = 7; c.beginPath(); c.moveTo(x - 10, by + 10); c.quadraticCurveTo(cx, by - 22 * bo, x + w + 10, by + 10); c.stroke();
+          c.restore();
+        }
         if (lid > 0.01) {
           c.save(); c.beginPath(); c.ellipse(cx, cy, w / 2 + 3, h / 2 + 3, 0, 0, Math.PI * 2); c.clip();
           const ly = y - 6 + (h + 12) * lid;
@@ -1064,6 +1199,12 @@ class Rig {
     // boca (troca de forma com um pequeno "pop")
     if (kOf(X, 'mouth') > 0) { const n = 'boca-' + this.mouth, r = lerpR(L[n], X.abs.r.mouth, kOf(X, 'mouth'));
       c.save(); c.globalAlpha = aOf(X, 'mouth'); img(n, r[0], r[1], r[2], r[3]); c.restore(); }
+    else if (this.boca === 'onda' && !this.voz) {                     // boca ondulada, tremendo de leve
+      const [x, y, w, h] = L['boca-fechada'], cx = x + w / 2, cy = y + h / 2 + X.mouthDy, ww = w * 0.46, tr = Math.sin(this.t * 17) * 3;
+      c.save(); c.strokeStyle = INK; c.lineWidth = 15; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath();
+      for (let i = 0; i <= 24; i++) { const u = i / 24, xx = cx - ww + u * ww * 2; c.lineTo(xx, cy + Math.sin(u * Math.PI * 3 + this.t * 6) * 13 + tr * (i % 2 ? 1 : -1) * 0.4); }
+      c.stroke(); c.restore();
+    }
     else { const z = s.mz.v, k = this.pm ? Math.min(1, (this.t - this.pmT) / 0.09) : 1;
       const one = (m, a) => { const n = 'boca-' + m; if (!L[n] || a <= 0) return; const [x, y, w, h] = L[n], cx = x + w / 2, cy = y + h / 2;
         c.save(); c.globalAlpha = a; c.translate(cx, cy + X.mouthDy); c.scale(z * (1 + (z - 1) * -0.6) * X.mouth, z * X.mouth); img(n, -w / 2, -h / 2, w, h); c.restore(); };
@@ -1094,6 +1235,8 @@ class Rig {
       const ph = (this.t % 1.6) / 1.6; c.fillStyle = 'rgba(120,200,255,' + (0.9 * Math.sin(ph * Math.PI)) + ')';
       [[792, 600], [1140, 606]].forEach(([x, y], i) => { const yy = y + ((ph + i * 0.35) % 1) * 90; c.beginPath(); c.ellipse(x, yy, 13, 18, 0, 0, Math.PI * 2); c.fill(); });
     }
+    // luz do tempo: dentro do mesmo quadro do corpo (acompanha a inclinação, o pulo e o achatamento)
+    if (this.luz && this.luz.k && kb < 0.05) { c.save(); this.luz.dt = this.t - (this.luz.t0 ?? this.t); luzDoTempo(c, this.luz, this.calm ? 0.4 : this.t); c.restore(); }
     c.restore(); c.restore();
     if (this.enf && !this.calm) { c.setTransform(this.scale, 0, 0, this.scale, -this.vista.x * this.scale, -this.vista.y * this.scale); enfeite(c, this.enf, this.t); }
   }
@@ -1150,9 +1293,18 @@ export async function retrato(v, larg = 1200, t = 0.75) {
 export const rigDe = (el) => (el && el._rig && !el._rig.pending ? el._rig : null);
 export function alive() { watch(); load(); document.querySelectorAll('[data-snh]').forEach(mount); }
 export function setMood(el, mood) { withRig(el, (r) => r.setMood(mood)); return Promise.resolve(); }
+/** luz do tempo no Lembra: { k: 'sol'|'parcial'|'nublado'|'neblina'|'chuva'|'pancadas'|'tempestade'|'neve'|'frio'|'calor', noite } (null desliga) */
+export function luz(el, cfg) {
+  withRig(el, (r) => {
+    if (!cfg) { r.luz = null; return; }
+    const vivo = ['chuva', 'pancadas', 'tempestade', 'neve'].includes(cfg.k);
+    r.luz = { ...cfg, vivo, t0: r.luz && r.luz.k === cfg.k ? r.luz.t0 : r.t, dir: cfg.noite ? [0.6, -0.8] : [-0.6, -0.8] };
+    if (r.wake && r.sleeping) r.wake(); if (r.calm) r.draw();
+  });
+}
 export function act(el, name, opt) { withRig(el, (r) => r.act(name, opt)); }
 export function lookAt(el, x, y, hold) { withRig(el, (r) => r.lookAt(x, y, hold)); }
-export const GESTOS = ['revira', 'tchau', 'pulo', 'riso', 'nao', 'sim', 'pop', 'pensa', 'boceja', 'timido', 'pisca', 'olhaLados', 'dor', 'cinico', 'maoBoca', 'susto', 'coca', 'balanca', 'sobrancelha', 'aponta', 'apontaEsq'];
+export const GESTOS = ['revira', 'tchau', 'pulo', 'riso', 'nao', 'sim', 'pop', 'pensa', 'boceja', 'timido', 'pisca', 'olhaLados', 'dor', 'cinico', 'maoBoca', 'susto', 'coca', 'balanca', 'sobrancelha', 'aponta', 'apontaEsq', 'cocaOlho', 'queixo', 'cruza', 'biceps'];
 
 /* balão do app: o texto aparece digitado; aqui o Sininho não fala (a voz só existe nas novidades, em voz-novidades.js),
    só reage com o corpo quando a mensagem chega, como o Duo faz no Duolingo */

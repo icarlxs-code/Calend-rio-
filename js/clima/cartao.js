@@ -119,6 +119,7 @@ async function vesteMascote(raiz, E) {
   const ros = v.ros.map((n) => (n === 'cachecol' ? cachecol(['#E2553F', '#FFD36B']) : PECA.ROS[n])).filter(Boolean);
   S.alive();
   S.veste(el, { mood: v.mood, l: [v.l], r: [v.r], cab: v.cab ? PECA.CAB[v.cab] : null, ros: ros.length ? rostos(...ros) : null, mao: { l: v.mao.l ? PECA.MAO[v.mao.l] : null, r: v.mao.r ? PECA.MAO[v.mao.r] : null } });
+  if (S.luz) S.luz(el, { k: E.cen.k, noite: !!E.cen.noite }); // luz do tempo no boneco (sol, chuva batendo, neve acumulando)
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) S.vivo(el, { gestos: v.gestos, cada: [5, 9] });
 }
 function repinta() {

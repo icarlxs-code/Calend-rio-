@@ -131,9 +131,11 @@ const pulsoDe = (F) => { const L = Math.hypot(F.m[0] - F.a[0], F.m[1] - F.a[1]) 
 /* o antebraço do recorte desaparece suave antes do punho (o braço com cotovelo continua por baixo) */
 function esfuma(i, F) {
   try {
-    const cv = document.createElement('canvas'); cv.width = F.w; cv.height = F.h; const g = cv.getContext('2d'); g.drawImage(i, 0, 0);
-    const p0 = [F.a[0] + (F.m[0] - F.a[0]) * (PULSO - 0.03), F.a[1] + (F.m[1] - F.a[1]) * (PULSO - 0.03)], p1 = [F.a[0] + (F.m[0] - F.a[0]) * (PULSO + 0.15), F.a[1] + (F.m[1] - F.a[1]) * (PULSO + 0.15)];
-    const q = g.createLinearGradient(p0[0], p0[1], p1[0], p1[1]); q.addColorStop(0, 'rgba(0,0,0,1)'); q.addColorStop(0.35, 'rgba(0,0,0,.55)'); q.addColorStop(1, 'rgba(0,0,0,0)');
+    // o arquivo pode vir em resolução maior (3×, borda lisa): o canvas guarda essa resolução e as medidas seguem em px do recorte
+    const k = (i.naturalWidth || F.w) / F.w, cv = document.createElement('canvas'); cv.width = Math.round(F.w * k); cv.height = Math.round(F.h * k);
+    const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, cv.width, cv.height); g.scale(k, k);
+    const p0 = [F.a[0] + (F.m[0] - F.a[0]) * (PULSO - 0.06), F.a[1] + (F.m[1] - F.a[1]) * (PULSO - 0.06)], p1 = [F.a[0] + (F.m[0] - F.a[0]) * (PULSO + 0.2), F.a[1] + (F.m[1] - F.a[1]) * (PULSO + 0.2)];
+    const q = g.createLinearGradient(p0[0], p0[1], p1[0], p1[1]); q.addColorStop(0, 'rgba(0,0,0,1)'); q.addColorStop(0.3, 'rgba(0,0,0,.8)'); q.addColorStop(0.6, 'rgba(0,0,0,.35)'); q.addColorStop(1, 'rgba(0,0,0,0)');
     g.globalCompositeOperation = 'destination-out'; g.fillStyle = q; g.fillRect(0, 0, F.w, F.h);
     return cv;
   } catch { return i; }
