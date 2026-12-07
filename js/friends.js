@@ -382,7 +382,7 @@ export async function openPublicProfile(uid, prev = {}, onRemoved) {
       d?.close ? `<span class="pf__chip">${icon('star', 13)} Amigo próximo</span>` : '',
       amigo ? `<span class="pf__chip pf__chip--ok">${icon('check', 13)} Amigos</span>` : '',
     ].join('');
-    return `<div class="fx pf">
+    return `<div class="fx pfa">
       <header class="fx__head">
         <button class="fx__pill" data-close>Fechar</button>
         <h2 class="fx__title">${n1}</h2>

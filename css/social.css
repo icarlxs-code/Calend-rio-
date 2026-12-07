@@ -297,12 +297,12 @@ body.has-unica { overflow: hidden; }
 .phm__ic.is-ev { background: linear-gradient(135deg, #7C5CFF, #4F7BFF); }
 
 /* ---------- Perfil do amigo (limpo, estilo Instagram/X): topo com foto + números, ações, "vocês dois", Emoções ---------- */
-.pf { text-align: left; padding-bottom: 20px; }
+.pfa { text-align: left; padding-bottom: 20px; }
 .pf__topo { display: flex; align-items: center; gap: 18px; margin: 6px 0 12px; }
-.pf .pf__foto { flex: none; width: 96px; height: 96px; padding: 3px; box-shadow: 0 8px 22px rgba(255,107,26,.22); }
-.pf .pf__foto .pp2__img span { font-size: 40px; }
-.pf .pp2__crown { width: 28px; height: 28px; bottom: -6px; box-shadow: 0 0 0 3px var(--fx-bg); }
-.pf .pp__on { top: 4px; right: 4px; width: 16px; height: 16px; box-shadow: 0 0 0 3px var(--fx-bg); }
+.pfa .pf__foto { flex: none; width: 96px; height: 96px; padding: 3px; box-shadow: 0 8px 22px rgba(255,107,26,.22); }
+.pfa .pf__foto .pp2__img span { font-size: 40px; }
+.pfa .pp2__crown { width: 28px; height: 28px; bottom: -6px; box-shadow: 0 0 0 3px var(--fx-bg); }
+.pfa .pp__on { top: 4px; right: 4px; width: 16px; height: 16px; box-shadow: 0 0 0 3px var(--fx-bg); }
 .pf__nums { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; min-width: 0; }
 .pf__nums span { display: flex; flex-direction: column; align-items: center; min-width: 0; }
 .pf__nums b { font-size: 19px; font-weight: 800; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -330,7 +330,7 @@ body.has-unica { overflow: hidden; }
 .pf__btn:not(.pf__btn--pri) svg { color: #FF3D6E; }
 
 .pf__card { margin: 14px 0 0; padding: 14px; border-radius: 18px; background: var(--fx-card); border: 1px solid var(--fx-line); }
-.pf .jcom { margin: 14px 0 0; border-color: var(--fx-line); border-radius: 18px; }
+.pfa .jcom { margin: 14px 0 0; border-color: var(--fx-line); border-radius: 18px; }
 .pf__sech { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .pf__sech h3 { margin: 0; font-size: 16px; }
 .pf__priv { display: inline-flex; align-items: center; gap: 4px; color: var(--fx-t2); font-size: 12px; font-weight: 700; white-space: nowrap; }
@@ -381,7 +381,7 @@ body.has-unica { overflow: hidden; }
 .pf__b b { font-size: 11.5px; line-height: 1.15; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .pf__b small { color: var(--fx-t2); font-size: 10.5px; }
 @media (max-width: 360px) {
-  .pf__topo { gap: 12px; } .pf .pf__foto { width: 82px; height: 82px; }
+  .pf__topo { gap: 12px; } .pfa .pf__foto { width: 82px; height: 82px; }
   .pf__nums b { font-size: 17px; }
   .pf__emog, .pf__emb { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

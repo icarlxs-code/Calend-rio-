@@ -7,7 +7,7 @@
    - movimento secundário: o rosto chega atrasado em relação ao corpo, braços e pés passam do ponto e voltam (molas).
    Cada parte é um canal com mola (frequência + amortecimento), desenhado em canvas a cada quadro da tela (60/120 Hz). */
 import { PALMA } from './roupas.js';
-import { bracoTubo, maoLivre, maoSegura, palmaDe, pegaDe, inclDe, carregaMaos, temMao, alcance, maoForma, maoSeguraForma, formaDaPega, FORMAS, ESC } from './mao.js';
+import { bracoTubo, maoLivre, maoSegura, palmaDe, pegaDe, inclDe, carregaMaos, temMao, alcance, maoForma, pegaNoPunho, formaDaPega, betaDe } from './mao.js';
 import { esc } from './utils.js';
 
 const R = (() => { try { return new URL('../assets/mascot/rig/', import.meta.url).href; } catch { return 'assets/mascot/rig/'; } })(); // funciona no app e em qualquer página (ex.: /conheca/)
@@ -338,14 +338,15 @@ class Rig {
     if (!q || q.k !== k) { this.fm[side] = { k, t: q ? this.t : -9 }; return q ? 0 : 1; }
     const u = Math.min(1, (this.t - q.t) / 0.16); return this.calm ? 1 : 1 - (1 - u) ** 3;
   }
-  /* de que lado fica o polegar: para cima quando o braço está deitado, para a frente do corpo quando está em pé.
-     Com folga (histerese) para não ficar trocando de lado no meio do movimento. */
-  viraDe(chave, mundo, b, side) {
-    this.vr = this.vr || {};
-    const sc = (v) => { const up = mundo + (v ? b : -b) + (v ? Math.PI / 2 : -Math.PI / 2); return -Math.sin(up) + 0.45 * Math.cos(up) * (side === 'r' ? -1 : 1); };
-    const a = sc(false), bb = sc(true), cur = this.vr[chave];
-    if (cur === undefined || (cur ? a - bb > 0.25 : bb - a > 0.25)) this.vr[chave] = bb > a;
-    return this.vr[chave];
+  /* lado do cotovelo, suave: `pref` > 0 = dobrar pro lado +normal. Com folga, e a troca passa pelo braço reto
+     (a massinha "desdobra" e dobra do outro lado em ~0,2 s), nunca um pulo. */
+  cotovelo(side, pref) {
+    this.cot = this.cot || {}; let q = this.cot[side];
+    if (!q) q = this.cot[side] = { alvo: pref >= 0 ? 1 : -1, s: pref >= 0 ? 1 : -1, t: this.t };
+    if (pref > 0.18) q.alvo = 1; else if (pref < -0.18) q.alvo = -1;
+    const dt = Math.max(0, Math.min(0.1, this.t - q.t)); q.t = this.t;
+    q.s = this.calm ? q.alvo : q.s + (q.alvo - q.s) * (1 - Math.exp(-dt * 10));
+    return q.s;
   }
   quieto() {
     const e = EMO[this.mood] || {};
@@ -806,27 +807,31 @@ class Rig {
           const fora = (Math.cos(ar) * -wy0 - Math.sin(ar) * wx0) * (side === 'l' ? -1 : 1) > 0 ? 1 : -1; // a curvinha do braço vai para fora do corpo
           const P0 = pm ? pegaDe(mao) : null, kf = pm ? formaDaPega(P0) : this.formaDe(side, pose);
           if (temMao(kf)) {
-            // MÃO DE MASSINHA (folhas oficiais): o centro da mão fica onde a peça desenhada tinha a palma;
-            // o toco do antebraço fica pra trás, na linha do ombro, e o tubo do braço liga o ombro até ele.
-            const d0 = Math.hypot(wx0, wy0) || 1, ux = wx0 / d0, uy = wy0 / d0, D = alcance(kf);
-            const Ax = wx0 - ux * (D - 34), Ay = wy0 - uy * (D - 34), base = Math.atan2(uy, ux);
-            if (Math.hypot(Ax, Ay) > 18 && (Ax * ux + Ay * uy) > 0) bracoTubo(c, Ax, Ay, { fora, luz, g0: 112, g1: 104, curva: 0.03 });
-            const pop = this.popDe(side, kf);
+            // BRAÇO COM COTOVELO (duas partes, curva macia de massinha): ombro → cotovelo → punho → mão.
+            // A mão fica onde a peça desenhada tinha a palma (+ um tiquinho pra fora); o cotovelo sai pelo IK de dois ossos.
+            const d0 = Math.hypot(wx0, wy0) || 1, ux = wx0 / d0, uy = wy0 / d0, Hx = wx0 + ux * 30, Hy = wy0 + uy * 30, dH = d0 + 30;
+            const D = alcance(kf), tot = dH * 1.12, L1 = Math.min(tot * 0.46, tot - D - 24), L2 = tot - L1, dd = Math.max(Math.abs(L1 - L2) + 1, Math.min(dH, L1 + L2 - 1));
+            const xe = (L1 * L1 - L2 * L2 + dd * dd) / (2 * dd), he = Math.sqrt(Math.max(0, L1 * L1 - xe * xe));
+            // o cotovelo dobra para FORA do corpo (e um pouco pra baixo, como gente); muda de lado devagar, nunca num pulo
+            const nwx = Math.cos(ar) * -uy - Math.sin(ar) * ux, nwy = Math.sin(ar) * -uy + Math.cos(ar) * ux;
+            const sc = this.cotovelo(side, nwx * (side === 'r' ? 1 : -1) + 0.6 * nwy);
+            const Ex = ux * xe - uy * he * sc, Ey = uy * xe + ux * he * sc;
+            let fx = Hx - Ex, fy = Hy - Ey; const fl = Math.hypot(fx, fy) || 1; fx /= fl; fy /= fl;
+            const Ax = Hx - fx * D, Ay = Hy - fy * D, base = Math.atan2(fy, fx);
+            bracoTubo(c, Ax, Ay, { luz, g0: 110, g1: 112, ctrl: [2 * Ex - Ax / 2, 2 * Ey - Ay / 2] });
+            const pop = this.popDe(side, kf), vira = side === 'l'; // esquerda = espelho da direita, sempre
             if (pm) {
-              // SEGURANDO: o punho gira em direção à inclinação do objeto (até onde um punho dobra) e o objeto tem inércia
-              const th = st ? st.a : inclDe(P0, this.t), F = FORMAS[kf], b = Math.atan2(F.m[1] - F.a[1], F.m[0] - F.a[0]);
-              const vira = this.viraDe(side + 'p', ar + base, b, side);
-              // o cabo é uma linha: o punho só precisa alinhar o "furo" da mão fechada com ela (vale de cima ou de baixo)
+              // SEGURANDO: o punho gira em direção à inclinação do objeto (até onde um punho dobra);
+              // o cabo passa EXATAMENTE pelo furo da mão fechada (ponto `g` do recorte) e some atrás dos dedos
+              const th = st ? st.a : inclDe(P0, this.t), b = betaDe(kf);
               const alvo = th - ar + (vira ? -b : b) + (P0.tipo === 'alca' ? Math.PI / 2 : 0);
-              let dg = Math.atan2(Math.sin(2 * (alvo - base)), Math.cos(2 * (alvo - base))) / 2; dg = Math.max(-0.75, Math.min(0.75, dg));
-              const ga = base + dg, gx = (F.g[0] - F.a[0]), gy = (F.g[1] - F.a[1]) * (vira ? -1 : 1);
-              const gb = -b * (vira ? -1 : 1), cg = Math.cos(ga + gb), sg = Math.sin(ga + gb), K = 1.32 * (0.86 + 0.14 * pop);
-              const Gx = Ax + (cg * gx - sg * gy) * ESC, Gy = Ay + (sg * gx + cg * gy) * ESC;
+              let dg = Math.atan2(Math.sin(2 * (alvo - base)), Math.cos(2 * (alvo - base))) / 2; dg = Math.max(-0.8, Math.min(0.8, dg));
+              const ga = base + dg, [gx, gy] = pegaNoPunho(kf, { vira, pop }), cg = Math.cos(ga), sg = Math.sin(ga);
+              const Gx = Ax + cg * gx - sg * gy, Gy = Ay + sg * gx + cg * gy, K = 1.32;
               c.save(); c.translate(Gx, Gy); c.rotate(th - ar); c.scale(K, K); c.translate(-P0.x, -P0.y); mao(c, this.t); c.restore();
               c.save(); c.translate(Ax, Ay); c.rotate(ga); maoForma(c, kf, { vira, pop }); c.restore();
             } else {
-              const ga = base + (st && st.livre ? st.psi : 0), F = FORMAS[kf], b = Math.atan2(F.m[1] - F.a[1], F.m[0] - F.a[0]);
-              const vira = this.viraDe(side + kf, ar + ga, b, side);
+              const ga = base + (st && st.livre ? st.psi : 0);
               c.save(); c.translate(Ax, Ay); c.rotate(ga); maoForma(c, kf, { vira, pop }); c.restore();
             }
           } else if (pm) {
