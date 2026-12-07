@@ -868,7 +868,7 @@ class Rig {
               ga = base + dg;
             }
             const tg = base + (ga - base) * 0.6, eL = Math.hypot(Ax - Ex, Ay - Ey) * 1.6;
-            const tubo = () => bracoTubo(g, Ax, Ay, { luz, g0: 86, g1: grossuraPunho(kf) * (0.86 + 0.14 * pop) * 0.9, ctrl: [Ax - Math.cos(tg) * eL, Ay - Math.sin(tg) * eL] });
+            const tubo = () => bracoTubo(g, Ax, Ay, { luz, g0: 86, g1: grossuraPunho(kf) * (0.86 + 0.14 * pop) * 1.02, ctrl: [Ax - Math.cos(tg) * eL, Ay - Math.sin(tg) * eL] });
             if (haste) {
               // ordem: objeto atrás → antebraço → punho fechado por cima (o cabo entra e sai de DENTRO da mão)
               const K = 1.32, Dm = alcance(kf) * (0.86 + 0.14 * pop), Gx = Ax + Math.cos(ga) * Dm, Gy = Ay + Math.sin(ga) * Dm;
