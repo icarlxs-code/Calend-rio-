@@ -99,3 +99,17 @@ test('tabela: posição, pontos e distâncias calculadas de verdade', () => {
   assert.equal(situacao(tab, 100).lider, true);
   assert.equal(situacao([], 100), null); assert.equal(situacao(tab, 999), null);
 });
+
+test('grito da torcida de verdade: quando a bola rola, na vitória e no dia do jogo (não na véspera)', async () => {
+  const { recadoAntes } = await import('../src/fut-eventos.js');
+  const { gritosDe } = await import('../../functions/torcidas.js');
+  const { porTime } = await import('../../functions/times.js');
+  const G = gritosDe('flamengo'), tem = (t) => G.some((g) => t.includes(g));
+  assert.ok(tem(fala({ tipo: 'comecou', meu: 0, dele: 0, k: 'c:9' }, { time: 'Flamengo', quem: 'u1', timeApp: 'flamengo' }).body));
+  assert.ok(tem(fala({ tipo: 'fim', meu: 2, dele: 0, k: 'f:9' }, { time: 'Flamengo', quem: 'u1', timeApp: 'flamengo' }).body));
+  assert.ok(!tem(fala({ tipo: 'fim', meu: 0, dele: 2, k: 'f:8' }, { time: 'Flamengo', quem: 'u1', timeApp: 'flamengo' }).body), 'na derrota não tem grito');
+  const p = { id: 77, casa: 'Flamengo', fora: 'Vasco', casaId: 1, meuId: 1, at: Date.now() + 3600e3 };
+  assert.ok(tem(recadoAntes(p, porTime('flamengo'), 'dia', { quem: 'u1', hora: '16h' }).body));
+  assert.ok(tem(recadoAntes(p, porTime('flamengo'), 'perto', { quem: 'u1', hora: '16h' }).body));
+  assert.ok(!tem(recadoAntes(p, porTime('flamengo'), 'vespera', { quem: 'u1', hora: '16h' }).body));
+});

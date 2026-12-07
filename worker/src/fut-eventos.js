@@ -2,6 +2,7 @@
    Puro (sem rede, sem banco): dá para testar inteiro. Formato de entrada = resposta de /v1/partidas/{id}
    da API-Futebol (gols por lado, cartões, substituições, período).
    Nada aqui inventa jogador, assistência ou lance: se o dado não veio, o evento sai sem ele. */
+import { gritoDe } from '../../functions/torcidas.js';
 
 const n0 = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const minuto = (m) => (typeof m === 'string' && /^\d+/.test(m) ? `${parseInt(m, 10)}'` : '');
@@ -107,6 +108,8 @@ export function fala(ev, { time = 'nosso time', rival = '', quem = '', tabela = 
   else if (ev.tipo === 'fim') base = um(F.fim[ev.meu > ev.dele ? 'vitoria' : ev.meu === ev.dele ? 'empate' : 'derrota'], quem + ev.k);
   if (!base) return null;
   let txt = base.replace('{placar}', placar);
+  // o grito da torcida (de verdade) quando a bola rola e quando ganha
+  const grito = timeApp && (ev.tipo === 'comecou' || (ev.tipo === 'fim' && ev.meu > ev.dele)) ? gritoDe(timeApp, quem + ev.k) : '';
   // o autor do gol só entra quando a API informou
   if (ev.tipo === 'gol' && ev.autor) txt += ` ${ev.contra ? `(contra, do ${ev.autor})` : `Gol do ${ev.autor}${ev.penalti ? ', de pênalti' : ''}!`}`;
   if (ev.tipo === 'gol-sofrido' && ev.autor) txt += ` (${ev.autor}${ev.penalti ? ', de pênalti' : ''})`;
@@ -117,6 +120,7 @@ export function fala(ev, { time = 'nosso time', rival = '', quem = '', tabela = 
     if (tabela.doLider > 0) txt += `, a ${tabela.doLider} ${tabela.doLider === 1 ? 'ponto' : 'pontos'} do líder`;
     txt += '.';
   }
+  if (grito) txt += ` ${grito}`;
   const titulo = { comecou: `⚽ Começou: ${time}`, gol: `⚽ GOL DO ${time.toUpperCase()}!`, 'gol-sofrido': `⚽ ${time} ${ev.meu} x ${ev.dele}`, intervalo: `⚽ Intervalo: ${time}`, vermelho: `🟥 ${time}`, fim: `⚽ ${ev.meu > ev.dele ? 'Vitória do' : ev.meu === ev.dele ? 'Empate do' : 'Fim de jogo:'} ${time}` }[ev.tipo];
   // vitória: aviso especial e o toque abre o cartão do estádio nas cores do time (para postar no story)
   if (ev.tipo === 'fim' && ev.meu > ev.dele && timeApp) {
@@ -163,5 +167,6 @@ export function recadoAntes(p, clube, momento, { quem = '', hora = '' } = {}) {
   if (p.camp) txt += ` ${p.camp}.`;
   if (p.estadio) txt += ` ${casa ? 'Em casa, no' : 'Fora de casa, no'} ${p.estadio}.`;
   else txt += ` Jogo ${ONDE[casa ? 'casa' : 'fora']}.`;
+  if (momento !== 'vespera' && clube.id) { const g = gritoDe(clube.id, quem + p.id + momento); if (g) txt += ` ${g}`; }
   return { title: `⚽ ${{ vespera: 'Amanhã tem jogo', dia: 'Hoje tem jogo', perto: 'Já já começa' }[momento]}: ${clube.nome}`, body: txt.trim(), tag: `futa-${p.id}-${momento}`, url: './#/hoje' };
 }

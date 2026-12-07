@@ -3,6 +3,7 @@
    Vale para vitória, empate, derrota e notícia. Cada cartão sorteia o visual e as frases (não fica repetitivo). */
 import { porTime } from '../functions/times.js';
 import { ALMA } from './times-alma.js';
+import { gritoDe } from '../functions/torcidas.js';
 import { roupa } from './roupas.js';
 import { retrato } from './sininho.js';
 
@@ -105,7 +106,7 @@ function torcedor(c, x, y, s, cam, k) {
 
 /* ---------- textos ---------- */
 const TXT = {
-  vitoria: { h: ['GANHAMOS!', 'VENCEMOS!', 'É VITÓRIA!'], p: [(t) => `O ${t.ap} é o melhor!`, (t) => t.grito, (t) => `Que jogo, ${t.ap}!`], mood: 'comemora', selo: 'FIM DE JOGO' },
+  vitoria: { h: ['GANHAMOS!', 'VENCEMOS!', 'É VITÓRIA!'], p: [(t) => `O ${t.ap} é o melhor!`, (t) => t.grito, (t) => gritoDe(t.id, t.nome, { curto: true }) || t.grito, (t) => `Que jogo, ${t.ap}!`], mood: 'comemora', selo: 'FIM DE JOGO' },
   empate: { h: ['EMPATAMOS!', 'FICOU NO EMPATE', 'UM PONTINHO!'], p: [(t) => `Bola pra frente, ${t.ap}!`, () => 'Ponto é ponto!', (t) => fim(t.frase)], mood: 'feliz', selo: 'FIM DE JOGO' },
   derrota: { h: ['NÃO FOI DESSA VEZ', 'HOJE NÃO DEU', 'A GENTE VOLTA!'], p: [(t) => `${t.ap}, tô junto!`, (t) => `Cabeça erguida, ${t.ap}!`, (t) => fim(t.frase)], mood: 'triste', selo: 'FIM DE JOGO' },
 };

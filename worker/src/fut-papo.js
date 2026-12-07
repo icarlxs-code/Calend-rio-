@@ -2,15 +2,23 @@
    Três assuntos que se revezam, sempre com dado de verdade (nada inventado):
    - tabela: posição, pontos e a distância para G4/G6 ou para o Z4;
    - próximo jogo nos próximos dias ("sábado a gente pega o X, tô confiante");
-   - notícia do clube (manchete da ESPN Brasil das últimas 36 h).
+   - curiosidade do clube (functions/torcidas.js: só fatos conferidos; cada uma uma vez só).
+   A notícia do clube (manchete da ESPN Brasil) tem aviso próprio (fut-noticia).
    Só para quem deixou os avisos do time ligados; nunca no dia do jogo (esse é o aviso do jogo). */
 import { porTime } from '../../functions/times.js';
+import { proximaCuriosidade } from '../../functions/torcidas.js';
 import { mapaEspn, tabelaEspn, proximosEspn } from './fut-espn.js';
 import { brNow } from './coach.js';
 
 const H = 3600e3;
 const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 const pick = (L, s) => L[Math.abs(s) % L.length];
+const INTRO_CURIO = ['🧠 Sabia? ', '📚 Curiosidade do dia: ', '👀 Pra contar pros amigos: ', '⚽ História boa: '];
+/** a curiosidade do dia (pura): a próxima que a pessoa ainda não ouviu → { texto, i } ou null */
+export function falaCuriosidade(timeApp, ouvidas = [], semente = '', seed = 0) {
+  const c = proximaCuriosidade(timeApp, ouvidas, semente);
+  return c ? { texto: `${pick(INTRO_CURIO, seed)}${c.texto}`, i: c.i } : null;
+}
 
 /** a fala sobre a tabela (pura: os testes conferem) */
 export function falaTabela(nome, tab, timeEspn, seed = 0) {
@@ -58,13 +66,14 @@ export async function rodaPapo(env, now, send, { max = 60 } = {}) { // 60 por mi
     if (st.dia === br.date) continue;
     const prox = await proximosEspn(env, timeApp, { now });
     if (prox[0] && prox[0].at - now < 30 * H) { await env.CAL.put(kd, JSON.stringify({ ...st, dia: br.date }), { expirationTtl: 30 * 86400 }); continue; } // dia de jogo: quem fala é o aviso do jogo
-    const seed = Number(br.date.replace(/-/g, '')) + quem.length, ordem = ['tabela', 'proximo', 'tabela']; // notícia tem aviso próprio (fut-noticia)
+    const seed = Number(br.date.replace(/-/g, '')) + quem.length, ordem = ['tabela', 'proximo', 'curio']; // notícia tem aviso próprio (fut-noticia)
     const ini = ((st.ult ?? -1) + 1) % 3;
     let texto = '', tipo = -1;
     for (let k = 0; k < 3 && !texto; k++) {
       const t = (ini + k) % 3, o = ordem[t];
       if (o === 'tabela') { const tab = await tabelaEspn(env, m.liga, { now }); texto = tab ? falaTabela(clube.nome, tab, m.id, seed) : null; }
       else if (o === 'proximo') texto = falaProximo(clube.nome, prox[0], timeApp, now, seed);
+      else if (o === 'curio') { const c = falaCuriosidade(timeApp, st.cv || [], `${quem}|${br.date}`, seed); if (c) { texto = c.texto; st.cv = [...(st.cv || []), c.i].slice(-30); } }
       else { const ns = (await noticias(env, m, now)).filter((x) => !(st.vistas || []).includes(x.t)); if (ns[0]) { texto = `📰 ${ns[0].t}`; st.vistas = [ns[0].t, ...(st.vistas || [])].slice(0, 20); } }
       if (texto) tipo = t;
     }

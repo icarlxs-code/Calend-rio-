@@ -5,6 +5,7 @@
 import { store } from './store.js';
 import { api, server } from './avisos.js';
 import { porTime } from '../functions/times.js';
+import { gritoDe } from '../functions/torcidas.js';
 
 const K = 'lembra.torcida';        // o que já foi mostrado neste aparelho
 const lidas = () => { try { return JSON.parse(localStorage.getItem(K) || '{}'); } catch { return {}; } };
@@ -13,17 +14,17 @@ const marca = (id) => { try { const m = lidas(); m[id] = Date.now(); for (const 
 /** chave do acontecimento: a mesma cena não aparece duas vezes */
 const chaveDe = (c) => `${c.partida}:${c.tipo}:${c.meu}-${c.dele}:${c.autor || ''}`;
 
-/* a fala na tela (curta: o push já contou a novidade) */
-function frase(c, nome) {
-  const placar = `${c.meu} a ${c.dele}`;
-  if (c.tipo === 'gol') return c.ctx === 'virada' ? `VIRAMOS! ${placar}! Que jogo! 🔥` : c.ctx === 'empate' ? `EMPATAMOS! ${placar}! Agora pegou fogo 🔥` : `GOOOOL DO ${nome.toUpperCase()}! ${placar}${c.autor ? `, gol do ${c.autor}` : ''}! 🔥`;
+/* a fala na tela (curta: o push já contou a novidade); no gol e na vitória, o grito de verdade da torcida */
+function frase(c, nome, id = '') {
+  const placar = `${c.meu} a ${c.dele}`, grito = id ? gritoDe(id, chaveDe(c), { curto: true }) : '', g = grito ? ` ${grito}` : '';
+  if (c.tipo === 'gol') return c.ctx === 'virada' ? `VIRAMOS! ${placar}!${g} 🔥` : c.ctx === 'empate' ? `EMPATAMOS! ${placar}! Agora pegou fogo 🔥` : `GOOOOL DO ${nome.toUpperCase()}! ${placar}${c.autor ? `, gol do ${c.autor}` : ''}!${g} 🔥`;
   if (c.tipo === 'gol-sofrido') return `Tomamos um… ${placar}. Mas ainda dá para buscar! 🙏`;
   if (c.tipo === 'intervalo') return `Intervalo: ${placar}. Respira comigo 😮‍💨`;
   if (c.tipo === 'comecou') return `A bola rolou! Vamos juntos 🧡`;
   if (c.tipo === 'vermelho') return 'Olha o vermelho! A partida mudou 👀';
   if (c.tipo === 'fim') {
     const t = c.tabela, extra = t && t.pontos != null ? ` Estamos com ${t.pontos} pontos${t.posicao ? `, em ${t.posicao}º` : ''}${t.doLider > 0 ? `, a ${t.doLider} do líder` : ''}.` : '';
-    if (c.meu > c.dele) return `CARACA, GANHAMOS! ${placar}!${extra} QUE FELICIDADE! ❤️`;
+    if (c.meu > c.dele) return `CARACA, GANHAMOS! ${placar}!${extra}${g || ' QUE FELICIDADE!'} ❤️`;
     if (c.meu === c.dele) return `Terminou ${placar}. Fica pro próximo!${extra}`;
     return `Hoje não foi nosso dia… ${placar} 😔${extra} Seguimos juntos!`;
   }
@@ -47,7 +48,7 @@ export async function cena() {
 export async function mostra(c) {
   const clube = porTime(store.profile?.teamId); if (!clube || !c) return false;
   if (lidas()[chaveDe(c)]) return false;          // esse acontecimento já foi mostrado neste aparelho
-  const txt = frase(c, clube.nome); if (!txt) return false;
+  const txt = frase(c, clube.nome, clube.id); if (!txt) return false;
   const M = await import('./mascote.js');
   if (!M.active || !M.active()) return false;
   const S = await import('./sininho.js'), R = await import('./roupas.js');

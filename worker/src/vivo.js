@@ -29,8 +29,10 @@ export function preenche(txt, slots = {}) {
 const faseDe = (q) => (!q ? null : q === 'hoje' ? 'hoje' : q === 'amanhã' ? 'amanha' : 'antes');
 /* "antes" vale para amanhã e para "em N dias"; "hoje" e "amanhã" só para o próprio dia */
 const cabe = (f, fase) => !f || !fase || f === fase || (f === 'antes' && fase === 'amanha');
-/* as últimas 30, ou 60% do que está disponível quando o banco é menor */
-export const janela = (pool) => (pool > 34 ? 30 : Math.floor(pool * 0.6));
+/* quantas das últimas ficam de fora: 30 (ou metade do banco, até 60, quando ele é grande, como o da água),
+   ou 60% do que está disponível quando o banco é menor */
+export const janela = (pool) => (pool > 34 ? Math.max(30, Math.min(60, Math.floor(pool * 0.5))) : Math.floor(pool * 0.6));
+const MEMORIA = 60; // quantas frases de cada assunto ficam no histórico da pessoa
 /* se nada couber, uma frase neutra e segura do tema (sem nenhum dado): nunca vazio, nunca erro */
 export const NEUTRAS = {
   agua: 'Que tal um copo d’água agora?', manha: 'Bom dia! Vamos com calma, uma coisa de cada vez.', noite: 'O dia foi longo. Agora é hora de descansar.', motivacao: 'Um passo pequeno hoje já conta.',
@@ -46,6 +48,7 @@ export function candidatas({ cat, perfil = {}, slots = {}, agora, hist = [], for
   for (const f of lista) {
     if (f.hora !== 'qualquer' && f.hora !== agora.turno) continue;
     if (f.dia && f.dia !== DIAS[agora.wd]) continue;
+    if (f.meses && !f.meses.includes(+String(agora.chave || '').slice(5, 7))) continue; // frase de calor só no verão, de frio só no inverno
     if (bloqueado(f.texto) || X.has(f.id) || (B.off && B.off.has(f.id))) continue; // proibida, que a pessoa não curtiu ou desligada
     if (!cabe(f.quando, fase)) continue;
     if (cat === 'aniversario' && fase && fase !== 'hoje' && !f.quando && !/\{quando\}/.test(f.texto) && /parab[eé]ns/i.test(f.texto)) continue; // "manda o parabéns" só no dia
@@ -93,7 +96,7 @@ export function proxima({ cat, perfil, slots, agora, vh = {} }) {
   m = m || escolhe({ cat, perfil, slots, agora, hist, fora: vh._x || [] });
   if (!m || bloqueado(m.texto)) m = NEUTRAS[cat] ? { id: `${cat}-neutra`, cat, texto: NEUTRAS[cat], tom: 'leve', tags: [] } : null;
   if (!m) return null; // só versículo: sem banco, não se inventa
-  const novo = { ...vh, [cat]: [...hist, m.id].slice(-40), _n: { ...(vh._n || {}), [cat]: n + 1 } };
+  const novo = { ...vh, [cat]: [...hist, m.id].slice(-MEMORIA), _n: { ...(vh._n || {}), [cat]: n + 1 } };
   if (m.partes) novo._p = { ...(vh._p || {}), [cat]: [...(vh._p?.[cat] || []), ...m.partes].slice(-15) };
   const fase = faseDe(slots.quando), L = (BANCO.titulos[cat] || []).filter((x) => cat !== 'aniversario' || (fase === 'hoje' ? !/chegando/i.test(x) : !/\bhoje\b/i.test(x))), r = hashStr(`${m.id}|${agora.chave}|t`);
   let titulo = ''; if (cat === 'remedio') titulo = '💊 Hora do seu remédio'; for (let i = 0; i < L.length && !titulo; i++) titulo = preenche(L[(r + i) % L.length], slots) || '';

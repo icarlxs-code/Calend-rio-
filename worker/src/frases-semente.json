@@ -38,7 +38,17 @@
    "🫗 Hidrata aí",
    "💧 H2Oi",
    "🧊 Refresca",
-   "💧 Um golinho"
+   "💧 Um golinho",
+   "🥤 Garrafinha chamando",
+   "💦 Rega você",
+   "🧊 Gelada ou natural?",
+   "🚰 Passa no filtro",
+   "💧 Missão água",
+   "🍋 Água com gosto",
+   "💙 Cuidado rápido",
+   "💧 Desafio do copo",
+   "🌊 Onda de água",
+   "💧 Pausa pro gole"
   ],
   "manha": [
    "☀️ Bom dia, {nome}",
@@ -142,7 +152,13 @@
     "Missão do momento:",
     "Sem enrolação:",
     "Pergunta séria:",
-    "Rapidinho:"
+    "Rapidinho:",
+    "Olha só,",
+    "Lembrete do bem:",
+    "Pausa estratégica:",
+    "Ei, você!",
+    "Informação importante:",
+    "Só um toque:"
    ],
    "nucleo": [
     "o copo aí do lado tá cheio de saudade de você",
@@ -154,7 +170,13 @@
     "sua planta já bebeu hoje, e você?",
     "a hidratação nível {nivel_agua} foi desbloqueada, só falta o gole",
     "o filtro está a {passos} passos de você",
-    "água gelada combina com {momento}"
+    "água gelada combina com {momento}",
+    "um copo agora deixa a próxima hora mais leve",
+    "a garrafinha quer dar um passeio até o filtro",
+    "dois goles agora valem mais que dez depois",
+    "o corpo agradece em silêncio cada gole",
+    "água fresquinha te espera do lado de lá",
+    "um copo entre uma tarefa e outra muda o dia"
    ],
    "fecho": [
     "💧",
@@ -165,7 +187,12 @@
     "Bora?",
     "Gole de mestre.",
     "Sem desculpa de depois.",
-    ""
+    "",
+    "Combinado?",
+    "Tô de olho 👀",
+    "🥤",
+    "Vai lá!",
+    "Agora sim."
    ],
    "slots_extra": {
     "nivel_agua": [
@@ -670,6 +697,762 @@
     "id": "agua-046",
     "slots": [],
     "dia": null
+   },
+   {
+    "texto": "Antes de {proximo}, às {hora}, enche a garrafinha e leva junto 💧",
+    "tom": "direto",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [
+     "proximo",
+     "hora"
+    ],
+    "dia": null,
+    "id": "agua-047"
+   },
+   {
+    "texto": "Já foram {feitos} hoje. Isso merece um brinde, com água mesmo 🥂",
+    "tom": "carinhoso",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [
+     "feitos"
+    ],
+    "dia": null,
+    "id": "agua-048"
+   },
+   {
+    "texto": "Ainda tem {qtd_hoje} na agenda. Pra dar conta de tudo, combustível: um copo d’água.",
+    "tom": "direto",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [
+     "qtd_hoje"
+    ],
+    "dia": null,
+    "id": "agua-049"
+   },
+   {
+    "texto": "Entre uma coisa e outra da agenda, cabe uma pausa de 30 segundos pro copo.",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-050"
+   },
+   {
+    "texto": "Pausa de {profissao}: um copo d’água e volta com tudo 💪",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [
+     "trabalho"
+    ],
+    "slots": [
+     "profissao"
+    ],
+    "dia": null,
+    "id": "agua-051"
+   },
+   {
+    "texto": "Quem passa o dia falando precisa de água por perto. Copo do lado, combinado?",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [
+     "trabalho"
+    ],
+    "slots": [],
+    "dia": null,
+    "id": "agua-052"
+   },
+   {
+    "texto": "Pra chegar em “{meta}”, precisa de energia. Começa pelo básico: um copo d’água 🎯",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [
+     "meta"
+    ],
+    "slots": [
+     "meta"
+    ],
+    "dia": null,
+    "id": "agua-053"
+   },
+   {
+    "texto": "Às vezes a fome é sede disfarçada. Antes de beliscar, testa um copo d’água.",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-054"
+   },
+   {
+    "texto": "Quando a sede aparece, o corpo já estava pedindo faz um tempinho. Adianta esse gole.",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-055"
+   },
+   {
+    "texto": "Xixi bem amarelinho é o corpo pedindo água. Fica de olho 👀",
+    "tom": "direto",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-056"
+   },
+   {
+    "texto": "Melancia, laranja e pepino também contam: são quase só água 🍉",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-057"
+   },
+   {
+    "texto": "Água de coco também hidrata. Se tiver aí, vale demais 🥥",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-058"
+   },
+   {
+    "texto": "Café é ótimo, mas não substitui a água. Um de cada, combinado? ☕",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [
+     "cafe"
+    ],
+    "slots": [],
+    "dia": null,
+    "id": "agua-059"
+   },
+   {
+    "texto": "Você não precisa esperar a sede chegar. Vai no automático: um copo agora.",
+    "tom": "firme",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-060"
+   },
+   {
+    "texto": "Água com gás também conta. Se é o que te anima, vai nela 🫧",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-061"
+   },
+   {
+    "texto": "Vai sair de casa? Garrafinha na bolsa antes da chave 🎒",
+    "tom": "direto",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-062"
+   },
+   {
+    "texto": "Reunião daqui a pouco? Leva o copo cheio: ninguém fala bem com a boca seca.",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [
+     "trabalho"
+    ],
+    "slots": [],
+    "dia": null,
+    "id": "agua-063"
+   },
+   {
+    "texto": "Na próxima ida à cozinha, volta com um copo d’água na mão.",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-064"
+   },
+   {
+    "texto": "Muito tempo na mesma posição? Levanta, alonga e passa no filtro 🚶",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-065"
+   },
+   {
+    "texto": "No ônibus, no metrô ou no carro: uma garrafinha na mochila salva o dia 🚌",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-066"
+   },
+   {
+    "texto": "Ar-condicionado ligado o dia todo resseca. Deixa um copo por perto ❄️",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-067"
+   },
+   {
+    "texto": "Dia de faxina? Entre um cômodo e outro, um gole 🧹",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-068"
+   },
+   {
+    "texto": "Academia hoje? Garrafinha cheia antes, durante e depois 💪",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [
+     "esporte"
+    ],
+    "slots": [],
+    "dia": null,
+    "id": "agua-069"
+   },
+   {
+    "texto": "Depois do futebol com a galera, primeiro a água, depois a resenha ⚽",
+    "tom": "trocadilho",
+    "hora": "qualquer",
+    "tags": [
+     "futebol"
+    ],
+    "slots": [],
+    "dia": null,
+    "id": "agua-070"
+   },
+   {
+    "texto": "Estudando? Garrafinha do lado do caderno ajuda a segurar o foco 📚",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [
+     "estudar"
+    ],
+    "slots": [],
+    "dia": null,
+    "id": "agua-071"
+   },
+   {
+    "texto": "Cozinhando? Enquanto a água ferve, bebe um pouco da gelada 🍳",
+    "tom": "trocadilho",
+    "hora": "qualquer",
+    "tags": [
+     "cozinhar"
+    ],
+    "slots": [],
+    "dia": null,
+    "id": "agua-072"
+   },
+   {
+    "texto": "Já que você tá aqui olhando o celular: pega a garrafinha e dá três goles 📱",
+    "tom": "direto",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-073"
+   },
+   {
+    "texto": "Leva o copo junto pra todo canto da casa hoje. Onde você for, ele vai 🥤",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-074"
+   },
+   {
+    "texto": "Desafio do minuto: um copo inteiro antes de abrir a próxima notificação ⏱️",
+    "tom": "firme",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-075"
+   },
+   {
+    "texto": "Jogo rápido: a cada mensagem que você responder, um gole. Valendo! 💬",
+    "tom": "trocadilho",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-076"
+   },
+   {
+    "texto": "Desafio de hoje: chegar no jantar com a garrafinha vazia (de tanto beber, não de esquecer) 😄",
+    "tom": "trocadilho",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-077"
+   },
+   {
+    "texto": "Conta até 10 goles. Pronto: já foi mais da metade do copo 🔢",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-078"
+   },
+   {
+    "texto": "Termina o copo antes de acabar a música que tá tocando 🎵",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [
+     "musica"
+    ],
+    "slots": [],
+    "dia": null,
+    "id": "agua-079"
+   },
+   {
+    "texto": "Missão secreta: beber um copo d’água sem ninguém perceber. Começa agora 🕵️",
+    "tom": "trocadilho",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-080"
+   },
+   {
+    "texto": "Placar do dia: você x sede. Bora virar esse jogo? ⚽",
+    "tom": "trocadilho",
+    "hora": "qualquer",
+    "tags": [
+     "futebol"
+    ],
+    "slots": [],
+    "dia": null,
+    "id": "agua-081"
+   },
+   {
+    "texto": "Regra simples pro resto do dia: levantou da cadeira, bebeu um gole.",
+    "tom": "firme",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-082"
+   },
+   {
+    "texto": "Truque que funciona: garrafa no campo de visão. O que a gente vê, a gente lembra 👀",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-083"
+   },
+   {
+    "texto": "Água sem graça? Rodela de limão, folha de hortelã ou umas frutas cortadas mudam tudo 🍋",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-084"
+   },
+   {
+    "texto": "Garrafa grande na mesa = menos idas ao filtro e mais goles no dia.",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-085"
+   },
+   {
+    "texto": "Copo bonito dá vontade de usar. Escolhe o seu favorito e enche 🥤",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-086"
+   },
+   {
+    "texto": "Amarra a água a algo que você já faz: café, banho, almoço. Em uma semana vira automático.",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-087"
+   },
+   {
+    "texto": "Plantão do copo: a sua garrafinha registrou queixa de abandono 🚨",
+    "tom": "trocadilho",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-088"
+   },
+   {
+    "texto": "Seu copo entrou em greve. A reivindicação é simples: um gole ✊",
+    "tom": "trocadilho",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-089"
+   },
+   {
+    "texto": "Fofoca do dia: o filtro tá sentindo a sua falta 🤭",
+    "tom": "trocadilho",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-090"
+   },
+   {
+    "texto": "Previsão do tempo pra você: 100% de chance de um copo d’água agora 🌦️",
+    "tom": "trocadilho",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-091"
+   },
+   {
+    "texto": "Atualização disponível: você, versão hidratada. Instalar agora? 📲",
+    "tom": "trocadilho",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-092"
+   },
+   {
+    "texto": "Chegou uma encomenda pra {nome}: um copo d’água. Retirada no filtro 📦",
+    "tom": "trocadilho",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [
+     "nome"
+    ],
+    "dia": null,
+    "id": "agua-093"
+   },
+   {
+    "texto": "O garçom aqui sou eu: um copo d’água pra mesa de {nome}, por favor 🍽️",
+    "tom": "trocadilho",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [
+     "nome"
+    ],
+    "dia": null,
+    "id": "agua-094"
+   },
+   {
+    "texto": "Água é o único app que nunca trava e não pede senha. Abre agora 📱",
+    "tom": "trocadilho",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-095"
+   },
+   {
+    "texto": "Modo avião não, modo aquário: um copo e segue o baile 🐠",
+    "tom": "trocadilho",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-096"
+   },
+   {
+    "texto": "Se a água fosse série, você tava devendo uns episódios. Maratona: um copo 🍿",
+    "tom": "trocadilho",
+    "hora": "qualquer",
+    "tags": [
+     "series"
+    ],
+    "slots": [],
+    "dia": null,
+    "id": "agua-097"
+   },
+   {
+    "texto": "Cuidar de você também é isso: parar um minuto e beber água 💛",
+    "tom": "carinhoso",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-098"
+   },
+   {
+    "texto": "Você cuida de tanta coisa. Deixa eu cuidar de uma: bebe água, vai 💧",
+    "tom": "carinhoso",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-099"
+   },
+   {
+    "texto": "Respira fundo, solta devagar e dá três goles. Pronto: mini spa 🧘",
+    "tom": "carinhoso",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-100"
+   },
+   {
+    "texto": "Não precisa ser perfeito: um copo agora já é um carinho com você.",
+    "tom": "carinhoso",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-101"
+   },
+   {
+    "texto": "Corpo com água, cabeça mais leve. Você merece os dois 💛",
+    "tom": "carinhoso",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-102"
+   },
+   {
+    "texto": "Começar o dia com um copo d’água é um jeito simples de acordar o corpo ☀️",
+    "tom": "leve",
+    "hora": "manha",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-103"
+   },
+   {
+    "texto": "O primeiro gole do dia já foi? Se não, essa é a hora 🌅",
+    "tom": "leve",
+    "hora": "manha",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-104"
+   },
+   {
+    "texto": "Enche a garrafinha agora de manhã e deixa ela te acompanhar o dia inteiro.",
+    "tom": "leve",
+    "hora": "manha",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-105"
+   },
+   {
+    "texto": "Antes do almoço, um copo d’água. Depois, só alegria 🍽️",
+    "tom": "leve",
+    "hora": "manha",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-106"
+   },
+   {
+    "texto": "Aquela moleza de depois do almoço melhora com água e uns passos 🚶",
+    "tom": "leve",
+    "hora": "tarde",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-107"
+   },
+   {
+    "texto": "Meio da tarde, energia caindo? Antes do docinho, um copo d’água 🍬",
+    "tom": "leve",
+    "hora": "tarde",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-108"
+   },
+   {
+    "texto": "Hora do lanche: fruta e água fazem uma dupla e tanto 🍎",
+    "tom": "leve",
+    "hora": "tarde",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-109"
+   },
+   {
+    "texto": "Bebe agora, que mais tarde é melhor ir com calma pra não acordar de madrugada 😴",
+    "tom": "leve",
+    "hora": "noite",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-110"
+   },
+   {
+    "texto": "Fecha o dia com um copo d’água e a consciência tranquila 🌙",
+    "tom": "leve",
+    "hora": "noite",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-111"
+   },
+   {
+    "texto": "Jantou? Um copo d’água agora e o dia termina redondinho.",
+    "tom": "leve",
+    "hora": "noite",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-112"
+   },
+   {
+    "texto": "Segunda-feira começa melhor com a garrafinha cheia do lado 💪",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": "seg",
+    "id": "agua-113"
+   },
+   {
+    "texto": "Quarta-feira, meio da semana: comemora com um copo d’água 🎈",
+    "tom": "trocadilho",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": "qua",
+    "id": "agua-114"
+   },
+   {
+    "texto": "Sextou! Antes de qualquer programa, um copo d’água pra começar bem 🎉",
+    "tom": "leve",
+    "hora": "tarde",
+    "tags": [],
+    "slots": [],
+    "dia": "sex",
+    "id": "agua-115"
+   },
+   {
+    "texto": "Sábado também é dia de beber água. Folga não vale pro copo 😄",
+    "tom": "trocadilho",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": "sab",
+    "id": "agua-116"
+   },
+   {
+    "texto": "Domingo preguiçoso pede água geladinha e sofá 🛋️",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": "dom",
+    "id": "agua-117"
+   },
+   {
+    "texto": "Calorão? Hoje a água pede atenção em dobro ☀️",
+    "tom": "direto",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "meses": [
+     12,
+     1,
+     2,
+     3
+    ],
+    "id": "agua-118"
+   },
+   {
+    "texto": "Com esse calor, garrafinha cheia é item de sobrevivência 🥵",
+    "tom": "trocadilho",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "meses": [
+     12,
+     1,
+     2,
+     3
+    ],
+    "id": "agua-119"
+   },
+   {
+    "texto": "Dia mais frio engana: a sede some, mas o corpo continua precisando. Um chá também conta 🍵",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "meses": [
+     5,
+     6,
+     7,
+     8
+    ],
+    "id": "agua-120"
+   },
+   {
+    "texto": "Friozinho? Água em temperatura ambiente desce fácil. Vai um copo?",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "meses": [
+     5,
+     6,
+     7,
+     8
+    ],
+    "id": "agua-121"
+   },
+   {
+    "texto": "Pergunta rápida: quando foi o seu último gole? Se precisou pensar, já sabe.",
+    "tom": "direto",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-122"
+   },
+   {
+    "texto": "Copo ou garrafa? Tanto faz: o importante é que esteja vazio daqui a pouco 😉",
+    "tom": "trocadilho",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "agua-123"
    }
   ],
   "manha": [
@@ -2013,6 +2796,269 @@
     "id": "motivacao-043",
     "slots": [],
     "dia": null
+   },
+   {
+    "texto": "Segunda-feira não é castigo, é página em branco. Escreve a primeira linha hoje ✍️",
+    "tom": "firme",
+    "hora": "manha",
+    "tags": [],
+    "slots": [],
+    "dia": "seg",
+    "id": "motivacao-044"
+   },
+   {
+    "texto": "Quarta-feira: metade da semana já ficou pra trás. Segue firme.",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": "qua",
+    "id": "motivacao-045"
+   },
+   {
+    "texto": "Sexta chegou e você chegou junto. Isso já merece aplauso 👏",
+    "tom": "carinhoso",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": "sex",
+    "id": "motivacao-046"
+   },
+   {
+    "texto": "Domingo é pra recarregar. Amanhã a gente volta com tudo 🔋",
+    "tom": "carinhoso",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": "dom",
+    "id": "motivacao-047"
+   },
+   {
+    "texto": "Manhã é terreno fresquinho: planta uma coisa boa nela 🌱",
+    "tom": "trocadilho",
+    "hora": "manha",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "motivacao-048"
+   },
+   {
+    "texto": "Às vezes o passo mais corajoso é só levantar da cama. E você levantou ☀️",
+    "tom": "carinhoso",
+    "hora": "manha",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "motivacao-049"
+   },
+   {
+    "texto": "A tarde ainda tem muito jogo pela frente. Dá tempo de virar o placar do dia ⚽",
+    "tom": "trocadilho",
+    "hora": "tarde",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "motivacao-050"
+   },
+   {
+    "texto": "Olha pra trás um segundo: você fez mais hoje do que imagina.",
+    "tom": "carinhoso",
+    "hora": "noite",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "motivacao-051"
+   },
+   {
+    "texto": "O que não deu hoje não te define. Amanhã tem outra chance 🌙",
+    "tom": "carinhoso",
+    "hora": "noite",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "motivacao-052"
+   },
+   {
+    "texto": "Coragem não é falta de medo: é ir com medo mesmo.",
+    "tom": "firme",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "motivacao-053"
+   },
+   {
+    "texto": "Não existe atraso na vida: existe o seu tempo.",
+    "tom": "carinhoso",
+    "hora": "qualquer",
+    "tags": [
+     "autoestima"
+    ],
+    "slots": [],
+    "dia": null,
+    "id": "motivacao-054"
+   },
+   {
+    "texto": "Uma tarefa feita vale mais do que dez planejadas.",
+    "tom": "direto",
+    "hora": "qualquer",
+    "tags": [
+     "procrastinador"
+    ],
+    "slots": [],
+    "dia": null,
+    "id": "motivacao-055"
+   },
+   {
+    "texto": "Começa pelo mais chato. O resto do dia fica com gosto de sobremesa 🍰",
+    "tom": "trocadilho",
+    "hora": "qualquer",
+    "tags": [
+     "procrastinador"
+    ],
+    "slots": [],
+    "dia": null,
+    "id": "motivacao-056"
+   },
+   {
+    "texto": "Quem te vê de fora não sabe o quanto você já lutou. Mas eu sei 💜",
+    "tom": "carinhoso",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "motivacao-057"
+   },
+   {
+    "texto": "Você é a prova de que dá pra recomeçar quantas vezes precisar.",
+    "tom": "carinhoso",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "motivacao-058"
+   },
+   {
+    "texto": "Pequena vitória também se comemora. Já comemorou a de hoje? 🎉",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "motivacao-059"
+   },
+   {
+    "texto": "Se o dia tá pesado, divide em pedaços. Um pedaço de cada vez.",
+    "tom": "carinhoso",
+    "hora": "qualquer",
+    "tags": [
+     "ansiedade"
+    ],
+    "slots": [],
+    "dia": null,
+    "id": "motivacao-060"
+   },
+   {
+    "texto": "Não compara o seu capítulo 3 com o capítulo 20 de ninguém 📖",
+    "tom": "carinhoso",
+    "hora": "qualquer",
+    "tags": [
+     "autoestima"
+    ],
+    "slots": [],
+    "dia": null,
+    "id": "motivacao-061"
+   },
+   {
+    "texto": "O seu futuro agradece cada “vou fazer agora” que você diz hoje.",
+    "tom": "firme",
+    "hora": "qualquer",
+    "tags": [
+     "procrastinador"
+    ],
+    "slots": [],
+    "dia": null,
+    "id": "motivacao-062"
+   },
+   {
+    "texto": "Você não precisa ver a escada inteira. Só o próximo degrau.",
+    "tom": "leve",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "motivacao-063"
+   },
+   {
+    "texto": "Erro é rascunho de acerto. Apaga, ajusta e segue ✏️",
+    "tom": "trocadilho",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "motivacao-064"
+   },
+   {
+    "texto": "Energia baixa? Escolhe a tarefa mais simples e faz. O embalo vem depois.",
+    "tom": "direto",
+    "hora": "qualquer",
+    "tags": [
+     "desmotivado"
+    ],
+    "slots": [],
+    "dia": null,
+    "id": "motivacao-065"
+   },
+   {
+    "texto": "Dia bom não é dia perfeito: é dia em que você não se abandonou 💛",
+    "tom": "carinhoso",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "motivacao-066"
+   },
+   {
+    "texto": "Uma coisa de cada vez. Multitarefa é só várias coisas pela metade 😉",
+    "tom": "trocadilho",
+    "hora": "qualquer",
+    "tags": [
+     "foco"
+    ],
+    "slots": [],
+    "dia": null,
+    "id": "motivacao-067"
+   },
+   {
+    "texto": "Constância vence talento quando o talento não aparece pra treinar.",
+    "tom": "firme",
+    "hora": "qualquer",
+    "tags": [
+     "disciplina"
+    ],
+    "slots": [],
+    "dia": null,
+    "id": "motivacao-068"
+   },
+   {
+    "texto": "Respira fundo: o que está no seu controle agora? Começa por aí.",
+    "tom": "direto",
+    "hora": "qualquer",
+    "tags": [
+     "ansiedade"
+    ],
+    "slots": [],
+    "dia": null,
+    "id": "motivacao-069"
+   },
+   {
+    "texto": "Celebra o quanto você já andou, não só o quanto falta 🛤️",
+    "tom": "carinhoso",
+    "hora": "qualquer",
+    "tags": [],
+    "slots": [],
+    "dia": null,
+    "id": "motivacao-070"
    }
   ],
   "versiculo": [
@@ -2666,6 +3712,254 @@
     "id": "versiculo-047",
     "slots": [],
     "dia": null
+   },
+   {
+    "texto": "Mesmo passando pelo vale mais escuro, não tenho medo: Deus está comigo.",
+    "tom": "reverente",
+    "hora": "qualquer",
+    "tags": [
+     "coragem",
+     "ansiedade"
+    ],
+    "slots": [],
+    "dia": null,
+    "ref": "Salmos 23:4",
+    "id": "versiculo-048",
+    "versao": "paráfrase própria do Lembra (não é citação de tradução) — revisão jurídica pendente"
+   },
+   {
+    "texto": "Deus amou tanto o mundo que deu o seu Filho, para que todo aquele que nele crê tenha vida eterna.",
+    "tom": "reverente",
+    "hora": "qualquer",
+    "tags": [
+     "confianca"
+    ],
+    "slots": [],
+    "dia": null,
+    "ref": "João 3:16",
+    "id": "versiculo-049",
+    "versao": "paráfrase própria do Lembra (não é citação de tradução) — revisão jurídica pendente"
+   },
+   {
+    "texto": "Se Deus está do nosso lado, quem vai ficar contra nós?",
+    "tom": "reverente",
+    "hora": "qualquer",
+    "tags": [
+     "coragem",
+     "forca"
+    ],
+    "slots": [],
+    "dia": null,
+    "ref": "Romanos 8:31",
+    "id": "versiculo-050",
+    "versao": "paráfrase própria do Lembra (não é citação de tradução) — revisão jurídica pendente"
+   },
+   {
+    "texto": "Deus guarda em paz quem confia nele de coração firme.",
+    "tom": "reverente",
+    "hora": "qualquer",
+    "tags": [
+     "paz",
+     "ansiedade"
+    ],
+    "slots": [],
+    "dia": null,
+    "ref": "Isaías 26:3",
+    "id": "versiculo-051",
+    "versao": "paráfrase própria do Lembra (não é citação de tradução) — revisão jurídica pendente"
+   },
+   {
+    "texto": "Deus fica pertinho de quem está de coração partido.",
+    "tom": "reverente",
+    "hora": "qualquer",
+    "tags": [
+     "tristeza",
+     "solidao"
+    ],
+    "slots": [],
+    "dia": null,
+    "ref": "Salmos 34:18",
+    "id": "versiculo-052",
+    "versao": "paráfrase própria do Lembra (não é citação de tradução) — revisão jurídica pendente"
+   },
+   {
+    "texto": "O nome de Deus é torre forte: quem corre para ele fica seguro.",
+    "tom": "reverente",
+    "hora": "qualquer",
+    "tags": [
+     "protecao"
+    ],
+    "slots": [],
+    "dia": null,
+    "ref": "Provérbios 18:10",
+    "id": "versiculo-053",
+    "versao": "paráfrase própria do Lembra (não é citação de tradução) — revisão jurídica pendente"
+   },
+   {
+    "texto": "A graça de Deus basta: é na fraqueza que a força dele aparece.",
+    "tom": "reverente",
+    "hora": "qualquer",
+    "tags": [
+     "forca",
+     "desmotivado"
+    ],
+    "slots": [],
+    "dia": null,
+    "ref": "2 Coríntios 12:9",
+    "id": "versiculo-054",
+    "versao": "paráfrase própria do Lembra (não é citação de tradução) — revisão jurídica pendente"
+   },
+   {
+    "texto": "O que Deus pede é simples: fazer o que é justo, amar a bondade e caminhar humilde com ele.",
+    "tom": "reverente",
+    "hora": "qualquer",
+    "tags": [
+     "sabedoria"
+    ],
+    "slots": [],
+    "dia": null,
+    "ref": "Miqueias 6:8",
+    "id": "versiculo-055",
+    "versao": "paráfrase própria do Lembra (não é citação de tradução) — revisão jurídica pendente"
+   },
+   {
+    "texto": "Deus se alegra com você e canta de alegria por sua causa.",
+    "tom": "reverente",
+    "hora": "qualquer",
+    "tags": [
+     "autoestima",
+     "alegria"
+    ],
+    "slots": [],
+    "dia": null,
+    "ref": "Sofonias 3:17",
+    "id": "versiculo-056",
+    "versao": "paráfrase própria do Lembra (não é citação de tradução) — revisão jurídica pendente"
+   },
+   {
+    "texto": "Deus luta por você. Fique em paz.",
+    "tom": "reverente",
+    "hora": "qualquer",
+    "tags": [
+     "ansiedade",
+     "paz"
+    ],
+    "slots": [],
+    "dia": null,
+    "ref": "Êxodo 14:14",
+    "id": "versiculo-057",
+    "versao": "paráfrase própria do Lembra (não é citação de tradução) — revisão jurídica pendente"
+   },
+   {
+    "texto": "Fique quieto um instante e lembre: Deus é Deus, e está no controle.",
+    "tom": "reverente",
+    "hora": "qualquer",
+    "tags": [
+     "ansiedade",
+     "paz"
+    ],
+    "slots": [],
+    "dia": null,
+    "ref": "Salmos 46:10",
+    "id": "versiculo-058",
+    "versao": "paráfrase própria do Lembra (não é citação de tradução) — revisão jurídica pendente"
+   },
+   {
+    "texto": "Agradeça em tudo: até os dias comuns têm motivo de gratidão.",
+    "tom": "reverente",
+    "hora": "qualquer",
+    "tags": [
+     "gratidao"
+    ],
+    "slots": [],
+    "dia": null,
+    "ref": "1 Tessalonicenses 5:18",
+    "id": "versiculo-059",
+    "versao": "paráfrase própria do Lembra (não é citação de tradução) — revisão jurídica pendente"
+   },
+   {
+    "texto": "Fé é ter certeza do que a gente espera, mesmo sem ver ainda.",
+    "tom": "reverente",
+    "hora": "qualquer",
+    "tags": [
+     "confianca",
+     "meta"
+    ],
+    "slots": [],
+    "dia": null,
+    "ref": "Hebreus 11:1",
+    "id": "versiculo-060",
+    "versao": "paráfrase própria do Lembra (não é citação de tradução) — revisão jurídica pendente"
+   },
+   {
+    "texto": "Encontre alegria em Deus, e ele vai cuidar dos desejos do seu coração.",
+    "tom": "reverente",
+    "hora": "qualquer",
+    "tags": [
+     "alegria",
+     "meta"
+    ],
+    "slots": [],
+    "dia": null,
+    "ref": "Salmos 37:4",
+    "id": "versiculo-061",
+    "versao": "paráfrase própria do Lembra (não é citação de tradução) — revisão jurídica pendente"
+   },
+   {
+    "texto": "Deus dá força a quem está cansado e renova o fôlego de quem já não aguenta.",
+    "tom": "reverente",
+    "hora": "qualquer",
+    "tags": [
+     "cansaco",
+     "forca"
+    ],
+    "slots": [],
+    "dia": null,
+    "ref": "Isaías 40:29",
+    "id": "versiculo-062",
+    "versao": "paráfrase própria do Lembra (não é citação de tradução) — revisão jurídica pendente"
+   },
+   {
+    "texto": "A gente faz planos, mas é Deus quem firma cada passo.",
+    "tom": "reverente",
+    "hora": "qualquer",
+    "tags": [
+     "planejamento",
+     "meta"
+    ],
+    "slots": [],
+    "dia": null,
+    "ref": "Provérbios 16:9",
+    "id": "versiculo-063",
+    "versao": "paráfrase própria do Lembra (não é citação de tradução) — revisão jurídica pendente"
+   },
+   {
+    "texto": "Busque primeiro o Reino de Deus e o que é certo; o resto vem junto.",
+    "tom": "reverente",
+    "hora": "qualquer",
+    "tags": [
+     "prioridade",
+     "confianca"
+    ],
+    "slots": [],
+    "dia": null,
+    "ref": "Mateus 6:33",
+    "id": "versiculo-064",
+    "versao": "paráfrase própria do Lembra (não é citação de tradução) — revisão jurídica pendente"
+   },
+   {
+    "texto": "Quem começou a boa obra em você vai levá-la até o fim.",
+    "tom": "reverente",
+    "hora": "qualquer",
+    "tags": [
+     "perseveranca",
+     "meta"
+    ],
+    "slots": [],
+    "dia": null,
+    "ref": "Filipenses 1:6",
+    "id": "versiculo-065",
+    "versao": "paráfrase própria do Lembra (não é citação de tradução) — revisão jurídica pendente"
    }
   ],
   "aniversario": [
@@ -5484,11 +6778,11 @@
   ]
  },
  "contagem": {
-  "agua": 46,
+  "agua": 123,
   "manha": 43,
   "noite": 43,
-  "motivacao": 43,
-  "versiculo": 47,
+  "motivacao": 70,
+  "versiculo": 65,
   "aniversario": 43,
   "socializar": 43,
   "remedio": 42,

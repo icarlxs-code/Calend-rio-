@@ -16,6 +16,7 @@ import { itemLook } from './itemicons.js';
 import { avisoDaFicha } from './fichas.js';
 import { avisoSair } from './levar.js';
 import { humorDe, pesado, avisoNoite } from './humor-dia.js';
+import { VERSOS } from './versiculos.js';
 import * as cofre from './cofre.js';
 
 export const CATS = {
@@ -274,7 +275,7 @@ export function parseQuick(raw) {
 const QUOTES = [
   ['Não é porque as coisas são difíceis que não ousamos; é porque não ousamos que elas são difíceis.', 'Sêneca'],
   ['Enquanto adiamos, a vida passa.', 'Sêneca'],
-  ['A sorte é o que acontece quando a preparação encontra a oportunidade.', 'Sêneca'],
+  ['A sorte é o que acontece quando a preparação encontra a oportunidade.', 'Atribuída a Sêneca'],
   ['Não é que tenhamos pouco tempo; é que desperdiçamos muito.', 'Sêneca'],
   ['Você tem poder sobre sua mente, não sobre os acontecimentos. Perceba isso e encontrará força.', 'Marco Aurélio'],
   ['A felicidade da sua vida depende da qualidade dos seus pensamentos.', 'Marco Aurélio'],
@@ -285,21 +286,19 @@ const QUOTES = [
   ['Conhece-te a ti mesmo.', 'Inscrição do Templo de Delfos'],
   ['Ninguém se banha duas vezes no mesmo rio.', 'Heráclito'],
   ['A jornada de mil léguas começa com um único passo.', 'Lao-Tsé'],
-  ['Não importa o quão devagar você vá, desde que não pare.', 'Confúcio'],
-  ['Tudo tem beleza, mas nem todos a veem.', 'Confúcio'],
-  ['A melhor maneira de prever o futuro é criá-lo.', 'Peter Drucker'],
-  ['O que pode ser medido pode ser melhorado.', 'Peter Drucker'],
+  ['Não importa o quão devagar você vá, desde que não pare.', 'Atribuída a Confúcio'],
+  ['Tudo tem beleza, mas nem todos a veem.', 'Atribuída a Confúcio'],
+  ['A melhor maneira de prever o futuro é criá-lo.', 'Atribuída a Peter Drucker'],
+  ['O que pode ser medido pode ser melhorado.', 'Atribuída a Peter Drucker'],
   ['Tudo vale a pena se a alma não é pequena.', 'Fernando Pessoa'],
   ['Pedras no caminho? Guardo todas. Um dia vou construir um castelo.', 'Nemo Nox'],
   ['O correr da vida embrulha tudo. A vida é assim: esquenta e esfria, aperta e daí afrouxa. O que ela quer da gente é coragem.', 'Guimarães Rosa'],
-  ['Viver é muito perigoso.', 'Guimarães Rosa'],
-  ['É só o amor que conhece o que é verdade.', 'Clarice Lispector'],
   ['Liberdade é pouco. O que eu desejo ainda não tem nome.', 'Clarice Lispector'],
   ['A gente não faz amigos, reconhece-os.', 'Vinicius de Moraes'],
   ['No meio do caminho tinha uma pedra.', 'Carlos Drummond de Andrade'],
   ['A vida só é possível reinventada.', 'Cecília Meireles'],
   ['Eles passarão… Eu passarinho!', 'Mario Quintana'],
-  ['O mundo é dos que se atrevem.', 'Provérbio latino'],
+  ['A sorte ajuda os ousados.', 'Virgílio, na Eneida'],
   ['A coragem não é a ausência do medo, mas o triunfo sobre ele.', 'Nelson Mandela'],
   ['Sempre parece impossível até que seja feito.', 'Nelson Mandela'],
   ['Seja a mudança que você quer ver no mundo.', 'Inspirado em Gandhi'],
@@ -314,7 +313,6 @@ const QUOTES = [
   ['Quem tem um porquê enfrenta qualquer como.', 'Friedrich Nietzsche'],
   ['É preciso ter o caos dentro de si para dar à luz uma estrela dançante.', 'Friedrich Nietzsche'],
   ['Tudo pode ser tirado de uma pessoa, menos a liberdade de escolher sua atitude.', 'Viktor Frankl'],
-  ['O homem está condenado a ser livre.', 'Jean-Paul Sartre'],
   ['No meio do inverno, descobri em mim um verão invencível.', 'Albert Camus'],
   ['Só se vê bem com o coração. O essencial é invisível aos olhos.', 'Antoine de Saint-Exupéry'],
   ['Tu te tornas eternamente responsável por aquilo que cativas.', 'Antoine de Saint-Exupéry'],
@@ -323,16 +321,15 @@ const QUOTES = [
   ['Nem todos os que vagueiam estão perdidos.', 'J. R. R. Tolkien'],
   ['São as nossas escolhas que revelam quem realmente somos, muito mais que as nossas habilidades.', 'J. K. Rowling'],
   ['A felicidade pode ser encontrada mesmo nas horas mais sombrias, se lembrarmos de acender a luz.', 'J. K. Rowling'],
-  ['Ser ou não ser, eis a questão.', 'William Shakespeare'],
   ['Nossas dúvidas são traidoras e nos fazem perder o bem que poderíamos conquistar, por medo de tentar.', 'William Shakespeare'],
-  ['Sonhe como se fosse viver para sempre; viva como se fosse morrer hoje.', 'James Dean'],
+  ['Sonhe como se fosse viver para sempre; viva como se fosse morrer hoje.', 'Atribuída a James Dean'],
   ['Quem olha para fora sonha; quem olha para dentro desperta.', 'Carl Jung'],
-  ['Você não é o que lhe aconteceu. Você é o que escolhe se tornar.', 'Carl Jung'],
+  ['Você não é o que lhe aconteceu. Você é o que escolhe se tornar.', 'Atribuída a Carl Jung'],
   ['A disciplina é a ponte entre metas e conquistas.', 'Jim Rohn'],
   ['Motivação é o que te faz começar. Hábito é o que te faz continuar.', 'Jim Rohn'],
   ['Você não se eleva ao nível das suas metas; você cai ao nível dos seus sistemas.', 'James Clear'],
   ['Cada ação que você toma é um voto no tipo de pessoa que deseja se tornar.', 'James Clear'],
-  ['Feito é melhor que perfeito.', 'Sheryl Sandberg'],
+  ['Feito é melhor que perfeito.', 'Lema citado por Sheryl Sandberg'],
   ['A parte mais difícil é decidir agir; o resto é só persistência.', 'Amelia Earhart'],
   ['Faça o que puder, com o que tiver, onde estiver.', 'Theodore Roosevelt'],
   ['Acredite que você pode e você já está no meio do caminho.', 'Theodore Roosevelt'],
@@ -356,11 +353,6 @@ const QUOTES = [
   ['Tudo o que você sempre quis está do outro lado do medo.', 'George Addair'],
   ['Comece onde você está. Use o que você tem. Faça o que você pode.', 'Arthur Ashe'],
   ['Aquele que tem saúde tem esperança; e aquele que tem esperança tem tudo.', 'Provérbio árabe'],
-  ['Com Cristo me sustentando, consigo encarar o que vier.', 'Filipenses 4:13'],
-  ['Coloque o seu caminho nas mãos de Deus e confie: ele cuida do resto.', 'Salmos 37:5'],
-  ['Tudo na vida tem a sua hora, e cada coisa tem o seu momento.', 'Eclesiastes 3:1'],
-  ['Quem ama sabe esperar e trata o outro com bondade.', '1 Coríntios 13:4'],
-  ['Escrever é esquecer.', 'Fernando Pessoa'],
   ['Tenho em mim todos os sonhos do mundo.', 'Fernando Pessoa'],
   ['Sei que nada sei.', 'Sócrates, por Platão'],
   ['A vida não examinada não vale a pena ser vivida.', 'Sócrates, por Platão'],
@@ -368,16 +360,47 @@ const QUOTES = [
   ['Quer você pense que pode ou que não pode, você está certo.', 'Atribuída a Henry Ford'],
   ['Daqui a vinte anos você estará mais decepcionado pelas coisas que não fez do que pelas que fez.', 'Atribuída a Mark Twain'],
   ['O segredo de progredir é começar.', 'Atribuída a Mark Twain'],
-  ['Ame-se a si mesmo é o início de um romance para toda a vida.', 'Oscar Wilde'],
+  ['Amar a si mesmo é o começo de um romance para a vida inteira.', 'Oscar Wilde'],
   ['Seja você mesmo; todos os outros já existem.', 'Atribuída a Oscar Wilde'],
   ['Não é o mais forte que sobrevive, nem o mais inteligente, mas o que melhor se adapta às mudanças.', 'Leon C. Megginson, sobre Darwin'],
   ['Se não puder voar, corra. Se não puder correr, ande. Se não puder andar, rasteje. Mas continue em frente.', 'Martin Luther King Jr.'],
-  ['Dê o primeiro passo com fé. Você não precisa ver a escada inteira, apenas o primeiro degrau.', 'Martin Luther King Jr.'],
+  ['Dê o primeiro passo com fé. Você não precisa ver a escada inteira, apenas o primeiro degrau.', 'Atribuída a Martin Luther King Jr.'],
   ['Eu sou o mestre do meu destino, o capitão da minha alma.', 'William Ernest Henley'],
   ['O tempo é o que mais queremos, mas o que pior usamos.', 'William Penn'],
   ['Que seja infinito enquanto dure.', 'Vinicius de Moraes'],
-  ['Navegar é preciso; viver não é preciso.', 'Fernando Pessoa, citando Pompeu'],
+  ['O que vale na vida não é o ponto de partida e sim a caminhada. Caminhando e semeando, no fim terás o que colher.', 'Cora Coralina'],
+  ['Feliz aquele que transfere o que sabe e aprende o que ensina.', 'Cora Coralina'],
+  ['Educação não transforma o mundo. Educação muda as pessoas. Pessoas transformam o mundo.', 'Paulo Freire'],
+  ['O otimista é um tolo. O pessimista, um chato. Bom mesmo é ser um realista esperançoso.', 'Ariano Suassuna'],
+  ['Tenho apenas duas mãos e o sentimento do mundo.', 'Carlos Drummond de Andrade'],
+  ['Sonho que se sonha só é só um sonho que se sonha só, mas sonho que se sonha junto é realidade.', 'Raul Seixas'],
+  ['A vida é a arte do encontro, embora haja tanto desencontro pela vida.', 'Vinicius de Moraes'],
+  ['Viver e não ter a vergonha de ser feliz.', 'Gonzaguinha'],
+  ['É preciso amar as pessoas como se não houvesse amanhã.', 'Renato Russo'],
+  ['Ostra feliz não faz pérola.', 'Rubem Alves'],
+  ['Isso de querer ser exatamente aquilo que a gente é ainda vai nos levar além.', 'Paulo Leminski'],
+  ['O mais importante e bonito do mundo é isto: que as pessoas não estão sempre iguais, ainda não foram terminadas, mas que elas vão sempre mudando.', 'Guimarães Rosa'],
+  ['Se as coisas são inatingíveis… ora! Não é motivo para não querê-las.', 'Mario Quintana'],
+  ['Você pode encontrar muitas derrotas, mas não deve ser derrotado.', 'Maya Angelou'],
+  ['Uma criança, um professor, um livro e uma caneta podem mudar o mundo.', 'Malala Yousafzai'],
+  ['Sozinhos podemos fazer tão pouco; juntos podemos fazer muito.', 'Helen Keller'],
+  ['Pés, para que os quero, se tenho asas para voar?', 'Frida Kahlo'],
+  ['A educação é a arma mais poderosa que você pode usar para mudar o mundo.', 'Nelson Mandela'],
+  ['O sucesso não é por acaso. É trabalho duro, perseverança, aprendizado, estudo, sacrifício e, acima de tudo, amor pelo que você está fazendo.', 'Pelé'],
+  ['Tenha sempre como meta muita força, muita determinação e sempre faça tudo com muito amor e com muita fé em Deus, que um dia você chega lá.', 'Ayrton Senna'],
+  ['Cuide do seu corpo. É o único lugar que você tem para morar.', 'Jim Rohn'],
+  ['O que não me mata me fortalece.', 'Friedrich Nietzsche'],
+  ['Comece fazendo o que é necessário, depois o que é possível, e de repente você estará fazendo o impossível.', 'Atribuída a São Francisco de Assis'],
+  ['Quem não arrisca não petisca.', 'Ditado popular'],
+  ['Depois da tempestade vem a bonança.', 'Ditado popular'],
+  ['Água mole em pedra dura tanto bate até que fura.', 'Ditado popular'],
+  ['Uma andorinha só não faz verão.', 'Ditado popular'],
+  ['Quem planta, colhe.', 'Ditado popular'],
+  ['Não diga que a vitória está perdida, se é de batalhas que se vive a vida. Tente outra vez!', 'Raul Seixas'],
+  ['Quem sabe faz a hora, não espera acontecer.', 'Geraldo Vandré'],
 ];
+/* o total de frases NÃO pode ser múltiplo de 2 nem de 3 (hoje: 125): são 3 por dia (ou 2, com o versículo da manhã)
+   e é isso que faz quem só abre o app de manhã também ver TODAS antes de alguma voltar */
 /* frase do dia: { t: texto, a: autor } — a mesma o dia inteiro, nunca repete em dias seguidos */
 /* frase do dia de CADA pessoa: muda todo dia e é diferente para cada conta (sorteio pela conta + data),
    puxando um pouco para o que a pessoa marcou na ficha (fé → versículos; quem não quer fé, não recebe) */
@@ -394,20 +417,26 @@ const diaNum = (k) => { const [y, m, d] = String(k).split('-').map(Number); retu
 /* frase/versículo do dia SEM repetir: cada pessoa recebe um baralho próprio e percorre TODAS as frases
    antes de qualquer uma voltar; a cada volta o baralho é reembaralhado (ordem nova), e a última de um ciclo
    nunca é a primeira do seguinte. */
+/* versículo só para quem marcou fé e é cristão (ou não disse a religião): as outras crenças ficam com as frases */
+const CRISTAS = new Set(['catolica', 'evangelica', 'protestante', 'crista', 'adventista', 'testemunha', 'ortodoxa', 'sud']);
+const comVersiculo = () => { const p = store.profile || {}; return !!p.faith && (!p.religion || CRISTAS.has(p.religion)) && personal.prefs?.faith !== false; };
 const turnoIdx = (d = new Date()) => (d.getHours() < 12 ? 0 : d.getHours() < 18 ? 1 : 2);
 export const quoteOfDay = (k = todayKey(), t = turnoIdx()) => {
   // frase escrita pela IA para esta pessoa neste turno (manhã, tarde ou noite), quando já chegou
   try { const f = JSON.parse(localStorage.getItem(`lembra.fala.${k}.${['manha', 'tarde', 'noite'][t]}`) || 'null'); if (f && f.t) return { t: f.t, a: 'Lembra' }; } catch { /* ok */ }
   const who = store.user?.uid || store.me || 'x';
-  const faith = !!store.profile?.faith;
-  const pool = QUOTES.filter((q) => faith || !/^(Filipenses|Salmos|Eclesiastes|\d? ?Coríntios)/.test(q[1]));
-  const n = pool.length;
-  if (!n) return { t: QUOTES[0][0], a: QUOTES[0][1] };
+  // fé cristã marcada na ficha: a manhã é um versículo (um por dia, todos passam antes de algum voltar)
+  if (t === 0 && comVersiculo()) {
+    const nv = VERSOS.length, ov = baralho(nv, hashS(`${who}|v`)), v = VERSOS[ov[((diaNum(k) % nv) + nv) % nv]];
+    return { t: v[0], a: v[1] };
+  }
+  const pool = QUOTES, n = pool.length;
   // UM baralho por pessoa, percorrido em roda: cada frase aparece uma única vez antes de QUALQUER
   // uma voltar — e isso vale sempre, inclusive na virada da volta (nunca repete dentro de n dias).
   const ordem = baralho(n, hashS(who));
-  // três por dia (manhã, tarde e noite), e ainda assim todas passam antes de alguma voltar
-  const q = pool[ordem[(((diaNum(k) * 3 + t) % n) + n) % n]];
+  // três por dia (manhã, tarde e noite) — ou duas, quando a manhã é do versículo — e todas passam antes de alguma voltar
+  const porDia = comVersiculo() ? 2 : 3, i = porDia === 3 ? t : t - 1;
+  const q = pool[ordem[(((diaNum(k) * porDia + i) % n) + n) % n]];
   return { t: q[0], a: q[1] };
 };
 export const phraseOfDay = (k) => quoteOfDay(k).t;
@@ -501,7 +530,8 @@ export function comNome(title, nome) {
   return `${m[1] || ''}${nome}, ${resto.charAt(0).toLowerCase()}${resto.slice(1)}`;
 }
 /** primeiro nome (ou apelido) para personalizar os avisos */
-export const primeiroNome = () => String(personal.prefs?.nickname || (store.profile?.name || '').split(' ')[0] || '').trim().slice(0, 30);
+// o apelido do perfil vem primeiro: é o que a pessoa troca em Editar perfil (e pelo chat)
+export const primeiroNome = () => String(store.profile?.nickname || personal.prefs?.nickname || (store.profile?.name || '').split(' ')[0] || '').trim().slice(0, 30);
 export function buildPersonalSchedule(now = Date.now()) {
   const t = todayKey();
   const prefs = personal.prefs;

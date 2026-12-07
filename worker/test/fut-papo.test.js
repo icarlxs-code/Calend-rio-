@@ -16,3 +16,12 @@ test('próximo jogo: só de 1 a 7 dias, nunca hoje', () => {
   assert.match(falaProximo('Fluminense', j, 'flu', now), /Flamengo/);
   assert.equal(falaProximo('Fluminense', { ...j, at: now + 3 * 3600e3 }, 'flu', now), null);
 });
+test('curiosidade do time: fato conferido, uma de cada vez, sem repetir; time sem curiosidade não inventa', async () => {
+  const { falaCuriosidade } = await import('../src/fut-papo.js');
+  const vistas = [], textos = new Set();
+  for (let i = 0; i < 10; i++) { const c = falaCuriosidade('corinthians', vistas, `d${i}`, i); if (!c) break; assert.ok(!vistas.includes(c.i)); vistas.push(c.i); textos.add(c.texto); }
+  assert.equal(vistas.length, 5, 'o Corinthians tem 5 curiosidades');
+  assert.ok([...textos].some((t) => /Basílio/.test(t)));
+  assert.equal(falaCuriosidade('corinthians', vistas, 'x', 1), null, 'acabou: não repete');
+  assert.equal(falaCuriosidade('athletic', [], 'x', 1), null);
+});

@@ -330,7 +330,8 @@ function renderPSettings() {
         <label class="list__row"><span><b>Boa noite, às 21h</b><small>o que vem amanhã, pra nada te pegar de surpresa</small></span><input type="checkbox" class="switch" name="night" ${prefs.night ? 'checked' : ''}></label>
         <label class="list__row"><span><b>Mensagens de ânimo</b><small>ao longo do dia: motivação, versículos e lembretes do que você anotou</small></span><input type="checkbox" class="switch" name="nudges" ${prefs.nudges ? 'checked' : ''}></label>
         <label class="list__row"><span><b>Frequência</b><small>das mensagens de ânimo</small></span><select class="input input--inline" name="freq"><option value="alta"${prefs.freq === 'alta' ? ' selected' : ''}>A cada 1h30</option><option value="normal"${prefs.freq === 'normal' ? ' selected' : ''}>A cada 1h30–2h30</option><option value="calma"${prefs.freq === 'calma' ? ' selected' : ''}>A cada 3–4h</option></select></label>
-        <label class="list__row"><span><b>Beber água</b><small>de hora em hora, das 8h às 21h30</small></span><input type="checkbox" class="switch" name="water" ${prefs.water ? 'checked' : ''}></label>
+        <label class="list__row"><span><b>Beber água</b><small>ao longo do dia, entre a hora que você acorda e a hora que dorme</small></span><input type="checkbox" class="switch" name="water" ${prefs.water ? 'checked' : ''}></label>
+        ${prefs.water ? `<label class="list__row"><span><b>De quanto em quanto tempo</b><small>a água, com frases diferentes a cada vez</small></span><select class="input input--inline" name="waterEvery">${[[60, 'A cada 1h'], [90, 'A cada 1h30'], [120, 'A cada 2h'], [150, 'A cada 2h30'], [180, 'A cada 3h'], [240, 'A cada 4h']].map(([v, l]) => `<option value="${v}"${(Number(prefs.waterEvery) || 180) === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
         <label class="list__row"><span><b>Hora de comer</b><small>almoço e jantar</small></span><input type="checkbox" class="switch" name="meals" ${prefs.meals ? 'checked' : ''}></label>
         <label class="list__row"><span><b>Antes de sair</b><small>o que levar: no cinema, carregador e o da pipoca; na consulta, documento e carteirinha</small></span><input type="checkbox" class="switch" name="levarAviso" ${prefs.levarAviso !== false ? 'checked' : ''}></label>
         <label class="list__row"><span><b>Seus ritmos</b><small>cabelo, unha, dentista: aviso no dia de costume</small></span><input type="checkbox" class="switch" name="ritmo" ${prefs.ritmo !== false ? 'checked' : ''}></label>
@@ -410,10 +411,13 @@ export function bindPersonal(view) {
   if (view.querySelector('[data-usage]')) fillUsage(view);
   const pf = view.querySelector('[data-form="pprefs"]');
   if (pf) pf.onchange = () => {
-    const v = { freq: pf.freq.value };
+    const v = { freq: pf.freq.value }, antesAgua = personal.prefs.water;
     pf.querySelectorAll('input[type="checkbox"]').forEach((i) => (v[i.name] = i.checked));
+    if (pf.waterEvery) v.waterEvery = Number(pf.waterEvery.value) || 180;
+    else if (v.water && !(Number(personal.prefs.waterEvery) > 0)) v.waterEvery = 180; // ligou a água: volta com o intervalo padrão
     savePrefs(v);
     toast('Preferências salvas');
+    if (v.water !== antesAgua) window.__calRender && window.__calRender(); // mostra/esconde o "de quanto em quanto tempo"
   };
   // arrastar para o lado troca o mês
   const sw = view.querySelector('[data-swipe="pmonth"]');

@@ -66,3 +66,11 @@ test('humanize: todas as notificações podem ser escritas pela IA (com consenti
   assert.equal(n, antes);
 });
 test('500 escolhas completas cabem com folga no tempo do relógio', () => { const t = performance.now(); let st = {}; for (let i = 0; i < 500; i++) { const r = nextNudge({ ...P, today: [], prefs: { religion: 'catolica' } }, { day: '2026-11-20', done: { morning: true }, vh: st.vh }, at('15:10'), () => (i % 97) / 97); if (r) st = r.state; } assert.ok((performance.now() - t) / 500 < 2); });
+test('água: frase de calor só no verão, de frio só no inverno; a janela sem repetir cresce com o banco', async () => {
+  const { candidatas, janela, BANCO } = await import('../src/vivo.js');
+  const ag = (chave) => candidatas({ cat: 'agua', perfil: { uid: 'a' }, slots: { nome: 'Ana' }, agora: { turno: 'tarde', wd: 3, chave } }).map((c) => c.texto);
+  assert.ok(ag('2027-01-15T15').some((t) => /calor/i.test(t)) && !ag('2027-01-15T15').some((t) => /frio/i.test(t)));
+  assert.ok(ag('2026-07-15T15').some((t) => /frio/i.test(t)) && !ag('2026-07-15T15').some((t) => /calorão|com esse calor/i.test(t)));
+  assert.ok(BANCO.categorias.agua.length >= 120);
+  assert.equal(janela(120), 60); assert.equal(janela(43), 30); assert.equal(janela(20), 12);
+});

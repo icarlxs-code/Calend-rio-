@@ -20,6 +20,7 @@ import { ehConta, novaConta, proximo as proximoPasso, responde as respondeConta 
 import { hasPro } from '../billing.js';
 import { okFx } from '../okfx.js';
 import { sininho, alive } from '../sininho.js';
+import { sugestao } from '../chat-sinc.js';
 
 /* ---------- conversa ---------- */
 /* a conversa é de CADA conta: a chave leva o id da pessoa (trocar de conta nunca mostra a conversa da outra) */
@@ -125,6 +126,23 @@ async function guarda(m, onde) {
   okFx({ title: 'Na agenda!', sub: quandoTxt(x), item: { title: x.titulo, date: x.data, time: x.hora } });
   return true;
 }
+/* Ajuste pedido no chat ("tema escuro", "me chama de Ju", "desliga a água"…): confirma com um toque e dá pra desfazer */
+const IC_AJ = { tema: 'palette', nome: 'user', time: 'ball', mascote: 'sparkles', ia: 'sparkle', freq: 'bell', agua: 'bell', aviso: 'bell' };
+function ajusteCard(m, i) {
+  const x = m.ajuste, st = x.st;
+  if (st === 'feito') return `<div class="esco is-feito"><span class="esco__ok">${icon('check', 18)}</span><span class="esco__r"><b>${esc(x.feito || 'Pronto')}</b>${x.extra ? `<small>${esc(x.extra)}</small>` : ''}</span>${x.antes ? `<button class="btn-text btn-text--sm" data-aj-undo="${i}">Desfazer</button>` : ''}</div>`;
+  if (st === 'desfeito') return '<div class="esco is-feito"><span class="esco__r"><small>Desfeito: voltou como estava.</small></span></div>';
+  if (st === 'cancelado') return `<div class="esco is-feito"><span class="esco__r"><small>${esc(x.motivo || 'Tudo bem, nada mudou.')}</small></span></div>`;
+  return `<div class="acard acard--aj">
+    <div class="acard__row"><span class="acard__ic">${icon(IC_AJ[x.aj?.k] || 'settings', 17)}</span><span><b>${esc(x.titulo)}</b>${x.detalhe ? `<small class="is-q">${esc(x.detalhe)}</small>` : ''}</span></div>
+    ${x.opcoes ? `<div class="acard__ops">${x.opcoes.map(([v, l]) => `<button class="btn btn--soft btn--sm" data-aj-op="${i}" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div><div class="acard__btns"><button class="btn btn--soft" data-aj-no="${i}">Agora não</button></div>`
+      : `<div class="acard__btns"><button class="btn btn--primary" data-aj-ok="${i}">Confirmar</button><button class="btn btn--soft" data-aj-no="${i}">Agora não</button></div>`}
+  </div>`;
+}
+/* botão que leva para a tela certa (Meus remédios, o ingresso, os ritmos…) e o "desfazer" do que o chat fez sozinho */
+const IR_TXT = { remedios: 'Abrir Meus remédios', lembrete: 'Ver ingresso', ritmo: 'Ver seus ritmos', atrasados: 'Resolver agora', notificar: 'Ativar neste celular', desabafo: 'Desabafar' };
+const irHtml = (m, i) => `${m.ir && IR_TXT[m.ir] ? `<div class="msg__ir"><button class="btn btn--soft btn--sm" data-ir="${i}">${esc(IR_TXT[m.ir])} ›</button></div>` : ''}${m.feito ? `<div class="msg__ir"><button class="btn-text btn-text--sm" data-feito-undo="${i}">Desfazer</button></div>` : ''}`;
+const atalhos = () => [...presets(), sugestao()];
 const ERR = {
   'functions/failed-precondition': null, // usa a mensagem do servidor
   'functions/permission-denied': 'Só a equipe pode usar o assistente.',
@@ -161,11 +179,11 @@ function chatHtml() {
       ${pend.map((i) => `<div class="acard__row">${icon('calendar', 14)}<span>${esc(chat[i].text.slice(0, 160))}</span></div>`).join('')}
       <div class="acard__btns"><button class="btn btn--primary btn--sm" data-redo>Fazer agora</button><button class="btn btn--soft btn--sm" data-redo-skip>Ignorar</button></div></div>` : ''}
     <div class="chat" aria-live="polite">
-      ${true ? `<p class="ia__aviso">IA pode errar · nada muda sem você confirmar</p>` : ''}${chat.length ? chat.map((m, i) => `<div class="msg msg--${m.role}${m.error ? ' msg--err' : ''}" data-i="${i}">${md(m.text)}${m.chips ? `<span class="msg__chips">${m.chips.map((c) => `<i>${esc(c)}</i>`).join('')}</span>` : ''}</div>${m.escolha ? escolhaCard(m, i) : ''}${m.actions && m.actions.length ? actionsCard(m, i) : ''}`).join('')
-        : `<div class="assist-oi">${sininho('acena', { size: 132 })}<b>Oi! Como posso ajudar?</b><p>Peça do seu jeito: “dentista amanhã às 15h”, “o que tenho sexta?”, “apaga a reunião de segunda”.</p></div>`}
+      ${true ? `<p class="ia__aviso">IA pode errar · nada muda sem você confirmar</p>` : ''}${chat.length ? chat.map((m, i) => `<div class="msg msg--${m.role}${m.error ? ' msg--err' : ''}" data-i="${i}">${md(m.text)}${m.chips ? `<span class="msg__chips">${m.chips.map((c) => `<i>${esc(c)}</i>`).join('')}</span>` : ''}</div>${m.escolha ? escolhaCard(m, i) : ''}${m.actions && m.actions.length ? actionsCard(m, i) : ''}${m.ajuste ? ajusteCard(m, i) : ''}${irHtml(m, i)}`).join('')
+        : `<div class="assist-oi">${sininho('acena', { size: 132 })}<b>Oi! Como posso ajudar?</b><p>Peça do seu jeito: “dentista amanhã às 15h”, “o que tenho sexta?”, “tomei o remédio”.</p><p>Também mudo ajustes: “tema escuro”, “me chama de Ju”, “desliga a água”, “meu time é o Vasco”.</p></div>`}
       ${thinking ? `<div class="msg msg--assistant msg--typing"><i></i><i></i><i></i></div>` : ''}
     </div>
-    <div class="assist-pe"><div class="presets">${presets().map((p, i) => `<button class="preset" data-preset="${i}">${esc(p.label)}</button>`).join('')}</div>
+    <div class="assist-pe"><div class="presets">${atalhos().map((p, i) => `<button class="preset" data-preset="${i}">${esc(p.label)}</button>`).join('')}</div>
     <form class="chat__form" data-chatform onsubmit="return false">
       <textarea class="input" rows="1" name="q" placeholder="Pergunte ou peça…" aria-label="Mensagem para o assistente" ${thinking ? 'disabled' : ''}></textarea>
       <button class="iconbtn iconbtn--accent" type="submit" aria-label="Enviar" ${thinking ? 'disabled' : ''}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
@@ -293,11 +311,25 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
         // "desfaz" / "volta como estava": o último que o assistente fez nesta conversa
         const x0 = entende(q, ui.space === 'personal' ? 'personal' : 'work');
         if (x0 && x0.intencao === 'desfazer') {
-          const u = [...chat].reverse().find((m) => m.undo || (m.escStatus === 'feito' && m.desfaz)); chat.push({ role: 'user', text: q });
-          if (u && u.undo) await desfazMsg(u, null); else if (u) await desfazEscolha(u);
-          chat.push({ role: 'assistant', text: u ? u.actResult || 'Desfeito. Nada ficou guardado.' : 'Não tem nada pra desfazer agora.' }); saveChat(); redrawChat(a); return;
+          const u = [...chat].reverse().find((m) => m.undo || (m.escStatus === 'feito' && m.desfaz) || (m.ajuste?.st === 'feito' && m.ajuste.antes) || m.feito); chat.push({ role: 'user', text: q });
+          if (u && u.undo) await desfazMsg(u, null); else if (u && u.ajuste) await desfazAj(u); else if (u && u.feito) await desfazFeitoMsg(u); else if (u) await desfazEscolha(u);
+          chat.push({ role: 'assistant', text: u ? (u.ajuste || u.feitoOk ? 'Desfeito: voltou como estava ✓' : u.actResult || 'Desfeito. Nada ficou guardado.') : 'Não tem nada pra desfazer agora.' }); saveChat(); redrawChat(a); return;
         }
         if (x0 && x0.intencao === 'qual') { chat.push({ role: 'user', text: q }, { role: 'assistant', text: `O que você quer ${/^desmarc/.test(x0.verbo) ? 'desmarcar' : /^cancel/.test(x0.verbo) ? 'cancelar' : 'tirar'}?` }); saveChat(); redrawChat(a); return; }
+        // o chat sincronizado com a conta: ajustes ("tema escuro", "me chama de Ju", "desliga a água"…), humor
+        // ("tô triste") e perguntas sobre a agenda, os remédios, o cinema e os ritmos — tudo no aparelho, sem IA
+        try {
+          const S = await import('../chat-sinc.js');
+          const r = await S.responde(q);
+          if (r) {
+            chat.push({ role: 'user', text: q });
+            if (r.tipo === 'ajuste') chat.push({ role: 'assistant', text: r.card.opcoes ? r.card.titulo : 'Posso mudar?', ajuste: { aj: r.aj, titulo: r.card.titulo, detalhe: r.card.detalhe || '', opcoes: r.card.opcoes || null, feito: r.card.feito || '', st: 'pendente' } });
+            else if (r.tipo === 'humor') { const h = await S.registraHumorChat(r.k); chat.push({ role: 'assistant', text: `${h.texto}${h.cvv ? '\n\nSe quiser conversar com uma pessoa agora: **CVV 188**, 24h e de graça.' : ''}`, ...(h.desabafar ? { ir: 'desabafo' } : {}) }); }
+            else if (r.tipo === 'feito') { chat.push({ role: 'assistant', text: r.texto, feito: r.desfaz }); okFx({ title: 'Anotado!' }); }
+            else chat.push({ role: 'assistant', text: r.texto, ...(r.ir ? { ir: r.ir, irId: r.id || '', irD: r.date || '' } : {}) });
+            saveChat(); redrawChat(a); return;
+          }
+        } catch (e) { console.warn('chat-sinc', e); }
         // com os dados da própria pessoa (dinheiro e ciclo): responde e lança aqui no aparelho, em qualquer plano
         try {
           const { respondeComDados } = await import('../dados-ia-app.js');
@@ -421,6 +453,16 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
     if (c) c.scrollTo({ top: c.scrollHeight, behavior: 'smooth' });
   }
   async function desfazEscolha(m) { const d = m.desfaz || {}; if (d.pessoal) removePersonal(d.pessoal, { via: 'assistente' }); if (d.mov) { const F = await import('../financas.js'); F.tiraMov(d.mov); } if (d.trab) await store.removeMany('events', [d.trab], { via: 'assistente' }); if (m.notaLote) { const { restauraLote } = await import('../lixeira.js'); await restauraLote(m.notaLote); m.notaLote = null; } m.escStatus = 'cancelado'; m.desfaz = null; }
+  async function desfazAj(m) {
+    if (!m?.ajuste || m.ajuste.st !== 'feito') return;
+    const S = await import('../chat-sinc.js');
+    if (await S.desfazAjuste(m.ajuste.aj, m.ajuste.antes)) { m.ajuste.st = 'desfeito'; toast('Voltou como estava ✓'); }
+  }
+  async function desfazFeitoMsg(m) {
+    if (!m?.feito) return;
+    const S = await import('../chat-sinc.js');
+    if (await S.desfazFeito(m.feito)) { m.feito = null; m.feitoOk = true; m.text = `${String(m.text).split('\n')[0]} (desfeito)`; toast('Desfeito ✓'); }
+  }
   async function desfazMsg(m, a) {
     if (!m || !m.undo) return;
     const n = await desfaz(m.undo); m.undo = null; m.actStatus = 'undone'; m.actResult = n ? 'Desfeito: voltou como estava.' : 'Não deu para desfazer: já saiu da lixeira.';
@@ -429,7 +471,7 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
   function bindChat(a, send) {
     a.send = send;
     const el = a.el;
-    el.querySelectorAll('[data-preset]').forEach((b) => (b.onclick = () => { const p = presets()[+b.dataset.preset]; if (!p.escreve) return send(p.q); const t = el.querySelector('[data-chatform]').q; t.value = p.escreve; t.focus(); t.setSelectionRange(t.value.length, t.value.length); }));
+    el.querySelectorAll('[data-preset]').forEach((b) => (b.onclick = () => { const p = atalhos()[+b.dataset.preset]; if (!p.escreve) return send(p.q); const t = el.querySelector('[data-chatform]').q; t.value = p.escreve; t.focus(); t.setSelectionRange(t.value.length, t.value.length); }));
     el.querySelectorAll('.msg--assistant[data-i]').forEach((n) => { let t = 0; n.addEventListener('pointerdown', () => { t = setTimeout(() => denuncia(+n.dataset.i), 650); }); ['pointerup', 'pointermove', 'pointercancel', 'pointerleave'].forEach((e) => n.addEventListener(e, () => clearTimeout(t))); });
     el.querySelectorAll('[data-act-ok]').forEach((b) => (b.onclick = async () => {
       const m = chat[+b.dataset.actOk];
@@ -471,6 +513,37 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
       m.actStatus = 'cancelled';
       saveChat();
       redrawChat(a);
+    }));
+    el.querySelectorAll('[data-aj-ok],[data-aj-op]').forEach((b) => (b.onclick = async () => {
+      const i = +(b.dataset.ajOk ?? b.dataset.ajOp), m = chat[i];
+      if (!m?.ajuste || m.ajuste.st !== 'pendente' || m._b) return;
+      m._b = 1; b.disabled = true;
+      try {
+        const S = await import('../chat-sinc.js');
+        let aj = m.ajuste.aj, feito = m.ajuste.feito;
+        if (b.dataset.ajOp != null) { // escolheu uma das opções (qual Atlético, qual tema)
+          aj = { k: aj.k, para: b.dataset.v };
+          const c2 = S.cartao(aj);
+          if (c2.ja) { m.ajuste.st = 'cancelado'; m.ajuste.motivo = c2.ja; return; }
+          feito = c2.feito; m.ajuste.titulo = c2.titulo;
+        }
+        const r = await S.aplica(aj);
+        Object.assign(m.ajuste, { aj, st: 'feito', antes: r.antes, feito: r.texto || feito || 'Pronto ✓', extra: r.extra || '' });
+        if (r.ir) m.ir = r.ir;
+        toast(m.ajuste.feito, { ms: 2600 });
+      } catch (e) { console.warn('ajuste', e); toast('Não consegui mudar agora. Tenta de novo?'); } finally { delete m._b; saveChat(); redrawChat(a); }
+    }));
+    el.querySelectorAll('[data-aj-no]').forEach((b) => (b.onclick = () => { const m = chat[+b.dataset.ajNo]; if (!m?.ajuste) return; m.ajuste.st = 'cancelado'; saveChat(); redrawChat(a); }));
+    el.querySelectorAll('[data-aj-undo]').forEach((b) => (b.onclick = async () => { b.disabled = true; await desfazAj(chat[+b.dataset.ajUndo]); saveChat(); redrawChat(a); }));
+    el.querySelectorAll('[data-feito-undo]').forEach((b) => (b.onclick = async () => { b.disabled = true; await desfazFeitoMsg(chat[+b.dataset.feitoUndo]); saveChat(); redrawChat(a); }));
+    el.querySelectorAll('[data-ir]').forEach((b) => (b.onclick = async () => {
+      const m = chat[+b.dataset.ir]; if (!m) return;
+      if (m.ir === 'remedios') (await import('../remedios.js')).openRemedios();
+      else if (m.ir === 'lembrete') (await import('./lembrete-ver.js')).openLembrete(m.irId, m.irD);
+      else if (m.ir === 'ritmo') (await import('../ritmo.js')).openRitmo();
+      else if (m.ir === 'atrasados') (await import('./atrasados.js')).openAtrasados();
+      else if (m.ir === 'desabafo') (await import('./vida.js')).escuta();
+      else if (m.ir === 'notificar') { const x = document.createElement('button'); x.dataset.action = 'notify-enable'; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }
     }));
     const f = el.querySelector('[data-chatform]');
     const ta = f.q;

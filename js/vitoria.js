@@ -6,37 +6,16 @@ import { porTime } from '../functions/times.js';
 import { roupa, cachecol } from './roupas.js';
 import { retrato } from './sininho.js';
 import { cartaoResultado } from './cartao-time.js';
+import { ALMA as ALMA_TIMES } from './times-alma.js';
 
-/* o que cada time representa (apelido, estádio, grito): texto e emoji, nada de marca registrada */
-export const ALMA = {
-  flamengo: { e: '🦅', apelido: 'Mengão', grito: 'O Urubu voa alto!', est: 'Maracanã', frase: 'Uma vez Flamengo, sempre Flamengo' },
-  fluminense: { e: '🛡️', apelido: 'Flu', grito: 'Time de Guerreiros!', est: 'Maracanã', frase: 'Guerreiros até o fim' },
-  vasco: { e: '⚓', apelido: 'Gigante da Colina', grito: 'O Almirante não afunda!', est: 'São Januário', frase: 'Vasco é Vasco' },
-  botafogo: { e: '⭐', apelido: 'Glorioso', grito: 'A Estrela Solitária brilhou!', est: 'Nilton Santos', frase: 'Fogo neles!' },
-  palmeiras: { e: '🐷', apelido: 'Verdão', grito: 'O Porco é gigante!', est: 'Allianz Parque', frase: 'Avanti, Palestra!' },
-  corinthians: { e: '⚔️', apelido: 'Timão', grito: 'Vai, Corinthians!', est: 'Neo Química Arena', frase: 'Aqui é Corinthians' },
-  saopaulo: { e: '👑', apelido: 'Tricolor Paulista', grito: 'Soberano!', est: 'Morumbis', frase: 'Vamos, São Paulo!' },
-  santos: { e: '🐟', apelido: 'Peixe', grito: 'O Peixe tá voando!', est: 'Vila Belmiro', frase: 'Santos é Santos' },
-  bragantino: { e: '🐂', apelido: 'Massa Bruta', grito: 'Força, Massa Bruta!', est: 'Nabi Abi Chedid', frase: 'Bragantino de garra' },
-  mirassol: { e: '🦁', apelido: 'Leão', grito: 'O Leão rugiu!', est: 'Maião', frase: 'Mirassol de coração' },
-  atleticomg: { e: '🐓', apelido: 'Galo', grito: 'Galo doido!', est: 'Arena MRV', frase: 'Eu acredito!' },
-  cruzeiro: { e: '🦊', apelido: 'Raposa', grito: 'A Raposa é celeste!', est: 'Mineirão', frase: 'Cabuloso!' },
-  gremio: { e: '⚔️', apelido: 'Imortal Tricolor', grito: 'Imortal!', est: 'Arena do Grêmio', frase: 'Até a pé nós iremos' },
-  internacional: { e: '🎩', apelido: 'Colorado', grito: 'Vamo, Colorado!', est: 'Beira-Rio', frase: 'Clube do Povo' },
-  juventude: { e: '🍇', apelido: 'Ju', grito: 'Papo de Ju!', est: 'Alfredo Jaconi', frase: 'Juventude de garra' },
-  athletico: { e: '🌪️', apelido: 'Furacão', grito: 'O Furacão passou!', est: 'Ligga Arena', frase: 'Furacão!' },
-  coritiba: { e: '🟢', apelido: 'Coxa', grito: 'Coxa Branca!', est: 'Couto Pereira', frase: 'Coritiba de coração' },
-  bahia: { e: '🔵', apelido: 'Esquadrão de Aço', grito: 'Bora, Bahêa!', est: 'Fonte Nova', frase: 'Bahêa minha vida' },
-  vitoria: { e: '🦁', apelido: 'Leão da Barra', grito: 'O Leão rugiu!', est: 'Barradão', frase: 'Vitória de raça' },
-  fortaleza: { e: '🦁', apelido: 'Leão do Pici', grito: 'Laion!', est: 'Castelão', frase: 'Fortaleza de garra' },
-  ceara: { e: '👴', apelido: 'Vozão', grito: 'Vozão!', est: 'Castelão', frase: 'Ceará de coração' },
-  sport: { e: '🦁', apelido: 'Leão da Ilha', grito: 'Cazá, cazá!', est: 'Ilha do Retiro', frase: 'Sport de raça' },
-  chapecoense: { e: '💚', apelido: 'Chape', grito: 'Vamos, Chape!', est: 'Arena Condá', frase: 'Força Chape' },
-  criciuma: { e: '🐯', apelido: 'Tigre', grito: 'O Tigre rugiu!', est: 'Heriberto Hülse', frase: 'Tigre de garra' },
-  goias: { e: '🟢', apelido: 'Verdão do Cerrado', grito: 'Vamo, Goiás!', est: 'Serrinha', frase: 'Goiás de coração' },
+/* o que cada time representa (apelido, estádio, grito da torcida): vem da mesma base do app (times-alma.js),
+   com os gritos que as arquibancadas cantam de verdade. Texto e emoji, nada de marca registrada. */
+const geral = (t) => ({ e: '⚽', apelido: t.nome, grito: `Vamos, ${t.nome}!`, est: '', frase: `${t.nome} no coração` });
+export const almaDe = (id) => {
+  const t = porTime(id); if (!t) return null;
+  const a = ALMA_TIMES[id] || {}, so = (k, v) => (v ? { [k]: v } : {});
+  return { ...geral(t), ...so('e', a.e), ...so('apelido', a.ap), ...so('grito', a.grito), ...so('est', a.est), ...so('frase', a.frase), nome: t.nome, cores: t.cores || ['#FF6A1A', '#111111'] };
 };
-const geral = (t) => ({ e: '⚽', apelido: t.nome, grito: `Vamos, ${t.nome}!`, est: 'o estádio', frase: `${t.nome} no coração` });
-export const almaDe = (id) => { const t = porTime(id); return t ? { ...geral(t), ...(ALMA[id] || {}), nome: t.nome, cores: t.cores || ['#FF6A1A', '#111111'] } : null; };
 
 const img = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 const claro = (hex) => { const n = parseInt(String(hex).slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 150; };
@@ -86,7 +65,7 @@ export async function cartaoVitoria({ time, meu, dele, rival = '', rivalId = '' 
   c.fillStyle = 'rgba(0,0,0,.42)'; const bx = 70, by = 1040, bw = W - 140; c.beginPath(); c.roundRect(bx, by - 100, bw, 200, 36); c.fill();
   c.fillStyle = '#fff'; c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 10;
   c.font = '900 76px Nunito, system-ui, sans-serif'; c.fillText(`${A.e} ${A.grito}`, W / 2, by - 8);
-  c.font = '700 40px Nunito, system-ui, sans-serif'; c.fillText(`${A.apelido} · ${A.est}`, W / 2, by + 62);
+  c.font = '700 40px Nunito, system-ui, sans-serif'; c.fillText(`${A.apelido}${A.est ? ` · ${A.est}` : ''}`, W / 2, by + 62);
   c.font = '800 44px Nunito, system-ui, sans-serif'; quebra(c, `“${A.frase}”`, W - 200).forEach((l, i) => c.fillText(l, W / 2, 1810 + i * 52 - 40));
   c.font = '800 30px Nunito, system-ui, sans-serif'; c.fillStyle = 'rgba(255,255,255,.85)'; c.fillText('LEMBRA · meulembra.com.br', W / 2, 1888);
   return cv;

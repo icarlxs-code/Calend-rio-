@@ -107,6 +107,8 @@ export function openEditProfile(after) {
         const mudouTel = d.phone.replace(/\D/g, '') !== String(p.phone || '').replace(/\D/g, '');
         await saveMyProfile({ name, nickname: nick, bio: lim(d.bio, 80), birth: d.birth, pronoun: d.pronoun, phone: d.phone, ...(mudouTel && p.phoneVerified ? { phoneVerified: false } : {}), role: lim(d.role, 40), workplace: lim(d.workplace, 60), cidade: lim(d.cidade, 60), uf: d.uf, bairro: lim(d.bairro, 60), teamId: d.teamId, teamOther: lim(d.teamOther, 40), teamAvisos: !!(d.teamId && d.teamAvisos), teamCamps: d.teamId ? d.teamCamps || [] : [], mostra: { cidade: !menor() && d.vCidade, idade: !menor() && d.vIdade } });
         sincTime().catch(() => {}); import('../friends.js').then((f) => f.publishCard()).catch(() => {});
+        // o apelido também vai para as mensagens do servidor (que leem as preferências do Pessoal)
+        import('../personal.js').then((P) => { const n = nick || name.split(' ')[0] || ''; if (n && P.personal.prefs.nickname !== n) P.savePrefs({ nickname: n.slice(0, 30) }); }).catch(() => {});
         toast('Perfil salvo ✓'); s.close(); if (after) after();
       } catch { b.disabled = false; toast('Não consegui salvar agora. Verifique a internet.'); }
     };
