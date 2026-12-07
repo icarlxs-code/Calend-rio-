@@ -7,11 +7,12 @@
    - movimento secundário: o rosto chega atrasado em relação ao corpo, braços e pés passam do ponto e voltam (molas).
    Cada parte é um canal com mola (frequência + amortecimento), desenhado em canvas a cada quadro da tela (60/120 Hz). */
 import { PALMA } from './roupas.js';
-import { bracoTubo, maoLivre, maoSegura, palmaDe, pegaDe, inclDe, carregaMaos, temMao, alcance, maoForma, pegaNoPunho, formaDaPega, betaDe } from './mao.js';
+import { bracoTubo, maoLivre, maoSegura, palmaDe, pegaDe, inclDe, carregaMaos, temMao, alcance, maoForma, pegaNoPunho, formaDaPega, betaDe, grossuraPunho } from './mao.js';
 import { esc } from './utils.js';
 
 const R = (() => { try { return new URL('../assets/mascot/rig/', import.meta.url).href; } catch { return 'assets/mascot/rig/'; } })(); // funciona no app e em qualquer página (ex.: /conheca/)
 const VIEW = { x: 400, y: -40, w: 1160, h: 1080 };         // área do desenho (espaço das peças)
+const RAIZ = 118; // raio da raiz do braço que fica "dentro" do corpo
 const VIEWG = { x: 238, y: -230, w: 1500, h: 1310 };                              // quadro folgado (com roupa e objetos na mão)
 const FEET = [965, 1009];                                  // ponto de apoio (inclinação e achatamento)
 const SKIN = 'rgb(253,109,21)', SKIN_EDGE = 'rgb(232,84,10)', INK = '#3B2620';
@@ -265,7 +266,10 @@ class Rig {
   }
   stop() { RIGS.delete(this); this.dead = true; clearTimeout(this.wakeT); this.io && this.io.disconnect(); this.ro && this.ro.disconnect(); }
   resize() {
-    const VIEW2 = this.el.dataset.nitido ? VIEWG : VIEW; this.vista = VIEW2; const dpr = this.el.dataset.nitido ? 2 : Math.min(2, window.devicePixelRatio || 1), w = this.el.clientWidth || parseFloat(this.el.style.getPropertyValue('--s')) || 120;
+    // boneco vivo: o canvas é MAIOR que a caixa (data-folga + CSS) para braço, mão e objetos nunca saírem cortados;
+    // a caixa continua do tamanho do corpo, então nada muda no layout de quem usa
+    const folga = !this.el.dataset.nitido; if (folga && this.el.dataset.folga !== '1') this.el.dataset.folga = '1';
+    const VIEW2 = VIEWG; this.vista = VIEW2; const dpr = this.el.dataset.nitido ? 2 : Math.min(2, window.devicePixelRatio || 1), w0 = this.el.clientWidth || parseFloat(this.el.style.getPropertyValue('--s')) || 120, w = folga ? w0 * VIEWG.w / VIEW.w : w0;
     const W = Math.round(w * dpr), H = Math.round(w * VIEW2.h / VIEW2.w * dpr);
     if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H; }
     this.scale = this.cv.width / VIEW2.w;
@@ -338,6 +342,18 @@ class Rig {
     if (!q || q.k !== k) { this.fm[side] = { k, t: q ? this.t : -9 }; return q ? 0 : 1; }
     const u = Math.min(1, (this.t - q.t) / 0.16); return this.calm ? 1 : 1 - (1 - u) ** 3;
   }
+  /* alvo da mão (vetor ombro→mão no quadro do braço), suavizado em ângulo e distância: troca de pose vira um
+     movimento contínuo (mola criticamente amortecida, ~0,25 s), sem tranco */
+  alvoMao(side, x, y) {
+    this.am = this.am || {}; const a = Math.atan2(y, x), l = Math.hypot(x, y); let q = this.am[side];
+    if (!q || this.calm) { q = this.am[side] = { a, l, va: 0, vl: 0, t: this.t }; return [x, y]; }
+    const dt = Math.max(0, Math.min(0.05, this.t - q.t)); q.t = this.t;
+    let da = a - q.a; da = Math.atan2(Math.sin(da), Math.cos(da));
+    const w = 2 * Math.PI * 2.6, n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n;
+    for (let i = 0; i < n; i++) { const e = (a - q.a); const d = Math.atan2(Math.sin(e), Math.cos(e)); q.va += (w * w * d - 2 * w * q.va) * h; q.a += q.va * h; q.vl += (w * w * (l - q.l) - 2 * w * q.vl) * h; q.l += q.vl * h; }
+    if (!Number.isFinite(q.a) || !Number.isFinite(q.l)) { q.a = a; q.l = l; q.va = q.vl = 0; }
+    void da; return [Math.cos(q.a) * q.l, Math.sin(q.a) * q.l];
+  }
   /* lado do cotovelo, suave: `pref` > 0 = dobrar pro lado +normal. Com folga, e a troca passa pelo braço reto
      (a massinha "desdobra" e dobra do outro lado em ~0,2 s), nunca um pulo. */
   cotovelo(side, pref) {
@@ -352,6 +368,8 @@ class Rig {
     const e = EMO[this.mood] || {};
     if (!this.calm && this.ac && this.ac.mao && (this.ac.mao.l || this.ac.mao.r)) return false; // segurando algo: o punho e o objeto seguem vivos
     if (this.luz && this.luz.vivo) return false;                                                // neve/chuva caindo nele
+    if (this.am && Object.values(this.am).some((q) => q && (Math.abs(q.va) > 0.02 || Math.abs(q.vl) > 0.5))) return false; // a mão ainda viajando até a pose
+    if (this.cot && Object.values(this.cot).some((q) => q && Math.abs(q.alvo - q.s) > 0.01)) return false;               // cotovelo ainda trocando de lado
     if (this.pulso && Object.values(this.pulso).some((q) => q && (Math.abs(q.v) > 0.01 || (q.livre && Math.abs(q.psi) > 0.004)))) return false; // a mão ainda balançando
     // gestos repetidos (acenar, cochilar…) também descansam ENTRE um gesto e outro: o boneco acorda sozinho na hora
     // do próximo (dorme() agenda pelo loopAt). Antes ficavam redesenhando 60 vezes por segundo parados (bateria).
@@ -389,8 +407,8 @@ class Rig {
       const sp = side === 'l' ? s.aL : s.aR;
       if (this.pose[side] !== pose) {               // troca de peça no meio de um movimento rápido (o olho não percebe)
         const up = pose === 'aberto';
-        sp.vel += (side === 'l' ? 1 : -1) * (up ? 500 : -500);
-        this.at(0.06, () => { this.pp = this.pp || {}; this.pp[side] = [this.pose[side], this.t, sp.v]; this.pose[side] = pose; sp.v = ang + (side === 'l' ? -1 : 1) * (up ? 16 : -16); });
+        sp.vel += (side === 'l' ? 1 : -1) * (up ? 500 : -500) * (this.maosNovas ? 0.35 : 1); // braço novo: só um empurrãozinho (a mão já viaja suave)
+        this.at(0.06, () => { this.pp = this.pp || {}; this.pp[side] = [this.pose[side], this.t, sp.v]; this.pose[side] = pose; if (!this.maosNovas) sp.v = ang + (side === 'l' ? -1 : 1) * (up ? 16 : -16); });
       }
       sp.t = ang;
     };
@@ -449,8 +467,8 @@ class Rig {
       this.next.idle = this.t + 2.6; this.loopAt = Math.max(this.loopAt, this.t + 2.6);
     } else if (name === 'soco') {                                 // "isso!": puxa o braço com vontade, duas vezes, e pisca
       const back = opt.volta || e.arms, m0 = this.mouth, h0 = e.happy;
-      this.arms([back[0], back[1], 'cima', -18]); this.maoGesto('r', 'soco', 1.4); s.sq.t = -0.06; s.lean.t = 3; s.bY.t = (e.brow[2] || 0) - 10;
-      [0.24, 0.66].forEach((b) => { this.at(b, () => { s.sq.t = 0.11; s.lean.t = -4; s.aR.t = 8; s.by.t = 8; this.setMouth('riso'); s.happy.t = 1; }); this.at(b + 0.17, () => { s.sq.t = -0.07; s.lean.t = 3; s.aR.t = -20; s.by.t = -36; }); this.at(b + 0.32, () => { s.by.t = 0; s.sq.t = 0; }); });
+      this.arms([back[0], back[1], 'cima', 12]); this.maoGesto('r', 'soco', 1.4); // punho do lado da cabeça (nunca na frente do rosto) s.sq.t = -0.06; s.lean.t = 3; s.bY.t = (e.brow[2] || 0) - 10;
+      [0.24, 0.66].forEach((b) => { this.at(b, () => { s.sq.t = 0.11; s.lean.t = -4; s.aR.t = 26; s.by.t = 8; this.setMouth('riso'); s.happy.t = 1; }); this.at(b + 0.17, () => { s.sq.t = -0.07; s.lean.t = 3; s.aR.t = 6; s.by.t = -36; }); this.at(b + 0.32, () => { s.by.t = 0; s.sq.t = 0; }); });
       this.at(1.1, () => { s.wR.t = 1; s.happy.t = h0; }); this.at(1.5, () => { s.wR.t = 0; });
       this.at(1.35, () => { this.arms(back); s.lean.t = e.lean || 0; }); this.at(1.8, () => { this.setMouth(m0); s.bY.t = e.brow[2]; });
       this.next.idle = this.t + 2.2; this.loopAt = Math.max(this.loopAt, this.t + 2.2);
@@ -762,6 +780,7 @@ class Rig {
 
   draw() {
     const c = this.ctx, s = this.s, L = LAY, e = EMO[this.mood];
+    this.maosNovas = temMao('relax');
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.cv.width, this.cv.height);
     c.setTransform(this.scale, 0, 0, this.scale, -this.vista.x * this.scale, -this.vista.y * this.scale);
     const img = (n, x, y, w, h) => { const l = !kOf(this.xf || {}, 'body') && LUZ[n], i = IMG[n]; if (i && i.naturalWidth) c.drawImage(i, x, y, w, h); if (l) c.drawImage(l, x, y, w, h); }; /* desenho original sempre por baixo: se o iPhone descartar a tela de luz (memória), o corpo não some */
@@ -791,19 +810,22 @@ class Rig {
     c.translate(FEET[0] + s.bx.v * (1 - kb), FEET[1] + s.by.v * (1 - kb)); c.rotate((s.lean.v * (1 - kb) * Math.PI) / 180); c.scale(sx, sy); c.translate(-FEET[0], -FEET[1]);
     // braços giram no ombro; normalmente atrás do corpo, mas um gesto pode trazer um braço para a FRENTE
     // (mão na boca, coçar a cabeça): aí ele é desenhado depois do rosto, com sombra e contorno, para ler como "na frente"
-    const drawArms = (front) => (this.ac && this.ac.semBracos) ? null : [['l', s.aL.v], ['r', s.aR.v]].forEach(([side, ang]) => {
-      if (!!(this.front && this.front[side]) !== front) return;
-      if (front) { c.save(); c.shadowColor = 'rgba(110,35,0,.55)'; c.shadowBlur = 22; c.shadowOffsetY = 8; }
+    const drawArms = (front, g = c) => (this.ac && this.ac.semBracos) ? null : [['l', s.aL.v], ['r', s.aR.v]].forEach(([side, ang]) => {
+      const naFrente = !!(this.front && this.front[side]);
+      if (front === true ? !naFrente : naFrente) return;
+      if ((front === 'lado') !== !!this.maosNovas && front !== true) return; // braço novo: sai da LATERAL do corpo (camada 'lado'), não de trás
+      if (front) { g.save(); g.shadowColor = 'rgba(110,35,0,.55)'; g.shadowBlur = 22; g.shadowOffsetY = 8; }
       const one = (pose, a, alpha) => {
         const n = `braco-${pose}-${side}`; alpha *= X.limbs; if (!L[n] || alpha <= 0.01) return;
         const [, , w, h] = L[n], [ax, ay] = ARM[`${pose}-${side}`], [px, py] = SH[side];
-        c.save(); c.globalAlpha = alpha; c.translate(px + dobra(py) + (side === 'l' ? 1 : -1) * (1 - X.limbs) * 60, py); c.rotate((a * Math.PI) / 180); c.scale(lerpN(0.5, 1, X.limbs), lerpN(0.5, 1, X.limbs)); const mao = this.ac && this.ac.mao && this.ac.mao[side], pm = mao && PALMA[`${pose}-${side}`];
+        g.save(); g.globalAlpha = alpha; g.translate(px + dobra(py) + (side === 'l' ? 1 : -1) * (1 - X.limbs) * 60, py); g.rotate((a * Math.PI) / 180); g.scale(lerpN(0.5, 1, X.limbs), lerpN(0.5, 1, X.limbs)); const mao = this.ac && this.ac.mao && this.ac.mao[side], pm = mao && PALMA[`${pose}-${side}`];
         // OS DOIS BRAÇOS no mesmo desenho (mao.js): tubo macio até o punho + luva redondinha.
         // A posição do punho é a mesma das peças desenhadas (pose e ângulo continuam iguais em todos os gestos).
         const pp0 = PALMA[`${pose}-${side}`], ar = (a * Math.PI) / 180, st = this.pulso && this.pulso[side];
         const luzW = this.luz && this.luz.dir ? this.luz.dir : [-0.6, -0.8], luz = [Math.cos(-ar) * luzW[0] - Math.sin(-ar) * luzW[1], Math.sin(-ar) * luzW[0] + Math.cos(-ar) * luzW[1]];
         if (pp0) {
-          const wx0 = (pp0[0] - ax) * w, wy0 = (pp0[1] - ay) * h;
+          let wx0 = (pp0[0] - ax) * w, wy0 = (pp0[1] - ay) * h;
+          if (this.maosNovas) [wx0, wy0] = this.alvoMao(side, wx0, wy0); // a mão desliza até a pose nova, em arco (não passa por dentro do ombro)
           const fora = (Math.cos(ar) * -wy0 - Math.sin(ar) * wx0) * (side === 'l' ? -1 : 1) > 0 ? 1 : -1; // a curvinha do braço vai para fora do corpo
           const P0 = pm ? pegaDe(mao) : null, kf = pm ? formaDaPega(P0) : this.formaDe(side, pose);
           if (temMao(kf)) {
@@ -818,48 +840,59 @@ class Rig {
             const Ex = ux * xe - uy * he * sc, Ey = uy * xe + ux * he * sc;
             let fx = Hx - Ex, fy = Hy - Ey; const fl = Math.hypot(fx, fy) || 1; fx /= fl; fy /= fl;
             const Ax = Hx - fx * D, Ay = Hy - fy * D, base = Math.atan2(fy, fx);
-            bracoTubo(c, Ax, Ay, { luz, g0: 110, g1: 112, ctrl: [2 * Ex - Ax / 2, 2 * Ey - Ay / 2] });
-            const pop = this.popDe(side, kf), vira = side === 'l'; // esquerda = espelho da direita, sempre
+            if (front === 'lado') (this.raiz || (this.raiz = {}))[side] = [g.getTransform(), Ex, Ey, Ax, Ay];
+            const pop = this.popDe(side, kf), vira = side === 'r'; // o desenho é a mão DIREITA do boneco (lado esquerdo da tela, ele está de frente); a outra é o espelho
+            // ângulo da mão primeiro: o antebraço chega no punho JÁ nessa direção (sem quina na emenda) e afina até a grossura do recorte
+            let ga = base + (!pm && st && st.livre ? st.psi : 0), th = 0, b = 0;
+            if (pm) {
+              th = st ? st.a : inclDe(P0, this.t); b = betaDe(kf);
+              const alvo = th - ar + (vira ? -b : b) + (P0.tipo === 'alca' ? Math.PI / 2 : 0);
+              let dg = Math.atan2(Math.sin(2 * (alvo - base)), Math.cos(2 * (alvo - base))) / 2; dg = Math.max(-1.1, Math.min(1.1, dg));
+              ga = base + dg;
+            }
+            const tg = base + (ga - base) * 0.6, eL = Math.hypot(Ax - Ex, Ay - Ey) * 1.6;
+            bracoTubo(g, Ax, Ay, { luz, g0: 110, g1: grossuraPunho(kf) * (0.86 + 0.14 * pop) * 0.94, ctrl: [Ax - Math.cos(tg) * eL, Ay - Math.sin(tg) * eL] });
             if (pm) {
               // SEGURANDO: o punho gira em direção à inclinação do objeto (até onde um punho dobra);
               // o cabo passa EXATAMENTE pelo furo da mão fechada (ponto `g` do recorte) e some atrás dos dedos
-              const th = st ? st.a : inclDe(P0, this.t), b = betaDe(kf);
-              const alvo = th - ar + (vira ? -b : b) + (P0.tipo === 'alca' ? Math.PI / 2 : 0);
-              let dg = Math.atan2(Math.sin(2 * (alvo - base)), Math.cos(2 * (alvo - base))) / 2; dg = Math.max(-0.8, Math.min(0.8, dg));
-              const ga = base + dg, [gx, gy] = pegaNoPunho(kf, { vira, pop }), cg = Math.cos(ga), sg = Math.sin(ga);
+              const [gx, gy] = pegaNoPunho(kf, { vira, pop }), cg = Math.cos(ga), sg = Math.sin(ga);
               const Gx = Ax + cg * gx - sg * gy, Gy = Ay + sg * gx + cg * gy, K = 1.32;
-              c.save(); c.translate(Gx, Gy); c.rotate(th - ar); c.scale(K, K); c.translate(-P0.x, -P0.y); mao(c, this.t); c.restore();
-              c.save(); c.translate(Ax, Ay); c.rotate(ga); maoForma(c, kf, { vira, pop }); c.restore();
+              // o objeto fica PRESO no furo da mão: a inclinação dele sai do punho (giram juntos), nunca solta de lado
+              let ro = ga - (vira ? -b : b) - (P0.tipo === 'alca' ? Math.PI / 2 : 0); ro += Math.round((th - ar - ro) / Math.PI) * Math.PI;
+              g.save(); g.translate(Gx, Gy); g.rotate(ro); g.scale(K, K); g.translate(-P0.x, -P0.y); mao(g, this.t); g.restore();
+              g.save(); g.translate(Ax, Ay); g.rotate(ga); maoForma(g, kf, { vira, pop }); g.restore();
             } else {
-              const ga = base + (st && st.livre ? st.psi : 0);
-              c.save(); c.translate(Ax, Ay); c.rotate(ga); maoForma(c, kf, { vira, pop }); c.restore();
+              g.save(); g.translate(Ax, Ay); g.rotate(ga); maoForma(g, kf, { vira, pop }); g.restore();
             }
           } else if (pm) {
             // SEGURANDO: a luva fecha em volta do cabo; o punho segura o objeto na inclinação dele (com inércia)
             const P = pegaDe(mao), th = st ? st.a : inclDe(P, this.t), phi = th - ar, K = 1.32;
             const [pcx, pcy] = palmaDe(P), mx = side === 'l' ? -pcx : pcx;
             const ox = wx0 - (Math.cos(phi) * mx - Math.sin(phi) * pcy) * K, oy = wy0 - (Math.sin(phi) * mx + Math.cos(phi) * pcy) * K;
-            bracoTubo(c, wx0, wy0, { fora, luz });
+            bracoTubo(g, wx0, wy0, { fora, luz });
             const fecha = Math.min(1, Math.max(0, (this.t - (this.maoT0 || 0)) / 0.35)), fe = 1 - (1 - fecha) ** 3, ap = st ? Math.min(1, Math.abs(st.v) / 3) : 0;
-            c.save(); c.translate(ox, oy); c.rotate(phi); c.scale(K, K);
-            c.save(); c.translate(-P.x, -P.y); mao(c, this.t); c.restore();
-            maoSegura(c, P, { lado: side, fecha: fe, aperto: ap });
-            c.restore();
+            g.save(); g.translate(ox, oy); g.rotate(phi); g.scale(K, K);
+            g.save(); g.translate(-P.x, -P.y); mao(g, this.t); g.restore();
+            maoSegura(g, P, { lado: side, fecha: fe, aperto: ap });
+            g.restore();
           } else {
             // mão solta: o punho fica um tiquinho antes do centro da luva; a luva segue o antebraço e balança com atraso
             const d0 = Math.hypot(wx0, wy0) || 1, wx = wx0 - (wx0 / d0) * 30, wy = wy0 - (wy0 / d0) * 30;
-            const dir = bracoTubo(c, wx, wy, { fora, luz }), ang2 = dir + (st && st.livre ? st.psi : 0), mundo = ar + ang2;
+            const dir = bracoTubo(g, wx, wy, { fora, luz }), ang2 = dir + (st && st.livre ? st.psi : 0), mundo = ar + ang2;
             const pol = (Math.sin(mundo) > 0 ? 1 : -1) * (side === 'l' ? -1 : 1);
             const lz = [Math.cos(-ang2) * luz[0] - Math.sin(-ang2) * luz[1], Math.sin(-ang2) * luz[0] + Math.cos(-ang2) * luz[1]];
-            c.save(); c.translate(wx, wy); c.rotate(ang2); maoLivre(c, { pol, luz: lz }); c.restore();
+            g.save(); g.translate(wx, wy); g.rotate(ang2); maoLivre(g, { pol, luz: lz }); g.restore();
           }
         } else img(n, -ax * w, -ay * h, w, h);
-        c.restore();
+        g.restore();
       };
-      const old = this.pp && this.pp[side], k = old ? Math.min(1, (this.t - old[1]) / 0.12) : 1;
-      if (old && k < 1) one(old[0], old[2] + (ang - old[2]) * 0.4, 1 - k);
-      one(this.pose[side], ang, k < 1 ? 0.35 + 0.65 * k : 1);
-      if (front) c.restore();
+      if (this.maosNovas) one(this.pose[side], ang, 1); // braço novo: a mão VIAJA até a pose nova (nada de trocar a peça nem de fantasma)
+      else {
+        const old = this.pp && this.pp[side], k = old ? Math.min(1, (this.t - old[1]) / 0.12) : 1;
+        if (old && k < 1) one(old[0], old[2] + (ang - old[2]) * 0.4, 1 - k);
+        one(this.pose[side], ang, k < 1 ? 0.35 + 0.65 * k : 1);
+      }
+      if (front) g.restore();
     });
     const V = this.ac; // roupa (js/roupas.js): desenhada nas medidas do corpo, vai junto com ele
     if (V && V.atras) { c.save(); V.atras(c, this.t); c.restore(); }
@@ -884,6 +917,48 @@ class Rig {
         c.restore();
       }
       c.restore(); }
+    // BRAÇOS SAINDO DA LATERAL: desenhados numa camada à parte e "fundidos" no corpo perto do ombro
+    // (a raiz some num degradê), com uma sombrinha suave onde o braço passa por cima do corpo
+    if (this.maosNovas && !(this.ac && this.ac.semBracos)) {
+      const cv2 = this.offArm || (this.offArm = document.createElement('canvas'));
+      if (cv2.width !== this.cv.width || cv2.height !== this.cv.height) { cv2.width = this.cv.width; cv2.height = this.cv.height; }
+      const o2 = cv2.getContext('2d'), T = c.getTransform();
+      o2.setTransform(1, 0, 0, 1, 0, 0); o2.clearRect(0, 0, cv2.width, cv2.height); o2.setTransform(T);
+      drawArms('lado', o2);
+      // máscara: degradê em volta de cada ombro, MAS só dentro da silhueta do corpo (fora dele o braço fica inteiro)
+      const cv3 = this.offMask || (this.offMask = document.createElement('canvas'));
+      if (cv3.width !== cv2.width || cv3.height !== cv2.height) { cv3.width = cv2.width; cv3.height = cv2.height; }
+      const o3 = cv3.getContext('2d'), rB = lerpR(L.corpo, X.abs && X.abs.r && X.abs.r.body, kb), corpoI = IMG.corpo;
+      o3.setTransform(1, 0, 0, 1, 0, 0); o3.clearRect(0, 0, cv3.width, cv3.height); o3.setTransform(T);
+      if (corpoI && corpoI.naturalWidth) {
+        // braço do ombro até o cotovelo: dentro da silhueta ele some (degradê até o cotovelo), então o braço
+        // NASCE na borda do corpo, como se saísse de dentro dele
+        ['l', 'r'].forEach((side) => {
+          const rz = this.raiz && this.raiz[side]; if (!rz || (this.front && this.front[side])) return;
+          const [M, Ex, Ey, Ax, Ay] = rz, Px = Ex + (Ax - Ex) * 0.25, Py = Ey + (Ay - Ey) * 0.25;
+          o3.setTransform(M); const q = o3.createLinearGradient(0, 0, Px, Py);
+          q.addColorStop(0, '#000'); q.addColorStop(0.62, '#000'); q.addColorStop(1, 'rgba(0,0,0,0)');
+          o3.strokeStyle = q; o3.lineWidth = 150; o3.lineCap = 'round';
+          o3.beginPath(); o3.moveTo(0, 0); o3.lineTo(Ex, Ey); o3.lineTo(Px, Py); o3.stroke();
+        });
+        if (this.raiz) this.raiz = null;
+        o3.setTransform(T); o3.globalCompositeOperation = 'source-over';
+        ['l', 'r'].forEach((side) => {
+          if (this.front && this.front[side]) return;
+          // raiz do braço: some INTEIRA dentro do corpo (nem por cima nem por trás); degradê curtinho na borda
+          const [px, py] = SH[side], x0 = px + dobra(py), q = o3.createRadialGradient(x0, py, 0, x0, py, RAIZ);
+          q.addColorStop(0, 'rgba(0,0,0,1)'); q.addColorStop(0.8, 'rgba(0,0,0,1)'); q.addColorStop(1, 'rgba(0,0,0,0)');
+          o3.fillStyle = q; o3.fillRect(x0 - RAIZ, py - RAIZ, 2 * RAIZ, 2 * RAIZ);
+        });
+        // só vale DENTRO da silhueta do corpo: fora dela o braço fica inteiro
+        o3.globalCompositeOperation = 'destination-in';
+        o3.drawImage(corpoI, rB[0], rB[1], rB[2], rB[3]);
+        o3.globalCompositeOperation = 'source-over';
+        o2.setTransform(1, 0, 0, 1, 0, 0); o2.globalCompositeOperation = 'destination-out'; o2.drawImage(cv3, 0, 0); o2.globalCompositeOperation = 'source-over';
+      }
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.shadowColor = 'rgba(120,38,0,.28)'; c.shadowBlur = 14 * this.scale * 4; c.shadowOffsetY = 6 * this.scale * 4;
+      c.drawImage(cv2, 0, 0); c.restore();
+    }
     if (V && V.cab && kb < 0.05) { c.save(); V.cab(c, this.t); c.restore(); }
     // rosto: chega atrasado em relação ao corpo (movimento secundário)
     const fk = 1 - Math.max(kb, kOf(X, 'eyeL'));

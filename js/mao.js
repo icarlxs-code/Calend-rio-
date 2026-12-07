@@ -99,24 +99,25 @@ export const PEGA_PADRAO = { tipo: 'haste', w: 10, x: 0, y: 0, incl: 0, L: 140 }
 export const pegaDe = (fn) => (fn && fn.pega) || PEGA_PADRAO;
 
 /* ================= MÃOS DE MASSINHA (folhas oficiais do Lembra) =================
-   Cada recorte (assets/mascot/maos/<nome>.webp) é o BRAÇO DIREITO da folha "Braço Direito": antebraço à esquerda,
-   mão à direita, polegar pra cima. O braço do lado esquerdo da tela é SEMPRE o espelho dele (nunca troca no meio).
+   Cada recorte (assets/mascot/maos/<nome>.webp) é a mão DIREITA do boneco (folha "Braço Direito"): antebraço à esquerda,
+   mão à direita. Como ele está de frente, a mão direita fica no lado ESQUERDO da tela; a do lado direito é sempre o espelho
+   (polegar virado para o corpo nos dois lados, nunca troca no meio).
    Medidas em pixels do recorte: `a` = ponta do antebraço, `m` = centro da mão, `g` = onde passa o cabo do objeto.
    O pedaço de antebraço do recorte some num degradê antes do punho: dali pra trás quem desenha é o braço com
    cotovelo (bracoTubo), então a junção não aparece. */
 export const FORMAS = {
-  relax: { w: 262, h: 145, a: [34.7, 73.1], m: [190.2, 72.9] },
-  aberta: { w: 249, h: 178, a: [33.5, 116.1], m: [180, 89.6] },
-  oi: { w: 264, h: 160, a: [35.2, 94.9], m: [189.8, 91.9] },
-  tchau: { w: 243, h: 188, a: [32.3, 131.9], m: [173.1, 80.4] },
-  aponta: { w: 261, h: 147, a: [34.6, 90.5], m: [186.7, 53.9] },
-  soco: { w: 224, h: 155, a: [31, 92.5], m: [163.8, 72.9] },
-  joinha: { w: 224, h: 184, a: [30.7, 128.4], m: [164, 96.8] },
-  paz: { w: 232, h: 188, a: [31.2, 129.7], m: [165, 82.6] },
-  ok: { w: 209, h: 189, a: [28.9, 133.8], m: [151.4, 83.9] },
-  segura: { w: 229, h: 165, a: [31.2, 106.8], m: [169.8, 70.5], g: [181, 80] },
-  copo: { w: 237, h: 160, a: [32.7, 100.4], m: [173.8, 67.3], g: [214, 72] },
-  alca: { w: 233, h: 147, a: [31.1, 86.4], m: [171.3, 72.5], g: [186, 74] },
+  relax: { w: 262, h: 145, a: [34.7, 73.1], m: [190.2, 72.9], o: -16.5, e: 93 },
+  aberta: { w: 249, h: 178, a: [33.5, 116.1], m: [180, 89.6], o: 6, e: 90 },
+  oi: { w: 264, h: 160, a: [35.2, 94.9], m: [189.8, 91.9], o: 0, e: 98 },
+  tchau: { w: 243, h: 188, a: [32.3, 131.9], m: [173.1, 80.4], o: 10, e: 98 },
+  aponta: { w: 261, h: 147, a: [34.6, 90.5], m: [186.7, 53.9], o: 5, e: 98 },
+  soco: { w: 224, h: 155, a: [31, 92.5], m: [163.8, 72.9], o: -11, e: 118 },
+  joinha: { w: 224, h: 184, a: [30.7, 128.4], m: [164, 96.8], o: 6, e: 102 },
+  paz: { w: 232, h: 188, a: [31.2, 129.7], m: [165, 82.6], o: 17.5, e: 101 },
+  ok: { w: 209, h: 189, a: [28.9, 133.8], m: [151.4, 83.9], o: 10, e: 102 },
+  segura: { w: 229, h: 165, a: [31.2, 106.8], m: [169.8, 70.5], o: 0, e: 114, g: [181, 80] },
+  copo: { w: 237, h: 160, a: [32.7, 100.4], m: [173.8, 67.3], o: 6.5, e: 101, g: [212, 72] },
+  alca: { w: 233, h: 147, a: [31.1, 86.4], m: [171.3, 72.5], o: 6, e: 102, g: [186, 74] },
 };
 export const ESC = 1.2;      // px do recorte → unidades do desenho do corpo
 const PULSO = 0.44;          // onde fica o punho, na linha antebraço→mão do recorte
@@ -124,13 +125,15 @@ const BASE = (() => { try { return new URL('../assets/mascot/maos/', import.meta
 const IMS = {};
 let pedido = null;
 const beta = (F) => Math.atan2(F.m[1] - F.a[1], F.m[0] - F.a[0]);
-const pulsoDe = (F) => [F.a[0] + (F.m[0] - F.a[0]) * PULSO, F.a[1] + (F.m[1] - F.a[1]) * PULSO];
+/* o punho fica no MEIO da grossura do recorte (`o` = desvio do centro em relação à linha a→m, medido no punho),
+   senão o antebraço encaixa torto e aparece um degrau na emenda */
+const pulsoDe = (F) => { const L = Math.hypot(F.m[0] - F.a[0], F.m[1] - F.a[1]) || 1, o = F.o || 0; return [F.a[0] + (F.m[0] - F.a[0]) * PULSO - (F.m[1] - F.a[1]) / L * o, F.a[1] + (F.m[1] - F.a[1]) * PULSO + (F.m[0] - F.a[0]) / L * o]; };
 /* o antebraço do recorte desaparece suave antes do punho (o braço com cotovelo continua por baixo) */
 function esfuma(i, F) {
   try {
     const cv = document.createElement('canvas'); cv.width = F.w; cv.height = F.h; const g = cv.getContext('2d'); g.drawImage(i, 0, 0);
-    const p0 = [F.a[0] + (F.m[0] - F.a[0]) * (PULSO - 0.05), F.a[1] + (F.m[1] - F.a[1]) * (PULSO - 0.05)], p1 = [F.a[0] + (F.m[0] - F.a[0]) * (PULSO + 0.05), F.a[1] + (F.m[1] - F.a[1]) * (PULSO + 0.05)];
-    const q = g.createLinearGradient(p0[0], p0[1], p1[0], p1[1]); q.addColorStop(0, 'rgba(0,0,0,1)'); q.addColorStop(1, 'rgba(0,0,0,0)');
+    const p0 = [F.a[0] + (F.m[0] - F.a[0]) * (PULSO - 0.03), F.a[1] + (F.m[1] - F.a[1]) * (PULSO - 0.03)], p1 = [F.a[0] + (F.m[0] - F.a[0]) * (PULSO + 0.15), F.a[1] + (F.m[1] - F.a[1]) * (PULSO + 0.15)];
+    const q = g.createLinearGradient(p0[0], p0[1], p1[0], p1[1]); q.addColorStop(0, 'rgba(0,0,0,1)'); q.addColorStop(0.35, 'rgba(0,0,0,.55)'); q.addColorStop(1, 'rgba(0,0,0,0)');
     g.globalCompositeOperation = 'destination-out'; g.fillStyle = q; g.fillRect(0, 0, F.w, F.h);
     return cv;
   } catch { return i; }
@@ -162,5 +165,9 @@ export function pegaNoPunho(k, { vira = false, pop = 1 } = {}) {
   const x = (Math.cos(b) * dx - Math.sin(b) * dy) * s, y = (Math.sin(b) * dx + Math.cos(b) * dy) * s;
   return [x, vira ? -y : y];
 }
-export const formaDaPega = (P) => (P && P.tipo === 'lado' ? 'copo' : P && P.tipo === 'alca' ? 'alca' : 'segura');
+/* cabo em pé (guarda-chuva, microfone, bandeira…) e copo: mão em C, o cabo passa ENTRE o polegar e os dedos;
+   alça (mala, sacola): punho fechado por cima da alça */
+export const formaDaPega = (P) => (P && P.tipo === 'alca' ? 'alca' : 'copo');
 export const betaDe = (k) => beta(FORMAS[k]);
+/** grossura do punho do recorte (`e`), em unidades do desenho: o antebraço afina até ela para a emenda sumir */
+export const grossuraPunho = (k) => ((FORMAS[k] && FORMAS[k].e) || 100) * ESC;

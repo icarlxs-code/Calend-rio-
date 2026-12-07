@@ -2923,6 +2923,8 @@ input, select, textarea { font-size: max(16px, 1em); } /* o iPhone não dá zoom
 /* ===================== Sininho (boneco montado com as peças, animado em canvas) ===================== */
 .snh { display: inline-block; position: relative; width: var(--s); aspect-ratio: 1160 / 1080; flex: none; -webkit-tap-highlight-color: transparent; user-select: none; }
 .snh canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* boneco vivo: o desenho tem folga em volta (braços, mãos e objetos nunca cortados); só a caixa do corpo recebe toque */
+.snh[data-folga] canvas { inset: auto; left: -13.966%; top: -17.593%; width: 129.31%; height: 121.296%; pointer-events: none; }
 /* balão de fala */
 .snhb { position: relative; background: var(--card, #fff); color: var(--text, #1c1c1e); border-radius: 18px; padding: 10px 14px; font-size: 15px; line-height: 1.35; font-weight: 600; box-shadow: 0 6px 22px rgba(0, 0, 0, .12), 0 0 0 1px rgba(0, 0, 0, .05); min-height: 1.35em; }
 .snhb::after { content: ''; position: absolute; left: -7px; bottom: 22px; width: 14px; height: 14px; background: inherit; transform: rotate(45deg); border-radius: 0 0 0 4px; box-shadow: -1px 1px 0 rgba(0, 0, 0, .05); }
