@@ -1,3 +1,4 @@
+import { atlasMaos, POSES_MAO } from './maos.js';
 /* O LEMBRA VIVO — desenhado por matemática, em tempo real (WebGL)
    Nada de recortes colados: o personagem é UMA forma só, calculada pixel a pixel na placa de vídeo.
    - corpo: a silhueta oficial do sino, guardada como campo de distância (só a forma; tools/gera-sdf.py);
@@ -27,6 +28,7 @@ uniform vec2 uSL, uEL, uWL, uSR, uER, uWR; uniform vec4 uHL, uHR;      // mãos:
 uniform vec2 uKL, uAL, uKR, uAR; uniform vec2 uFL, uFR;                  // pernas: quadril, tornozelo; pés: giro, ergue
 uniform vec2 uFace, uPup; uniform vec4 uLid; uniform vec4 uSob; uniform vec4 uBoca; uniform float uLingua;
 uniform float uBadalo, uChaoY, uChaoA;
+uniform sampler2D uMaos; uniform vec4 uML, uMR;   // mãos desenhadas: pose A, pose B, mistura, escala
 
 const vec3 PELE = vec3(252., 106., 18.) / 255.;
 const vec3 PE = vec3(240., 76., 0.) / 255.;
@@ -127,10 +129,10 @@ float bracoD(vec2 p, vec2 S, vec2 E, vec2 Wr, vec4 H, out float vinco) {
   float d = 1e5; vec2 a = S;
   for (int i = 1; i <= 8; i++) {
     float t = float(i) / 8.; vec2 b = mix(mix(S, E, t), mix(E, Wr, t), t);
-    d = min(d, tubo(p, a, b, mix(46., 37., t - 0.125), mix(46., 37., t))); a = b;
+    d = min(d, tubo(p, a, b, mix(42., 31., t - 0.125), mix(42., 31., t))); a = b;
   }
   vec2 q = gira(p - Wr, H.x); q.y *= sign(H.w);                             // sinal de H.w: lado do polegar
-  return maoD(q, H, d, vinco);
+  vinco = 0.; gBorda = 0.; return d;                                       // só o braço; a mão é desenhada (atlas)
 }
 
 void main() {
@@ -235,23 +237,31 @@ void main() {
   // braços por cima (fora da zona do ombro eles têm contorno próprio de volume)
   for (int s = 0; s < 2; s++) {
     float d = s == 0 ? dL : dR; vec2 S = s == 0 ? uSL : uSR, E = s == 0 ? uEL : uER, Wr = s == 0 ? uWL : uWR; vec4 H = s == 0 ? uHL : uHR;
-    if (d > 2. * uPx + 2.) continue;
+    if (d > 2. * uPx + 2. && length(p - Wr) > 140.) continue;
     float v; float e = 1.5;
     vec2 n = normalize(vec2(bracoD(p + vec2(e, 0.), S, E, Wr, H, v) - bracoD(p - vec2(e, 0.), S, E, Wr, H, v), bracoD(p + vec2(0., e), S, E, Wr, H, v) - bracoD(p - vec2(0., e), S, E, Wr, H, v)) + 1e-5);
-    float vinco; bracoD(p, S, E, Wr, H, vinco); float borda = gBorda;     // recalcula aqui para ter volume/linhas deste ponto
     vec3 c = luzCorpo(p); c = volume(c, d, n, 44.);
-    c = mix(c, vec3(0.62, 0.17, 0.), borda * borda * 0.32);                                         // volume de cada dedo
-    c = mix(c, vec3(0.50, 0.12, 0.), vinco * 0.55 * cob(d + 1.));                                  // contornos e sombrinhas entre dedos/palma
     // no ombro (dentro do corpo) o braço se dissolve na pele: nasce do corpo, sem ombreira nem recorte
     float a = cob(d) * mix(1., smoothstep(40., 170., length(p - S)), cob(dB + 4.));
     if (s == 0) { float vv; float dO = (length(p - uSR) < 420.) ? bracoD(p + vec2(-5., -9.), uSR, uER, uWR, uHR, vv) : 400.; c = mix(c, vec3(0.55, 0.13, 0.), 0.32 * (1. - smoothstep(-2., 20., dO))); }   // o braço da frente faz sombra no de trás
-    col = sobre(col, c, a);
+    if (d <= 2. * uPx + 2.) col = sobre(col, c, a);
+    // MÃO desenhada (ilustração da pose), com a mesma luz do corpo por cima
+    vec4 M = s == 0 ? uML : uMR;
+    vec2 q = gira(p - Wr, H.x); q.y *= sign(H.w); q /= M.w;
+    vec2 uv = (q - vec2(-30., -85.)) / 170.;
+    if (uv.x > 0.002 && uv.x < 0.998 && uv.y > 0.002 && uv.y < 0.998) {
+      vec4 ta = texture2D(uMaos, vec2((M.x + uv.x) / 6., uv.y)), tb = texture2D(uMaos, vec2((M.y + uv.x) / 6., uv.y));
+      vec4 tm = mix(ta, tb, M.z);
+      vec3 cm = luzCorpo(p) * (0.35 + 1.3 * tm.r);
+      cm = mix(cm, vec3(0.42, 0.09, 0.), tm.g * 0.8);
+      col = sobre(col, cm, tm.a);
+    }
   }
   gl_FragColor = col;
 }`;
 
 export class Vivo {
-  constructor(canvas, sdfImg) {
+  constructor(canvas, sdfImg, maosImg) {
     const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
     if (!gl) throw new Error('sem WebGL'); this.gl = gl; this.cv = canvas;
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
@@ -268,6 +278,13 @@ export class Vivo {
     this.U = {}; const n = gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS);
     for (let i = 0; i < n; i++) { const u = gl.getActiveUniform(pr, i).name; this.U[u] = gl.getUniformLocation(pr, u); }
     gl.uniform1i(this.U.uSdf, 0);
+    if (maosImg) {
+      gl.activeTexture(gl.TEXTURE1); const tm = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tm);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, maosImg);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.activeTexture(gl.TEXTURE0); gl.uniform1i(this.U.uMaos, 1);
+    }
   }
   /** vista: { x, y } = onde fica o chão do boneco no canvas, esc = px do canvas por px do desenho, vira (-1 espelha),
       gira (rad), amassa [sx, sy] (em volta do chão), sobe (px do desenho) */
@@ -285,7 +302,7 @@ export class Vivo {
     gl.uniformMatrix3fv(U.uInv, false, inv); gl.uniform2f(U.uRes, cv.width, cv.height); gl.uniform1f(U.uPx, 1 / (e * Math.min(ax, ay)));
     const L = P.luz || [1, 1, 1]; gl.uniform4f(U.uLuz, L[0], L[1], L[2], 1);
     const v2 = (n, p) => gl.uniform2f(U[n], p[0], p[1]);
-    for (const [k, S] of [['L', P.braco.l], ['R', P.braco.r]]) { v2('uS' + k, S.S); v2('uE' + k, S.E); v2('uW' + k, S.W); gl.uniform4f(U['uH' + k], S.ang, S.abre, S.fecha, S.polegar); }
+    for (const [k, S] of [['L', P.braco.l], ['R', P.braco.r]]) { v2('uS' + k, S.S); v2('uE' + k, S.E); v2('uW' + k, S.W); gl.uniform4f(U['uH' + k], S.ang, S.abre, S.fecha, S.polegar); const m = S.mao || [0, 0, 0, 1]; gl.uniform4f(U['uM' + k], m[0], m[1], m[2], m[3]); }
     for (const [k, S] of [['L', P.perna.l], ['R', P.perna.r]]) { v2('uK' + k, S.K); v2('uA' + k, S.A); gl.uniform2f(U['uF' + k], S.pe, 0); }
     v2('uFace', P.rosto); v2('uPup', P.pupila); gl.uniform4f(U.uLid, P.palpebra[0], P.palpebra[1], P.alegre, 0);
     gl.uniform4f(U.uSob, P.sob[0], P.sob[1], P.sob[2], P.sob[3]); gl.uniform4f(U.uBoca, P.boca[0], P.boca[1], P.boca[2], P.boca[3]); gl.uniform1f(U.uLingua, P.lingua);
@@ -314,7 +331,7 @@ export function ik(S, T, dobra, [L1, L2] = BRACO) {
 /* formas de mão: abre (dedos afastados), fecha (dobrados) */
 /* poses dos braços em ângulos [ombro, cotovelo (relativo), punho (relativo)] — espaço do braço direito */
 export const POSES = {
-  solto: [0.82, 0.38, 0.18], tchau: [-0.55, -0.95, 0.05], comemora: [-0.95, -0.5, -0.1],
+  solto: [0.7, 0.45, 0.22], paz: [-0.2, -1.25, 0.35], tchau: [-0.55, -0.95, 0.05], comemora: [-0.95, -0.5, -0.1],
   aponta: [-0.12, 0.03, 0.0], joinha: [0.42, -1.4, 0.95], pulo: [-0.45, -0.35, -0.2],
 };
 /* dinâmica de 2ª ordem (f = rapidez, z = amortecimento, r = antecipação/resposta) */
@@ -326,19 +343,20 @@ export class Mola2 {
     this.y += dt * this.v; this.v += dt * (x + this.k3 * xd - this.y - this.k1 * this.v) / k2; return this.y;
   }
 }
+export const MAO_DESENHO = { solta: 'solta', aberta: 'aberta', tchau: 'aberta', punho: 'punho', joinha: 'joinha', aponta: 'aponta', paz: 'paz' };
 export const MAOS = { solta: [0.15, 0.35], aberta: [1, 0], tchau: [1, 0], punho: [0, 1], aponta: [0, 0.9], joinha: [0, 1] };
 
 export class Lembra {
   constructor() {
     this.t = 0;
     this.s = { olhar: [0, 0], olharA: [0, 0], vira: 0, viraA: 0, humor: 'feliz', pisca: 1.6, piscando: 0, alegre: 0, fala: 0,
-      andar: 0, fase: 0, x: 0, vx: 0, badalo: [0, 0], acoes: [], pulso: {}, ombroA: {}, juntas: {}, maoA: { l: [0.15, 0.35], r: [0.15, 0.35] }, angA: {},
+      andar: 0, fase: 0, x: 0, vx: 0, badalo: [0, 0], acoes: [], pulso: {}, ombroA: {}, juntas: {}, troca: {}, maoA: { l: [0.15, 0.35], r: [0.15, 0.35] }, angA: {},
       sob: [0, 0], boca: [1, 1, 1, 0], lingua: 1 };
   }
   olha(x, y) { this.s.olhar = [x, y]; } virar(v) { this.s.vira = v; } humor(h) { this.s.humor = h; } falar(seg) { this.s.fala = seg; } andar(v) { this.s.andar = v; }
   acao(nome, dur) { this.s.acoes = this.s.acoes.filter((a) => a.nome !== nome); this.s.acoes.push({ nome, t0: this.t, dur }); }
   tchau(seg = 2.4) { this.acao('tchau', seg); } pulo() { this.acao('pulo', 0.95); } comemora(seg = 1.6) { this.acao('comemora', seg); }
-  aponta(seg = 1.8) { this.acao('aponta', seg); } cruza(seg = 2.2) { this.acao('cruza', seg); } joinha(seg = 1.6) { this.acao('joinha', seg); }
+  aponta(seg = 1.8) { this.acao('aponta', seg); } cruza(seg = 2.2) { this.acao('cruza', seg); } paz(seg = 1.6) { this.acao('paz', seg); } joinha(seg = 1.6) { this.acao('joinha', seg); }
   peso(n, ent = 0.2, sai = 0.25) { const a = this.s.acoes.find((q) => q.nome === n); if (!a) return 0; const d = this.t - a.t0; return d >= a.dur ? 0 : Math.min(sm(d / ent), sm((a.dur - d) / sai)); }
   fase(n) { const a = this.s.acoes.find((q) => q.nome === n); return a ? (this.t - a.t0) / a.dur : -1; }
 
@@ -378,6 +396,7 @@ export class Lembra {
       { const w = this.peso('comemora', 0.25, 0.35); junta(w, 'comemora', 'aberta'); if (w > 0) pose[1] += Math.sin(t * 11 + (k > 0 ? 0 : 1.4)) * 0.16 * w; }
       if (lado === 'r') junta(this.peso('aponta', 0.3, 0.35), 'aponta', 'aponta');
       if (lado === 'r') junta(this.peso('joinha', 0.3, 0.35), 'joinha', 'joinha');
+      if (lado === 'r') junta(this.peso('paz', 0.3, 0.35), 'paz', 'paz');
       if (sobe > 20) junta(Math.min(1, sobe / 80), 'pulo', 'aberta');
       // dinâmica por junta (o cotovelo e o punho também sentem a velocidade de quem vem antes)
       const J = s.juntas[lado] || (s.juntas[lado] = [new Mola2(2.1, 0.62, -0.35, pose[0]), new Mola2(2.3, 0.5, 0, pose[1]), new Mola2(2.9, 0.42, 0, pose[2])]);
@@ -390,9 +409,13 @@ export class Lembra {
       // o braço é UMA curva macia que passa pelo cotovelo (controle da quadrática = 2E − (S+W)/2)
       const C = [2 * E[0] - (S[0] + W[0]) / 2, 2 * E[1] - (S[1] + W[1]) / 2];
       const MF = MAOS[mao] || MAOS.solta, MA = s.maoA[lado]; MA[0] = mola(MA[0], MF[0], 14, dt); MA[1] = mola(MA[1], MF[1], 14, dt);
+      // troca do desenho da mão: cruza rápido (0,14 s) com um apertãozinho, como num rig 2D
+      const alvoI = Math.max(0, POSES_MAO.indexOf(MAO_DESENHO[mao] || 'solta')), T = s.troca[lado] || (s.troca[lado] = { a: alvoI, b: alvoI, t: 1 });
+      if (alvoI !== T.b) { T.a = T.t < 0.5 ? T.a : T.b; T.b = alvoI; T.t = 0; }
+      T.t = Math.min(1, T.t + dt / 0.14); const tm = sm(T.t), maoUni = [T.a, T.b, tm, 1.12 * (1 - 0.13 * Math.sin(Math.PI * T.t))];
       // polegar SEMPRE do lado de dentro (virado para o corpo/cabeça): palma para dentro, como gente
       const perp = [-Math.sin(t3), Math.cos(t3)], dentro = [384 - W[0], 300 - W[1]], pol = perp[0] * dentro[0] + perp[1] * dentro[1] >= 0 ? 1 : -1;
-      braco[lado] = { S: S.slice(), E: C, W, ang: t3, abre: MA[0], fecha: MA[1], polegar: pol * (mao === 'joinha' ? 2 : mao === 'aponta' ? 3 : 1) };
+      braco[lado] = { S: S.slice(), E: C, W, ang: t3, mao: maoUni, abre: MA[0], fecha: MA[1], polegar: pol };
     }
     // PERNAS: giram no quadril (dentro do sino)
     const perna = {};
@@ -408,5 +431,5 @@ export class Lembra {
 
 export async function carregaVivo(canvas, base) {
   const img = await new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(new Error('sdf')); i.src = base + 'corpo-sdf.png'; });
-  return new Vivo(canvas, img);
+  return new Vivo(canvas, img, atlasMaos());
 }
