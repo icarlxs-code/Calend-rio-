@@ -56,7 +56,10 @@ export function ligaFilmes(box, input, aoEscolher, { sel, posterInput } = {}) {
   box.addEventListener('click', (e) => { const b = e.target.closest('[data-filme]'); if (!b) return; input.value = b.dataset.filme; if (posterInput) posterInput.value = escolhido(b.dataset.filme)?.poster || ''; aoEscolher && aoEscolher(b.dataset.filme); if (!mostraSel()) desenha(); });
   sel?.addEventListener('click', (e) => { if (!e.target.closest('[data-trocar]')) return; input.value = ''; if (posterInput) posterInput.value = ''; sel.hidden = true; input.hidden = false; desenha(); input.focus(); });
   input.addEventListener('input', () => { if (posterInput) posterInput.value = ''; desenha(); });
-  input.addEventListener('change', () => { if (input.value.trim()) mostraSel(); });
+  // ao sair do campo: espera o toque no cartaz chegar primeiro (o teclado fecha antes do clique)
+  let tocou = 0;
+  box.addEventListener('pointerdown', () => { tocou = Date.now(); });
+  input.addEventListener('change', () => setTimeout(() => { if (Date.now() - tocou < 1500 || !input.value.trim() || input.hidden) return; if (escolhido(input.value)) mostraSel(); }, 450));
   const erro = (e) => { const im = e.target; if (im.tagName === 'IMG' && im.dataset.sem) im.outerHTML = capaNome({ t: im.dataset.sem }); };
   box.addEventListener('error', erro, true); sel?.addEventListener('error', erro, true);
   if (input.value.trim()) mostraSel();
