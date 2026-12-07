@@ -1,12 +1,11 @@
 {
-  "version": "2.69.2",
+  "version": "2.69.3",
   "date": "2026-12-07",
   "min": "2.58.5",
-  "title": "Mãos naturais e guarda-chuva na mão de verdade",
+  "title": "Mãos mais naturais",
   "notes": [
-    "Guarda-chuva, bandeira e microfone seguros com a mão fechada: o cabo entra e sai de dentro do punho",
-    "Braços soltos pendem ao lado do corpo, com a mão de lado e o polegar virado pro corpo (sem palma virada pra fora)",
-    "Braços mais finos e firmes, saindo da lateral do corpo",
-    "Corrigido o gesto \"isso!\" do Lembra"
+    "Tchau de verdade: o antebraço fica parado e a mão abana pelo punho",
+    "Mãos soltas ficam penduradas ao lado do corpo também no app (antes podiam ficar espetadas pra fora)",
+    "A mão acompanha o corpo com um balancinho atrasado quando o Lembra se mexe"
   ]
 }

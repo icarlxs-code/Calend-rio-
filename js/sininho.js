@@ -826,7 +826,7 @@ class Rig {
         if (pp0) {
           let wx0 = (pp0[0] - ax) * w, wy0 = (pp0[1] - ay) * h;
           // braço em DESCANSO: a mão fica pendurada ao lado do corpo, por fora da barriga do sino (não espetada pra fora)
-          const descanso = this.maosNovas && !pm && pose === 'baixo' && !(st && st.livre) && !(this.forma && this.forma[side] && this.forma[side][1] > this.t);
+          const descanso = this.maosNovas && !pm && pose === 'baixo' && !(this.forma && this.forma[side] && this.forma[side][1] > this.t);
           if (descanso) {
             const [hx, hy] = side === 'l' ? [548, 838] : [1412, 838], ox = px + dobra(py), dx = hx - ox, dy = hy - py, c0 = Math.cos(-ar), s0 = Math.sin(-ar);
             wx0 = c0 * dx - s0 * dy; wy0 = s0 * dx + c0 * dy; const dl = Math.hypot(wx0, wy0) || 1; wx0 -= wx0 / dl * 30; wy0 -= wy0 / dl * 30;
@@ -851,9 +851,14 @@ class Rig {
             // ângulo da mão primeiro: o antebraço chega no punho JÁ nessa direção (sem quina na emenda) e afina até a grossura do recorte
             const haste = !!(pm && P0.tipo === 'haste');
             let ga = base + (!pm && st && st.livre ? st.psi : 0), th = 0, b = 0;
-            if (descanso) {
+            if (kf === 'tchau' && !this.calm) {
+              // TCHAU de verdade: o antebraço fica parado e a mão abana pelo PUNHO, de um lado pro outro
+              const f = this.forma && this.forma[side], k = f ? Math.min(1, (f[1] - this.t) / 0.3, 1) : 1;
+              ga += Math.sin(this.t * Math.PI * 2 * 2.6) * 0.38 * Math.max(0, k);
+            } else if (descanso) {
               // braço solto ao lado do corpo: a mão pende para baixo (dedos pro chão, polegar virado pro corpo)
-              const alvo = Math.PI / 2 + (side === 'l' ? 0.1 : -0.1) - ar;
+              // + a mão acompanha o corpo com um atrasinho (balança de leve quando ele se mexe, como nas referências)
+              const alvo = Math.PI / 2 + (side === 'l' ? 0.1 : -0.1) - ar + (st && st.livre ? st.psi * 0.55 : 0);
               let dg = Math.atan2(Math.sin(alvo - base), Math.cos(alvo - base)); dg = Math.max(-0.7, Math.min(0.7, dg)); ga = base + dg;
             } else if (haste) {
               // CABO EM PÉ (guarda-chuva, microfone, bandeira…): mão FECHADA em volta do cabo, o cabo segue a linha do
