@@ -46,6 +46,9 @@ function borra(src, k, n = 1) {
 /* ================= ESQUELETO (pose neutra, coordenadas do quadro) ================= */
 const L = (x, y) => [OX + x, OY + y];                     // ponto do desenho do corpo → quadro
 const ANG = 0.62;                                          // braços abertos ~35° abaixo da horizontal
+/* PROPORÇÃO DA ARTE OFICIAL (rig/braco-*.webp): o braço inteiro, do ombro à ponta da mão, mede ~250 num corpo de 816
+   (bracinho curto e gordinho, nunca chega no chão). Ombros simétricos em volta do centro do corpo (x = 384). */
+const BRACO = 80, ANTE = 74, MAO = 92, MAO_K = 0.85, G0 = 98, CENTRO = 384, OMBRO = [82, 515];
 function esqueleto(pes) {
   const B = [];
   const osso = (nome, pai, a, b) => { B.push({ nome, pai, x: a[0], y: a[1], ang: Math.atan2(b[1] - a[1], b[0] - a[0]), len: Math.hypot(b[0] - a[0], b[1] - a[1]) }); return b; };
@@ -54,8 +57,8 @@ function esqueleto(pes) {
   osso('sino1', 'sino0', L(386, 470), L(386, 240));       // meio (onde nascem os braços e ficam os olhos)
   osso('sino2', 'sino1', L(386, 240), L(386, 0));         // topo e alça
   for (const s of ['l', 'r']) {
-    const k = s === 'l' ? -1 : 1, S = s === 'l' ? L(72, 505) : L(676, 513), dx = k * Math.cos(ANG), dy = Math.sin(ANG);
-    const E = [S[0] + dx * 125, S[1] + dy * 125], Wr = [E[0] + dx * 118, E[1] + dy * 118], M = [Wr[0] + dx * 120, Wr[1] + dy * 120];
+    const k = s === 'l' ? -1 : 1, S = s === 'l' ? L(OMBRO[0], OMBRO[1]) : L(2 * CENTRO - OMBRO[0], OMBRO[1]), dx = k * Math.cos(ANG), dy = Math.sin(ANG);
+    const E = [S[0] + dx * BRACO, S[1] + dy * BRACO], Wr = [E[0] + dx * ANTE, E[1] + dy * ANTE], M = [Wr[0] + dx * MAO, Wr[1] + dy * MAO];
     osso('braco_' + s, 'sino1', S, E); osso('ante_' + s, 'braco_' + s, E, Wr); osso('mao_' + s, 'ante_' + s, Wr, M);
     const p = pes[s]; osso('perna_' + s, 'sino0', p.quadril, p.tornozelo); osso('pe_' + s, 'perna_' + s, p.tornozelo, p.ponta);
     // rosto: cada peça num osso próprio, preso ao meio do sino
@@ -95,6 +98,9 @@ export async function construir() {
   // peso da pele: 1 dentro do corpo, some ~45px fora da silhueta
   const pesoPele = (() => { const [c, g] = tela(); for (const [k, n] of [[24, 1], [12, 2], [6, 2], [3, 2]]) g.drawImage(borra(sil, k, n), 0, 0); g.drawImage(sil, 0, 0); return c; })();
 
+  // solda do braço: só DENTRO do corpo, com uma beirada macia curta (fora dele o braço tem a cor dele;
+  // senão o braço levantado levava junto uma mancha da pele do corpo)
+  const pesoSolda = (() => { const [c, g] = tela(); g.drawImage(borra(sil, 4, 2), 0, 0); g.globalCompositeOperation = 'destination-in'; g.drawImage(sil, 0, 0); return c; })();
   // pés e rosto: posições do layout antigo
   const pes = { boca: L(...(() => { const r = loc('boca-fechada'); return [r[0] + r[2] / 2, r[1] + r[3] / 2]; })()) };
   for (const s of ['l', 'r']) {
@@ -134,13 +140,13 @@ export async function construir() {
     const b = O['braco_' + s], a = O['ante_' + s], k = 'aberta', tot = b.len + a.len;
     const [c, g] = tela(); g.translate(b.x, b.y); g.rotate(b.ang);
     if (s === 'l') g.scale(1, -1);                          // braço esquerdo da tela: espelho (polegar para cima nos dois)
-    bracoTubo(g, tot, 0, { luz: s === 'l' ? [-0.3, 0.95] : [-0.3, -0.95], g0: 86, g1: grossuraPunho(k) * 1.02, ctrl: [tot / 2, 0] });
+    bracoTubo(g, tot, 0, { luz: s === 'l' ? [-0.3, 0.95] : [-0.3, -0.95], g0: G0, g1: 102 * 1.2 * MAO_K,   /* punho na grossura das mãos mais largas: a ponta esfumada da mão nunca fica sobrando pra fora */ ctrl: [tot / 2, 0] });
     // as mãos são TROCAS no osso da mão (12 formas de dedos, como num rig 2D profissional): cada uma numa camada
-    for (const f of Object.keys(FORMAS)) { const [hc, hg] = tela(); hg.translate(b.x, b.y); hg.rotate(b.ang); if (s === 'l') hg.scale(1, -1); hg.translate(tot, 0); maoForma(hg, f, { vira: false, pop: 1 }); cam[`mao_${s}_${f}`] = hc; }
+    for (const f of Object.keys(FORMAS)) { const [hc, hg] = tela(); hg.translate(b.x, b.y); hg.rotate(b.ang); if (s === 'l') hg.scale(1, -1); hg.translate(tot, 0); hg.scale(MAO_K, MAO_K); for (let i = 0; i < 3; i++) maoForma(hg, f, { vira: false, pop: 1 }); /* 3×: a ponta esfumada do antebraço da mão fica curta e firme, sem véu translúcido no punho */ cam[`mao_${s}_${f}`] = hc; }
     // solda: a pele estendida do corpo cobre a raiz e uma faixa macia em volta dela (some a "beirada" do corpo)
     // (só DENTRO do tubo: uma auréola fora dele apareceria como mancha quando o braço gira)
     const [sv, sg] = tela(); sg.drawImage(c, 0, 0); sg.globalCompositeOperation = 'destination-in';
-    sg.drawImage(pesoPele, 0, 0); sg.globalCompositeOperation = 'source-in'; sg.drawImage(peleExt, 0, 0);
+    sg.drawImage(pesoSolda, 0, 0); sg.globalCompositeOperation = 'source-in'; sg.drawImage(peleExt, 0, 0);
     // a mão nunca recebe pele: apaga a solda além do punho
     sg.globalCompositeOperation = 'destination-out'; sg.save(); sg.translate(b.x, b.y); sg.rotate(b.ang); sg.fillRect(tot - 30, -400, 900, 800); sg.restore();
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.drawImage(sv, 0, 0);
@@ -165,8 +171,7 @@ export async function construir() {
   const REGRA = {
     corpo: (x, y) => {
       const w = pesoSino(y);
-      // ombro macio: o corpo perto do ombro acompanha um pouco o braço (a pele estica junto)
-      for (const s of ['l', 'r']) { const b = O['braco_' + s], d = Math.hypot(x - b.x, y - b.y), k = 0.15 * sm(70, 0, d); if (k > 0) { w.forEach((p) => (p[1] *= 1 - k)); w.push(['braco_' + s, k]); } }
+      // (o corpo NÃO acompanha o braço: o ombro gira em volta do próprio centro, e o sino fica com a forma dele)
       return w;
     },
     braco: (s) => (x, y) => {
@@ -174,7 +179,7 @@ export async function construir() {
       // atrás do ombro (dentro do corpo) a pele segue o corpo; dali pra fora o braço gira inteiro em volta do ombro
       // (o ombro é redondo: girar em volta do centro dele não abre "membrana" entre o braço e o corpo)
       const raiz = sm(22, -18, u) * Math.max(0.6, dentroDoCorpo(x, y));
-      const tA = sm(b.len - 35, b.len + 35, u), tM = sm(b.len + a.len - 20, b.len + a.len + 25, u);
+      const tA = sm(b.len - 22, b.len + 22, u), tM = sm(b.len + a.len - 14, b.len + a.len + 16, u);
       const w = [['braco_' + s, (1 - tA)], ['ante_' + s, tA * (1 - tM)], ['mao_' + s, tM]].map(([n, v]) => [n, v * (1 - raiz)]);
       pesoSino(y).forEach(([n, v]) => w.push([n, v * raiz]));
       return w;

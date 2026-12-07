@@ -98,7 +98,7 @@ export class Lembra {
 
     // ROSTO: olhar (pupilas), virar (o rosto corre pro lado e o olho de longe fica menor), humor, piscar
     st.olharA = st.olharA.map((v, i) => mola(v, st.olhar[i], 10, dt)); st.viraA = mola(st.viraA, st.vira, 6, dt);
-    const H = HUMOR[st.humor] || HUMOR.feliz; st.alegreA = mola(st.alegreA || 0, st.humor === 'rindo' ? 1 : 0, 12, dt); st.sob = [mola(st.sob[0], H.sob[0], 8, dt), mola(st.sob[1], H.sob[1], 8, dt)]; st.olhoK = mola(st.olhoK, H.olho, 8, dt);
+    const H = HUMOR[st.humor] || HUMOR.feliz; st.alegreA = mola(st.alegreA || 0, st.humor === 'rindo' ? 1 : 0, 22, dt); st.sob = [mola(st.sob[0], H.sob[0], 8, dt), mola(st.sob[1], H.sob[1], 8, dt)]; st.olhoK = mola(st.olhoK, H.olho, 8, dt);
     const [lx, ly] = st.olharA, v = st.viraA;
     st.pisca -= dt; if (st.pisca <= 0) { st.piscando = 0.16; st.pisca = 2 + Math.random() * 3.5; }
     let fech = 0; if (st.piscando > 0) { st.piscando -= dt; fech = Math.sin(Math.PI * (1 - st.piscando / 0.16)); }
@@ -127,16 +127,17 @@ export class Lembra {
     for (const [s, k] of [['l', -1], ['r', 1]]) {
       const Sh = b.ponto('braco_' + s, 0);
       // alvo padrão: solto ao lado do corpo, balançando ao andar
-      let alvo = [Sh[0] + k * 92 + (s === 'l' ? 1 : -1) * Math.sin(f) * 36 * anda, Sh[1] + 196];
-      let maoAng = Math.PI / 2 - k * 0.12 + (s === 'l' ? 1 : -1) * Math.sin(f) * 0.15 * anda, forma = 'oi', dobra = k > 0 ? -1 : 1;
+      // (alcance do ombro ao punho ≈ 154: bracinho curto da arte oficial)
+      let alvo = [Sh[0] + k * 98 + (s === 'l' ? 1 : -1) * Math.sin(f) * 24 * anda, Sh[1] + 108];   // solto: pra fora e pra baixo, como na arte oficial
+      let maoAng = Math.PI / 2 - k * 0.72 + (s === 'l' ? 1 : -1) * Math.sin(f) * 0.15 * anda, forma = 'oi', dobra = k > 0 ? -1 : 1;
       const mistura = (w, a2, ang2, forma2, dobra2) => { if (w <= 0) return; alvo = [alvo[0] + (a2[0] - alvo[0]) * w, alvo[1] + (a2[1] - alvo[1]) * w]; maoAng += Math.atan2(Math.sin(ang2 - maoAng), Math.cos(ang2 - maoAng)) * w; if (w > 0.5) { forma = forma2; if (dobra2) dobra = dobra2; } };
       if (s === 'r') {
-        const w = this.peso('tchau'); mistura(w, [Sh[0] + 120, Sh[1] - 150], -Math.PI / 2 + 0.25 + Math.sin(t * Math.PI * 2 * 2.4) * 0.42 * (w > 0.6 ? 1 : 0), 'tchau', 1);
+        const w = this.peso('tchau'); mistura(w, [Sh[0] + 70, Sh[1] - 128], -Math.PI / 2 + 0.3 + Math.sin(t * Math.PI * 2 * 2.4) * 0.42 * (w > 0.6 ? 1 : 0), 'tchau', 1);
       }
-      mistura(this.peso('comemora'), [Sh[0] + k * 95, Sh[1] - 175 + Math.sin(t * 12) * 10], -Math.PI / 2 + k * 0.35, 'aberta', k > 0 ? 1 : -1);
-      mistura(this.peso('aponta_' + s), [Sh[0] + k * 210, Sh[1] - 40], k > 0 ? -0.15 : Math.PI + 0.15, 'aponta', k > 0 ? 1 : -1);
-      mistura(this.peso('joinha_' + s), [Sh[0] + k * 150, Sh[1] + 40], k > 0 ? -0.5 : Math.PI + 0.5, 'joinha', k > 0 ? -1 : 1);
-      if (alt > 30) mistura(Math.min(1, alt / 90), [Sh[0] + k * 120, Sh[1] - 120], -Math.PI / 2 + k * 0.6, 'aberta', k > 0 ? 1 : -1);
+      mistura(this.peso('comemora'), [Sh[0] + k * 60, Sh[1] - 114 + Math.sin(t * 12) * 7], -Math.PI / 2 + k * 0.35, 'aberta', k > 0 ? 1 : -1);
+      mistura(this.peso('aponta_' + s), [Sh[0] + k * 144, Sh[1] - 24], k > 0 ? -0.15 : Math.PI + 0.15, 'aponta', k > 0 ? 1 : -1);
+      mistura(this.peso('joinha_' + s), [Sh[0] + k * 100, Sh[1] + 26], k > 0 ? -0.5 : Math.PI + 0.5, 'joinha', k > 0 ? -1 : 1);
+      if (alt > 30) mistura(Math.min(1, alt / 90), [Sh[0] + k * 82, Sh[1] - 84], -Math.PI / 2 + k * 0.6, 'aberta', k > 0 ? 1 : -1);
       // o punho persegue o alvo com mola (movimento macio, sem teleporte); alvo é relativo ao corpo
       const rel = [alvo[0] - Mr[4], alvo[1] - Mr[5]], pq = st.pulso[s] || (st.pulso[s] = rel.slice());
       pq[0] = mola(pq[0], rel[0], 14, dt); pq[1] = mola(pq[1], rel[1], 14, dt);
