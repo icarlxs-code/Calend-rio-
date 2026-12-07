@@ -87,6 +87,17 @@ export function pendenteHoje(h, d) {
 }
 
 /** avisos discretos pelo agendador do Pessoal */
+/* horários dos lembretes no dia: meta 1 → só o horário escolhido; meta N (ex.: 8 copos de água) → N avisos
+   espalhados por igual entre o começo (`hora`) e o fim (`ate`, padrão 21:00), um para cada vez */
+const mins = (t) => { const [a, b] = String(t || '').split(':').map(Number); return Number.isFinite(a) ? a * 60 + (b || 0) : NaN; };
+const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+export function horariosDoDia(h) {
+  if (!h?.hora) return [];
+  const M = meta(h), ini = mins(h.hora); if (M <= 1 || !Number.isFinite(ini)) return [h.hora];
+  let fim = mins(h.ate || '21:00'); if (!Number.isFinite(fim) || fim <= ini) fim = Math.min(23 * 60 + 30, ini + (M - 1) * 60);
+  const passo = (fim - ini) / (M - 1);
+  return Array.from({ length: M }, (_, i) => hhmm(Math.min(23 * 60 + 55, Math.round((ini + passo * i) / 5) * 5)));
+}
 export function avisosHabitos(lista, hoje, { nDias = 3, agora = Date.now(), nome = '' } = {}) {
   const voc = nome ? `${nome}, ` : '';
   const at = (k, hr) => new Date(`${k}T${hr}:00`).getTime(), out = [];
@@ -96,7 +107,18 @@ export function avisosHabitos(lista, hoje, { nDias = 3, agora = Date.now(), nome
       const d = soma(hoje, i);
       if (!pendenteHoje(h, d)) continue;
       const disc = h.discreto === true, M = meta(h), q = qtd(h, d);
-      out.push({ at: at(d, h.hora), title: disc ? `✨ ${voc}seu hábito de hoje` : `✨ ${voc}hora de: ${h.nome}`, body: disc ? 'Toque para marcar que já fez.' : `${M > 1 ? `Meta de hoje: ${M} (${q} feitos). ` : ''}${(() => { const o = ofensiva(h, soma(d, -1)).n; return o > 1 ? `Sua ofensiva está em ${o} 🔥 Não deixa cair!` : 'Toque para marcar que já fez.'; })()}`, id: `hab-${h.id}-${d}`, tag: `hab-${h.id}`, url: './#/habitos' });
+      if (M > 1) {
+        // meta de várias vezes no dia: UM aviso para cada vez, espalhados (8 copos = 8 lembretes de 1 copo)
+        horariosDoDia(h).forEach((hr, j) => {
+          if (j < q) return;                                                           // essa já foi marcada
+          const falta = M - j - 1;
+          out.push({ at: at(d, hr), title: disc ? `✨ ${voc}seu hábito de hoje` : `✨ ${voc}hora de: ${h.nome} (${j + 1} de ${M})`,
+            body: disc ? 'Toque para marcar +1.' : `${/[áa]gua/i.test(h.nome || '') ? 'Um copo agora 💧' : 'Só uma agora'}. ${falta ? `Depois ${falta === 1 ? 'falta 1' : `faltam ${falta}`} pra fechar a meta de hoje.` : 'É a última da meta de hoje!'} Toque e marque +1.`,
+            id: `hab-${h.id}-${d}-${j}`, tag: `hab-${h.id}`, url: './#/habitos' });
+        });
+        continue;
+      }
+      out.push({ at: at(d, h.hora), title: disc ? `✨ ${voc}seu hábito de hoje` : `✨ ${voc}hora de: ${h.nome}`, body: disc ? 'Toque para marcar que já fez.' : (() => { const o = ofensiva(h, soma(d, -1)).n; return o > 1 ? `Sua ofensiva está em ${o} 🔥 Não deixa cair!` : 'Toque para marcar que já fez.'; })(), id: `hab-${h.id}-${d}`, tag: `hab-${h.id}`, url: './#/habitos' });
     }
   }
   return out.filter((a) => a.at > agora - 60e3);

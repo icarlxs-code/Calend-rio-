@@ -103,8 +103,8 @@ export function cartao() {
     <div class="clima__snh" data-clima-snh>${sininho(E.v.mood, { size: 112 })}${['chuva', 'tempestade'].includes(cen.k) ? '<i class="clima__poca"></i><i class="clima__poca clima__poca--b"></i>' : ''}</div>
     <div class="clima__base">
       <p class="clima__frase${E.top ? ' is-recado' : ''}">${esc(E.frase?.texto || '')}${E.top ? ` <button class="clima__x" data-clima-act="dispensa" data-fen="${esc(E.top.fen)}" data-cat="${esc(E.top.cat)}" data-chave="${esc(E.top.chave)}" aria-label="Não ajudou, esconder este recado">${icon('x', 14)}</button>` : ''}</p>
-      <div class="clima__linhas"><span class="clima__chip${chuva.seco ? ' is-seco' : ' is-chuva'}">${icon(chuva.ic, 15)} ${esc(chuva.t)}</span>${dicas(E).map(([ic, t]) => `<span class="clima__chip">${icon(ic, 15)} ${esc(t)}</span>`).join('')}</div>
-      ${al ? `<button class="clima__alerta clima__alerta--${al.nivel}" data-clima-act="alerta">${icon('alert', 17)}<span><b>${NIVEL[al.nivel] || 'Alerta'} · ${esc(al.evento)}</b><small>INMET · até ${esc(fimTxt(al.fim))}${(c.alertas || []).length > 1 ? ` · +${c.alertas.length - 1}` : ''}</small></span>${icon('right', 16)}</button>` : ''}
+      <div class="clima__linhas"><span class="clima__chip${chuva.seco ? ' is-seco' : ' is-chuva'}">${icon(chuva.ic, 15)} ${esc(chuva.t)}</span>${(al ? [] : dicas(E).filter(([, t]) => !(E.frase?.texto || '').toLowerCase().includes(t.split(' ').pop().toLowerCase()))).map(([ic, t]) => `<span class="clima__chip">${icon(ic, 15)} ${esc(t)}</span>`).join('')}</div>
+      ${al ? `<button class="clima__alerta clima__alerta--${al.nivel}" data-clima-act="alerta">${icon('alert', 17)}<span><b>${NIVEL[al.nivel] || 'Alerta'} · ${esc(al.evento)}</b><small>INMET · até ${esc(fimTxt(al.fim))}${(c.alertas || []).length > 1 ? ` · ${c.alertas.length} alertas` : ''}</small></span>${icon('right', 16)}</button>` : ''}
     </div>
   </section>`;
 }
@@ -221,16 +221,27 @@ function detalhe(C) {
     </div>`, onMount: (s) => { s.el.querySelector('[data-cidade]').onclick = () => { s.close(); escolheCidade(C); }; } });
 }
 function alertas(C) {
-  const c = D.dados(); const L = (c?.alertas || []); if (!L.length) return;
-  const dt = (ms) => { const d = new Date(ms); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${hh(ms)}`; };
-  C.openSheet({ className: 'clima-sheet', html: `${C.sheetHead('Alerta oficial')}
-    <div class="clima-al">${L.map((x) => `<article class="clima-al__i clima-al__i--${x.nivel}">
-      <p class="clima-al__nv">${icon('alert', 16)} ${NIVEL[x.nivel] || 'Alerta'}</p>
-      <h3>${esc(x.evento)}</h3>
-      <p class="clima-al__q">De ${dt(x.inicio)} até ${dt(x.fim)}${x.area ? ` · ${esc(x.area)}` : ''}</p>
-      ${(x.riscos || []).length ? `<h4>Riscos</h4><ul>${x.riscos.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
-      ${(x.instrucoes || []).length ? `<h4>O que fazer</h4><ul>${x.instrucoes.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
-      <p class="clima-al__f">Fonte: INMET (alerta oficial)${/^https:\/\//.test(x.link || '') ? ` · <a href="${esc(x.link)}" target="_blank" rel="noopener">ver no site</a>` : ''}</p>
-    </article>`).join('')}
-    <p class="clima-al__e">Em emergência, ligue 199 (Defesa Civil) ou 193 (Bombeiros).</p></div>` });
+  const c = D.dados(); const L = (c?.alertas || []).slice().sort((a, b) => a.inicio - b.inicio); if (!L.length) return;
+  // dia em palavras: "hoje 6h", "amanhã 21h", "09/12 20h59"
+  const dia = (ms) => { const d = new Date(ms), h = new Date(); h.setHours(0, 0, 0, 0); const n = Math.round((new Date(d).setHours(0, 0, 0, 0) - h) / 864e5);
+    return `${n === 0 ? 'hoje' : n === 1 ? 'amanhã' : `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`} ${hh(ms)}`; };
+  const periodo = (x) => `${dia(x.inicio)} → ${dia(x.fim)}`;
+  // o INMET repete o mesmo alerta para cada dia: junta pelo tipo (nível + evento), com os períodos em linha
+  const G = []; L.forEach((x) => { const k = `${x.nivel}|${x.evento}`; let g = G.find((y) => y.k === k); if (!g) G.push(g = { k, nivel: x.nivel, evento: x.evento, area: x.area, itens: [], riscos: [], link: x.link }); g.itens.push(x); (x.riscos || []).forEach((r) => !g.riscos.includes(r) && g.riscos.push(r)); });
+  const resumo = (g) => { const r = (g.riscos[0] || '').split(/\.\s/)[0].replace(/\.$/, ''); return r.length > 140 ? `${r.slice(0, 137)}…` : r; };
+  const fazer = []; L.forEach((x) => (x.instrucoes || []).forEach((t) => { const u = t.replace(/^\s*Em caso de rajadas de vento:\s*\(?/i, '').replace(/\)\s*$/, '').replace(/^./, (m) => m.toUpperCase()); if (u && !fazer.includes(u)) fazer.push(u); }));
+  const pior = ['vermelho', 'laranja', 'amarelo'].find((n) => L.some((x) => x.nivel === n)) || 'amarelo';
+  C.openSheet({ className: 'clima-sheet', html: `${C.sheetHead('Alertas oficiais')}
+    <div class="clima-al">
+      <p class="clima-al__topo">${L.length === 1 ? '1 alerta' : `${L.length} alertas`} do INMET para ${esc(L[0].area || 'a sua cidade')}, até ${dia(L[L.length - 1].fim)}.</p>
+      ${G.map((g) => `<article class="clima-al__i clima-al__i--${g.nivel}">
+        <p class="clima-al__nv">${icon('alert', 16)} ${NIVEL[g.nivel] || 'Alerta'}</p>
+        <h3>${esc(g.evento)}</h3>
+        ${resumo(g) ? `<p class="clima-al__r">${esc(resumo(g))}</p>` : ''}
+        <div class="clima-al__per">${g.itens.map((x) => `<span>${esc(periodo(x))}</span>`).join('')}</div>
+        ${g.riscos.length ? `<details class="clima-al__mais"><summary>Ver riscos completos</summary><ul>${g.riscos.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></details>` : ''}
+      </article>`).join('')}
+      ${fazer.length ? `<section class="clima-al__faz clima-al__i--${pior}"><h4>O que fazer</h4><ul>${fazer.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></section>` : ''}
+      <p class="clima-al__e">Fonte: INMET (alerta oficial)${/^https:\/\//.test(L[0].link || '') ? ` · <a href="${esc(L[0].link)}" target="_blank" rel="noopener">ver no site</a>` : ''}<br>Em emergência: 199 (Defesa Civil) ou 193 (Bombeiros).</p>
+    </div>` });
 }

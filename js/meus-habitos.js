@@ -6,7 +6,7 @@ import { todayKey, addDays, esc } from './utils.js';
 import { openSheet, sheetHead, toast, confirmDialog } from './components.js';
 import { capa, vazio, privacidade } from './secoes.js';
 import { icon } from './icons.js';
-import { DIAS_SEM, meta, qtd, feitoEm, previstoEm, marca, alterna, ofensiva, recorde, taxa, pendenteHoje, avisosHabitos, textoFreq, feitosNaSemana, vezesSemana } from './meus-habitos-calc.js';
+import { horariosDoDia, DIAS_SEM, meta, qtd, feitoEm, previstoEm, marca, alterna, ofensiva, recorde, taxa, pendenteHoje, avisosHabitos, textoFreq, feitosNaSemana, vezesSemana } from './meus-habitos-calc.js';
 import { momento } from './momento.js';
 
 export const meusHabitos = () => personal.items.filter((x) => x.kind === 'meuHabito').sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
@@ -80,7 +80,7 @@ function abreHabito(h0, depois) {
     return `${sheetHead(esc(h.nome), { left: '<button class="btn-text" data-close>Voltar</button>', right: '<button class="btn-text" data-edit>Editar</button>' })}
       <div class="page page--sheet fz cz v2 hb">
         <section class="cz3-chips"><div><small>Ofensiva</small><b>${o.n} ${esc(o.unidade)}</b></div><div><small>Recorde</small><b>${recorde(h, t)}</b></div><div><small>30 dias</small><b>${tx.pct == null ? '—' : `${tx.pct}%`}</b></div></section>
-        <p class="fhelp">${esc(textoFreq(h))}${h.hora ? ` · lembrete às ${esc(h.hora)}` : ''}</p>
+        <p class="fhelp">${esc(textoFreq(h))}${h.hora ? (meta(h) > 1 ? ` · ${meta(h)} lembretes, das ${esc(horariosDoDia(h)[0])} às ${esc(horariosDoDia(h).pop())}` : ` · lembrete às ${esc(h.hora)}`) : ''}</p>
         <h3 class="sd3__h">Últimas 5 semanas</h3>
         <section class="fz__card hb-cal"><div class="hb-cal__g">${['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((d) => `<span>${d}</span>`).join('')}${dias.map((d) => `<button class="hb-cal__d ${feitoEm(h, d) ? 'is-ok' : previstoEm(h, d) && d < t ? 'is-falta' : ''}${d === t ? ' is-hoje' : ''}" data-dia="${d}" ${d > t || (h.desde && d < h.desde) ? 'disabled' : ''}>${Number(d.slice(8))}</button>`).join('')}</div>
           <p class="fhelp">Esqueceu de marcar? Toque no dia.</p></section>
@@ -105,7 +105,7 @@ function abreHabito(h0, depois) {
 }
 
 function editaHabito(h, depois) {
-  const st = { nome: h?.nome || '', freq: h?.freq || 'diaria', vezes: Number(h?.vezes) || 3, meta: Number(h?.meta) || 1, lembrar: !!h?.hora, hora: h?.hora || '08:00', discreto: h?.discreto === true };
+  const st = { nome: h?.nome || '', freq: h?.freq || 'diaria', vezes: Number(h?.vezes) || 3, meta: Number(h?.meta) || 1, lembrar: !!h?.hora, hora: h?.hora || '08:00', ate: h?.ate || '21:00', discreto: h?.discreto === true };
   const diasSel = new Set((h?.dias || [1, 3, 5]).map(Number));
   const SUG = ['Beber água', 'Ler 10 páginas', 'Caminhar', 'Meditar', 'Alongar'];
   const row = (ic, c, lab, sub, ctl) => `<div class="fm-row"><span class="fm-ic" style="--c:${c}">${icon(ic, 17)}</span><span class="fm-lab"><b>${lab}</b>${sub ? `<small>${sub}</small>` : ''}</span>${ctl}</div>`;
@@ -125,12 +125,14 @@ function editaHabito(h, depois) {
       </section>
       <div class="fm-sec__h">Lembrete</div>
       <section class="fm-sec">
-        ${row('bell', '#E85A0C', 'Me lembrar', st.lembrar ? `Vou te avisar às ${esc(st.hora)}, só se ainda não marcou` : 'Sem aviso', `<input type="checkbox" class="switch" data-sw="lembrar" ${st.lembrar ? 'checked' : ''} aria-label="Me lembrar">`)}
-        ${st.lembrar ? row('clock', '#E85A0C', 'Horário', '', `<input class="fm-in" type="time" data-f="hora" value="${esc(st.hora)}" aria-label="Horário do lembrete">`) + row('lockscreen', '#636366', 'Discreto na tela bloqueada', st.discreto ? 'Aparece só “Seu hábito de hoje”' : 'Aparece o nome do hábito', `<input type="checkbox" class="switch" data-sw="discreto" ${st.discreto ? 'checked' : ''} aria-label="Discreto na tela bloqueada">`) : ''}
+        ${row('bell', '#E85A0C', 'Me lembrar', st.lembrar ? (st.meta > 1 ? `Um aviso para cada vez: ${st.meta} por dia, espalhados` : `Vou te avisar às ${esc(st.hora)}, só se ainda não marcou`) : 'Sem aviso', `<input type="checkbox" class="switch" data-sw="lembrar" ${st.lembrar ? 'checked' : ''} aria-label="Me lembrar">`)}
+        ${st.lembrar ? row('clock', '#E85A0C', st.meta > 1 ? 'Primeiro aviso' : 'Horário', '', `<input class="fm-in" type="time" data-f="hora" value="${esc(st.hora)}" aria-label="${st.meta > 1 ? 'Horário do primeiro aviso' : 'Horário do lembrete'}">`)
+          + (st.meta > 1 ? row('clock', '#E85A0C', 'Último aviso', '', `<input class="fm-in" type="time" data-f="ate" value="${esc(st.ate)}" aria-label="Horário do último aviso">`)
+            + `<div class="fm-row fm-row--col"><small class="hb-horas__t">Seus ${st.meta} avisos de hoje</small><div class="fm-chips hb-horas">${horariosDoDia({ hora: st.hora, ate: st.ate, meta: st.meta }).map((x) => `<span class="fm-chip is-static">${esc(x)}</span>`).join('')}</div></div>` : '') + row('lockscreen', '#636366', 'Discreto na tela bloqueada', st.discreto ? 'Aparece só “Seu hábito de hoje”' : 'Aparece o nome do hábito', `<input type="checkbox" class="switch" data-sw="discreto" ${st.discreto ? 'checked' : ''} aria-label="Discreto na tela bloqueada">`) : ''}
       </section>
       <div class="fm-sum"><div class="fm-sum__k">Resumo</div><div class="fm-sum__t">${esc(st.nome || 'Seu hábito')}</div>
-        <div class="fm-sum__s">${esc(txtFreq())}${st.meta > 1 ? ` · meta ${st.meta} por dia` : ''} · ${st.lembrar ? `aviso às ${esc(st.hora)}` : 'sem aviso'}</div>
-        ${st.lembrar ? `<div class="fm-sum__prox"><span>🔔 ${esc(st.discreto ? 'Seu hábito de hoje' : `Hora de: ${st.nome || 'seu hábito'}`)}</span></div>` : ''}</div>`;
+        <div class="fm-sum__s">${esc(txtFreq())}${st.meta > 1 ? ` · meta ${st.meta} por dia` : ''} · ${st.lembrar ? (st.meta > 1 ? `${st.meta} avisos, das ${esc(horariosDoDia({ hora: st.hora, ate: st.ate, meta: st.meta })[0])} às ${esc(horariosDoDia({ hora: st.hora, ate: st.ate, meta: st.meta }).pop())}` : `aviso às ${esc(st.hora)}`) : 'sem aviso'}</div>
+        ${st.lembrar ? `<div class="fm-sum__prox"><span>🔔 ${esc(st.discreto ? 'Seu hábito de hoje' : `Hora de: ${st.nome || 'seu hábito'}${st.meta > 1 ? ` (1 de ${st.meta})` : ''}`)}</span></div>` : ''}</div>`;
   openSheet({
     className: 'sheet--tall',
     html: `${sheetHead('', { left: '<button class="btn-text" data-close>Cancelar</button>' })}<div class="page page--sheet fm hb" data-corpo>${corpo()}</div><div class="fm-save"><button class="btn btn--primary" data-ok>${h ? 'Salvar alterações' : 'Criar hábito'}</button></div>`,
@@ -151,7 +153,7 @@ function editaHabito(h, depois) {
         ler();
         if (!st.nome) { toast('Dê um nome ao hábito.'); box.querySelector('[data-f="nome"]').focus(); return; }
         if (st.freq === 'dias' && !diasSel.size) return toast('Escolha pelo menos um dia.');
-        const novo = { ...(h || {}), kind: 'meuHabito', nome: st.nome, freq: st.freq, meta: st.meta, hora: st.lembrar ? st.hora : '', discreto: st.discreto, desde: h?.desde || todayKey(), feitos: h?.feitos || {} };
+        const novo = { ...(h || {}), kind: 'meuHabito', nome: st.nome, freq: st.freq, meta: st.meta, hora: st.lembrar ? st.hora : '', ate: st.lembrar && st.meta > 1 ? st.ate : '', discreto: st.discreto, desde: h?.desde || todayKey(), feitos: h?.feitos || {} };
         if (st.freq === 'semanal') novo.vezes = st.vezes; else delete novo.vezes;
         if (st.freq === 'dias') novo.dias = [...diasSel].sort(); else delete novo.dias;
         savePersonal(novo); s.close(); toast(st.lembrar ? 'Criado ✓ O lembrete já está agendado.' : 'Salvo ✓'); depois && depois();

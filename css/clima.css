@@ -1,7 +1,7 @@
 /* Cartão do tempo (Hoje). Céu com cores calmas por cenário, painel de baixo na cor da superfície do app.
    Só transform/opacity animam; fora da tela ou com "menos movimento" a cena fica parada num quadro bonito. */
 .clima { --cl-a: #DCEBFA; --cl-b: #F4F8FC; --cl-t: #13263A; --cl-t2: #3F5568; --cl-nuvem: #fff; --cl-nuvem-ch: #E8EEF4; --cl-nuvem-tp: #5C6778; --cl-gota: rgba(38, 92, 150, .55);
-  position: relative; display: grid; grid-template-rows: auto 1fr auto; min-height: 0; margin: 0 0 14px; border-radius: var(--r-g, 26px); overflow: hidden; isolation: isolate;
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; min-height: 0; max-width: 100%; margin: 0 0 14px; border-radius: var(--r-g, 26px); overflow: hidden; isolation: isolate;
   background: linear-gradient(180deg, var(--cl-a), var(--cl-b) 62%); color: var(--cl-t); box-shadow: var(--shadow); }
 .clima--sol { --cl-a: #FFD9A3; --cl-b: #FFF1DE; --cl-t: #2A1208; --cl-t2: #6A3A1C; }
 .clima--calor { --cl-a: #FFBE85; --cl-b: #FFE5C6; --cl-t: #3A1406; --cl-t2: #7A3412; }
@@ -65,7 +65,7 @@
 
 /* topo: lugar e atualização */
 .clima__topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 12px 0 14px; position: relative; z-index: 2; }
-.clima__onde { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; max-width: 58%; padding: 0 12px 0 10px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .62); color: var(--cl-t); font: inherit; font-size: 14px; cursor: pointer; }
+.clima__onde { display: inline-flex; align-items: center; gap: 5px; min-width: 0; min-height: 36px; max-width: 58%; padding: 0 12px 0 10px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .62); color: var(--cl-t); font: inherit; font-size: 14px; cursor: pointer; }
 .clima--noite .clima__onde, .clima--tempestade .clima__onde, .clima--noite .clima__att, .clima--tempestade .clima__att { background: rgba(255, 255, 255, .14); }
 .clima__onde b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
 .clima__att { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .42); color: var(--cl-t2); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
@@ -74,10 +74,10 @@
 
 /* centro: temperatura e condição (o mascote fica à direita) */
 .clima__meio { display: flex; align-items: center; gap: 12px; min-height: 140px; padding: 4px 132px 10px 18px; position: relative; z-index: 2; cursor: pointer; }
-.clima__temp { margin: 0; font-size: 64px; line-height: .95; font-weight: 800; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.clima__temp { margin: 0; font-size: clamp(48px, 15vw, 64px); line-height: .95; font-weight: 800; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
 .clima__info { display: grid; gap: 3px; min-width: 0; }
 .clima__cond { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.15; }
-.clima__mm { margin: 0; display: flex; gap: 10px; font-size: 13.5px; color: var(--cl-t2); white-space: nowrap; } .clima__mm b { color: var(--cl-t); font-weight: 800; }
+.clima__mm { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 13.5px; color: var(--cl-t2); } .clima__mm span { white-space: nowrap; } .clima__mm b { color: var(--cl-t); font-weight: 800; }
 .clima__sens { margin: 0; font-size: 13px; color: var(--cl-t2); }
 .clima__snh { position: absolute; right: 10px; top: 58px; width: 118px; height: 124px; z-index: 3; display: grid; place-items: end center; pointer-events: none; }
 .clima__snh .snh { pointer-events: auto; }
@@ -158,5 +158,11 @@
 .clima-al__i h3 { margin: 4px 0; font-size: 19px; } .clima-al__i h4 { margin: 10px 0 4px; font-size: 14px; }
 .clima-al__i ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.45; }
 .clima-al__q, .clima-al__f { margin: 0; font-size: 13px; } .clima-al__f { margin-top: 10px; opacity: .8; } .clima-al__f a { color: inherit; font-weight: 800; }
-.clima-al__e { margin: 0; text-align: center; font-size: 13px; color: var(--text-2); }
+.clima-al__e { margin: 0; text-align: center; font-size: 13px; line-height: 1.5; color: var(--text-2); } .clima-al__e a { color: inherit; font-weight: 800; }
+.clima-al__topo { margin: 0 2px; font-size: 15px; font-weight: 700; color: var(--text-2); }
+.clima-al__r { margin: 2px 0 8px; font-size: 14.5px; line-height: 1.4; }
+.clima-al__per { display: flex; flex-wrap: wrap; gap: 6px; }
+.clima-al__per span { padding: 4px 10px; border-radius: 999px; background: rgba(0, 0, 0, .07); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.clima-al__mais { margin-top: 10px; font-size: 14px; } .clima-al__mais summary { min-height: 36px; display: flex; align-items: center; font-weight: 800; cursor: pointer; } .clima-al__mais ul { margin-top: 4px; }
+.clima-al__faz { padding: 14px 16px; border-radius: 16px; border-left: 6px solid; } .clima-al__faz h4 { margin: 0 0 6px; font-size: 15px; } .clima-al__faz ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.45; }
 @media (max-width: 360px) { .clima__temp { font-size: 54px; } .clima__meio { padding-right: 118px; } .clima__snh { transform: scale(.9); transform-origin: right bottom; } .clima__onde { max-width: 52%; } }

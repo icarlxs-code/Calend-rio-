@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { marca, alterna, feitoEm, ofensiva, recorde, taxa, previstoEm, pendenteHoje, avisosHabitos, semanaDe } from '../js/meus-habitos-calc.js';
+import { marca, alterna, feitoEm, ofensiva, recorde, taxa, previstoEm, pendenteHoje, avisosHabitos, horariosDoDia, semanaDe } from '../js/meus-habitos-calc.js';
 
 const soma = (k, n) => { const d = new Date(`${k}T12:00`); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const H = { id: 'h1', kind: 'meuHabito', nome: 'Ler 10 páginas', freq: 'diaria', meta: 1, desde: '2026-03-01', feitos: {} };
@@ -54,4 +54,22 @@ test('histórico guarda no máximo ~1 ano', () => {
   h = alterna(h, '2026-03-02');
   assert.deepEqual(Object.keys(h.feitos), ['2026-03-02']);
   void soma;
+});
+
+test('meta de várias vezes (água): um aviso por copo, espalhados no dia, pulando os já feitos', () => {
+  const agua = { ...H, id: 'ag', nome: 'Beber água', meta: 8, hora: '08:00', ate: '22:00' };
+  assert.deepEqual(horariosDoDia(agua), ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00']);
+  assert.deepEqual(horariosDoDia({ ...agua, meta: 5, ate: '' }), ['08:00', '11:15', '14:30', '17:45', '21:00']);
+  assert.deepEqual(horariosDoDia({ ...H, hora: '09:00' }), ['09:00']);
+  const agora = new Date('2026-03-02T00:00:00').getTime();
+  const av = avisosHabitos([agua], '2026-03-02', { nDias: 1, agora });
+  assert.equal(av.length, 8);
+  assert.equal(new Set(av.map((a) => a.at)).size, 8);
+  assert.match(av[2].title, /\(3 de 8\)/);
+  assert.equal(av[0].id, 'ag-2026-03-02-0'.replace(/^/, 'hab-'));
+  let feito = agua; for (let i = 0; i < 3; i++) feito = marca(feito, '2026-03-02');
+  const r = avisosHabitos([feito], '2026-03-02', { nDias: 1, agora });
+  assert.equal(r.length, 5);
+  assert.match(r[0].title, /\(4 de 8\)/);
+  assert.match(r.at(-1).body, /última/); assert.match(r[0].body, /Um copo agora/);
 });

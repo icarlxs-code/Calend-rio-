@@ -1073,10 +1073,12 @@ class Rig {
         // NASCE na borda do corpo, como se saísse de dentro dele
         ['l', 'r'].forEach((side) => {
           const rz = this.raiz && this.raiz[side]; if (!rz || (this.front && this.front[side])) return;
-          if (this.toque && this.toque[side] && this.toque[side].ate > this.t) return; // mão no rosto: o braço passa inteiro por cima do corpo
-          const [M, Ex, Ey, Ax, Ay] = rz, Px = Ex + (Ax - Ex) * 0.25, Py = Ey + (Ay - Ey) * 0.25;
+          // mão no rosto / braços cruzados: o braço some dentro do corpo só até o cotovelo (o antebraço aparece inteiro, sem fantasma)
+          const tq = this.toque && this.toque[side] && this.toque[side].ate > this.t, kk = 0.25;
+          if (tq) return; // gesto na frente do corpo: braço inteiro e opaco por cima (sem faixa transparente)
+          const [M, Ex, Ey, Ax, Ay] = rz, Px = Ex + (Ax - Ex) * kk, Py = Ey + (Ay - Ey) * kk;
           o3.setTransform(M); const q = o3.createLinearGradient(0, 0, Px, Py);
-          q.addColorStop(0, '#000'); q.addColorStop(0.62, '#000'); q.addColorStop(1, 'rgba(0,0,0,0)');
+          q.addColorStop(0, '#000'); q.addColorStop(0.62, '#000'); q.addColorStop(1, 'rgba(0,0,0,0)'); // gesto: borda curta (o braço "sai" da pele, sem faixa transparente)
           o3.strokeStyle = q; o3.lineWidth = 150; o3.lineCap = 'round';
           o3.beginPath(); o3.moveTo(0, 0); o3.lineTo(Ex, Ey); o3.lineTo(Px, Py); o3.stroke();
         });
@@ -1084,18 +1086,29 @@ class Rig {
         o3.setTransform(T); o3.globalCompositeOperation = 'source-over';
         ['l', 'r'].forEach((side) => {
           if (this.front && this.front[side]) return;
+          if (this.toque && this.toque[side] && this.toque[side].ate > this.t) return;
           // raiz do braço: some INTEIRA dentro do corpo (nem por cima nem por trás); degradê curtinho na borda
           const [px, py] = SH[side], x0 = px + dobra(py), q = o3.createRadialGradient(x0, py, 0, x0, py, RAIZ);
           q.addColorStop(0, 'rgba(0,0,0,1)'); q.addColorStop(0.8, 'rgba(0,0,0,1)'); q.addColorStop(1, 'rgba(0,0,0,0)');
           o3.fillStyle = q; o3.fillRect(x0 - RAIZ, py - RAIZ, 2 * RAIZ, 2 * RAIZ);
         });
         // só vale DENTRO da silhueta do corpo: fora dela o braço fica inteiro
-        o3.globalCompositeOperation = 'destination-in';
-        o3.drawImage(corpoI, rB[0], rB[1], rB[2], rB[3]);
+        // silhueta do corpo ENCOLHIDA uns pixels (erosão): o braço passa um pouquinho por cima da borda do corpo e
+        // esconde a borda suavizada dele. Cortar exatamente na borda deixava um fio claro serrilhado na emenda
+        // (as duas bordas meio transparentes, uma em cima da outra, deixam o fundo aparecer).
+        const cv4 = this.offEro || (this.offEro = document.createElement('canvas'));
+        if (cv4.width !== cv2.width || cv4.height !== cv2.height) { cv4.width = cv2.width; cv4.height = cv2.height; }
+        const o4 = cv4.getContext('2d'), ero = Math.max(7, 3 / (Math.abs(T.a) || 1));
+        o4.setTransform(1, 0, 0, 1, 0, 0); o4.clearRect(0, 0, cv4.width, cv4.height); o4.setTransform(T);
+        o4.drawImage(corpoI, rB[0], rB[1], rB[2], rB[3]); o4.globalCompositeOperation = 'destination-in';
+        for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; o4.drawImage(corpoI, rB[0] + Math.cos(a) * ero, rB[1] + Math.sin(a) * ero, rB[2], rB[3]); }
+        o4.globalCompositeOperation = 'source-over';
+        o3.setTransform(1, 0, 0, 1, 0, 0); o3.globalCompositeOperation = 'destination-in';
+        o3.drawImage(cv4, 0, 0);
         o3.globalCompositeOperation = 'source-over';
         o2.setTransform(1, 0, 0, 1, 0, 0); o2.globalCompositeOperation = 'destination-out'; o2.drawImage(cv3, 0, 0); o2.globalCompositeOperation = 'source-over';
       }
-      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.shadowColor = 'rgba(120,38,0,.28)'; c.shadowBlur = 14 * this.scale * 4; c.shadowOffsetY = 6 * this.scale * 4;
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.shadowColor = 'rgba(120,38,0,.2)'; c.shadowBlur = 18 * this.scale * 4; c.shadowOffsetY = 5 * this.scale * 4;
       c.drawImage(cv2, 0, 0); c.restore();
     }
     if (V && V.cab && kb < 0.05) { c.save(); V.cab(c, this.t); c.restore(); }
