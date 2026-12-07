@@ -57,7 +57,7 @@ const ingressoHtml = (g = {}, on = false) => { const cads = cadsDe(g), n = Math.
     <div class="ping__r ping__r--seats">${icon('poltrona', 18)}<span><small data-seatl>${n > 1 ? 'Cadeiras' : 'Cadeira'}</small><span class="ping__seats" data-seats>${assentos(n, cads)}</span></span></div>
     <label class="ping__r">${icon('codbarras', 18)}<span><small>Código do ingresso</small><input name="ing_cod" placeholder="Opcional" value="${esc(g.codigo || '')}" maxlength="60" autocomplete="off"></span></label>
   </div></div>`; };
-export const itemTile = (it, size = 40) => { const l = it.cat !== 'aniversario' && itemLook(it.title || '', it.note || ''); return l ? tile(l.ic, l.g, size) : catTile(it.cat, size); };
+export const itemTile = (it, size = 40) => { if (it.ingresso || /^cinema\b/i.test(it.title || '')) return tile('ticket', ['#FF9A3D', '#E8590C'], size); const l = it.cat !== 'aniversario' && itemLook(it.title || '', it.note || ''); return l ? tile(l.ic, l.g, size) : catTile(it.cat, size); };
 const listTile = (l, size = 40) => { const k = listIcon(l); return tile(k, LIST_ICONS[k].g, size); };
 
 /* ---------- peças ---------- */
@@ -603,7 +603,7 @@ export function openPersonalEditor(id = null, preset = {}) {
       }));
       form.title.addEventListener('input', () => { const ig = el.querySelector('[data-ingresso]'); if (ig && ehIngresso(form.title.value)) { ig.hidden = false; ligaF(); modoIng(); } });
       form.title.addEventListener('input', () => {
-        if (!catPicked && d.cat !== 'aniversario') { const g = guessCat(form.title.value); if (g !== d.cat && g !== 'lembrete') { d.cat = g; el.querySelectorAll('[data-cat]').forEach((x) => x.classList.toggle('is-on', x.dataset.cat === g)); } }
+        if (!catPicked && d.cat !== 'aniversario' && !/^cinema\b/i.test(form.title.value.trim())) { const g = guessCat(form.title.value); if (g !== d.cat && g !== 'lembrete') { d.cat = g; el.querySelectorAll('[data-cat]').forEach((x) => x.classList.toggle('is-on', x.dataset.cat === g)); } }
         prev();
       });
       el.querySelectorAll('[data-cat]').forEach((b) => (b.onclick = () => {
