@@ -1,19 +1,14 @@
 {
-  "version": "2.67.1",
+  "version": "2.68.0",
   "date": "2026-12-07",
   "min": "2.58.5",
-  "title": "Cinemas com a rede certa",
+  "title": "Chat que entende você",
   "notes": [
-    "Cinema: “parque campo grande” agora acha o UCI ParkShopping Campo Grande (Rio) — Park e Parque valem igual, e nomes colados como “ParkShopping” e “NorteShopping” são entendidos",
-    "Cinema: a rede (UCI, Kinoplex, Cinemark, Cinépolis, Cinesystem…) vem do nome do cinema na Ingresso, não da empresa dona; “parque dom pedro” acha o Kinoplex Dom Pedro",
-    "Cinema: o que bate no nome do cinema vem antes do que só bate no bairro ou na cidade",
-    "Perguntas opcionais por atividade (32 tipos): cabelo, barbearia, unha, sobrancelha, massagem, estética, dentista, médico, academia, aniversário, viagem, prova e muito mais",
-    "Avisos que usam suas respostas e falam com você no masculino ou feminino: “Falta meia hora pra você fazer aquele corte lindo”, “Francesinha ou só uma base?”",
-    "Cinema: busca de cinemas por pedaço do nome (“parque”, “parque campo grande”), com a rede (Kinoplex, UCI, Cinemark…) e a cidade",
-    "Cinema: escolhendo cinema e filme, aparecem as sessões com a sala; um toque preenche dia, hora e sala",
-    "Cinema: o topo não quebra mais ao rolar a página com a cor do cartaz",
-    "Eventos com amigos: marque um amigo, ele recebe o convite, aceita e os dois recebem os avisos juntos, com as fotos",
-    "Perfil do amigo: “Vocês juntos” mostra o que já fizeram e o que está marcado",
-    "Conversa privada: mande um evento da agenda; o amigo toca e põe na agenda dele"
+    "Chat: mude ajustes conversando — “tema escuro”, “me chama de Ju”, “meu time é o Vasco”, “desliga a água”, “água de 2 em 2 horas”, “esconde o mascote”, “manda menos mensagens”",
+    "Chat: sempre pergunta antes de mudar, com botão Confirmar e “Desfazer” (ou é só dizer “desfaz”)",
+    "Chat: responde com os seus dados, sem IA — “o que tenho sexta?”, “tô livre sábado?”, “o que ficou pra trás?”, “tomei o remédio?”, “qual minha cadeira no cinema?”, “quando cortei o cabelo?”",
+    "Chat: “tomei o remédio” marca a dose certa; “tô triste” fica como o humor do dia, com o CVV 188 quando faz sentido",
+    "Frases: água muito mais variada, mais versículos e motivação, gritos das torcidas e curiosidades dos times",
+    "Apelido trocado em Editar perfil agora vale nas mensagens também"
   ]
 }
