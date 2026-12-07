@@ -1079,6 +1079,16 @@ class Rig {
       c.beginPath(); c.ellipse(cx, cy, 96, 70, -0.35, 0, Math.PI * 2); c.fill(); c.stroke(); c.restore();
     }
     drawArms(true);
+    // a mão do braço lateral que passa na frente do rosto fica POR CIMA de sobrancelhas, olhos e boca:
+    // refaz a camada do braço lateral só dentro da área do rosto (fora dela ela já foi desenhada antes do rosto)
+    if (this.maosNovas && this.offArm && !(this.ac && this.ac.semBracos)) {
+      const ks = ['sob-l', 'sob-r', 'olho-l', 'olho-r', 'boca-aberta'].filter((k) => L[k]);
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      ks.forEach((k) => { const [x, y, w, h] = L[k]; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); });
+      const T2 = c.getTransform(), M = T2, A = M.transformPoint({ x: x0 - 70, y: y0 - 70 }), B = M.transformPoint({ x: x1 + 70, y: y1 + 40 });
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(A.x, A.y, B.x - A.x, B.y - A.y); c.clip();
+      c.drawImage(this.offArm, 0, 0); c.restore();
+    }
     // lágrimas
     if (this.mood === 'triste') {
       const ph = (this.t % 1.6) / 1.6; c.fillStyle = 'rgba(120,200,255,' + (0.9 * Math.sin(ph * Math.PI)) + ')';
