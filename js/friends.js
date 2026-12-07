@@ -357,7 +357,7 @@ export async function openPublicProfile(uid, prev = {}, onRemoved) {
   const { badgeById, badgeArt, RARITY, crest } = await import('./badges.js');
   const G = await import('./game.js');
   const snhOn = (await import('./mascote.js')).mascotOn();
-  let d = null, err = '', busy = false, todos = false, veio = null;
+  let d = null, err = '', busy = false, todos = false, veio = null, juntos = '';
   const html = () => {
     const c = d?.card || prev;
     const rel = d?.rel || '';
@@ -403,6 +403,7 @@ export async function openPublicProfile(uid, prev = {}, onRemoved) {
         <div><i style="color:#FF9A1A">${icon('trophy', 24)}</i><b>${bs.length}</b><small>Emblemas</small></div>
         <div><i style="color:#FF6B1A">${icon('crown', 24)}</i><b>${bs.filter((x) => x.rarity === 'lendario').length}</b><small>Lendários</small></div>
       </div>
+      ${d.rel === 'amigo' ? juntos : ''}
       <div class="pp2__embh"><h3>Emblemas</h3>${bs.length > 3 ? `<button class="pp2__todos" data-todos>${todos ? 'Ver menos' : 'Ver todos'} ${icon('right', 16)}</button>` : ''}</div>
       ${bs.length ? `<div class="pp2__emb${todos ? ' is-todos' : ''}">${mostra.map((b) => `<div class="pp2__e">${badgeArt(b, 84)}<b>${esc(b.name())}</b><small>${RARITY[b.rarity].label}</small></div>`).join('')}${!todos && bs.length > 3 ? `<button class="pp2__mais" data-todos>${icon('plus', 26)}<small>mais ${bs.length - 3}</small></button>` : ''}</div>` : '<p class="fhelp">Ainda sem emblemas.</p>'}`}
       <div class="fxpromo fxpromo--big">${snhOn ? `<span class="fxpromo__snh">${sininho('comemora', { size: 96 })}</span>` : ''}<p><b>Convide seus amigos!</b><small>Compartilhe a diversão e conquistem juntos.</small></p><button class="fxpromo__btn" data-invite>${icon('users', 16)} Convidar</button></div>
@@ -443,6 +444,8 @@ export async function openPublicProfile(uid, prev = {}, onRemoved) {
       call('/friends/visit', { uid }).catch(() => {});
       const S = await import('./stories.js'); if (Date.now() - S.visitasCache().at > 60e3) await S.refreshVisitors().catch(() => {});
       veio = S.visitasCache().list.find((v) => v.uid === uid) || null;
+      // o que vocês já fizeram e têm marcado juntos (cinema, aniversário, jogo…)
+      import('./juntos.js').then(async (J) => { const r = await J.juntosCom(uid); juntos = J.blocoJuntos(r, (d.card?.name || prev.name || 'ele').split(' ')[0]); if (!a.closed) a.set(html()); }).catch(() => {});
     }
   } catch (e) { err = e.message || 'Não consegui abrir o perfil.'; }
   if (!a.closed) a.set(html());

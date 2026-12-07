@@ -940,6 +940,13 @@ function openDeepLink(hash = location.hash, tries = 0) {
     import('./views/support.js').then((m) => (/dono/.test(hash) ? m.openSupportInbox() : m.openSupport()));
     return true;
   }
+  const jm = /^#\/junto\/([A-Za-z0-9]{6,64})\/([\w-]{1,60})/.exec(hash || '');
+  if (jm) { // convite de evento de um amigo (ou "fulano topou")
+    history.replaceState(null, '', location.pathname + location.search);
+    if (ui.space !== 'personal') { ui.space = 'personal'; saveUi(); shell(); }
+    let n = 0; const vai = () => (personal.ready ? import('./juntos.js').then((x) => x.abreConvite(jm[1], jm[2])) : ++n < 30 && setTimeout(vai, 500));
+    vai(); return true;
+  }
   const m = /^#\/(e|d|p)\/([\w-]+)(?:\/(\d{4}-\d{2}-\d{2}))?/.exec(hash || '');
   if (!m) return false;
   window.PautaIntro && window.PautaIntro.finish(); // veio de uma notificação: vai direto ao ponto
@@ -1457,7 +1464,12 @@ function startApp() {
   setTimeout(() => Promise.all([import('./retro.js'), import('./game.js')]).then(([r, g]) => { r.usaDono(store.user?.uid || ''); r.reconstroi(2026, { eventos: store.state.events, pessoal: personal.items, ...g.diasAtivos(), meu: (e) => (e.assignees || []).includes(store.me) || e.createdBy === store.me }); }).catch(() => {}), 12e3);
   setTimeout(() => import('./backup.js').then((m) => m.backupDiario()).catch(() => {}), 30e3);
   startPresence();
-  personal.on(() => { if (ui.space === 'personal' || document.querySelector('.atrcard')) rerenderAll(); }); // o cartão "ficou pra trás" do Trabalho também mostra o Pessoal
+  personal.on(() => { if (ui.space === 'personal' || document.querySelector('.atrcard')) rerenderAll(); });
+  // eventos com amigos: convites e cópias dos eventos aceitos (sincroniza ao abrir, a cada 5 min e ao voltar pro app)
+  { const sincJ = (f) => import('./juntos.js').then((m) => m.sincroniza(f)).catch(() => {});
+    setTimeout(() => sincJ(true), 3500); setInterval(() => !document.hidden && sincJ(), 5 * 60e3);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) sincJ(); });
+    window.addEventListener('lembra:juntos', () => { if (ui.space === 'personal') rerenderAll(); }); } // o cartão "ficou pra trás" do Trabalho também mostra o Pessoal
   store.onDenied = (msg) => toast(msg, { ms: 5000 });
   store.onError = (err) => {
     const quota = err && /quota/i.test(String(err.name || err.message));

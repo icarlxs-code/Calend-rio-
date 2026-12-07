@@ -284,3 +284,11 @@ body.has-unica { overflow: hidden; }
 .cjump__on { position: absolute; top: 34px; right: 8px; width: 11px; height: 11px; border-radius: 50%; background: #30D158; border: 2px solid var(--fx-bg, #fff); }
 .cjump:active { transform: scale(.93); }
 .bol__sms { margin-left: 4px; padding: 1px 7px; border: 0; border-radius: 99px; background: rgba(201,64,10,.14); color: #C9400A; font: 800 11px/1.5 Nunito, system-ui, sans-serif; cursor: pointer; } .bol--eu .bol__sms { background: rgba(255,255,255,.22); color: #fff; }
+/* evento mandado no privado */
+.bol__ev { display: grid; gap: 6px; width: min(270px, 66vw); margin: -3px -7px 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.bol__ev .jcard { border: 0; box-shadow: none; }
+.bol--eu .bol__ev .jcard { background: rgba(255, 255, 255, .96); color: #1a1208; }
+.bol--eu .bol__ev .jcard__t small { color: #5d4a3a; }
+.bol__evb { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 10px; border-radius: 12px; font-size: 13px; font-weight: 800; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+.bol--eu .bol__evb { background: rgba(255, 255, 255, .2); color: #fff; }
+.phm__ic.is-ev { background: linear-gradient(135deg, #7C5CFF, #4F7BFF); }

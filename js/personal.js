@@ -13,6 +13,7 @@ import { todayKey, addDays, fromKey, pad, uid } from './utils.js';
 import { server, api } from './avisos.js';
 import { streak } from './reward.js';
 import { itemLook } from './itemicons.js';
+import { avisoDaFicha } from './fichas.js';
 import * as cofre from './cofre.js';
 
 export const CATS = {
@@ -463,7 +464,12 @@ const V = {
   },
 };
 const hash = (str) => { let h = 0; for (const c of str) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+/* com quem vai (evento com amigos que aceitaram): "Ana" / "Ana e Bia" */
+export const comQuemVai = (it) => { const n = (it?.junto?.pessoas || []).filter((p) => !p.eu && (p.st === 'ok' || p.st === 'dono')).map((p) => String(p.name || '').split(' ')[0]).filter(Boolean); return n.length > 1 ? `${n.slice(0, -1).join(', ')} e ${n[n.length - 1]}` : n[0] || ''; };
+/* aviso com a cara do tipo (cinema, unha, barbearia…) e no gênero da pessoa; null = vale o aviso geral */
+export const fichaAviso = (it, stage, date) => { try { return avisoDaFicha(it, stage, date, { pronome: store.profile?.pronoun || personal.prefs.pronoun || '', hora: it.time ? hm(it.time) : '', com: comQuemVai(it) }); } catch { return null; } };
 function voice(it, stage, date) {
+  { const f = fichaAviso(it, stage, date); if (f) return f.texto + comValor(it); }
   const t = (it.title || '').trim();
   const pool = (V[it.cat] || V.lembrete)[stage] || V.lembrete[stage];
   const s = pool[hash(it.id + date + stage) % pool.length];
@@ -472,7 +478,8 @@ function voice(it, stage, date) {
   const pr = store.profile?.pronoun || personal.prefs.pronoun;
   const G = { lindo: ['lindo', 'linda', 'incrível'], vcmesmo: ['você mesmo', 'você mesma', 'você'], tranquilo: ['tranquilo', 'tranquila', 'em paz'] };
   const gw = (k) => G[k][pr === 'm' ? 0 : pr === 'f' ? 1 : 2];
-  return s.replace(/\{tl\}/g, tl).replace(/\{t\}/g, t).replace(/\{h\}/g, it.time ? hm(it.time) : '').replace(/\{(lindo|vcmesmo|tranquilo)\}/g, (_, k) => gw(k)) + comValor(it);
+  const com = comQuemVai(it);
+  return s.replace(/\{tl\}/g, tl).replace(/\{t\}/g, t).replace(/\{h\}/g, it.time ? hm(it.time) : '').replace(/\{(lindo|vcmesmo|tranquilo)\}/g, (_, k) => gw(k)) + (com && stage !== 'after' ? ` Com ${com} 💛` : '') + comValor(it);
 }
 /* conta com valor: o aviso já diz quanto (" · R$ 1.500") */
 export const comValor = (it) => (Number(it.valor) > 0 ? ` · ${reaisTxt(it.valor)}` : '');
@@ -497,7 +504,7 @@ export function buildPersonalSchedule(now = Date.now()) {
   const t = todayKey();
   const prefs = personal.prefs;
   const out = [];
-  const add = (when, title, body, id, tag, url) => { if (when > now - 60e3) out.push({ id, at: when, title, body, tag, url }); };
+  const add = (when, title, body, id, tag, url, icon) => { if (when > now - 60e3) out.push({ id, at: when, title, body, tag, url, ...(icon ? { icon } : {}) }); };
   const mudos = semAviso(personal.events, t, !!personal.limitado?.()), occ = occurrences(addDays(t, -1), addDays(t, 35)).filter((o) => !mudos.has(o.item.id));
   if (prefs.reminders) {
     for (const { item: it, date, done } of occ) {
@@ -506,11 +513,12 @@ export function buildPersonalSchedule(now = Date.now()) {
       const name = `${c.emoji} ${it.title}`;
       const url = `./#/p/${it.id}/${date}`, tag = `p-${it.id}`;
       const k = (s) => `p-${it.id}-${date}-${s}`;
+      const foto = (it.junto?.pessoas || []).find((p) => !p.eu && p.foto && (p.st === 'ok' || p.st === 'dono'))?.foto; // evento com amigo: a foto dele no aviso
       // conta a pagar: aviso na véspera, às 19h, com o valor (dá tempo de separar o dinheiro)
       if (it.cat === 'pagar' && !ehRemedio(it) && !(Number(it.valor) > 0 && personal.extraAvisos)) add(at(addDays(date, -1), '19:00'), `${c.emoji} Amanhã vence`, `${it.title}${comValor(it)}`, k('v1'), tag, url);
       if (it.cat === 'aniversario') {
-        add(at(addDays(date, -1), '20:00'), 'Amanhã tem aniversário 🎂', `${it.title} — já pensou no presente?`, k('d1'), tag, url);
-        add(at(date, '08:00'), 'Hoje é aniversário 🎂', `${it.title} — não esquece de dar os parabéns!`, k('d0'), tag, url);
+        add(at(addDays(date, -1), '20:00'), 'Amanhã tem aniversário 🎂', `${it.title} — ${fichaAviso(it, 'd1', date)?.texto || 'já pensou no presente?'}`, k('d1'), tag, url);
+        add(at(date, '08:00'), 'Hoje é aniversário 🎂', `${it.title} — ${fichaAviso(it, 'd0', date)?.texto || 'não esquece de dar os parabéns!'}`, k('d0'), tag, url);
       } else if (it.time) {
         const base = at(date, it.time);
         // hábito diário: só na hora; repetição semanal/mensal: 1h antes e na hora; compromisso único: a escada completa
@@ -519,7 +527,8 @@ export function buildPersonalSchedule(now = Date.now()) {
         const stages = it.repeat === 'daily' ? [['m0', 0]] : it.repeat && it.repeat !== 'none' ? [['m60', 60], ['m0', 0]] : [...(many ? [['m60', 60]] : []), ['m30', 30], ['m0', 0], ['after', -45]];
         for (const [stage, min] of stages) {
           if (ehRemedio(it)) { const g = avisoRemedio(stage); add(base - min * 60e3, g.title, g.body, k(stage), tag, url); continue; } // o nome só aparece dentro do app
-          add(base - min * 60e3, comNome(`${c.emoji} ${TITLES[stage]}`, primeiroNome()), voice(it, stage, date), k(stage), tag, url);
+          const fa = fichaAviso(it, stage, date);
+          add(base - min * 60e3, comNome(fa?.titulo || `${c.emoji} ${TITLES[stage]}`, primeiroNome()), voice(it, stage, date), k(stage), tag, url, foto);
         }
       } else if (!prefs.morning) {
         if (ehRemedio(it)) { const g = avisoRemedio(); add(at(date, '08:00'), g.title, g.body, k('d0'), tag, url); continue; }

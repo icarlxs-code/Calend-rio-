@@ -8,6 +8,8 @@ import { itemTile, openPersonalEditor } from './personal.js';
 import { esc, todayKey, addDays, fmtTime, fmtDayLong, diffDays } from '../utils.js';
 import { reaisTxt } from '../frase-conta.js';
 import { capaFilme } from '../filmes.js';
+import { resumoFicha, tipoDe } from '../fichas.js';
+import { rostos, quemVai } from '../juntos.js';
 
 const cor = (it) => (CATS[it.cat] || CATS.lembrete).color;
 const quando = (it, date) => new Date(`${date}T${it.time || '23:59'}:00`).getTime();
@@ -63,11 +65,13 @@ export function openLembrete(id, dataPedida = '') {
         <div class="lv-hero__top">${itemTile(it, 52)}<span class="lv-tag">${esc(c.label)}</span></div>
         <h1 class="lv-t${feito ? ' is-feito' : ''}">${esc(it.title)}</h1>
         <p class="lv-q">${icon('calendar', 15)} ${esc(fmtDayLong(date))}${it.time ? ` · ${fmtTime(it.time)}` : ''}</p>
+        ${it.junto?.pessoas?.length > 1 ? `<div class="lv-jt">${rostos(it.junto.pessoas, 40)}<span><b>${esc(quemVai(it.junto.pessoas) || 'Convite enviado')}</b><small>${it.junto.pessoas.some((p) => p.st === 'pend') ? `${it.junto.pessoas.filter((p) => p.st === 'pend').length} esperando resposta` : 'Os avisos chegam pra todo mundo'}</small></span></div>` : ''}
         <div data-relogio>${feito ? '<div class="lv-cont lv-cont--dia"><b>Feito ✓</b><small>marcado como feito</small></div>' : relogio(it, date)}</div>
       </section>
       ${it.ingresso ? `<section class="lv-ing"><div class="lv-ing__top">${it.ingresso.filme ? capaFilme(it.ingresso.filme, it.ingresso.poster, 'lv-ing__img') : ''}<div><div class="lv-ing__h">${icon('ticket', 16)} Seu ingresso</div>${it.ingresso.filme ? `<b class="lv-ing__f">${esc(it.ingresso.filme)}</b>` : ''}${it.ingresso.local ? `<small class="lv-ing__l">${esc(it.ingresso.local)}</small>` : ''}</div></div>
         <div class="lv-ing__g">${it.ingresso.sala ? `<span><small>Sala</small><b>${esc(it.ingresso.sala)}</b></span>` : ''}${it.ingresso.cadeira ? `<span><small>${(it.ingresso.cadeiras?.length || 1) > 1 ? `${it.ingresso.cadeiras.length} cadeiras` : 'Cadeira'}</small><b>${esc(it.ingresso.cadeira)}</b></span>` : it.ingresso.qtd > 1 ? `<span><small>Ingressos</small><b>${it.ingresso.qtd}</b></span>` : ''}</div>
         ${it.ingresso.codigo ? `<div class="lv-ing__c"><small>Código</small><b>${esc(it.ingresso.codigo)}</b></div>` : ''}</section>` : ''}
+      ${(() => { const R = resumoFicha(it), tp = it.ficha?.tipo ? tipoDe(it.ficha.tipo) : null; return R.length ? `<section class="lv-fx" style="--fx1:${tp.g[0]};--fx2:${tp.g[1]}"><div class="lv-fx__h"><span class="lv-fx__ic">${icon(tp.ic, 16)}</span><b>${esc(tp.nome)}</b></div>${R.map(([l, v]) => `<div class="lv-fx__r"><small>${esc(l)}</small><b>${esc(v)}</b></div>`).join('')}</section>` : ''; })()}
       ${det.length ? `<section class="lv-det">${det.map(([ic, tx]) => `<div>${icon(ic, 17)}<span>${esc(tx)}</span></div>`).join('')}</section>` : ''}
       <button class="btn ${feito ? 'btn--soft' : 'btn--primary'} btn--block lv-ok" data-feito>${icon('check', 18)} ${feito ? 'Desmarcar' : 'Marcar como feito'}</button>
       ${prox.length ? `<h3 class="sd3__h">Próximos lembretes</h3><section class="lv-lista">${prox.map(linhaProx).join('')}</section>` : ''}

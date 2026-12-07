@@ -11,6 +11,7 @@
    midia foto ou áudio de uma mensagem (some junto com ela) */
 export const DIA = 864e5;
 export const parDe = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+import { limpaEvento, quando } from './juntos.js';
 const J = (s, d = null) => { try { return s ? JSON.parse(s) : d; } catch { return d; } };
 
 export function makeSocial(sql, meter = {}) {
@@ -57,7 +58,7 @@ export function makeSocial(sql, meter = {}) {
         const l = lado(c, u), outro = l === 'a' ? c.b : c.a, limpo = Math.max(corte, c['c' + l]);
         const r = q('SELECT * FROM msg WHERE par = ? AND at > ? ORDER BY at DESC LIMIT 1', c.par, limpo)[0];
         const n = q('SELECT COUNT(*) AS n FROM (SELECT 1 FROM msg WHERE par = ? AND at > ? AND de <> ? LIMIT 100)', c.par, Math.max(limpo, c['l' + l]), u)[0].n;
-        return r ? { uid: outro, ult: r.at, meu: r.de === u, tipo: r.tipo, txt: (r.txt || '').slice(0, 90), novas: n, unica: !!(J(r.meta) || {}).unica, visto: c['l' + (l === 'a' ? 'b' : 'a')] >= r.at } : null;
+        return r ? { uid: outro, ult: r.at, meu: r.de === u, tipo: r.tipo, txt: r.tipo === 'evento' ? `📅 ${((J(r.meta) || {}).ev || {}).title || 'Evento'}`.slice(0, 90) : (r.txt || '').slice(0, 90), novas: n, unica: !!(J(r.meta) || {}).unica, visto: c['l' + (l === 'a' ? 'b' : 'a')] >= r.at } : null;
       }).filter(Boolean);
     },
     /** o autor apaga para os dois: some o texto e a mídia na hora */
@@ -263,7 +264,7 @@ export async function socialRoute(c) {
     return [{ ok: !!ok }];
   }
   if (path === '/friends/msg-send') {
-    const tipo = ['txt', 'foto', 'audio', 'story'].includes(body.tipo) ? body.tipo : 'txt', meta = {};
+    const tipo = ['txt', 'foto', 'audio', 'story', 'evento'].includes(body.tipo) ? body.tipo : 'txt', meta = {};
     const txt = texto(body.txt, 1000); let midia = null;
     if (tipo === 'txt' && !txt) return erro('Escreva a mensagem.');
     if (tipo === 'foto') { midia = typeof body.midia === 'string' && body.midia.length < 420000 && FOTO.test(body.midia) ? body.midia : null; if (!midia) return erro('Foto inválida.'); meta.w = Math.max(1, Math.min(4000, Math.round(Number(body.w) || 3))); meta.h = Math.max(1, Math.min(4000, Math.round(Number(body.h) || 4))); }
@@ -285,6 +286,11 @@ export async function socialRoute(c) {
       if (!txt) return erro('Escreva a resposta.');
       meta.st = { owner, id };
     }
+    if (tipo === 'evento') { // um compromisso mandado na conversa ("a gente tem isso aqui, não esquece")
+      const ev = limpaEvento(body.ev), owner = texto(body.owner || meU, 64);
+      if (!ev || (owner !== meU && owner !== com)) return erro('Evento inválido.');
+      meta.ev = { ...ev, owner };
+    }
     if (body.resp && body.resp.id) { const r = S.acha(meU, com, body.resp.at, body.resp.id); if (r && r.tipo !== 'apagada') meta.resp = { id: r.id, at: r.at, de: r.de, tipo: r.tipo, txt: (J(r.meta) || {}).unica ? '' : (r.txt || '').slice(0, 90) }; }
     const r = S.envia(meU, com, { id: novoId(), tipo, txt, meta: Object.keys(meta).length ? meta : null, midia }, now);
     avisa(com, { t: 'msg', de: meU }); avisa(meU, { t: 'eu', com });
@@ -292,7 +298,11 @@ export async function socialRoute(c) {
     if (!(env.VISIVEL && env.VISIVEL(com)) && !(await getL(`mudo:${com}`)).includes(meU) && !org.arq.includes(meU)) {
       if (org.tra.includes(meU)) { await push(com, { title: '🔒 Nova mensagem', body: 'Em uma conversa trancada.', tag: 'msg-trancada', url: './#/privado' }); return [{ ok: true, ...r }]; }
       const n = await nome1();
-      await push(com, { title: n, body: tipo === 'foto' ? '📷 Te mandou uma foto' : tipo === 'audio' ? '🎤 Te mandou um áudio' : tipo === 'story' ? '💬 Respondeu ao seu story' : '💬 Te mandou uma mensagem', tag: `msg-${meU}`, url: `./#/privado/${meU}` });
+      if (tipo === 'evento') {
+        const ev = meta.ev, F = [`📅 ${n} te mandou um evento`, `📌 ${n} quer que você não esqueça`, `⏰ ${n} te lembrou de um compromisso`, `🗓️ Olha o que ${n} te mandou`];
+        let h = 0; for (const ch of ev.id + now) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+        await push(com, { title: F[h % F.length], body: `${ev.title} · ${quando(ev)}${txt ? ` — “${txt.slice(0, 60)}”` : ''}`, tag: `msg-${meU}`, url: `./#/privado/${meU}` });
+      } else await push(com, { title: n, body: tipo === 'foto' ? '📷 Te mandou uma foto' : tipo === 'audio' ? '🎤 Te mandou um áudio' : tipo === 'story' ? '💬 Respondeu ao seu story' : '💬 Te mandou uma mensagem', tag: `msg-${meU}`, url: `./#/privado/${meU}` });
     }
     return [{ ok: true, ...r }];
   }

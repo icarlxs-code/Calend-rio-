@@ -16,6 +16,7 @@ import { muda } from './mensagens.js';
 import { sininho, alive, veste, act, lookAt } from './sininho.js';
 import { roupa } from './roupas.js';
 import { mascotOn } from './mascote.js';
+import { cartaoEvento, escolheEventoPraMandar, pacote, abreEventoMandado, jaTenhoEvento } from './juntos.js';
 
 const som = (f, ...a) => import('./sound.js').then((s) => s[f] && s[f](...a)).catch(() => {});
 const vib = (q) => { try { navigator.vibrate && navigator.vibrate(q); } catch { /* ok */ } };
@@ -65,7 +66,7 @@ export async function openConversa(uid, prev = {}) {
   }
   let quem = D.com.name + (D.com.photo || '');
   const status = () => { const s = $('[data-st]'); if (!s) return; const ch = D.com.name + (D.com.photo || ''); if (ch !== quem) { quem = ch; const b = $('[data-perfil]'); const v = b.querySelector('.stface'); if (v) v.outerHTML = rosto(D.com, 42); b.querySelector('b').textContent = D.com.name; } s.className = Date.now() < digT ? 'is-dig' : online(D.online) ? 'is-on' : ''; s.textContent = Date.now() < digT ? (digV === 'audio' ? 'gravando áudio…' : 'digitando…') : online(D.online) ? 'online agora' : D.online ? `visto há ${desde(D.online)}` : 'some em 24 h'; };
-  const citacao = (m) => `<span class="cit"><b>${m.de === D.com.uid || (!m.meu && m.de !== eu()) ? esc(n1()) : 'Você'}</b><small>${m.unica ? '① ' : ''}${m.tipo === 'foto' ? '📷 Foto' : m.tipo === 'audio' ? '🎤 Áudio' : esc(m.txt || '')}</small></span>`;
+  const citacao = (m) => `<span class="cit"><b>${m.de === D.com.uid || (!m.meu && m.de !== eu()) ? esc(n1()) : 'Você'}</b><small>${m.unica ? '① ' : ''}${m.tipo === 'foto' ? '📷 Foto' : m.tipo === 'audio' ? '🎤 Áudio' : m.tipo === 'evento' ? `📅 ${esc(m.ev?.title || 'Evento')}` : esc(m.txt || '')}</small></span>`;
   const eu = () => store.user?.uid;
   const bolha = (m, i, L) => {
     const ant = L[i - 1], dep = L[i + 1], junto = ant && ant.meu === m.meu && m.at - ant.at < 12e4, fim = !dep || dep.meu !== m.meu || dep.at - m.at >= 12e4;
@@ -75,6 +76,7 @@ export async function openConversa(uid, prev = {}) {
       : m.unica ? `<button type="button" class="bol__um${m.vista ? ' is-vista' : ''}${m.sinal && m.meu ? ' is-sinal' : ''}" ${m.meu || m.vista ? 'disabled' : `data-um="${esc(m.id)}"`}><i>${m.vista ? icon('check', 17) : '1'}</i><span><b>${m.tipo === 'audio' ? 'Áudio' : 'Foto'}</b><small>${m.sinal && m.meu ? '⚠️ Saiu do app com ela aberta' : m.vista ? 'Aberta' : m.meu ? 'Visualização única' : 'Toque para ver uma vez'}</small></span></button>`
       : m.tipo === 'foto' ? `<button type="button" class="bol__foto${bl ? ' is-borrada' : ''}" style="aspect-ratio:${m.w || 3}/${m.h || 4}" data-abre="${esc(m.id)}"><span class="bol__carga"></span>${bl ? `<em>${icon('eyeoff', 20)} Toque para ver</em>` : ''}</button>${m.txt ? `<p>${esc(m.txt)}</p>` : ''}`
       : m.tipo === 'audio' ? `<span class="bol__audio" data-audio="${esc(m.id)}"><button type="button" class="bol__play" aria-label="Tocar áudio">${ICO.toca(22)}</button><span class="bol__onda" data-onda>${(m.onda || []).map((h) => `<i style="--h:${Math.max(10, +h || 0)}%"></i>`).join('')}</span><small data-dur>${Math.floor(m.dur / 60)}:${String(Math.round(m.dur % 60)).padStart(2, '0')}</small><button type="button" class="bol__vel" data-vel aria-label="Velocidade">1x</button></span>`
+      : m.tipo === 'evento' && m.ev ? `<button type="button" class="bol__ev" data-ev="${esc(m.id)}">${cartaoEvento(m.ev, { poster: true })}<span class="bol__evb">${jaTenhoEvento(m.ev) ? `${icon('eye', 14)} Abrir` : `${icon('calendar', 14)} Ver e pôr na agenda`}</span></button>${m.txt ? `<p>${esc(m.txt)}</p>` : ''}`
       : m.tipo === 'story' ? `<button type="button" class="bol__story" data-story="${esc(m.st?.id || '')}" data-dono="${esc(m.st?.owner || '')}"><span class="bol__mini"></span><small>${m.meu ? `Você respondeu ao story de ${esc(n1())}` : 'Respondeu ao seu story'}</small></button><p class="${/^\p{Extended_Pictographic}/u.test(m.txt) && m.txt.length <= 4 ? 'is-emo' : ''}">${esc(m.txt)}</p>`
       : `<p class="${/^(\p{Extended_Pictographic}️?){1,3}$/u.test(m.txt) ? 'is-emo' : ''}">${esc(m.txt)}</p>`;
     const dia = !ant || new Date(ant.at).getDate() !== new Date(m.at).getDate() ? `<div class="conv__dia"><span>${new Date(m.at).getDate() === new Date().getDate() ? 'Hoje' : 'Ontem'}</span></div>` : '';
@@ -235,6 +237,12 @@ export async function openConversa(uid, prev = {}) {
     inp.onkeydown = (e) => { if (e.key === 'Escape') fecha(); };
   }
   const bate = (m) => { if (!acha) return false; const t = `${m.txt || ''}`.toLowerCase(); return t.includes(acha.toLowerCase()); };
+  /* evento da agenda na conversa. Se o evento é de outra pessoa (cópia de um convite de terceiro), vai como meu */
+  function mandaEvento(it) {
+    const j = it.junto, dono = j?.owner && j.owner !== eu() && j.owner === uid ? uid : eu();
+    const ev = dono === uid ? { ...pacote(it), id: j.id } : pacote(it);
+    envia({ tipo: 'evento', ev, owner: dono }, { ev: { ...ev, owner: dono } });
+  }
   function anexos() {
     const s2 = openSheet({ className: 'sheet--actions', html: `<div class="phm"><div class="phm__head"><b>Enviar</b><small>para ${esc(n1())}</small></div>
       <div class="phm__grp">
@@ -242,10 +250,12 @@ export async function openConversa(uid, prev = {}) {
         <button class="phm__row" data-o="camera"><span class="phm__ic is-cam">${icon('camera', 21)}</span><span class="phm__t"><b>Tirar foto agora</b><small>abre a câmera</small></span></button>
         ${podeUnica() ? `<button class="phm__row" data-o="unica"><span class="phm__ic is-cam">${icon('eye', 21)}</span><span class="phm__t"><b>Foto de uma vez só</b><small>some depois de ver</small></span></button>` : ''}
         <button class="phm__row" data-o="audio"><span class="phm__ic is-cam">${icon('mic', 21)}</span><span class="phm__t"><b>Gravar áudio</b><small>até 1 minuto e meio</small></span></button>
+        <button class="phm__row" data-o="evento"><span class="phm__ic is-ev">${icon('calendar', 21)}</span><span class="phm__t"><b>Um evento da agenda</b><small>pra ${esc(n1())} não esquecer</small></span></button>
       </div></div>`,
     onMount: (x) => x.el.querySelectorAll('[data-o]').forEach((b) => (b.onclick = () => {
       const o = b.dataset.o; s2.close();
       if (o === 'audio') return setTimeout(gravar, 120);
+      if (o === 'evento') return setTimeout(() => escolheEventoPraMandar(mandaEvento), 120);
       const inp = $('[data-foto]'); if (!inp) return;
       inp.dataset.unica = o === 'unica' ? '1' : '';
       if (o === 'camera') inp.setAttribute('capture', 'environment'); else inp.removeAttribute('capture');
@@ -305,6 +315,7 @@ export async function openConversa(uid, prev = {}) {
       if (e.target.closest('[data-sms]')) { const msm = todas().find((x) => x.id === e.target.closest('[data-sms]').dataset.sms); if (msm) { abreSMS(msm.txt); toast('Abri o SMS. A mensagem também sobe no Lembra quando a internet voltar.', { ms: 6000 }); } return; }
       if (e.target.closest('[data-um]')) return abreUm(m);
       const ft = e.target.closest('[data-abre]'); if (ft) { if (ft.classList.contains('is-borrada')) { abertas.add(m.id); return pinta(true); } const i = ft.querySelector('img'); if (i) abreFoto(i.src); return; }
+      if (e.target.closest('[data-ev]') && m.ev) return abreEventoMandado(m.ev, n1());
       const st = e.target.closest('[data-story]'); if (st) { import('./stories.js').then((S) => S.openViewer(st.dataset.dono, null, st.dataset.story)); return; }
       if (Date.now() - ult < 320 && ultId === m.id) { ult = 0; return reage(m, '❤️'); } ult = Date.now(); ultId = m.id;
     });

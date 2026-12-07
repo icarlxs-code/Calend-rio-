@@ -1,16 +1,16 @@
 {
-  "version": "2.66.5",
-  "date": "2026-12-06",
+  "version": "2.67.0",
+  "date": "2026-12-07",
   "min": "2.58.5",
-  "title": "Lembrete organizado e filmes em cartaz",
+  "title": "Perguntas por atividade, cinema com sessões e eventos com amigos",
   "notes": [
-    "Valor vira R$ enquanto digita e pergunta se desconta do Financeiro",
-    "Cartazes de filmes rolam de lado",
-    "Ingresso de cinema organizado: quantidade de ingressos e a cadeira de cada pessoa",
-    "Tocar na notificação abre o lembrete organizado: cor, quanto falta (h, min e s) e os próximos",
-    "Ingresso guardado: filme, cinema, sala, cadeira e código",
-    "Filmes em cartaz de verdade, com cartaz, para escolher",
-    "Comemorações animadas: remédio tomado, hábito feito, evento salvo, conta paga (antes do prazo, em dia ou atrasada), dinheiro recebido, Papanicolau e cuidados em dia, e menstruação no seu ritmo.",
-    "Menstruação atrasada: um aviso gentil, uma vez por dia, só dentro do app."
+    "Perguntas opcionais por atividade (32 tipos): cabelo, barbearia, unha, sobrancelha, massagem, estética, dentista, médico, academia, aniversário, viagem, prova e muito mais",
+    "Avisos que usam suas respostas e falam com você no masculino ou feminino: “Falta meia hora pra você fazer aquele corte lindo”, “Francesinha ou só uma base?”",
+    "Cinema: busca de cinemas por pedaço do nome (“parque”, “parque campo grande”), com a rede (Kinoplex, UCI, Cinemark…) e a cidade",
+    "Cinema: escolhendo cinema e filme, aparecem as sessões com a sala; um toque preenche dia, hora e sala",
+    "Cinema: o topo não quebra mais ao rolar a página com a cor do cartaz",
+    "Eventos com amigos: marque um amigo, ele recebe o convite, aceita e os dois recebem os avisos juntos, com as fotos",
+    "Perfil do amigo: “Vocês juntos” mostra o que já fizeram e o que está marcado",
+    "Conversa privada: mande um evento da agenda; o amigo toca e põe na agenda dele"
   ]
 }

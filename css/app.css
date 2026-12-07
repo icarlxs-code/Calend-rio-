@@ -5242,3 +5242,136 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .sheet:has(> .ing-tom.is-on) .sheet__inner, .sheet:has(> .ing-tom.is-on) .sheet__head, .sheet:has(> .ing-tom.is-on) .sheet__grab { background: transparent; }
 .sheet:has(> .ing-tom.is-on) .ping__r, .sheet:has(> .ing-tom.is-on) .ping .pfsel, .sheet:has(> .ing-tom.is-on) .levar__c, .sheet:has(> .ing-tom.is-on) .form .input { background: color-mix(in srgb, var(--surface) 78%, transparent); }
 @media (prefers-reduced-motion: reduce) { .ing-tom { transition: none; } }
+
+/* ===================== Ficha do compromisso (cabelo, unha, cinema, aniversário…) ===================== */
+.pfx { --fx1: #FF7A1A; --fx2: #FF4D6D; gap: 0; border-radius: 18px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--fx1) 26%, var(--line)); overflow: hidden; }
+.pfx[hidden] { display: none; }
+.pfx__h { display: flex; align-items: center; gap: 10px; padding: 12px 12px 10px 14px; background: linear-gradient(120deg, color-mix(in srgb, var(--fx1) 13%, transparent), color-mix(in srgb, var(--fx2) 7%, transparent)); }
+.pfx__ic { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--fx1), var(--fx2)); box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--fx1) 70%, transparent); }
+.pfx__t { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.pfx__t b { font-size: 15px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pfx__t small { font-size: 12px; color: var(--text-3); }
+.pfx__x { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text-2); cursor: pointer; }
+.pfx__c { display: grid; gap: 14px; padding: 12px 14px 14px; }
+.pfx__f { display: grid; gap: 7px; min-width: 0; }
+.pfx__l { font-size: 13px; font-weight: 700; color: var(--text-2); }
+.pfx__l em { font-style: normal; font-weight: 600; color: var(--text-3); font-size: 11.5px; margin-left: 4px; }
+.pfx__ops { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.pfx__o { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; max-width: 100%; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); color: var(--text); font: 600 13.5px/1.2 var(--font-body, inherit); cursor: pointer; transition: background .15s, border-color .15s, transform .12s; overflow-wrap: anywhere; text-align: left; }
+.pfx__o:active { transform: scale(.96); }
+.pfx__o.is-on { border-color: transparent; color: #fff; background: linear-gradient(135deg, var(--fx1), var(--fx2)); }
+.pfx__o svg { flex: none; }
+.pfx__f--num { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.pfx__num { display: inline-flex; align-items: center; gap: 4px; padding: 3px; border-radius: 999px; background: var(--surface-2); }
+.pfx__num button { width: 32px; height: 32px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); cursor: pointer; }
+.pfx__num b { min-width: 34px; text-align: center; font-size: 15px; color: var(--text); font-variant-numeric: tabular-nums; }
+.pfx__in { min-height: 42px; }
+
+/* busca de cinema (Kinoplex, UCI, Cinemark…) e sessões */
+.pcine, .pses-box { display: grid; gap: 6px; margin-top: 8px; padding: 8px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); min-width: 0; }
+.pcine[hidden], .pses-box[hidden] { display: none; }
+.pcine__h { margin: 2px 4px; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--text-3); }
+.pcine__vazio { margin: 4px; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); }
+.pcine__it { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; padding: 9px 10px; border-radius: 12px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.pcine__it:hover, .pcine__it:focus-visible { background: var(--surface-2); }
+.pcine__rede { flex: none; min-width: 64px; max-width: 92px; padding: 5px 7px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent); font: 800 11px/1.1 var(--font-body, inherit); text-align: center; text-transform: uppercase; letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pcine__rede--sem { display: grid; place-items: center; min-width: 34px; width: 34px; height: 26px; color: var(--text-3); background: var(--surface-2); }
+.pcine__t { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.pcine__t b { font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pcine__t small { font-size: 12px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pses { display: grid; gap: 6px; padding: 4px; }
+.pses > b { font-size: 13px; color: var(--text); }
+.pses__hs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; overscroll-behavior-x: contain; }
+.pses__hs::-webkit-scrollbar { display: none; }
+.pses__h { flex: none; display: grid; gap: 1px; min-width: 64px; padding: 7px 10px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface); color: var(--text); font: inherit; text-align: center; cursor: pointer; }
+.pses__h b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.pses__h small { font-size: 10.5px; color: var(--text-3); white-space: nowrap; }
+.pses__h.is-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+
+/* quem vai com você */
+.pjt { gap: 8px; padding: 12px 14px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); }
+.pjt__h { display: flex; align-items: center; gap: 8px; color: var(--text); }
+.pjt__h svg { color: var(--accent); }
+.pjt__h b { font-size: 15px; }
+.pjt__h small { margin-left: auto; font-size: 12px; color: var(--text-3); }
+.pjt__lista { display: grid; gap: 6px; }
+.pjt__lista:empty { display: none; }
+.pjt__p { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 6px 6px 6px 8px; border-radius: 14px; background: var(--surface-2); }
+.pjt__p > span:not(.stface) { flex: 1; min-width: 0; display: grid; }
+.pjt__p b { font-size: 14px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pjt__p small { font-size: 12px; color: var(--text-3); }
+.pjt__x { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 0; display: grid; place-items: center; background: transparent; color: var(--text-3); cursor: pointer; }
+.pjt__add { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; border-radius: 12px; border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, var(--line-2)); background: transparent; color: var(--accent); font: 700 14px/1 var(--font-body, inherit); cursor: pointer; }
+.pjt__dica { margin: 0; font-size: 12.5px; color: var(--text-3); }
+.pjt__dica[hidden] { display: none; }
+.input.is-trava { opacity: .75; background: var(--surface-2); }
+
+/* fotos lado a lado */
+.jrostos { display: inline-flex; align-items: center; flex: none; }
+.jrostos__i { display: inline-flex; border-radius: 50%; box-shadow: 0 0 0 2px var(--surface); }
+.jrostos__i + .jrostos__i { margin-left: calc(var(--s) * -.32); }
+.jrostos__i.is-pend { opacity: .55; }
+.jrostos__i.is-nao { opacity: .3; filter: grayscale(1); }
+.jrostos__mais { margin-left: 4px; font-size: 12px; font-weight: 800; color: var(--text-2); }
+
+/* cartão do evento (convite, privado, lista) */
+.jcard { display: flex; align-items: center; gap: 12px; min-width: 0; width: 100%; padding: 10px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); color: var(--text); text-align: left; }
+.jcard__capa { flex: none; width: 52px; height: 74px; border-radius: 10px; object-fit: cover; background: var(--surface-2); }
+.jcard__ic { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.jcard__t { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.jcard__t b { font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.jcard__t small { display: flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--text-2); min-width: 0; }
+.jcard__t small svg { flex: none; color: var(--text-3); }
+.jcard__p { margin-top: 4px; }
+.jlista__it { display: block; width: 100%; margin: 0 0 8px; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; text-align: left; }
+.jconv__box { display: grid; gap: 12px; }
+.jconv__dono { display: grid; justify-items: center; gap: 8px; text-align: center; }
+.jconv__dono p, .jconv__de { margin: 0; font-size: 17px; color: var(--text); text-align: center; }
+.jconv__box .btn--block { width: 100%; }
+
+/* faixa de convites no Pessoal */
+.jfaixa { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 12px; padding: 10px 12px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.jfaixa > span:not(.stface) { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.jfaixa b { font-size: 15px; }
+.jfaixa small { font-size: 12.5px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jfaixa em { flex: none; font-style: normal; font-weight: 800; font-size: 13px; color: #fff; background: var(--accent); padding: 7px 12px; border-radius: 999px; }
+
+/* escolher amigos */
+.jpick { display: grid; gap: 8px; }
+.jpick [data-lista] { display: grid; gap: 6px; }
+.jpick__it { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px 8px 8px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.jpick__it b { flex: 1; min-width: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jpick__it i { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--line-2); color: #fff; }
+.jpick__it.is-on { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.jpick__it.is-on i { border-color: var(--accent); background: var(--accent); }
+
+/* perfil do amigo: vocês juntos */
+.jcom { display: grid; gap: 10px; margin: 18px 0 6px; padding: 14px; border-radius: 20px; background: var(--fx-card, var(--surface)); border: 1px solid var(--line); text-align: left; }
+.jcom h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 16px; color: var(--text); }
+.jcom h3 svg { color: var(--accent); }
+.jcom .fhelp { margin: 0; }
+.jcom__n { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.jcom__n span { display: grid; justify-items: center; gap: 2px; padding: 10px 4px; border-radius: 14px; background: var(--surface-2); }
+.jcom__n b { font-size: 22px; color: var(--text); font-variant-numeric: tabular-nums; }
+.jcom__n small { font-size: 11.5px; color: var(--text-3); text-align: center; }
+.jcom__it { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 4px 2px; }
+.jcom__it span { flex: none; width: 30px; text-align: center; font-size: 18px; }
+.jcom__it b { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jcom__it small { flex: none; font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+/* tela do lembrete: quem vai + detalhes da ficha */
+.lv-jt { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; min-width: 0; }
+.lv-jt > span:not(.jrostos) { min-width: 0; display: grid; gap: 1px; }
+.lv-jt b { font-size: 15px; color: var(--text); }
+.lv-jt small { font-size: 12.5px; color: var(--text-2); }
+.lv-fx { display: grid; gap: 0; padding: 4px 14px 6px; border-radius: 18px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--fx1, var(--accent)) 25%, var(--line)); }
+.lv-fx__h { display: flex; align-items: center; gap: 8px; padding: 10px 0 6px; }
+.lv-fx__h b { font-size: 14px; color: var(--text); }
+.lv-fx__ic { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--fx1, var(--accent)), var(--fx2, var(--accent))); }
+.lv-fx__r { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); min-width: 0; }
+.lv-fx__r small { flex: none; font-size: 13px; color: var(--text-3); }
+.lv-fx__r b { min-width: 0; font-size: 14px; font-weight: 600; color: var(--text); text-align: right; overflow-wrap: anywhere; }
+
+/* Anotar com a cor do filme: o topo fica fosco por cima do que rola (nada aparece "atravessado" atrás do título) */
+.sheet:has(> .ing-tom.is-on) .sheet__head { background: color-mix(in srgb, var(--bg) 64%, transparent); -webkit-backdrop-filter: saturate(1.5) blur(16px); backdrop-filter: saturate(1.5) blur(16px); }
+.sheet:has(> .ing-tom.is-on) .sheet__inner { overscroll-behavior-y: none; }

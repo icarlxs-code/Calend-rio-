@@ -6,12 +6,14 @@
    Dados guardados num Durable Object com SQLite (veja entry.js e kvsql.js): chaves VAPID, aparelhos,
    listas de lembretes e a fila do relógio. O código usa a mesma interface do KV (env.CAL). */
 import { filmesEmCartaz } from './filmes.js';
+import { buscaCinemas, sessoesDoCinema, aqueceCinemas } from './cinemas.js';
 import { purgaLixeira } from './lixeira.js';
 import { limpaVida } from '../../js/vida.js';
 import { porTime as porTimeApp } from '../../functions/times.js';
 import { escondeNome } from '../../functions/remedios-lista.js';
 import { loteDiario } from './lote.js';
 import { socialRoute } from './social.js';
+import { juntosRoute } from './juntos.js';
 import { staffRoute, pode } from './staff.js';
 import { generateVapid, sendPush } from './webpush.js';
 import { verifyIdToken } from './auth.js';
@@ -303,7 +305,7 @@ async function joinedProof(env, token, owner, uid) {
 }
 
 /* Limite de pedidos por minuto (por pessoa e por rota). Protege contra abuso e contra derrubar o servidor. */
-const LIMITS = { '/friends/achar': 20, '/friends/id': 15, '/futebol': 20, '/admin/grant': 30, '/admin/nudge-update': 20, '/log': 10, '/notify': 60, '/schedule': 30, '/personal': 30, '/frase-queixa': 20, '/coach': 20, '/ask': 15, '/desabafo': 8, '/saude/ia': 10, '/saude/entender': 6, '/notif/diario': 20, '/fala': 20, '/tidy': 20, '/billing/checkout': 8, '/billing/portal': 8, '/billing/store-verify': 10, '/billing/trial': 5, '/subscribe': 10, '/unsubscribe': 10, '/test': 6, '/coach-test': 4, '/pnudge-test': 4, '/account/delete': 3, '/share/sync': 20, '/seen': 20, '/support/send': 10, '/support/thread': 30, '/support/inbox': 30, '/support/reply': 30, '/rank/act': 40, '/rank/board': 20, '/rank/admin': 20, '/friends/link': 10, '/friends/open': 20, '/friends/answer': 30, '/friends/remove': 20, '/friends/card': 10, '/friends/list': 30, '/friends/story-post': 6, '/friends/story-delete': 10, '/friends/stories': 30, '/friends/story-view': 90, '/friends/story-viewers': 20, '/friends/story-like': 60, '/friends/story-comment': 15, '/friends/story-comments': 60, '/friends/story-comment-del': 30, '/friends/story-repost': 6, '/friends/msg-send': 40, '/friends/msg-list': 60, '/friends/msg-media': 90, '/friends/msg-react': 60, '/friends/msg-del': 30, '/friends/convs': 40, '/friends/visit': 30, '/friends/visitors': 20, '/friends/visibilidade': 20, '/prefs/notif': 20, '/conta/unico': 20, '/futebol/noticia': 30, '/musica/busca': 40, '/musica/trecho': 60, '/notif/abriu': 60, '/friends/report': 10, '/friends/block': 10, '/friends/public': 60, '/friends/request': 15, '/friends/contacts': 4, '/friends/suggest': 20, '/friends/email': 15, '/friends/perto': 10, '/friends/close': 30, '/friends/dismiss': 30, '/friends/ping': 40, '/staff/me': 30, '/staff/list': 20, '/staff/set': 20, '/staff/remove': 20, '/staff/metrics': 20, '/staff/reports': 20, '/staff/report-action': 30, '/lb/report': 20, '/lb/board': 40 };
+const LIMITS = { '/friends/achar': 20, '/friends/id': 15, '/futebol': 20, '/admin/grant': 30, '/admin/nudge-update': 20, '/log': 10, '/notify': 60, '/schedule': 30, '/personal': 30, '/frase-queixa': 20, '/coach': 20, '/ask': 15, '/desabafo': 8, '/saude/ia': 10, '/saude/entender': 6, '/notif/diario': 20, '/fala': 20, '/tidy': 20, '/billing/checkout': 8, '/billing/portal': 8, '/billing/store-verify': 10, '/billing/trial': 5, '/subscribe': 10, '/unsubscribe': 10, '/test': 6, '/coach-test': 4, '/pnudge-test': 4, '/account/delete': 3, '/share/sync': 20, '/seen': 20, '/support/send': 10, '/support/thread': 30, '/support/inbox': 30, '/support/reply': 30, '/rank/act': 40, '/rank/board': 20, '/rank/admin': 20, '/friends/link': 10, '/friends/open': 20, '/friends/answer': 30, '/friends/remove': 20, '/friends/card': 10, '/friends/list': 30, '/friends/story-post': 6, '/friends/story-delete': 10, '/friends/stories': 30, '/friends/story-view': 90, '/friends/story-viewers': 20, '/friends/story-like': 60, '/friends/story-comment': 15, '/friends/story-comments': 60, '/friends/story-comment-del': 30, '/friends/story-repost': 6, '/friends/msg-send': 40, '/friends/msg-list': 60, '/friends/msg-media': 90, '/friends/msg-react': 60, '/friends/msg-del': 30, '/friends/convs': 40, '/friends/visit': 30, '/friends/visitors': 20, '/friends/visibilidade': 20, '/prefs/notif': 20, '/conta/unico': 20, '/futebol/noticia': 30, '/musica/busca': 40, '/musica/trecho': 60, '/notif/abriu': 60, '/friends/report': 10, '/friends/block': 10, '/friends/public': 60, '/friends/request': 15, '/friends/contacts': 4, '/friends/suggest': 20, '/friends/email': 15, '/friends/perto': 10, '/friends/close': 30, '/friends/dismiss': 30, '/friends/ping': 40, '/friends/junto-convidar': 20, '/friends/junto-responder': 30, '/friends/junto-cancelar': 20, '/friends/junto-ver': 60, '/friends/junto-lista': 30, '/friends/junto-com': 30, '/staff/me': 30, '/staff/list': 20, '/staff/set': 20, '/staff/remove': 20, '/staff/metrics': 20, '/staff/reports': 20, '/staff/report-action': 30, '/lb/report': 20, '/lb/board': 40 };
 const hits = new Map();
 export function tooMany(key, max, now = Date.now()) {
   const h = hits.get(key);
@@ -330,6 +332,18 @@ async function handle(req, env) {
     return new Response(r.body, { headers: { 'content-type': r.headers.get('content-type'), 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=86400' } });
   }
   if (url.pathname === '/public/filmes') return reply(env, req, await filmesEmCartaz(env));
+  // público: cinemas do Brasil (Ingresso.com), com busca inteligente ("parque campo grande" → Parque Shopping Campo Grande)
+  if (url.pathname === '/public/cinemas') return reply(env, req, await buscaCinemas(env, { q: url.searchParams.get('q') || '', cidade: url.searchParams.get('cidade') || '', uf: url.searchParams.get('uf') || '' }));
+  if (url.pathname === '/public/sessoes') return reply(env, req, await sessoesDoCinema(env, { cid: url.searchParams.get('cid') || '', tid: url.searchParams.get('tid') || '', filme: url.searchParams.get('filme') || '' }));
+  // foto de quem convidou, para a notificação do convite (link secreto que some em 30 dias)
+  if (url.pathname.startsWith('/public/rosto/')) {
+    const tok = url.pathname.slice(14);
+    const u = /^[a-z2-9]{18}$/.test(tok) ? await env.CAL.get(`rosto:${tok}`) : null;
+    const c = u ? await env.CAL.get(`card:${u}`, 'json') : null, m = /^data:(image\/(?:png|jpe?g|webp));base64,([A-Za-z0-9+/=]+)$/.exec(c?.photo || '');
+    if (!m) return new Response('sem foto', { status: 404 });
+    const bin = Uint8Array.from(atob(m[2]), (ch) => ch.charCodeAt(0));
+    return new Response(bin, { headers: { 'content-type': m[1], 'cache-control': 'public, max-age=86400', 'access-control-allow-origin': '*' } });
+  }
   if (url.pathname === '/public/founders') return reply(env, req, { left: Math.max(0, 200 - Number(await env.CAL.get('founders-count') || 0)), max: 200 });
   // Abre o lembrete direto na tela "Adicionar ao Calendário" do iPhone (sem menu de apps)
   if (url.pathname === '/ics' && req.method === 'POST') {
@@ -768,6 +782,9 @@ async function handle(req, env) {
     // curtir, comentar, repostar e conversas privadas
     const soc = await socialRoute({ env, meU, path: url.pathname, body, now, getL, cardOf, isFriend, vivos, memberOf, dormindo, send: (m, msg) => sendToMember(env, m, msg) });
     if (soc) return reply(env, req, soc[0], soc[1] || 200);
+    // eventos com amigos (convite, aceitar, avisos juntos, o que já fizeram juntos)
+    const jun = await juntosRoute({ env, meU, path: url.pathname, body, now, getL, cardOf, isFriend, memberOf, url: req.url, send: (m, msg) => sendToMember(env, m, msg) });
+    if (jun) return reply(env, req, jun[0], jun[1] || 200);
     if (url.pathname === '/friends/story-post') {
       const photo = typeof body.photo === 'string' && body.photo.length < 420000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(body.photo) ? body.photo : null;
       if (!photo) return reply(env, req, { error: 'Foto inválida. Tire a foto pela câmera do app.' }, 400);
@@ -1208,7 +1225,7 @@ async function handle(req, env) {
   if (url.pathname === '/personal') {
     const items = (Array.isArray(body.items) ? body.items : []).slice(0, 300)
       .filter((it) => it && typeof it.at === 'number')
-      .map((it) => ({ id: clean(it.id, 120), at: it.at, title: clean(it.title, 80), body: clean(it.body, 200), tag: clean(it.tag, 80), url: appUrl(it.url) }));
+      .map((it) => ({ id: clean(it.id, 120), at: it.at, title: clean(it.title, 80), body: clean(it.body, 200), tag: clean(it.tag, 80), url: appUrl(it.url), ...(typeof it.icon === 'string' && it.icon.startsWith(`${url.origin}/public/rosto/`) && it.icon.length < 140 ? { icon: it.icon } : {}) }));
     const prevItems = await env.CAL.get(`pitems:${me.id}`);
     if (prevItems !== JSON.stringify(items)) {
       await env.CAL.put(`pitems:${me.id}`, JSON.stringify(items));
@@ -1401,6 +1418,7 @@ export async function cronTick(env, { now = Date.now(), meter = { pushes: 0 }, m
     await safe('vitalício (quem ganhou antes da surpresa)', vipMigrate(env, (uid) => vipNotify(env, uid)));
     await safe('vitalício (numeração sem buracos)', vipCompacta(env));
     await safe('lixeira', purgaLixeira(env, now));
+    await safe('cinemas do Brasil', aqueceCinemas(env));
     await safe('lote de frases', loteDiario(env, now));
     await safe('futebol', rodaFutebol(env, now, send));
     await safe('futebol ao vivo', rodaAoVivo(env, now, send));
