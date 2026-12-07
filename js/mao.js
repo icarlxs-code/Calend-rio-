@@ -167,7 +167,7 @@ export function pegaNoPunho(k, { vira = false, pop = 1 } = {}) {
 }
 /* cabo em pé (guarda-chuva, microfone, bandeira…) e copo: mão em C, o cabo passa ENTRE o polegar e os dedos;
    alça (mala, sacola): punho fechado por cima da alça */
-export const formaDaPega = (P) => (P && P.tipo === 'alca' ? 'alca' : 'copo');
+export const formaDaPega = (P) => (!P ? 'copo' : P.tipo === 'alca' ? 'alca' : P.tipo === 'haste' ? 'segura' : 'copo');
 export const betaDe = (k) => beta(FORMAS[k]);
 /** grossura do punho do recorte (`e`), em unidades do desenho: o antebraço afina até ela para a emenda sumir */
 export const grossuraPunho = (k) => ((FORMAS[k] && FORMAS[k].e) || 100) * ESC;

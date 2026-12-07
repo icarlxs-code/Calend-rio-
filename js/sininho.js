@@ -333,7 +333,7 @@ class Rig {
     const f = this.forma && this.forma[side];
     if (f && this.t < f[1]) return f[0];
     if (this.mood === 'bravo') return 'soco';
-    return pose === 'cima' ? 'aberta' : pose === 'aberto' ? 'oi' : 'relax';
+    return pose === 'cima' ? 'aberta' : 'oi'; // solta ao lado do corpo: mão reta de lado (polegar pro corpo), nunca a palma virada pra fora
   }
   maoGesto(side, k, dur) { this.forma = this.forma || {}; this.forma[side] = [k, this.t + dur]; }
   /* troca de forma com um "estalinho" (a mão encolhe um tiquinho e volta), em vez de sumir e aparecer */
@@ -466,8 +466,8 @@ class Rig {
       this.at(2, () => { s.happy.t = h0; this.setMouth(m0); s.bY.t = e.brow[2]; });
       this.next.idle = this.t + 2.6; this.loopAt = Math.max(this.loopAt, this.t + 2.6);
     } else if (name === 'soco') {                                 // "isso!": puxa o braço com vontade, duas vezes, e pisca
-      const back = opt.volta || e.arms, m0 = this.mouth, h0 = e.happy;
-      this.arms([back[0], back[1], 'cima', 12]); this.maoGesto('r', 'soco', 1.4); // punho do lado da cabeça (nunca na frente do rosto) s.sq.t = -0.06; s.lean.t = 3; s.bY.t = (e.brow[2] || 0) - 10;
+      const back = opt.volta || e.arms, m0 = this.mouth, h0 = e.happy; // punho do lado da cabeça (nunca na frente do rosto)
+      this.arms([back[0], back[1], 'cima', 12]); this.maoGesto('r', 'soco', 1.4); s.sq.t = -0.06; s.lean.t = 3; s.bY.t = (e.brow[2] || 0) - 10;
       [0.24, 0.66].forEach((b) => { this.at(b, () => { s.sq.t = 0.11; s.lean.t = -4; s.aR.t = 26; s.by.t = 8; this.setMouth('riso'); s.happy.t = 1; }); this.at(b + 0.17, () => { s.sq.t = -0.07; s.lean.t = 3; s.aR.t = 6; s.by.t = -36; }); this.at(b + 0.32, () => { s.by.t = 0; s.sq.t = 0; }); });
       this.at(1.1, () => { s.wR.t = 1; s.happy.t = h0; }); this.at(1.5, () => { s.wR.t = 0; });
       this.at(1.35, () => { this.arms(back); s.lean.t = e.lean || 0; }); this.at(1.8, () => { this.setMouth(m0); s.bY.t = e.brow[2]; });
@@ -825,6 +825,12 @@ class Rig {
         const luzW = this.luz && this.luz.dir ? this.luz.dir : [-0.6, -0.8], luz = [Math.cos(-ar) * luzW[0] - Math.sin(-ar) * luzW[1], Math.sin(-ar) * luzW[0] + Math.cos(-ar) * luzW[1]];
         if (pp0) {
           let wx0 = (pp0[0] - ax) * w, wy0 = (pp0[1] - ay) * h;
+          // braço em DESCANSO: a mão fica pendurada ao lado do corpo, por fora da barriga do sino (não espetada pra fora)
+          const descanso = this.maosNovas && !pm && pose === 'baixo' && !(st && st.livre) && !(this.forma && this.forma[side] && this.forma[side][1] > this.t);
+          if (descanso) {
+            const [hx, hy] = side === 'l' ? [548, 838] : [1412, 838], ox = px + dobra(py), dx = hx - ox, dy = hy - py, c0 = Math.cos(-ar), s0 = Math.sin(-ar);
+            wx0 = c0 * dx - s0 * dy; wy0 = s0 * dx + c0 * dy; const dl = Math.hypot(wx0, wy0) || 1; wx0 -= wx0 / dl * 30; wy0 -= wy0 / dl * 30;
+          }
           if (this.maosNovas) [wx0, wy0] = this.alvoMao(side, wx0, wy0); // a mão desliza até a pose nova, em arco (não passa por dentro do ombro)
           const fora = (Math.cos(ar) * -wy0 - Math.sin(ar) * wx0) * (side === 'l' ? -1 : 1) > 0 ? 1 : -1; // a curvinha do braço vai para fora do corpo
           const P0 = pm ? pegaDe(mao) : null, kf = pm ? formaDaPega(P0) : this.formaDe(side, pose);
@@ -843,25 +849,42 @@ class Rig {
             if (front === 'lado') (this.raiz || (this.raiz = {}))[side] = [g.getTransform(), Ex, Ey, Ax, Ay];
             const pop = this.popDe(side, kf), vira = side === 'r'; // o desenho é a mão DIREITA do boneco (lado esquerdo da tela, ele está de frente); a outra é o espelho
             // ângulo da mão primeiro: o antebraço chega no punho JÁ nessa direção (sem quina na emenda) e afina até a grossura do recorte
+            const haste = !!(pm && P0.tipo === 'haste');
             let ga = base + (!pm && st && st.livre ? st.psi : 0), th = 0, b = 0;
-            if (pm) {
+            if (descanso) {
+              // braço solto ao lado do corpo: a mão pende para baixo (dedos pro chão, polegar virado pro corpo)
+              const alvo = Math.PI / 2 + (side === 'l' ? 0.1 : -0.1) - ar;
+              let dg = Math.atan2(Math.sin(alvo - base), Math.cos(alvo - base)); dg = Math.max(-0.7, Math.min(0.7, dg)); ga = base + dg;
+            } else if (haste) {
+              // CABO EM PÉ (guarda-chuva, microfone, bandeira…): mão FECHADA em volta do cabo, o cabo segue a linha do
+              // antebraço e sai de dentro do punho (por cima dos dedos); o gancho/ponta de baixo fica escondido na mão
+              th = st ? st.a : inclDe(P0, this.t);
+              const alvo = th - Math.PI / 2 - ar;
+              let dg = Math.atan2(Math.sin(alvo - base), Math.cos(alvo - base)); dg = Math.max(-0.55, Math.min(0.55, dg)); ga = base + dg;
+            } else if (pm) {
               th = st ? st.a : inclDe(P0, this.t); b = betaDe(kf);
               const alvo = th - ar + (vira ? -b : b) + (P0.tipo === 'alca' ? Math.PI / 2 : 0);
               let dg = Math.atan2(Math.sin(2 * (alvo - base)), Math.cos(2 * (alvo - base))) / 2; dg = Math.max(-1.1, Math.min(1.1, dg));
               ga = base + dg;
             }
             const tg = base + (ga - base) * 0.6, eL = Math.hypot(Ax - Ex, Ay - Ey) * 1.6;
-            bracoTubo(g, Ax, Ay, { luz, g0: 110, g1: grossuraPunho(kf) * (0.86 + 0.14 * pop) * 0.94, ctrl: [Ax - Math.cos(tg) * eL, Ay - Math.sin(tg) * eL] });
-            if (pm) {
-              // SEGURANDO: o punho gira em direção à inclinação do objeto (até onde um punho dobra);
-              // o cabo passa EXATAMENTE pelo furo da mão fechada (ponto `g` do recorte) e some atrás dos dedos
+            const tubo = () => bracoTubo(g, Ax, Ay, { luz, g0: 86, g1: grossuraPunho(kf) * (0.86 + 0.14 * pop) * 0.9, ctrl: [Ax - Math.cos(tg) * eL, Ay - Math.sin(tg) * eL] });
+            if (haste) {
+              // ordem: objeto atrás → antebraço → punho fechado por cima (o cabo entra e sai de DENTRO da mão)
+              const K = 1.32, Dm = alcance(kf) * (0.86 + 0.14 * pop), Gx = Ax + Math.cos(ga) * Dm, Gy = Ay + Math.sin(ga) * Dm;
+              g.save(); g.translate(Gx, Gy); g.rotate(ga + Math.PI / 2); g.scale(K, K); g.translate(-P0.x, -P0.y); mao(g, this.t); g.restore();
+              tubo();
+              g.save(); g.translate(Ax, Ay); g.rotate(ga); maoForma(g, kf, { vira, pop }); g.restore();
+            } else if (pm) {
+              tubo();
+              // SEGURANDO de lado (copo, celular) ou pela alça: o objeto fica PRESO na mão e gira junto com o punho
               const [gx, gy] = pegaNoPunho(kf, { vira, pop }), cg = Math.cos(ga), sg = Math.sin(ga);
               const Gx = Ax + cg * gx - sg * gy, Gy = Ay + sg * gx + cg * gy, K = 1.32;
-              // o objeto fica PRESO no furo da mão: a inclinação dele sai do punho (giram juntos), nunca solta de lado
               let ro = ga - (vira ? -b : b) - (P0.tipo === 'alca' ? Math.PI / 2 : 0); ro += Math.round((th - ar - ro) / Math.PI) * Math.PI;
               g.save(); g.translate(Gx, Gy); g.rotate(ro); g.scale(K, K); g.translate(-P0.x, -P0.y); mao(g, this.t); g.restore();
               g.save(); g.translate(Ax, Ay); g.rotate(ga); maoForma(g, kf, { vira, pop }); g.restore();
             } else {
+              tubo();
               g.save(); g.translate(Ax, Ay); g.rotate(ga); maoForma(g, kf, { vira, pop }); g.restore();
             }
           } else if (pm) {
