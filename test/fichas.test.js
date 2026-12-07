@@ -39,9 +39,9 @@ test('fichas: avisos usam o que a pessoa respondeu, no gênero certo, e nunca de
 });
 
 test('fichas: cinema usa filme, cinema e com quem a pessoa vai', () => {
-  const ci = { id: 'c1', title: 'Cinema', date: '2026-12-08', time: '20:00', ficha: { tipo: 'cinema', v: {} }, ingresso: { filme: 'Zootopia 2', local: 'Kinoplex Parque Shopping Campo Grande', sala: '5' } };
+  const ci = { id: 'c1', title: 'Cinema', date: '2026-12-08', time: '20:00', ficha: { tipo: 'cinema', v: {} }, ingresso: { filme: 'Zootopia 2', local: 'UCI ParkShopping Campo Grande', sala: '5' } };
   const tudo = ['m60', 'm30', 'm0'].map((st) => F.avisoDaFicha(ci, st, '2026-12-08', { pronome: 'm', com: 'Ana' }).texto).join(' | ');
   assert.match(tudo, /Ana/);
-  assert.match(tudo, /Zootopia 2|Kinoplex|filme|pipoca/);
+  assert.match(tudo, /Zootopia 2|ParkShopping|filme|pipoca/);
   assert.deepEqual(F.genero('Bem-{g:vindo|vinda|vinde}', 'f'), 'Bem-vinda');
 });

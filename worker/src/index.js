@@ -332,7 +332,7 @@ async function handle(req, env) {
     return new Response(r.body, { headers: { 'content-type': r.headers.get('content-type'), 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=86400' } });
   }
   if (url.pathname === '/public/filmes') return reply(env, req, await filmesEmCartaz(env));
-  // público: cinemas do Brasil (Ingresso.com), com busca inteligente ("parque campo grande" → Parque Shopping Campo Grande)
+  // público: cinemas do Brasil (Ingresso.com), com busca inteligente ("parque campo grande" → UCI ParkShopping Campo Grande)
   if (url.pathname === '/public/cinemas') return reply(env, req, await buscaCinemas(env, { q: url.searchParams.get('q') || '', cidade: url.searchParams.get('cidade') || '', uf: url.searchParams.get('uf') || '' }));
   if (url.pathname === '/public/sessoes') return reply(env, req, await sessoesDoCinema(env, { cid: url.searchParams.get('cid') || '', tid: url.searchParams.get('tid') || '', filme: url.searchParams.get('filme') || '' }));
   // foto de quem convidou, para a notificação do convite (link secreto que some em 30 dias)

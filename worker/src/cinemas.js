@@ -1,23 +1,39 @@
 /* Cinemas do Brasil (lista pública da Ingresso.com) com busca inteligente e horários das sessões.
-   - A lista do país é montada aos poucos pelo relógio (algumas cidades por rodada) e fica no KV ("cine:todos").
+   - A lista do país é montada aos poucos pelo relógio (algumas cidades por rodada) e fica no banco ("cine:todos").
    - Enquanto não está completa, a busca pega na hora as cidades que aparecem no que a pessoa digitou (ou a dela).
-   - Busca por pedaços: "parque campo grande" acha "Parque Shopping Campo Grande"; "kino" acha Kinoplex;
+   - Busca por pedaços: "parque campo grande" acha "UCI ParkShopping Campo Grande" (park = parque, nomes colados
+     como "NorteShopping" são separados); "kino" acha Kinoplex; "parque dom pedro" acha "Kinoplex Dom Pedro";
      tolera um erro de digitação em palavras maiores ("shoping", "cinemak").
+   - O que bate no NOME do cinema vale mais do que bairro, cidade ou endereço.
+   - A rede (Kinoplex, UCI, Cinemark…) vem do começo do nome; o campo da Ingresso só ajuda quando é uma rede conhecida.
    Sem internet ou sem resposta da Ingresso, devolve vazio e o app deixa escrever o cinema à mão. */
 const ING = 'https://api-content.ingresso.com/v0';
 const K_EST = 'cine:estados', K_TODOS = 'cine:todos', K_CUR = 'cine:cursor';
 const TTL_EST = 7 * 86400e3, TTL_CID = 3 * 86400e3, TTL_SES = 30 * 60e3;
 
-export const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+export const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ')
+  .replace(/\b([a-z]{3,})shopping\b/g, '$1 shopping') // "ParkShopping", "NorteShopping", "BarraShopping" → duas palavras
+  .replace(/\s+/g, ' ').trim();
 const SIN = { shop: 'shopping', shoping: 'shopping', shopp: 'shopping', sh: 'shopping', pq: 'parque', av: 'avenida', cine: 'cinema', cinemak: 'cinemark', kinoplex: 'kinoplex', uci: 'uci', sp: 'sao paulo', rj: 'rio de janeiro', bh: 'belo horizonte', poa: 'porto alegre', cg: 'campo grande', bsb: 'brasilia' };
 const UFS = new Set('ac al ap am ba ce df es go ma mt ms mg pa pb pr pe pi rj rn rs ro rr sc sp se to'.split(' '));
 const GENERICAS = new Set(['shopping', 'plaza', 'center', 'mall', 'cinema', 'cine', 'cinemas', 'sala', 'salas', 'avenida', 'rua']);
-const REDES = ['Cinemark', 'Kinoplex', 'UCI', 'Cinépolis', 'Cinesystem', 'Moviecom', 'Cineflix', 'Cine Araújo', 'Centerplex', 'Moviemax', 'Cinemais', 'Playarte', 'Espaço Itaú', 'Reserva Cultural', 'Arcoplex', 'Cine Show', 'GNC', 'Lumière', 'Cineart', 'Topázio'];
+// redes do Brasil (as compostas antes: "UCI Kinoplex" antes de "UCI" e "Kinoplex")
+const REDES = ['UCI Kinoplex', 'Cinemark', 'Kinoplex', 'UCI', 'Cinépolis', 'Cinesystem', 'Moviecom', 'Cineflix', 'Cine Araújo', 'Centerplex', 'Moviemax', 'Cinemais', 'Playarte', 'Itaú Cinemas', 'Espaço Itaú', 'Reserva Cultural', 'Arcoplex', 'GNC', 'Lumière', 'Cineart', 'Topázio', 'Petra Belas Artes', 'Estação Net', 'Cine Laser', 'Cinesercla', 'Cine Show'];
+// palavras que se escrevem de mais de um jeito no nome do shopping
+const EQ = { parque: ['park'], park: ['parque'], dom: ['d'], d: ['dom'], santa: ['sta'], sta: ['santa'], santo: ['sto'], sto: ['santo'] };
+// "parque"/"park" às vezes fica fora do nome na Ingresso ("Kinoplex Dom Pedro"): pode faltar se o resto bater no nome
+const SEMI = new Set(['parque', 'park']);
+const RAZAO = /\b(ltda|sa|s a|eireli|me|epp|cinematografica|cinematograficos|exibidora|exibicao|empreendimentos|comercio|participacoes|holding)\b/;
 
-/* rede pelo campo "corporation" ou pelo começo do nome */
+/* rede: 1) começo do nome (é o que a Ingresso mostra), 2) campo "corporation" se for rede conhecida,
+   3) o campo, se for curto e não for razão social */
+const REDES_N = REDES.map((r) => [r, norm(r)]);
 export function redeDe(nome, corp = '') {
-  const c = String(corp || '').trim(); if (c && c.length < 40) return c;
-  const n = norm(nome); return REDES.find((r) => n.startsWith(norm(r))) || '';
+  const n = norm(nome), c = norm(corp), acha = (t) => (REDES_N.find(([, k]) => t === k || t.startsWith(`${k} `)) || [])[0];
+  const porNome = acha(n); if (porNome) return porNome;
+  const porCampo = acha(c); if (porCampo) return porCampo;
+  const t = String(corp || '').trim();
+  return t && t.length <= 24 && !RAZAO.test(c) ? t : '';
 }
 
 /* um cinema da Ingresso → registro compacto */
@@ -41,24 +57,43 @@ export function tokensDaBusca(q) {
   const t = norm(q).split(' ').filter(Boolean).flatMap((x) => (SIN[x] ? SIN[x].split(' ') : [x]));
   return t.filter((x) => !['de', 'do', 'da', 'dos', 'das', 'o', 'a', 'no', 'na', 'em', 'cinema', 'cine'].includes(x) || t.length === 1);
 }
-/* nota de um cinema para a busca (0 = não serve) */
+/* jeitos de escrever a mesma palavra ("parque" = "park"; "parq" já procura "park" também) */
+export function alternativas(q) {
+  const a = new Set([q, ...(EQ[q] || [])]);
+  if (q.length >= 4) for (const [k, v] of Object.entries(EQ)) if (k.length > q.length && k.startsWith(q)) v.forEach((y) => a.add(y));
+  return [...a];
+}
+const quase = (q, hay) => q.length >= 5 && hay.some((h) => h.length >= 4 && (lev1(q, h) || lev1(q, h.slice(0, q.length)) || lev1(q, h.slice(0, q.length + 1)) || lev1(q, h.slice(0, q.length - 1))));
+// como uma palavra bate numa lista: exata (e), começo (p), começo curto (c), quase (q)
+const bate = (q, hay) => (hay.includes(q) ? 'e' : hay.some((h) => h.startsWith(q)) ? (q.length >= 3 ? 'p' : 'c') : quase(q, hay) ? 'q' : '');
+const PESO_NOME = { e: 5, p: 4, q: 3, c: 2 }, PESO_FORA = { e: 3, p: 2, q: 1, c: 1 };
+const melhor = (a, b, P) => ((P[a] || 0) >= (P[b] || 0) ? a : b);
+
+/* nota de um cinema para a busca (0 = não serve). O que bate no nome vale mais do que bairro/cidade/endereço. */
 export function nota(x, toks, { cidade = '', uf = '' } = {}) {
   if (!toks.length) return 0;
-  const hay = norm(`${x.n} ${x.r} ${x.b} ${x.cn} ${x.uf} ${x.e}`).split(' ');
-  let s = 0, falta = 0;
-  for (const q of toks) {
-    if (hay.includes(q)) s += 4;
-    else if (hay.some((h) => h.startsWith(q))) s += q.length >= 3 ? 3 : 1;
-    else if (q.length >= 5 && hay.some((h) => h.length >= 4 && (lev1(q, h) || lev1(q, h.slice(0, q.length)) || lev1(q, h.slice(0, q.length + 1)) || lev1(q, h.slice(0, q.length - 1))))) s += 2;
-    else if (UFS.has(q) && norm(x.uf) === q) s += 2;
-    else if (GENERICAS.has(q)) falta += 0.5; // "shopping", "plaza"… podem não estar no nome
-    else return 0; // palavra que diferencia (parque, bosque, uci…) tem que bater
+  const noNome = norm(`${x.n} ${x.r}`).split(' '), fora = norm(`${x.b} ${x.cn} ${x.e}`).split(' ');
+  let s = 0, falta = 0, semi = 0, outros = 0, outrosNoNome = 0;
+  for (const q0 of toks) {
+    let n = '', f = '';
+    for (const q of alternativas(q0)) { n = melhor(n, bate(q, noNome), PESO_NOME); f = melhor(f, bate(q, fora), PESO_FORA); }
+    if (!f && UFS.has(q0) && norm(x.uf) === q0) f = 'e';
+    const comum = GENERICAS.has(q0) || SEMI.has(q0);
+    if (!comum) { outros++; if (n) outrosNoNome++; }
+    if (n) s += PESO_NOME[n];
+    else if (f) s += PESO_FORA[f];
+    else if (GENERICAS.has(q0)) falta += 0.5; // "shopping", "plaza"… podem não estar no nome
+    else if (SEMI.has(q0)) semi++;
+    else return 0; // palavra que diferencia (campo, bosque, uci…) tem que bater
   }
   if (falta > 1) return 0;
-  s -= falta * 2;
-  if (cidade && norm(x.cn) === norm(cidade)) s += 3;
+  if (semi && !(outros >= 1 && outrosNoNome === outros)) return 0; // "parque" sozinho tem que estar no cinema
+  s -= falta * 2 + semi;
+  if (cidade && norm(x.cn) === norm(cidade)) s += 2;
   else if (uf && norm(x.uf) === norm(uf)) s += 1;
-  if (norm(x.n).startsWith(toks[0])) s += 1;
+  // começa pelo que a pessoa digitou (com ou sem a rede na frente: "UCI ParkShopping…" ← "parque")
+  const nn = norm(x.n), r = norm(x.r), semRede = r && nn.startsWith(`${r} `) ? nn.slice(r.length + 1) : nn;
+  if (alternativas(toks[0]).some((a) => nn.startsWith(a) || semRede.startsWith(a))) s += 1;
   return Math.max(0.1, s);
 }
 
@@ -109,18 +144,21 @@ export async function aqueceCinemas(env, fetchImpl = fetch, agora = Date.now(), 
   return novos.length;
 }
 
+/* a rede guardada antes desta regra é recalculada na hora (a lista do país só se renova a cada 7 dias) */
+const revisa = (x) => { const r = redeDe(x.n, x.r); return r === x.r ? x : { ...x, r }; };
+
 /* a busca: { ok, cinemas: [{ id, cid, nome, rede, end, bairro, cidade, uf }] } */
 export async function buscaCinemas(env, { q = '', cidade = '', uf = '' } = {}, fetchImpl = fetch, agora = Date.now()) {
   const toks = tokensDaBusca(String(q).slice(0, 80)); if (!toks.length && !cidade) return { ok: true, cinemas: [] };
   const todos = (await env.CAL.get(K_TODOS, 'json').catch(() => null))?.l || [];
-  let base = todos;
+  let base = todos.map(revisa);
   const cur = (await env.CAL.get(K_CUR, 'json').catch(() => null)) || {};
   if (!cur.completo) { // lista do país ainda montando: busca na hora as cidades do texto e a da pessoa
     const L = await cidades(env, fetchImpl, agora), qn = ` ${norm(q)} `, cn = norm(cidade);
     const alvo = L.filter((c) => (cn && norm(c.n) === cn && (!uf || c.uf === uf.toUpperCase())) || qn.includes(` ${norm(c.n)} `) || (norm(c.n).length >= 5 && toks.some((t) => t.length >= 4 && norm(c.n).startsWith(t)))).slice(0, 6);
     const extra = [];
     for (const c of alvo) extra.push(...(await cinemasDaCidade(env, c.id, fetchImpl, agora, { name: c.n, uf: c.uf })));
-    if (extra.length) { await juntaNoTodos(env, extra); const m = new Map(base.map((x) => [x.id, x])); for (const x of extra) m.set(x.id, x); base = [...m.values()]; }
+    if (extra.length) { await juntaNoTodos(env, extra); const m = new Map(base.map((x) => [x.id, x])); for (const x of extra) m.set(x.id, revisa(x)); base = [...m.values()]; }
   }
   const lista = toks.length ? base : base.filter((x) => norm(x.cn) === norm(cidade));
   const res = lista.map((x) => ({ x, s: toks.length ? nota(x, toks, { cidade, uf }) : 1 })).filter((y) => y.s > 0).sort((a, b) => b.s - a.s || a.x.n.localeCompare(b.x.n)).slice(0, 15);

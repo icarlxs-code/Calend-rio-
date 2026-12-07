@@ -1,5 +1,6 @@
 /* Busca de cinema no ingresso: a pessoa digita um pedaço ("parque", "kino", "parque campo grande") e escolhe
-   numa lista com a rede (Kinoplex, UCI, Cinemark…), o shopping e a cidade. Escolhido o cinema e o filme,
+   numa lista com a rede (Kinoplex, UCI, Cinemark…), o shopping e a cidade — ex.: "UCI · ParkShopping Campo Grande ·
+   Campo Grande · Rio de Janeiro, RJ". A rede vem da Ingresso (pelo nome do cinema), não é adivinhada aqui. Escolhido o cinema e o filme,
    aparecem os horários das sessões (com a sala): um toque preenche dia, hora e sala do lembrete.
    Sem servidor ou sem internet, o campo continua livre para escrever. */
 import { CONFIG } from '../config.js';
@@ -27,9 +28,10 @@ export async function sessoes(cid, tid, filme) {
   const r = await pega(`/public/sessoes?cid=${encodeURIComponent(cid)}&tid=${encodeURIComponent(tid)}&filme=${encodeURIComponent(filme || '')}`);
   return r?.sessoes || [];
 }
-/* "Kinoplex · Parque Shopping Campo Grande" (sem repetir a rede no nome) */
+/* "UCI · ParkShopping Campo Grande" (sem repetir a rede no nome; ignora acento e maiúscula: "CINEPOLIS …") */
+const semAc = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 export function rotulo(c) {
-  const nome = c.rede && c.nome.toLowerCase().startsWith(c.rede.toLowerCase()) ? c.nome.slice(c.rede.length).trim() : c.nome;
+  const nome = c.rede && semAc(c.nome).startsWith(`${semAc(c.rede)} `) ? c.nome.slice(c.rede.length).trim() : c.nome;
   return { rede: c.rede || '', nome: nome || c.nome, lugar: [c.bairro, c.cidade && `${c.cidade}${c.uf ? `, ${c.uf}` : ''}`].filter(Boolean).join(' · ') };
 }
 const DIA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];

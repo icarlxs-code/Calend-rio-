@@ -1,9 +1,12 @@
 {
-  "version": "2.67.0",
+  "version": "2.67.1",
   "date": "2026-12-07",
   "min": "2.58.5",
-  "title": "Perguntas por atividade, cinema com sessões e eventos com amigos",
+  "title": "Cinemas com a rede certa",
   "notes": [
+    "Cinema: “parque campo grande” agora acha o UCI ParkShopping Campo Grande (Rio) — Park e Parque valem igual, e nomes colados como “ParkShopping” e “NorteShopping” são entendidos",
+    "Cinema: a rede (UCI, Kinoplex, Cinemark, Cinépolis, Cinesystem…) vem do nome do cinema na Ingresso, não da empresa dona; “parque dom pedro” acha o Kinoplex Dom Pedro",
+    "Cinema: o que bate no nome do cinema vem antes do que só bate no bairro ou na cidade",
     "Perguntas opcionais por atividade (32 tipos): cabelo, barbearia, unha, sobrancelha, massagem, estética, dentista, médico, academia, aniversário, viagem, prova e muito mais",
     "Avisos que usam suas respostas e falam com você no masculino ou feminino: “Falta meia hora pra você fazer aquele corte lindo”, “Francesinha ou só uma base?”",
     "Cinema: busca de cinemas por pedaço do nome (“parque”, “parque campo grande”), com a rede (Kinoplex, UCI, Cinemark…) e a cidade",
