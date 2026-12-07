@@ -28,21 +28,51 @@ const capaNome = (f) => `<span class="pfilme__sem" style="--h:${tom(f.t)}"><i>${
 const cartao = (f) => `<button type="button" class="pfilme" data-filme="${esc(f.t)}">${/^https:\/\/(image\.tmdb\.org|ingresso-a\.akamaihd\.net)\//.test(f.poster || '') ? `<img src="${esc(f.poster)}" alt="Cartaz de ${esc(f.t)}" loading="lazy" width="92" height="138" data-sem="${esc(f.t)}">` : capaNome(f)}<b>${esc(f.t)}</b>${f.tipo === 'estreia' ? '<small>Pré-venda</small>' : f.tipo === 'reprise' ? '<small>Reprise</small>' : ''}</button>`;
 
 /* liga a fileira de cartazes ao campo "Filme": filtra enquanto digita, toque preenche */
+/* cor do cartaz: um fundo escuro com o tom mais marcante do cartaz (passa pelo servidor, que libera a leitura) */
+const base = () => (localStorage.getItem('cal.pushServer') || CONFIG.pushServer || '').replace(/\/+$/, '');
+const tons = new Map();
+export function corDoCartaz(poster) {
+  if (!ehPoster(poster) || !base()) return Promise.resolve(null);
+  if (tons.has(poster)) return Promise.resolve(tons.get(poster));
+  return new Promise((ok) => {
+    const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async';
+    im.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = 24; c.height = 36; const x = c.getContext('2d', { willReadFrequently: true });
+        x.drawImage(im, 0, 0, 24, 36); const d = x.getImageData(0, 0, 24, 36).data;
+        let best = null, bs = -1, R = 0, G = 0, B = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0, luz = mx / 255;
+          R += r; G += g; B += b; n++;
+          const nota = sat * (luz > 0.12 && luz < 0.9 ? 1 : 0.2);
+          if (nota > bs) { bs = nota; best = [r, g, b]; }
+        }
+        const media = [R / n, G / n, B / n].map(Math.round);
+        const tom = { acc: bs > 0.18 ? best : media, med: media };
+        tons.set(poster, tom); ok(tom);
+      } catch { ok(null); }
+    };
+    im.onerror = () => ok(null);
+    im.src = `${base()}/public/capa?u=${encodeURIComponent(poster)}`;
+  });
+}
+
 const ehPoster = (u) => /^https:\/\/(image\.tmdb\.org|ingresso-a\.akamaihd\.net)\//.test(u || '');
 export const capaFilme = (t, poster, cls = '') => (ehPoster(poster) ? `<img class="${cls}" src="${esc(poster)}" alt="Cartaz de ${esc(t)}" loading="lazy" data-sem="${esc(t)}">` : capaNome({ t }));
 
 /* liga o campo "Filme": cartazes para escolher; depois de escolher, vira um cartão com o cartaz e "Trocar" */
-export function ligaFilmes(box, input, aoEscolher, { sel, posterInput } = {}) {
+export function ligaFilmes(box, input, aoEscolher, { sel, posterInput, aoTom } = {}) {
   if (!box || !input) return;
   let lista = [];
   const escolhido = (t) => lista.find((f) => norm(f.t) === norm(t));
   const mostraSel = () => {
     const t = input.value.trim();
-    if (!sel || !t) { if (sel) sel.hidden = true; input.hidden = false; return false; }
+    if (!sel || !t) { if (sel) sel.hidden = true; input.hidden = false; aoTom && aoTom(null); return false; }
     const f = escolhido(t), poster = posterInput?.value || f?.poster || '';
     if (posterInput && f?.poster) posterInput.value = f.poster;
     sel.innerHTML = `${capaFilme(t, poster, 'pfsel__img')}<span class="pfsel__t"><small>${f?.tipo === 'reprise' ? 'Filme · reprise' : f?.tipo === 'estreia' ? 'Filme · pré-venda' : 'Filme'}</small><b>${esc(t)}</b></span><button type="button" class="pfsel__x" data-trocar>${icon('repeat', 14)} Trocar</button>`;
     sel.hidden = false; input.hidden = true; box.hidden = true;
+    if (aoTom) corDoCartaz(poster).then((t) => { if (!input.hidden) return; aoTom(t); });
     return true;
   };
   const desenha = () => {
@@ -54,8 +84,8 @@ export function ligaFilmes(box, input, aoEscolher, { sel, posterInput } = {}) {
     box.hidden = !box.innerHTML;
   };
   box.addEventListener('click', (e) => { const b = e.target.closest('[data-filme]'); if (!b) return; input.value = b.dataset.filme; if (posterInput) posterInput.value = escolhido(b.dataset.filme)?.poster || ''; aoEscolher && aoEscolher(b.dataset.filme); if (!mostraSel()) desenha(); });
-  sel?.addEventListener('click', (e) => { if (!e.target.closest('[data-trocar]')) return; input.value = ''; if (posterInput) posterInput.value = ''; sel.hidden = true; input.hidden = false; desenha(); input.focus(); });
-  input.addEventListener('input', () => { if (posterInput) posterInput.value = ''; desenha(); });
+  sel?.addEventListener('click', (e) => { if (!e.target.closest('[data-trocar]')) return; input.value = ''; if (posterInput) posterInput.value = ''; sel.hidden = true; input.hidden = false; aoTom && aoTom(null); desenha(); input.focus(); });
+  input.addEventListener('input', () => { if (posterInput) posterInput.value = ''; aoTom && aoTom(null); desenha(); });
   // ao sair do campo: espera o toque no cartaz chegar primeiro (o teclado fecha antes do clique)
   let tocou = 0;
   box.addEventListener('pointerdown', () => { tocou = Date.now(); });
