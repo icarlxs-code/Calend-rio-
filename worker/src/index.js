@@ -23,6 +23,7 @@ import { getDevices, saveDevices, removeDevices, addDevice, upgradeSubs } from '
 import { runTick, planReminders, planPersonal, seedPerson, seedTodos, upgradeLegacy, usageMeter, garanteFila } from './tick.js';
 import { dueOf } from './kvsql.js';
 import { rodaFutebol, guardaTime, tiraTime, proximos } from './futebol.js';
+import { clima, buscaCidade } from './clima.js';
 import { rodaAoVivo, rodaAntes, cenaDoTime } from './fut-motor.js';
 import { proximosEspn } from './fut-espn.js';
 import { desabafo } from './desabafo.js';
@@ -44,6 +45,7 @@ import { meuId, trocaId, limpaId, esqueceAchado, guardaCodigos } from './achar.j
 import { regGet, regPut, regDel, regAll, idOfWs } from './registry.js';
 import { boardOf } from './leaderboard.js';
 import { fraseVisita } from './visita-frase.js';
+import { EMOCOES } from '../../js/emocoes.js';
 import { marcaCpf, startTrial, billingStatus, createCheckout, createPortal, verifyStripe, handleStripeEvent, billingAll, syncTeam, teamActive, closeBilling, untilOf, statusOf, grantComp, markVipSent, vipMigrate, vipCompacta } from './billing.js';
 
 const SUBJECT = 'mailto:avisos@calendario.app';
@@ -305,7 +307,7 @@ async function joinedProof(env, token, owner, uid) {
 }
 
 /* Limite de pedidos por minuto (por pessoa e por rota). Protege contra abuso e contra derrubar o servidor. */
-const LIMITS = { '/friends/achar': 20, '/friends/id': 15, '/futebol': 20, '/admin/grant': 30, '/admin/nudge-update': 20, '/log': 10, '/notify': 60, '/schedule': 30, '/personal': 30, '/frase-queixa': 20, '/coach': 20, '/ask': 15, '/desabafo': 8, '/saude/ia': 10, '/saude/entender': 6, '/notif/diario': 20, '/fala': 20, '/tidy': 20, '/billing/checkout': 8, '/billing/portal': 8, '/billing/store-verify': 10, '/billing/trial': 5, '/subscribe': 10, '/unsubscribe': 10, '/test': 6, '/coach-test': 4, '/pnudge-test': 4, '/account/delete': 3, '/share/sync': 20, '/seen': 20, '/support/send': 10, '/support/thread': 30, '/support/inbox': 30, '/support/reply': 30, '/rank/act': 40, '/rank/board': 20, '/rank/admin': 20, '/friends/link': 10, '/friends/open': 20, '/friends/answer': 30, '/friends/remove': 20, '/friends/card': 10, '/friends/list': 30, '/friends/story-post': 6, '/friends/story-delete': 10, '/friends/stories': 30, '/friends/story-view': 90, '/friends/story-viewers': 20, '/friends/story-like': 60, '/friends/story-comment': 15, '/friends/story-comments': 60, '/friends/story-comment-del': 30, '/friends/story-repost': 6, '/friends/msg-send': 40, '/friends/msg-list': 60, '/friends/msg-media': 90, '/friends/msg-react': 60, '/friends/msg-del': 30, '/friends/convs': 40, '/friends/visit': 30, '/friends/visitors': 20, '/friends/visibilidade': 20, '/prefs/notif': 20, '/conta/unico': 20, '/futebol/noticia': 30, '/musica/busca': 40, '/musica/trecho': 60, '/notif/abriu': 60, '/friends/report': 10, '/friends/block': 10, '/friends/public': 60, '/friends/request': 15, '/friends/contacts': 4, '/friends/suggest': 20, '/friends/email': 15, '/friends/perto': 10, '/friends/close': 30, '/friends/dismiss': 30, '/friends/ping': 40, '/friends/junto-convidar': 20, '/friends/junto-responder': 30, '/friends/junto-cancelar': 20, '/friends/junto-ver': 60, '/friends/junto-lista': 30, '/friends/junto-com': 30, '/staff/me': 30, '/staff/list': 20, '/staff/set': 20, '/staff/remove': 20, '/staff/metrics': 20, '/staff/reports': 20, '/staff/report-action': 30, '/lb/report': 20, '/lb/board': 40 };
+const LIMITS = { '/clima': 20, '/clima/busca': 12, '/friends/achar': 20, '/friends/id': 15, '/futebol': 20, '/admin/grant': 30, '/admin/nudge-update': 20, '/log': 10, '/notify': 60, '/schedule': 30, '/personal': 30, '/frase-queixa': 20, '/coach': 20, '/ask': 15, '/desabafo': 8, '/saude/ia': 10, '/saude/entender': 6, '/notif/diario': 20, '/fala': 20, '/tidy': 20, '/billing/checkout': 8, '/billing/portal': 8, '/billing/store-verify': 10, '/billing/trial': 5, '/subscribe': 10, '/unsubscribe': 10, '/test': 6, '/coach-test': 4, '/pnudge-test': 4, '/account/delete': 3, '/share/sync': 20, '/seen': 20, '/support/send': 10, '/support/thread': 30, '/support/inbox': 30, '/support/reply': 30, '/rank/act': 40, '/rank/board': 20, '/rank/admin': 20, '/friends/link': 10, '/friends/open': 20, '/friends/answer': 30, '/friends/remove': 20, '/friends/card': 10, '/friends/list': 30, '/friends/story-post': 6, '/friends/story-delete': 10, '/friends/stories': 30, '/friends/story-view': 90, '/friends/story-viewers': 20, '/friends/story-like': 60, '/friends/story-comment': 15, '/friends/story-comments': 60, '/friends/story-comment-del': 30, '/friends/story-repost': 6, '/friends/msg-send': 40, '/friends/msg-list': 60, '/friends/msg-media': 90, '/friends/msg-react': 60, '/friends/msg-del': 30, '/friends/convs': 40, '/friends/visit': 30, '/friends/emocao': 30, '/friends/emocoes': 30, '/friends/emocoes-config': 20, '/friends/visitors': 20, '/friends/visibilidade': 20, '/prefs/notif': 20, '/conta/unico': 20, '/futebol/noticia': 30, '/musica/busca': 40, '/musica/trecho': 60, '/notif/abriu': 60, '/friends/report': 10, '/friends/block': 10, '/friends/public': 60, '/friends/request': 15, '/friends/contacts': 4, '/friends/suggest': 20, '/friends/email': 15, '/friends/perto': 10, '/friends/close': 30, '/friends/dismiss': 30, '/friends/ping': 40, '/friends/junto-convidar': 20, '/friends/junto-responder': 30, '/friends/junto-cancelar': 20, '/friends/junto-ver': 60, '/friends/junto-lista': 30, '/friends/junto-com': 30, '/staff/me': 30, '/staff/list': 20, '/staff/set': 20, '/staff/remove': 20, '/staff/metrics': 20, '/staff/reports': 20, '/staff/report-action': 30, '/lb/report': 20, '/lb/board': 40 };
 const hits = new Map();
 export function tooMany(key, max, now = Date.now()) {
   const h = hits.get(key);
@@ -616,7 +618,7 @@ async function handle(req, env) {
       if (env.FRASES) env.FRASES.apagaPessoa(me.id);
       await env.CAL.delete(`vh:${me.id}`);
       await tiraTime(env, me.id); await esqueceAchado(env, me.ws);
-      await Promise.all([`mudo:${me.ws}`, `mcfg:${me.ws}`, `convcfg:${me.ws}`].map((k) => env.CAL.delete(k)));
+      await Promise.all([`mudo:${me.ws}`, `mcfg:${me.ws}`, `convcfg:${me.ws}`, `emocoes:${me.ws}`, `emoenv:${me.ws}`, `emooff:${me.ws}`, `emovisto:${me.ws}`].map((k) => env.CAL.delete(k)));
       const frs = (await env.CAL.get(`friends:${me.ws}`, 'json')) || [];
       for (const f of frs) { const l = (await env.CAL.get(`friends:${f}`, 'json')) || []; await env.CAL.put(`friends:${f}`, JSON.stringify(l.filter((x) => x !== me.ws))); }
       await Promise.all([`stories:${me.ws}`, `visits:${me.ws}`, `friends:${me.ws}`, `freq:${me.ws}`, `ls:${me.ws}`, `blocks:${me.ws}`].map((k) => env.CAL.delete(k)));
@@ -889,6 +891,43 @@ async function handle(req, env) {
       }
       return reply(env, req, { ok: true });
     }
+    // ---------- Emoções: um carinho que só a pessoa recebe (nunca público) ----------
+    //  - só entre amigos; quem desligou "receber emoções" não recebe de ninguém (o perfil mostra que está desligado);
+    //  - a mesma emoção para a mesma pessoa: 1 vez a cada 20 h; no máximo 20 emoções enviadas por dia;
+    //  - contas de 13 a 17 anos só trocam as emoções de apoio (sem "ama você", "ama suas fotos"...).
+    if (url.pathname === '/friends/emocoes-config') {
+      if (typeof body.on !== 'boolean') return reply(env, req, { ok: true, on: !(await env.CAL.get(`emooff:${meU}`)) });
+      if (body.on) await env.CAL.delete(`emooff:${meU}`); else await env.CAL.put(`emooff:${meU}`, '1');
+      return reply(env, req, { ok: true, on: body.on });
+    }
+    if (url.pathname === '/friends/emocao') {
+      const other = clean(body.uid, 64), k = clean(body.k, 20), E = Object.hasOwn(EMOCOES, k) ? EMOCOES[k] : null;
+      if (!E || !UID_OK.test(other) || other === meU) return reply(env, req, { error: 'Emoção inválida.' }, 400);
+      if (!(await isFriend(meU, other))) return reply(env, req, { error: 'Só dá para mandar emoções para amigos.' }, 403);
+      if ((await getL(`blocks:${other}`)).includes(meU) || (await getL(`blocks:${meU}`)).includes(other)) return reply(env, req, { error: 'Não dá para mandar para essa pessoa.' }, 403);
+      const co = await cardOf(other), cm = await cardOf(meU);
+      if (await env.CAL.get(`emooff:${other}`)) return reply(env, req, { error: `${co.name.split(' ')[0]} não está recebendo emoções agora.`, off: true }, 403);
+      if ((co.teen || cm.teen) && !E.teen) return reply(env, req, { error: 'Essa emoção não está disponível para essa conta.' }, 403);
+      const env24 = (await getL(`emoenv:${meU}`)).filter((x) => now - x.at < DAY);
+      if (env24.some((x) => x.para === other && x.k === k && now - x.at < 20 * 3600e3)) return reply(env, req, { error: `Você já mandou essa hoje. Que tal outra? 💛`, repetida: true }, 429);
+      if (env24.length >= 20) return reply(env, req, { error: 'Você já mandou muitas emoções hoje. Amanhã libera de novo.' }, 429);
+      await env.CAL.put(`emoenv:${meU}`, JSON.stringify([{ para: other, k, at: now }, ...env24].slice(0, 40)), { expirationTtl: 2 * 86400 });
+      const caixa = (await getL(`emocoes:${other}`)).filter((x) => now - x.at < 30 * DAY);
+      await env.CAL.put(`emocoes:${other}`, JSON.stringify([{ de: meU, k, at: now }, ...caixa].slice(0, 80)), { expirationTtl: 31 * 86400 });
+      if (!(await dormindo(other))) {
+        const n = cm.name.split(' ')[0];
+        await sendToMember(env, memberOf(other), { title: `${E.ic} ${n} ${E.t}`, body: 'Uma emoção só pra você. Ninguém mais vê. 💛', tag: `emo-${meU}`, url: './#/emocoes' }).catch(() => 0);
+      }
+      return reply(env, req, { ok: true });
+    }
+    if (url.pathname === '/friends/emocoes') {
+      const l = (await getL(`emocoes:${meU}`)).filter((x) => now - x.at < 30 * DAY && Object.hasOwn(EMOCOES, x.k));
+      const amigos = await getL(`friends:${meU}`), cards = {};
+      for (const u of [...new Set(l.map((x) => x.de))]) if (amigos.includes(u)) { const c = await cardOf(u); cards[u] = { uid: u, name: c.name, photo: c.photo, color: c.color }; }
+      const visto = +(await env.CAL.get(`emovisto:${meU}`)) || 0;
+      if (body.marcar === true && l.length && l[0].at > visto) await env.CAL.put(`emovisto:${meU}`, String(l[0].at), { expirationTtl: 31 * 86400 });
+      return reply(env, req, { ok: true, on: !(await env.CAL.get(`emooff:${meU}`)), novas: l.filter((x) => x.at > visto && cards[x.de]).length, lista: l.filter((x) => cards[x.de]).map((x) => ({ ...x, quem: cards[x.de], novo: x.at > visto })) });
+    }
     // denúncia e bloqueio (exigência das lojas para conteúdo de usuário)
     if (url.pathname === '/friends/report') {
       const owner = clean(body.owner, 64), id = clean(body.id, 40), motivo = clean(body.motivo, 200);
@@ -944,7 +983,14 @@ async function handle(req, env) {
       // perfil privado (anônimo no ranking, padrão de quem tem 13–17): só amigos veem os detalhes
       if (c.hide && rel !== 'amigo' && rel !== 'eu') return reply(env, req, { ok: true, privado: true, rel, card: { uid: u, name: 'Perfil privado', level: c.level, color: c.color } });
       const sts = rel === 'amigo' || rel === 'eu' ? vivos(await getL(`stories:${u}`)) : [];
-      return reply(env, req, { ok: true, rel, card: c, close: rel === 'amigo' && (await getL(`close:${meU}`)).includes(u), online: rel === 'amigo' ? await vistoEm(u) : 0, story: sts.length ? (sts.some((x) => !x.views[meU]) ? 'novo' : 'visto') : (vivos(await getL(`stories:${u}`)).length ? 'amigos' : '') });
+      const extra = rel === 'amigo' ? {
+        emocoes: !(await env.CAL.get(`emooff:${u}`)), emoTeen: !!(c.teen || (await cardOf(meU)).teen),
+        fala: env.SOCIAL && env.SOCIAL.ultimaFala ? env.SOCIAL.ultimaFala(meU, u) : 0,
+        // quantas vezes essa pessoa abriu o SEU perfil nos últimos 7 dias (só quando os dois deixam as visitas aparecerem)
+        veioN: (await env.CAL.get(`vis:${meU}`)) && (await env.CAL.get(`vis:${u}`)) ? ((await getL(`visits:${meU}`)).find((x) => x.from === u && now - x.at < 7 * DAY)?.n || 0) : null,
+        mandei: (await getL(`emoenv:${meU}`)).filter((x) => x.para === u && now - x.at < 20 * 3600e3).map((x) => x.k),
+      } : {};
+      return reply(env, req, { ok: true, rel, ...extra, card: c, close: rel === 'amigo' && (await getL(`close:${meU}`)).includes(u), online: rel === 'amigo' ? await vistoEm(u) : 0, story: sts.length ? (sts.some((x) => !x.views[meU]) ? 'novo' : 'visto') : (vivos(await getL(`stories:${u}`)).length ? 'amigos' : '') });
     }
     if (url.pathname === '/friends/request') {
       const u = clean(body.uid, 64);
@@ -1212,6 +1258,9 @@ async function handle(req, env) {
     await env.CAL.put(`vh:${me.id}`, JSON.stringify({ ...vh, _x: [...new Set([...(vh._x || []), fid])].slice(-120) }));
     return reply(env, req, { ok: true });
   }
+  // clima do lugar da pessoa: previsão (MET Norway), cidade e alertas oficiais (INMET). Não guarda a localização.
+  if (url.pathname === '/clima') return reply(env, req, await clima(env, { lat: body.lat, lon: body.lon, tz: body.tz, cidade: clean(body.cidade, 60), uf: clean(body.uf, 2) }));
+  if (url.pathname === '/clima/busca') return reply(env, req, { ok: true, cidades: await buscaCidade(clean(body.q, 60)) });
   // time do coração: guarda só o id do clube, e só de quem ligou os avisos (para saber de quem avisar)
   if (url.pathname === '/futebol') {
     const r = body.ver ? { time: clean(body.time, 20) } : await guardaTime(env, me.id, { time: clean(body.time, 20), avisos: body.avisos, camps: Array.isArray(body.camps) ? body.camps : undefined });

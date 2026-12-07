@@ -7,6 +7,7 @@
    - movimento secundário: o rosto chega atrasado em relação ao corpo, braços e pés passam do ponto e voltam (molas).
    Cada parte é um canal com mola (frequência + amortecimento), desenhado em canvas a cada quadro da tela (60/120 Hz). */
 import { PALMA } from './roupas.js';
+import { bracoTubo, maoLivre, maoSegura, palmaDe, pegaDe, inclDe, carregaMaos, temMao, alcance, maoForma, maoSeguraForma, formaDaPega, FORMAS, ESC } from './mao.js';
 import { esc } from './utils.js';
 
 const R = (() => { try { return new URL('../assets/mascot/rig/', import.meta.url).href; } catch { return 'assets/mascot/rig/'; } })(); // funciona no app e em qualquer página (ex.: /conheca/)
@@ -72,11 +73,13 @@ function load() {
   loading = fetch(R + 'layout.json').then((r) => r.json()).then(async (lay) => {
     LAY = lay;
     const imgs = {};
+    const maos = carregaMaos();
     await Promise.all(PARTS.map((p) => new Promise((res) => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = `${R}${p}.webp`; imgs[p] = i; })));
     await Promise.all(Object.values(imgs).map((i) => (i.decode ? i.decode().catch(() => {}) : 0)));
     await Promise.all(['corpo-liso', 'badalo'].map((p) => new Promise((res) => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = `${R}${p}.webp`; imgs[p] = i; })));
     try { BAD = await (await fetch(R + 'badalo.json')).json(); } catch { BAD = null; }
     LUZ = await emImagens(iluminaPecas(imgs));
+    await maos;
     IMG = imgs;
   }).catch(() => { loading = null; });
   return loading;
@@ -281,8 +284,74 @@ class Rig {
     const now = performance.now(); this.t += (now - this.sleptAt) / 1000; this.last = now; // o relógio do boneco anda o tempo que ele dormiu
     kick();
   }
+  /* PUNHO (giroscópio): o objeto na mão tem inclinação própria (pegada em roupas.js) e inércia.
+     - o braço gira → o objeto vai junto em parte (é rígido na mão) e o punho corrige, passando um pouco do ponto;
+     - a mão acelera de lado → a ponta do objeto fica pra trás (guarda-chuva) ou balança como pêndulo (mala, sacola);
+     - "menos movimento" no aparelho: fica parado na inclinação certa. */
+  punho(h) {
+    const ac = this.ac, s = this.s;
+    this.pulso = this.pulso || {};
+    for (const side of ['l', 'r']) {
+      const aR0 = ((side === 'l' ? s.aL.v : s.aR.v) * Math.PI) / 180;
+      if (!ac || !ac.mao || !ac.mao[side]) {
+        // mão solta: a luva atrasa quando o braço gira e volta com uma molinha (punho mole, fofinho)
+        let q = this.pulso[side];
+        if (!q || !q.livre) q = this.pulso[side] = { livre: true, psi: 0, v: 0, pa: aR0 };
+        if (this.calm) { q.psi = 0; q.v = 0; q.pa = aR0; continue; }
+        const dA = aR0 - q.pa; q.pa = aR0;
+        if (Math.abs(dA) < 0.5) q.psi -= dA * 0.45;
+        const w1 = 2 * Math.PI * 3.6; q.v += (-w1 * w1 * q.psi - 2 * 0.32 * w1 * q.v) * h; q.psi += q.v * h;
+        q.psi = Math.max(-0.6, Math.min(0.6, q.psi)); continue;
+      }
+      const m = ac.mao[side];
+      const P = pegaDe(m), T = inclDe(P, this.t), aR = ((side === 'l' ? s.aL.v : s.aR.v) * Math.PI) / 180;
+      let st = this.pulso[side];
+      if (!st || st.livre || st.m !== m) st = this.pulso[side] = { m, a: T, v: 0, pa: aR, px: null, vx: 0, ax: 0 };
+      if (this.calm || !Number.isFinite(st.a) || !Number.isFinite(st.v)) { st.a = T; st.v = 0; st.pa = aR; continue; }
+      const pend = P.tipo === 'alca', dA = aR - st.pa; st.pa = aR;
+      if (!pend && Math.abs(dA) < 0.5) st.a += dA * 0.55;
+      const pose = this.pose[side], an = ARM[`${pose}-${side}`], pm = PALMA[`${pose}-${side}`], Lb = LAY && LAY[`braco-${pose}-${side}`];
+      if (an && pm && Lb) {
+        const lx = (pm[0] - an[0]) * Lb[2], ly = (pm[1] - an[1]) * Lb[3], wx = SH[side][0] + lx * Math.cos(aR) - ly * Math.sin(aR) + s.bx.v + s.lean.v * 9;
+        if (st.px != null && Math.abs(wx - st.px) < 30) { const vx = (wx - st.px) / h, axx = (vx - st.vx) / h; st.vx = vx; st.ax += (Math.max(-9000, Math.min(9000, axx)) - st.ax) * 0.25; }
+        else { st.vx = 0; st.ax = 0; }
+        st.px = wx;
+      }
+      const f = pend ? 1.15 : 3, z = pend ? 0.09 : 0.3, w0 = 2 * Math.PI * f;
+      st.v += (w0 * w0 * (T - st.a) - 2 * z * w0 * st.v + (pend ? 1 : -0.6) * st.ax / (P.L || 160)) * h;
+      st.a += st.v * h;
+      const lim = pend ? 0.85 : 0.6;
+      if (st.a > T + lim) { st.a = T + lim; st.v *= -0.3; } else if (st.a < T - lim) { st.a = T - lim; st.v *= -0.3; }
+    }
+  }
+  /* forma da mão (folhas de massinha): pelo gesto do momento, senão pela pose do braço e pelo humor */
+  formaDe(side, pose) {
+    const f = this.forma && this.forma[side];
+    if (f && this.t < f[1]) return f[0];
+    if (this.mood === 'bravo') return 'soco';
+    return pose === 'cima' ? 'aberta' : pose === 'aberto' ? 'oi' : 'relax';
+  }
+  maoGesto(side, k, dur) { this.forma = this.forma || {}; this.forma[side] = [k, this.t + dur]; }
+  /* troca de forma com um "estalinho" (a mão encolhe um tiquinho e volta), em vez de sumir e aparecer */
+  popDe(side, k) {
+    this.fm = this.fm || {}; const q = this.fm[side];
+    if (!q || q.k !== k) { this.fm[side] = { k, t: q ? this.t : -9 }; return q ? 0 : 1; }
+    const u = Math.min(1, (this.t - q.t) / 0.16); return this.calm ? 1 : 1 - (1 - u) ** 3;
+  }
+  /* de que lado fica o polegar: para cima quando o braço está deitado, para a frente do corpo quando está em pé.
+     Com folga (histerese) para não ficar trocando de lado no meio do movimento. */
+  viraDe(chave, mundo, b, side) {
+    this.vr = this.vr || {};
+    const sc = (v) => { const up = mundo + (v ? b : -b) + (v ? Math.PI / 2 : -Math.PI / 2); return -Math.sin(up) + 0.45 * Math.cos(up) * (side === 'r' ? -1 : 1); };
+    const a = sc(false), bb = sc(true), cur = this.vr[chave];
+    if (cur === undefined || (cur ? a - bb > 0.25 : bb - a > 0.25)) this.vr[chave] = bb > a;
+    return this.vr[chave];
+  }
   quieto() {
     const e = EMO[this.mood] || {};
+    if (!this.calm && this.ac && this.ac.mao && (this.ac.mao.l || this.ac.mao.r)) return false; // segurando algo: o punho e o objeto seguem vivos
+    if (this.luz && this.luz.vivo) return false;                                                // neve/chuva caindo nele
+    if (this.pulso && Object.values(this.pulso).some((q) => q && (Math.abs(q.v) > 0.01 || (q.livre && Math.abs(q.psi) > 0.004)))) return false; // a mão ainda balançando
     // gestos repetidos (acenar, cochilar…) também descansam ENTRE um gesto e outro: o boneco acorda sozinho na hora
     // do próximo (dorme() agenda pelo loopAt). Antes ficavam redesenhando 60 vezes por segundo parados (bateria).
     if (this.q.length || this.dr || this.tonto || this.talk || this.mood === 'triste' || (e.loop === 'tremer' && !this.calm)) return false;
@@ -348,7 +417,7 @@ class Rig {
     if (name === 'tchau') {
       const back = e.arms;
       s.lean.t = 2.2; s.bx.t = 6;                                  // inclina para o lado oposto ao aceno
-      this.arms(['aberto', 20, back[2], back[3]]);
+      this.arms(['aberto', 20, back[2], back[3]]); this.maoGesto('l', 'tchau', 1.25);
       this.at(0.06, () => { s.bY.t = (e.brow[2] || 0) - 10; s.happy.t = Math.max(e.happy, 0.0); });
       for (let i = 0; i < 9; i++) this.at(0.16 + i * 0.111, () => { s.aL.t = i % 2 ? 27 : 13; });   // ±7° a ~4,5 Hz
       this.at(1.2, () => { this.arms(back); s.lean.t = e.lean || 0; s.bx.t = 0; s.bY.t = e.brow[2]; });
@@ -379,14 +448,14 @@ class Rig {
       this.next.idle = this.t + 2.6; this.loopAt = Math.max(this.loopAt, this.t + 2.6);
     } else if (name === 'soco') {                                 // "isso!": puxa o braço com vontade, duas vezes, e pisca
       const back = opt.volta || e.arms, m0 = this.mouth, h0 = e.happy;
-      this.arms([back[0], back[1], 'cima', -18]); s.sq.t = -0.06; s.lean.t = 3; s.bY.t = (e.brow[2] || 0) - 10;
+      this.arms([back[0], back[1], 'cima', -18]); this.maoGesto('r', 'soco', 1.4); s.sq.t = -0.06; s.lean.t = 3; s.bY.t = (e.brow[2] || 0) - 10;
       [0.24, 0.66].forEach((b) => { this.at(b, () => { s.sq.t = 0.11; s.lean.t = -4; s.aR.t = 8; s.by.t = 8; this.setMouth('riso'); s.happy.t = 1; }); this.at(b + 0.17, () => { s.sq.t = -0.07; s.lean.t = 3; s.aR.t = -20; s.by.t = -36; }); this.at(b + 0.32, () => { s.by.t = 0; s.sq.t = 0; }); });
       this.at(1.1, () => { s.wR.t = 1; s.happy.t = h0; }); this.at(1.5, () => { s.wR.t = 0; });
       this.at(1.35, () => { this.arms(back); s.lean.t = e.lean || 0; }); this.at(1.8, () => { this.setMouth(m0); s.bY.t = e.brow[2]; });
       this.next.idle = this.t + 2.2; this.loopAt = Math.max(this.loopAt, this.t + 2.2);
     } else if (name === 'orgulho') {                              // peito cheio, corado, balança devagar e suspira
       const m0 = this.mouth, h0 = e.happy, b0 = e.blush || 0;
-      s.sq.t = -0.06; s.blush.t = 1; s.happy.t = 1; this.setMouth('fechada'); s.bY.t = (e.brow[2] || 0) - 6;
+      s.sq.t = -0.06; s.blush.t = 1; s.happy.t = 1; this.setMouth('fechada'); s.bY.t = (e.brow[2] || 0) - 6; this.maoGesto('r', 'joinha', 1.8);
       [[3, 0.25], [-3, 0.75], [2, 1.2], [e.lean || 0, 1.6]].forEach(([v, t]) => this.at(t, () => { s.lean.t = v; }));
       this.at(1.5, () => { s.sq.t = 0.04; }); this.at(1.8, () => { s.sq.t = 0; s.happy.t = h0; s.blush.t = b0; this.setMouth(m0); s.bY.t = e.brow[2]; });
       this.next.idle = this.t + 2.3; this.loopAt = Math.max(this.loopAt, this.t + 2.3);
@@ -461,9 +530,11 @@ class Rig {
       this.next.idle = this.t + 1.5;
     } else if (name === 'aponta' || name === 'apontaEsq') {        // aponta para um botão (direita ou esquerda) e olha pra ele
       const dir = name === 'aponta' ? 1 : -1, back = e.arms, m0 = this.mouth;
-      if (dir > 0) this.arms([back[0], back[1], 'aberto', -64]); else this.arms(['aberto', 64, back[2], back[3]]);
+      // braço esticado de lado, um tiquinho pra cima, com o dedinho apontando (mão de massinha 'aponta')
+      if (dir > 0) this.arms([back[0], back[1], 'aberto', 22]); else this.arms(['aberto', -22, back[2], back[3]]);
+      this.maoGesto(dir > 0 ? 'r' : 'l', 'aponta', 1.65);
       s.px.t = 20 * dir; s.py.t = 6; s.lean.t = 2.4 * dir; this.setMouth('aberta'); s.bY.t = (e.brow[2] || 0) - 8;
-      [0.35, 0.7, 1.05].forEach((t, i) => this.at(t, () => { if (dir > 0) s.aR.t = i % 2 ? -64 : -56; else s.aL.t = i % 2 ? 64 : 56; }));
+      [0.35, 0.7, 1.05].forEach((t, i) => this.at(t, () => { if (dir > 0) s.aR.t = i % 2 ? 22 : 30; else s.aL.t = i % 2 ? -22 : -30; }));
       this.at(0.5, () => { s.px.t = 0; s.py.t = 0; }); // olha pra você ("toca aí!")
       this.at(0.9, () => { s.px.t = 20 * dir; });
       this.at(1.6, () => { this.arms(back); s.px.t = 0; s.py.t = 0; s.lean.t = e.lean || 0; this.setMouth(m0); s.bY.t = e.brow[2]; });
@@ -670,6 +741,7 @@ class Rig {
       while (this.q.length) { const j = this.q.findIndex((x) => x[0] <= this.t); if (j < 0) break; const [, fn] = this.q.splice(j, 1)[0]; fn(); }
       if (i === 0) this.idle();
       for (const k in this.s) this.s[k].step(dt / n);
+      this.punho(dt / n);
       { const S2 = this.s, h2 = dt / n, pl = this._pl ?? S2.lean.v, px2 = this._pbx ?? S2.bx.v, py2 = this._pby ?? S2.by.v;
         const vx = (S2.bx.v - px2) / h2 + (S2.lean.v - pl) / h2 * 9, vy = (S2.by.v - py2) / h2;
         this._pl = S2.lean.v; this._pbx = S2.bx.v; this._pby = S2.by.v;
@@ -725,8 +797,59 @@ class Rig {
         const n = `braco-${pose}-${side}`; alpha *= X.limbs; if (!L[n] || alpha <= 0.01) return;
         const [, , w, h] = L[n], [ax, ay] = ARM[`${pose}-${side}`], [px, py] = SH[side];
         c.save(); c.globalAlpha = alpha; c.translate(px + dobra(py) + (side === 'l' ? 1 : -1) * (1 - X.limbs) * 60, py); c.rotate((a * Math.PI) / 180); c.scale(lerpN(0.5, 1, X.limbs), lerpN(0.5, 1, X.limbs)); const mao = this.ac && this.ac.mao && this.ac.mao[side], pm = mao && PALMA[`${pose}-${side}`];
-        if (pm) { c.save(); c.translate((pm[0] - ax) * w, (pm[1] - ay) * h); c.rotate((-a * Math.PI) / 180); c.scale(1.32, 1.32); mao(c, this.t); c.restore(); }
-        img(n, -ax * w, -ay * h, w, h); c.restore();
+        // OS DOIS BRAÇOS no mesmo desenho (mao.js): tubo macio até o punho + luva redondinha.
+        // A posição do punho é a mesma das peças desenhadas (pose e ângulo continuam iguais em todos os gestos).
+        const pp0 = PALMA[`${pose}-${side}`], ar = (a * Math.PI) / 180, st = this.pulso && this.pulso[side];
+        const luzW = this.luz && this.luz.dir ? this.luz.dir : [-0.6, -0.8], luz = [Math.cos(-ar) * luzW[0] - Math.sin(-ar) * luzW[1], Math.sin(-ar) * luzW[0] + Math.cos(-ar) * luzW[1]];
+        if (pp0) {
+          const wx0 = (pp0[0] - ax) * w, wy0 = (pp0[1] - ay) * h;
+          const fora = (Math.cos(ar) * -wy0 - Math.sin(ar) * wx0) * (side === 'l' ? -1 : 1) > 0 ? 1 : -1; // a curvinha do braço vai para fora do corpo
+          const P0 = pm ? pegaDe(mao) : null, kf = pm ? formaDaPega(P0) : this.formaDe(side, pose);
+          if (temMao(kf)) {
+            // MÃO DE MASSINHA (folhas oficiais): o centro da mão fica onde a peça desenhada tinha a palma;
+            // o toco do antebraço fica pra trás, na linha do ombro, e o tubo do braço liga o ombro até ele.
+            const d0 = Math.hypot(wx0, wy0) || 1, ux = wx0 / d0, uy = wy0 / d0, D = alcance(kf);
+            const Ax = wx0 - ux * (D - 34), Ay = wy0 - uy * (D - 34), base = Math.atan2(uy, ux);
+            if (Math.hypot(Ax, Ay) > 18 && (Ax * ux + Ay * uy) > 0) bracoTubo(c, Ax, Ay, { fora, luz, g0: 112, g1: 104, curva: 0.03 });
+            const pop = this.popDe(side, kf);
+            if (pm) {
+              // SEGURANDO: o punho gira em direção à inclinação do objeto (até onde um punho dobra) e o objeto tem inércia
+              const th = st ? st.a : inclDe(P0, this.t), F = FORMAS[kf], b = Math.atan2(F.m[1] - F.a[1], F.m[0] - F.a[0]);
+              const vira = this.viraDe(side + 'p', ar + base, b, side);
+              // o cabo é uma linha: o punho só precisa alinhar o "furo" da mão fechada com ela (vale de cima ou de baixo)
+              const alvo = th - ar + (vira ? -b : b) + (P0.tipo === 'alca' ? Math.PI / 2 : 0);
+              let dg = Math.atan2(Math.sin(2 * (alvo - base)), Math.cos(2 * (alvo - base))) / 2; dg = Math.max(-0.75, Math.min(0.75, dg));
+              const ga = base + dg, gx = (F.g[0] - F.a[0]), gy = (F.g[1] - F.a[1]) * (vira ? -1 : 1);
+              const gb = -b * (vira ? -1 : 1), cg = Math.cos(ga + gb), sg = Math.sin(ga + gb), K = 1.32 * (0.86 + 0.14 * pop);
+              const Gx = Ax + (cg * gx - sg * gy) * ESC, Gy = Ay + (sg * gx + cg * gy) * ESC;
+              c.save(); c.translate(Gx, Gy); c.rotate(th - ar); c.scale(K, K); c.translate(-P0.x, -P0.y); mao(c, this.t); c.restore();
+              c.save(); c.translate(Ax, Ay); c.rotate(ga); maoForma(c, kf, { vira, pop }); c.restore();
+            } else {
+              const ga = base + (st && st.livre ? st.psi : 0), F = FORMAS[kf], b = Math.atan2(F.m[1] - F.a[1], F.m[0] - F.a[0]);
+              const vira = this.viraDe(side + kf, ar + ga, b, side);
+              c.save(); c.translate(Ax, Ay); c.rotate(ga); maoForma(c, kf, { vira, pop }); c.restore();
+            }
+          } else if (pm) {
+            // SEGURANDO: a luva fecha em volta do cabo; o punho segura o objeto na inclinação dele (com inércia)
+            const P = pegaDe(mao), th = st ? st.a : inclDe(P, this.t), phi = th - ar, K = 1.32;
+            const [pcx, pcy] = palmaDe(P), mx = side === 'l' ? -pcx : pcx;
+            const ox = wx0 - (Math.cos(phi) * mx - Math.sin(phi) * pcy) * K, oy = wy0 - (Math.sin(phi) * mx + Math.cos(phi) * pcy) * K;
+            bracoTubo(c, wx0, wy0, { fora, luz });
+            const fecha = Math.min(1, Math.max(0, (this.t - (this.maoT0 || 0)) / 0.35)), fe = 1 - (1 - fecha) ** 3, ap = st ? Math.min(1, Math.abs(st.v) / 3) : 0;
+            c.save(); c.translate(ox, oy); c.rotate(phi); c.scale(K, K);
+            c.save(); c.translate(-P.x, -P.y); mao(c, this.t); c.restore();
+            maoSegura(c, P, { lado: side, fecha: fe, aperto: ap });
+            c.restore();
+          } else {
+            // mão solta: o punho fica um tiquinho antes do centro da luva; a luva segue o antebraço e balança com atraso
+            const d0 = Math.hypot(wx0, wy0) || 1, wx = wx0 - (wx0 / d0) * 30, wy = wy0 - (wy0 / d0) * 30;
+            const dir = bracoTubo(c, wx, wy, { fora, luz }), ang2 = dir + (st && st.livre ? st.psi : 0), mundo = ar + ang2;
+            const pol = (Math.sin(mundo) > 0 ? 1 : -1) * (side === 'l' ? -1 : 1);
+            const lz = [Math.cos(-ang2) * luz[0] - Math.sin(-ang2) * luz[1], Math.sin(-ang2) * luz[0] + Math.cos(-ang2) * luz[1]];
+            c.save(); c.translate(wx, wy); c.rotate(ang2); maoLivre(c, { pol, luz: lz }); c.restore();
+          }
+        } else img(n, -ax * w, -ay * h, w, h);
+        c.restore();
       };
       const old = this.pp && this.pp[side], k = old ? Math.min(1, (this.t - old[1]) / 0.12) : 1;
       if (old && k < 1) one(old[0], old[2] + (ang - old[2]) * 0.4, 1 - k);
@@ -889,7 +1012,7 @@ export function sininho(mood = 'feliz', { size = 120, cls = '', label = 'Lembra'
 /** veste o boneco: peças de roupas.js; com braço e boca definidos, a pose fica parada nela */
 export function veste(el, v) {
   withRig(el, (r) => {
-    r.ac = v || null; r.pausado = !!(v && v.l);
+    r.ac = v || null; r.pausado = !!(v && v.l); r.maoT0 = r.t; r.pulso = null;
     if (v && v.mood) r.setMood(v.mood, true);
     if (v && v.l) { r.clear(); r.pose = { l: v.l[0], r: v.r[0] }; r.arms([v.l[0], v.l[2] ?? ({ baixo: 12, cima: -16, aberto: 6 })[v.l[0]], v.r[0], v.r[2] ?? ({ baixo: -12, cima: 16, aberto: -6 })[v.r[0]]]); r.front = { l: !!v.frente?.l, r: !!v.frente?.r }; if (v.boca) r.setMouth(v.boca); r.s.aL.v = r.s.aL.t; r.s.aR.v = r.s.aR.t; }
     if (r.sleeping) r.wake(); r.draw();

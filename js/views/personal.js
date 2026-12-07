@@ -36,6 +36,7 @@ import { usagePlaceholder, fillUsage } from '../usage.js';
 import { onDone, streak } from '../reward.js';
 import { suggestions, addSuggestion, hideSuggestion, forYouLead } from '../foryou.js';
 import { agruparInicio } from '../inicio-pessoal.js';
+import { cartao as cartaoClima } from '../clima/cartao.js';
 import { sininho, greetLine, interactive, say, alive, vivo, veste } from '../sininho.js';
 import { offensive, levelInfo } from '../game.js';
 import { perfilHero } from './aj2.js';
@@ -165,6 +166,7 @@ function renderHome() {
   <div class="page ppage">
     ${personal.error === 'rules' ? `<div class="palert">${tile('alert', ['#FF8A7A', '#E5341F'], 36)}<div><strong>O Pessoal ainda não está liberado na nuvem</strong><small>O que você anota não fica salvo. No Firebase: Firestore → Regras → cole as regras novas → Publicar. Depois feche e abra o app.</small></div></div>` : personal.error === 'net' ? `<div class="palert">${tile('alert', ['#FFB547', '#FF7A1A'], 36)}<div><strong>Sem conexão com a nuvem</strong><small>Confira a internet. O que você anotar aparece quando a conexão voltar.</small></div></div>` : ''}
     ${faixaConvites()}
+    ${(() => { try { return cartaoClima(); } catch (e) { console.warn('clima', e); return ''; } })()}
     ${bentoPessoal(G, today)}
     <div class="pfins">${cartaoFinancas()}${cartaoCiclo()}${cartaoRemedios()}${cartaoHabitos()}</div>
     ${(() => { const b = balaoHoje(t, late, pending, today), base = baseDoMascote(t, late, pending, today), d = disposicao(base); return `<div class="pcena">${cena()}<span class="pcena__fig pcena__fig--snh" data-hr-fig data-base="${base}">${sininho(d.mood, { size: 128 })}${acessorios(d)}</span><p class="pcena__bal">${b.bal}</p></div>${b.extra ? `<div class="pcena__mais">${b.extra}</div>` : ''}`; })()}

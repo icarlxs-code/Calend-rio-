@@ -13,6 +13,7 @@ import { ageOf } from './persona.js';
 import { abreAchar } from './achar.js';
 import { anel, bolinha } from './anel.js';
 import { idadeSabida, pedeIdade } from './comeco.js';
+import { blocoVoces, blocoEmocoes, ligaPerfil } from './perfil-amigo.js';
 
 const LS = 'lembra.amigo';
 const call = (path, body = {}) => api(path, { ws: '', ...body }); // sempre a própria conta (nunca a agenda de outra pessoa)
@@ -356,64 +357,64 @@ export const isOnline = (t) => t && Date.now() - t < 5 * 60e3;
 export async function openPublicProfile(uid, prev = {}, onRemoved) {
   const { badgeById, badgeArt, RARITY, crest } = await import('./badges.js');
   const G = await import('./game.js');
-  const snhOn = (await import('./mascote.js')).mascotOn();
-  let d = null, err = '', busy = false, todos = false, veio = null, juntos = '';
+  let d = null, err = '', busy = false, todos = false, juntos = '';
   const html = () => {
     const c = d?.card || prev;
     const rel = d?.rel || '';
+    const n1 = esc((c.name || '').split(' ')[0]);
     const order = { lendario: 0, epico: 1, raro: 2, comum: 3 };
     const bs = (c.badges || []).map(badgeById).filter(Boolean).sort((a, b) => order[a.rarity] - order[b.rarity]);
     const L = G.levelInfo(c.xp || 0);
     const ring = d?.story === 'novo' ? 'is-story' : d?.story === 'visto' ? 'is-seen' : '';
-    const me = store.member(store.me) || {};
-    const btn = !d ? '' : rel === 'eu' ? '' : rel === 'amigo' ? `<button class="fxbtn" data-conversa>${icon('mail', 18)} Mensagem</button><span class="pp2__amigos">${icon('check', 14)} Vocês são amigos</span>`
-      : rel === 'enviado' ? `<span class="pp__tag">${icon('clock', 14)} Pedido enviado</span>`
-      : rel === 'recebido' ? `<button class="fxbtn" data-aceitar ${busy ? 'disabled' : ''}>${icon('check', 18)} Aceitar pedido de amizade</button>`
-      : `<button class="fxbtn" data-pedir ${busy ? 'disabled' : ''}>${icon('plus', 18)} Adicionar amigo</button>`;
-    const mostra = todos ? bs : bs.slice(0, 3);
-    return `<div class="fx pp2">
+    const amigo = rel === 'amigo', aberto = d && !d.privado;
+    const acoes = !d || rel === 'eu' ? '' : amigo ? `<div class="pf__acoes"><button class="pf__btn pf__btn--pri" data-conversa>${icon('mail', 18)} Mensagem</button>${d.emocoes === false ? '' : `<button class="pf__btn" data-ir-emo>${icon('heart', 18)} Emoções</button>`}</div>`
+      : rel === 'enviado' ? `<div class="pf__acoes"><span class="pf__btn is-off">${icon('clock', 16)} Pedido enviado</span></div>`
+      : rel === 'recebido' ? `<div class="pf__acoes"><button class="pf__btn pf__btn--pri" data-aceitar ${busy ? 'disabled' : ''}>${icon('check', 18)} Aceitar pedido</button></div>`
+      : `<div class="pf__acoes"><button class="pf__btn pf__btn--pri" data-pedir ${busy ? 'disabled' : ''}>${icon('plus', 18)} Adicionar amigo</button></div>`;
+    const mostra = todos ? bs : bs.slice(0, 4);
+    const meta = [
+      c.job || c.role ? `<li>${icon('briefcase', 15)}<span>${esc([c.job, c.role].filter(Boolean).join(' · '))}</span></li>` : '',
+      c.place ? `<li>${icon('building', 15)}<span>${esc(c.place)}</span></li>` : '',
+      c.cidade || c.idade ? `<li>${icon('pin', 15)}<span>${esc([c.cidade, c.idade ? `${c.idade} anos` : ''].filter(Boolean).join(' · '))}</span></li>` : '',
+    ].join('');
+    const chips = [
+      c.vip ? `<span class="pf__chip pf__chip--vip">${icon('crown', 13)} Membro Nº ${pad(c.vip.no)}</span>` : '',
+      d?.close ? `<span class="pf__chip">${icon('star', 13)} Amigo próximo</span>` : '',
+      amigo ? `<span class="pf__chip pf__chip--ok">${icon('check', 13)} Amigos</span>` : '',
+    ].join('');
+    return `<div class="fx pf">
       <header class="fx__head">
         <button class="fx__pill" data-close>Fechar</button>
-        <h2 class="fx__title">${esc((c.name || '').split(' ')[0])}</h2>
+        <h2 class="fx__title">${n1}</h2>
         ${rel && rel !== 'eu' ? `<button class="fx__dots" data-menu aria-label="Mais opções">${icon('dots', 20)}</button>` : '<span></span>'}
       </header>
-      ${d?.close ? `<div class="pp2__prox">${icon('star', 14)} Amigo próximo</div>` : ''}
-      ${rel === 'amigo' ? `<div class="pp2__visit">${me.photo ? `<img src="${esc(me.photo)}" alt="">` : `<i style="background:${esc(me.color || '#FF6B1A')}">${esc((me.name || 'V').charAt(0))}</i>`}<span><b>Você passou por aqui</b><small>${veio ? `${esc(c.name.split(' ')[0])} também passou no seu perfil 👀` : 'A visita fica marcada no perfil 😉'}</small></span></div>` : ''}
-      <div class="pp2__hero">
-        <button class="pp2__foto ${ring}" ${d?.story && d.story !== 'amigos' ? 'data-story' : ''} aria-label="Foto${ring ? ' · ver story' : ''}">
+      <section class="pf__topo">
+        <button class="pp2__foto pf__foto ${ring}" ${d?.story && d.story !== 'amigos' ? 'data-story' : ''} aria-label="Foto${ring ? ' · ver story' : ''}">
           <span class="pp2__img">${c.photo ? `<img src="${esc(c.photo)}" alt="">` : `<span style="background:${esc(c.color || '#FF6B1A')}">${esc((c.name || '?').charAt(0))}</span>`}</span>
-          ${c.vip ? `<i class="pp2__crown">${icon('crown', 18)}</i>` : ''}${isOnline(d?.online) ? '<i class="pp__on"></i>' : ''}</button>
-        ${snhOn ? `<span class="pp2__snh">${sininho(rel === 'amigo' ? 'amor' : 'acena', { size: 150 })}<i class="pp2__coracao">♥</i><i class="pp2__coracao pp2__coracao--2">♥</i></span>` : ''}
+          ${c.vip ? `<i class="pp2__crown">${icon('crown', 16)}</i>` : ''}${isOnline(d?.online) ? '<i class="pp__on"></i>' : ''}</button>
+        <div class="pf__nums">${aberto ? `<span><b>${L.level}</b><small>Nível</small></span><span><b>${bs.length}</b><small>Emblemas</small></span><span><b>${(c.xp || 0).toLocaleString('pt-BR')}</b><small>XP</small></span>` : ''}</div>
+      </section>
+      <div class="pf__id">
+        <h1 class="pf__nome">${esc(c.name || '')}${c.vip ? `<i class="pp2__ok">${icon('check', 12)}</i>` : ''}</h1>
+        ${d?.online && amigo ? `<p class="pf__on${isOnline(d.online) ? ' is-on' : ''}">${esc(onlineTxt(d.online))}</p>` : ''}
+        ${chips ? `<div class="pf__chips">${chips}</div>` : ''}
+        ${c.bio ? `<p class="pf__bio">${esc(c.bio)}</p>` : ''}
+        ${meta ? `<ul class="pf__meta">${meta}</ul>` : ''}
+        ${d?.story === 'amigos' ? `<p class="pf__nota">${icon('lock', 12)} Postou story hoje · só amigos veem.</p>` : ''}
       </div>
-      <h1 class="pp2__nome">${esc(c.name || '')}${c.vip ? `<i class="pp2__ok">${icon('check', 14)}</i>` : ''}</h1>
-      ${c.vip ? `<div class="pp2__vip">${icon('crown', 16)} Membro Nº ${pad(c.vip.no)}</div><p class="pp2__vipt">Um dos raríssimos membros para sempre 🧡</p>` : ''}
-      ${c.job || c.role ? `<p class="pp__job">${icon('briefcase', 14)} ${esc([c.job, c.role].filter(Boolean).join(' · '))}</p>` : ''}
-      ${c.place ? `<p class="pp__place">${icon('building', 14)} ${esc(c.place)}</p>` : ''}
-      ${c.cidade || c.idade ? `<p class="pp__place">${icon('pin', 14)} ${esc([c.cidade, c.idade ? `${c.idade} anos` : ''].filter(Boolean).join(' · '))}</p>` : ''}
-      ${c.bio ? `<p class="pp__bio">${esc(c.bio)}</p>` : ''}
-      ${d?.online && rel === 'amigo' ? `<p class="pp__visto${isOnline(d.online) ? ' is-on' : ''}">${esc(onlineTxt(d.online))}</p>` : ''}
-      ${d?.story === 'amigos' ? `<p class="fhelp">${icon('lock', 12)} Postou story hoje — só amigos veem.</p>` : ''}
-      ${btn}
+      ${acoes}
       ${err ? `<p class="fhelp">${esc(err)}</p>` : ''}
       ${d?.privado ? `<div class="pp__priv">${icon('lock', 28)}<b>Perfil privado</b><small>Adicione como amigo para ver as conquistas, o brasão e os stories.</small></div>` : !d ? '<div class="fx__load"><i></i><i></i><i></i></div>' : `
-      <div class="pp2__lv">${crest(L.level, 64)}<span class="pp2__lvt"><b>Nível ${L.level}</b><small>${esc(c.tier || L.tier.name())}</small></span>
-        <span class="pp2__lvb"><small>${(c.xp || 0).toLocaleString('pt-BR')} / ${L.next.toLocaleString('pt-BR')} XP</small><span class="pp2__bar"><i style="width:${Math.round(L.pct * 100)}%"></i></span></span></div>
-      <div class="pp2__tiles">
-        <div><i style="color:#FFC21A">${icon('bolt', 24)}</i><b>${(c.xp || 0).toLocaleString('pt-BR')}</b><small>XP</small></div>
-        <div><i style="color:#FF9A1A">${icon('trophy', 24)}</i><b>${bs.length}</b><small>Emblemas</small></div>
-        <div><i style="color:#FF6B1A">${icon('crown', 24)}</i><b>${bs.filter((x) => x.rarity === 'lendario').length}</b><small>Lendários</small></div>
-      </div>
-      ${d.rel === 'amigo' ? juntos : ''}
-      <div class="pp2__embh"><h3>Emblemas</h3>${bs.length > 3 ? `<button class="pp2__todos" data-todos>${todos ? 'Ver menos' : 'Ver todos'} ${icon('right', 16)}</button>` : ''}</div>
-      ${bs.length ? `<div class="pp2__emb${todos ? ' is-todos' : ''}">${mostra.map((b) => `<div class="pp2__e">${badgeArt(b, 84)}<b>${esc(b.name())}</b><small>${RARITY[b.rarity].label}</small></div>`).join('')}${!todos && bs.length > 3 ? `<button class="pp2__mais" data-todos>${icon('plus', 26)}<small>mais ${bs.length - 3}</small></button>` : ''}</div>` : '<p class="fhelp">Ainda sem emblemas.</p>'}`}
-      <div class="fxpromo fxpromo--big">${snhOn ? `<span class="fxpromo__snh">${sininho('comemora', { size: 96 })}</span>` : ''}<p><b>Convide seus amigos!</b><small>Compartilhe a diversão e conquistem juntos.</small></p><button class="fxpromo__btn" data-invite>${icon('users', 16)} Convidar</button></div>
+      ${amigo ? blocoVoces(c, d) + blocoEmocoes(c, d) + juntos : ''}
+      <section class="pf__card pf__conq" aria-label="Conquistas">
+        <div class="pf__sech"><h3>Conquistas</h3>${bs.length > 4 ? `<button class="pp2__todos" data-todos>${todos ? 'Ver menos' : `Ver todos (${bs.length})`}</button>` : ''}</div>
+        <div class="pf__lv">${crest(L.level, 48)}<span class="pf__lvt"><b>Nível ${L.level} · ${esc(c.tier || L.tier.name())}</b><span class="pp2__bar"><i style="width:${Math.round(L.pct * 100)}%"></i></span><small>${(c.xp || 0).toLocaleString('pt-BR')} / ${L.next.toLocaleString('pt-BR')} XP</small></span></div>
+        ${bs.length ? `<div class="pf__emb">${mostra.map((b) => `<div class="pf__b">${badgeArt(b, 56)}<b>${esc(b.name())}</b><small>${RARITY[b.rarity].label}</small></div>`).join('')}</div>` : '<p class="pf__nota">Ainda sem emblemas.</p>'}
+      </section>`}
     </div>`;
   };
   const a = openSheet({ className: 'sheet--tall sheet--fx', html: html(), onMount: (x) => {
-    alive();
-    const sn = x.el.querySelector('.pp2__snh [data-snh]'); if (sn) vivo(sn, { aponta: x.el.querySelector('.pp2__foto'), gestos: ['pisca', 'timido', 'olhaLados', 'riso', 'sobrancelha'] });
-    const pr = x.el.querySelector('.fxpromo__snh [data-snh]'); if (pr) vivo(pr, { aponta: x.el.querySelector('.fxpromo__btn'), gestos: ['pisca', 'riso'], cada: [3, 5] });
-    x.el.querySelectorAll('[data-invite]').forEach((b) => (b.onclick = () => openShareChoice()));
+    if (d && d.rel === 'amigo') ligaPerfil(x.el, uid, d.card || prev, d, () => { if (!a.closed) a.set(html()); });
     x.el.querySelectorAll('[data-todos]').forEach((b) => (b.onclick = () => { todos = !todos; x.set(html()); }));
     const st = x.el.querySelector('[data-story]'); if (st) st.onclick = () => import('./stories.js').then((m) => m.openViewer(uid));
     const cv = x.el.querySelector('[data-conversa]'); if (cv) cv.onclick = () => import('./privado.js').then((m) => m.openConversa(uid, d?.card || prev));
@@ -442,8 +443,6 @@ export async function openPublicProfile(uid, prev = {}, onRemoved) {
     d = await call('/friends/public', { uid });
     if (d.rel === 'amigo') {
       call('/friends/visit', { uid }).catch(() => {});
-      const S = await import('./stories.js'); if (Date.now() - S.visitasCache().at > 60e3) await S.refreshVisitors().catch(() => {});
-      veio = S.visitasCache().list.find((v) => v.uid === uid) || null;
       // o que vocês já fizeram e têm marcado juntos (cinema, aniversário, jogo…)
       import('./juntos.js').then(async (J) => { const r = await J.juntosCom(uid); juntos = J.blocoJuntos(r, (d.card?.name || prev.name || 'ele').split(' ')[0]); if (!a.closed) a.set(html()); }).catch(() => {});
     }

@@ -261,6 +261,7 @@ function render() {
   // Foco visível no Hoje: o mascote do canto não cobre nada (some enquanto o Foco está na tela)
   window.__focoIO?.disconnect(); document.body.classList.remove('foco-visivel');
   import('./hora.js').then((m) => m.liga(view));
+  if (view.querySelector('[data-clima]')) import('./clima/cartao.js').then((m) => m.liga(view)).catch((e) => console.warn('clima', e));
   const fo = !personalMode && ui.tab === 'hoje' && view.querySelector('.foco');
   if (fo && 'IntersectionObserver' in window) { window.__focoIO = new IntersectionObserver(([e]) => document.body.classList.toggle('foco-visivel', e.isIntersecting)); window.__focoIO.observe(fo); }
   // conta sem nenhum lembrete: uma vez, um balão sobre o + da barra
@@ -937,6 +938,7 @@ function openDeepLink(hash = location.hash, tries = 0) {
   if (nt) { history.replaceState(null, '', location.pathname + location.search); window.PautaIntro && window.PautaIntro.finish(); import('./noticia.js').then((m) => m.abreNoticia(nt[1], nt[2] || store.profile?.teamId || '')); return true; }
   const vit = /^#\/vitoria\/([a-z0-9-]{2,30})\/(\d{1,2})-(\d{1,2})(?:\/([a-z0-9-]{2,30}))?$/.exec(hash || '');
   if (vit) { history.replaceState(null, '', location.pathname + location.search); window.PautaIntro && window.PautaIntro.finish(); import('./vitoria.js').then((m) => m.abreVitoria({ time: vit[1], meu: +vit[2], dele: +vit[3], rivalId: vit[4] || '' })); return true; }
+  if (/^#\/emocoes$/.test(hash || '')) { history.replaceState(null, '', location.pathname + location.search); window.PautaIntro && window.PautaIntro.finish(); import('./perfil-amigo.js').then((m) => m.abreEmocoes()); return true; }
   if (/^#\/visitas$/.test(hash || '')) { history.replaceState(null, '', location.pathname + location.search); import('./stories.js').then((m) => m.openVisitors()); return true; }
   if (/^#\/amigos$/.test(hash || '')) { history.replaceState(null, '', location.pathname + location.search); import('./friends.js').then((m) => m.openFriends()); return true; }
   if (/^#\/amigo\//.test(hash || '')) { import('./friends.js').then((m) => { m.captureFriendLink(hash); m.processFriendLink(); }); return true; }
@@ -1020,7 +1022,7 @@ let pendingProfile = null;
 /* qual conta entrou por último neste aparelho (protege contra sessão antiga de outra conta) */
 const LS_UID = 'lembra.uid';
 /* dados de uma conta guardados no aparelho: somem quando outra conta entra (nunca aparecem para a pessoa errada) */
-const DA_CONTA = ['cal.chat', 'lembra.fala.', 'lembra.gostos', 'lembra.vida', 'lembra.semTime', 'lembra.npDia', 'lembra.convN', 'lembra.visitasVistas', 'lembra.humor', 'lembra.amigo', 'lembra.streak.', 'lembra.st.', 'lembra.news.', 'lembra.equipe.', 'lembra.ws.', 'lembra.split.', 'lembra.storyLembra'];
+const DA_CONTA = ['cal.chat', 'lembra.clima.', 'lembra.fala.', 'lembra.gostos', 'lembra.vida', 'lembra.semTime', 'lembra.npDia', 'lembra.convN', 'lembra.visitasVistas', 'lembra.humor', 'lembra.amigo', 'lembra.streak.', 'lembra.st.', 'lembra.news.', 'lembra.equipe.', 'lembra.ws.', 'lembra.split.', 'lembra.storyLembra'];
 function limpaContaAnterior() {
   try {
     const tira = [];
@@ -1836,7 +1838,7 @@ navigator.serviceWorker?.addEventListener('message', (ev) => {
 window.addEventListener('hashchange', () => {
   // abriu um convite com o app já aberto
   if (/^#\/convite\//.test(location.hash)) { captureInvite(); return maybeAcceptInvite(); }
-  if (/^#\/((e|d|p)\/|suporte|ranking|vitalicio|amigos|amigo\/|stories|visitas|privado|frase|frases|retro\/|vitoria\/|noticia\/|ritmo|humor$|ciclo$|habitos$|remedios|saude$|junto\/)/.test(location.hash)) return openDeepLink();
+  if (/^#\/((e|d|p)\/|suporte|ranking|vitalicio|amigos|amigo\/|stories|visitas|emocoes$|privado|frase|frases|retro\/|vitoria\/|noticia\/|ritmo|humor$|ciclo$|habitos$|remedios|saude$|junto\/)/.test(location.hash)) return openDeepLink();
   if (/^#\/(c|v)\//.test(location.hash)) location.reload();
 });
 

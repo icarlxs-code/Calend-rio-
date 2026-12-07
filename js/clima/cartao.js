@@ -1,0 +1,235 @@
+/* Cartão do tempo no Hoje: onde a pessoa está, a temperatura de verdade, o que vem pela frente, o recado certo
+   e o Lembra vestido para o tempo. Sem dado real, não mostra número nenhum (nunca temperatura fixa ou inventada).
+   - Primeira vez: convite com explicação (localização aproximada, só no aparelho) — ou escolher a cidade.
+   - Negou: nada trava; dá para escolher a cidade. "Agora não" some por 7 dias.
+   - Atualiza ao abrir, ao voltar para o app e a cada 30 min com a tela aberta; "atualizar" manual. */
+import { esc, todayKey, addDays } from '../utils.js';
+import { icon } from '../icons.js';
+import { store } from '../store.js';
+import { sininho } from '../sininho.js';
+import { personal, occurrences, primeiroNome } from '../personal.js';
+import * as D from './dados.js';
+import { cenario, restoDoDia, desatualizado, velhoDemais, tipoDoSimbolo, ehNoite, uvNivel } from './condicao.js';
+import { fraseDoTempo } from './frases.js';
+import { avalia, vestimenta, CORTE } from './contexto.js';
+import { cenaClima, iconeTempo } from './cena.js';
+
+const hh = (ms) => { const d = new Date(ms); return d.getMinutes() ? `${d.getHours()}h${String(d.getMinutes()).padStart(2, '0')}` : `${d.getHours()}h`; };
+const grau = (x) => (Number.isFinite(x) ? `${Math.round(x)}°` : '–');
+const haQuanto = (ms) => { const m = Math.round((Date.now() - ms) / 60e3); return m < 2 ? 'agora' : m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : 'há mais de um dia'; };
+const NIVEL = { amarelo: 'Alerta amarelo', laranja: 'Alerta laranja', vermelho: 'Alerta vermelho' };
+
+/** os compromissos dos próximos 3 dias (Pessoal e Trabalho), no formato que o motor de contexto entende */
+export function proximos(agora = Date.now()) {
+  const t = todayKey(), fim = addDays(t, 3), out = [];
+  try { for (const o of occurrences(t, fim)) out.push({ id: o.item.id, date: o.date, time: o.item.time || '', title: o.item.title || '', done: o.done, cancelado: !!o.item.cancelado, ficha: o.item.ficha, ingresso: o.item.ingresso, onde: o.item.onde, cat: o.item.cat }); } catch { /* Pessoal ainda carregando */ }
+  try { for (let d = t; d <= fim; d = addDays(d, 1)) for (const e of store.eventsOn(d)) out.push({ id: e.id, date: d, time: e.time || '', title: e.title || '', done: e.status === 'feito', cancelado: e.status === 'cancelado', onde: 'trabalho', tipo: e.type }); } catch { /* sem Trabalho */ }
+  return out;
+}
+
+/** tudo que o cartão precisa, já decidido (sem HTML): ajuda nos testes e no aviso */
+export function estado(agora = Date.now()) {
+  const l = D.lugar(), c = D.dados();
+  if (!l || (l.modo === 'nao' && (l.ate || 0) <= agora)) return { modo: 'convite' };
+  if (l.modo === 'nao') return { modo: 'fora' };
+  if (!c?.tempo || velhoDemais(c, agora)) return { modo: c?.tempo ? 'velho' : 'carregando', erro: D.erro(), lugar: l };
+  const cen = cenario(c, { agora, lat: l.lat, lon: l.lon });
+  if (!cen) return { modo: 'carregando', erro: D.erro(), lugar: l };
+  const mem = D.memoria();
+  const sug = avalia(proximos(agora), c, { agora, memoria: mem, alertas: c.alertas || [] }).filter((s) => s.nota >= CORTE);
+  const top = sug[0] || null;
+  const semAgenda = !proximos(agora).some((e) => e.date === todayKey() && !e.done);
+  const slot = `${Math.floor(agora / 7200e3)}:${cen.k}:${cen.chuvaHoje ? 1 : 0}`;
+  const frase = top ? { id: top.chave, texto: top.texto } : D.fraseFixa(slot, (rec) => fraseDoTempo(cen, { agora, recentes: rec, nome: primeiroNome(), max: c.tempo.dias?.[0]?.max, semente: Math.floor(agora / 7200e3) + (store.user?.uid || '').length, semAgenda }));
+  return { modo: 'ok', c, cen, top, frase, lugar: l, resto: restoDoDia(c, agora), velho: desatualizado(c, agora), erro: D.erro(), v: vestimenta(cen, top) };
+}
+
+function linhaChuva(E) {
+  const r = E.resto, a = E.c.tempo.atual, dia = E.c.tempo.dias?.[0];
+  if (['chuva', 'pancadas', 'tempestade'].includes(E.cen.k)) return { ic: 'droplet', t: `Chovendo agora${Number.isFinite(a.mm) && a.mm > 0 ? ` · ${String(a.mm).replace('.', ',')} mm/h` : ''}` };
+  if (r.chuva) return { ic: 'droplet', t: `Chuva prevista ${r.chuva.agora ? 'em instantes' : `por volta das ${hh(r.chuva.ms)}`}${Number.isFinite(a.prob) ? ` · ${a.prob}%` : ''}` };
+  if (dia && dia.mm > 0.5 && new Date().getHours() < 6) return { ic: 'droplet', t: `Chuva prevista hoje · ${String(dia.mm).replace('.', ',')} mm` };
+  return { ic: 'droplet', t: 'Sem chuva prevista pro resto do dia', seco: true };
+}
+function dicas(E) {
+  const k = E.cen.k, out = [];
+  if (k === 'tempestade') out.push(['shield', 'Evite áreas abertas']);
+  if (['chuva', 'pancadas'].includes(k) || (E.resto.chuva && k !== 'tempestade')) out.push(['droplet', 'Leve guarda-chuva']);
+  if (k === 'calor') out.push(['waterglass', 'Beba água']);
+  if (!E.cen.noite && ['muito alto', 'extremo', 'alto'].includes(E.cen.uvNivel) && !['chuva', 'tempestade'].includes(k)) out.push(['sun', `Protetor (UV ${E.cen.uvNivel})`]);
+  if (k === 'frio') out.push(['shirt', 'Leve um casaco']);
+  if (k === 'neblina') out.push(['car', 'Farol baixo e calma']);
+  if (k === 'sol' && !E.cen.noite && !out.length) out.push(['glasses', 'Óculos de sol']);
+  return out.slice(0, 2);
+}
+
+/** o HTML do cartão (o mascote é vestido depois, em liga()) */
+export function cartao() {
+  const E = estado();
+  if (E.modo === 'fora') return '';
+  if (E.modo === 'convite') return `<section class="clima clima--convite" data-clima aria-label="Tempo na sua cidade">
+      ${cenaClima({ k: 'parcial', noite: false })}
+      <div class="clima__corpo">
+        <p class="clima__sobre">${icon('sun', 15)} Tempo de verdade, na sua cidade</p>
+        <h2 class="clima__convite">Quer que eu te avise se for chover antes dos seus compromissos?</h2>
+        <p class="clima__expl">Uso só a sua cidade (localização aproximada). Fica neste aparelho e ninguém vê.</p>
+        <div class="clima__bts"><button class="clima__bt" data-clima-act="gps">${icon('mappin', 18)} Usar minha localização</button><button class="clima__bt clima__bt--sec" data-clima-act="cidade">Escolher cidade</button></div>
+        <button class="clima__depois" data-clima-act="depois">Agora não</button>
+      </div>
+      <div class="clima__snh" data-clima-snh data-v="acena">${sininho('acena', { size: 104 })}</div>
+    </section>`;
+  if (E.modo !== 'ok') {
+    const erro = E.erro;
+    return `<section class="clima clima--espera" data-clima aria-label="Tempo na sua cidade" aria-busy="${!erro}">
+      <div class="clima__corpo"><p class="clima__onde">${icon('mappin', 14)} ${esc(E.lugar?.cidade || 'Sua cidade')}</p>
+      ${erro ? `<p class="clima__msg">${esc(erro.replace('mostrando a última previsão', 'sem previsão guardada ainda'))}</p><div class="clima__bts"><button class="clima__bt" data-clima-act="atualiza">${icon('refresh', 17)} Tentar de novo</button><button class="clima__bt clima__bt--sec" data-clima-act="cidade">Escolher cidade</button></div>`
+        : '<p class="clima__msg">Buscando a previsão…</p><i class="clima__barra"></i>'}</div></section>`;
+  }
+  const { c, cen } = E, a = c.tempo.atual, dia = c.tempo.dias?.[0] || {}, onde = c.onde || {}, chuva = linhaChuva(E), al = (c.alertas || [])[0];
+  const lugarTxt = onde.cidade ? `${onde.cidade}${onde.uf ? `, ${onde.uf}` : ''}` : E.lugar.cidade || 'Sua região';
+  const status = E.velho ? `<span class="clima__velho">Desatualizado · ${haQuanto(c.em)}</span>` : E.erro ? `<span class="clima__velho">${esc(E.erro)}</span>` : `<span>Atualizado ${haQuanto(c.em)}</span>`;
+  return `<section class="clima clima--${cen.k}${cen.noite ? ' clima--noite' : ''}${al ? ` clima--al-${al.nivel}` : ''}" data-clima data-k="${cen.k}" aria-label="Tempo agora em ${esc(lugarTxt)}">
+    ${cenaClima(cen)}
+    <div class="clima__topo">
+      <button class="clima__onde" data-clima-act="cidade" aria-label="Trocar cidade: ${esc(lugarTxt)}">${icon(E.lugar.modo === 'gps' ? 'mappin' : 'pin', 14)} <b>${esc(lugarTxt)}</b></button>
+      <button class="clima__att" data-clima-act="atualiza" aria-label="Atualizar previsão">${status}${icon('refresh', 14)}</button>
+    </div>
+    <div class="clima__meio" data-clima-act="detalhe" role="button" tabindex="0" aria-label="Ver previsão completa">
+      <p class="clima__temp">${grau(a.t)}</p>
+      <div class="clima__info"><p class="clima__cond">${esc(cen.rotulo)}</p>
+        <p class="clima__mm"><span>Máx. <b>${grau(dia.max)}</b></span><span>Mín. <b>${grau(dia.min)}</b></span></p>
+        ${Number.isFinite(a.sens) && Math.abs(a.sens - a.t) >= 2 ? `<p class="clima__sens">Sensação de ${grau(a.sens)}</p>` : ''}</div>
+    </div>
+    <div class="clima__snh" data-clima-snh>${sininho(E.v.mood, { size: 112 })}${['chuva', 'tempestade'].includes(cen.k) ? '<i class="clima__poca"></i><i class="clima__poca clima__poca--b"></i>' : ''}</div>
+    <div class="clima__base">
+      <p class="clima__frase${E.top ? ' is-recado' : ''}">${esc(E.frase?.texto || '')}${E.top ? ` <button class="clima__x" data-clima-act="dispensa" data-fen="${esc(E.top.fen)}" data-cat="${esc(E.top.cat)}" data-chave="${esc(E.top.chave)}" aria-label="Não ajudou, esconder este recado">${icon('x', 14)}</button>` : ''}</p>
+      <div class="clima__linhas"><span class="clima__chip${chuva.seco ? ' is-seco' : ' is-chuva'}">${icon(chuva.ic, 15)} ${esc(chuva.t)}</span>${dicas(E).map(([ic, t]) => `<span class="clima__chip">${icon(ic, 15)} ${esc(t)}</span>`).join('')}</div>
+      ${al ? `<button class="clima__alerta clima__alerta--${al.nivel}" data-clima-act="alerta">${icon('alert', 17)}<span><b>${NIVEL[al.nivel] || 'Alerta'} · ${esc(al.evento)}</b><small>INMET · até ${esc(fimTxt(al.fim))}${(c.alertas || []).length > 1 ? ` · +${c.alertas.length - 1}` : ''}</small></span>${icon('right', 16)}</button>` : ''}
+    </div>
+  </section>`;
+}
+const fimTxt = (ms) => { const d = new Date(ms), hoje = new Date(); const mesmo = d.toDateString() === hoje.toDateString(); return `${mesmo ? '' : `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} `}${hh(ms)}`; };
+
+/* ---------- veste o Lembra do cartão e mantém tudo atualizado ---------- */
+let timer = null, ouvindo = false;
+async function vesteMascote(raiz, E) {
+  const el = raiz.querySelector('[data-clima-snh] [data-snh]'); if (!el || !E?.v) return;
+  const [S, R] = await Promise.all([import('../sininho.js'), import('../roupas.js')]); if (!el.isConnected) return;
+  const { PECA, rostos, cachecol } = R, v = E.v;
+  const ros = v.ros.map((n) => (n === 'cachecol' ? cachecol(['#E2553F', '#FFD36B']) : PECA.ROS[n])).filter(Boolean);
+  S.alive();
+  S.veste(el, { mood: v.mood, l: [v.l], r: [v.r], cab: v.cab ? PECA.CAB[v.cab] : null, ros: ros.length ? rostos(...ros) : null, mao: { l: v.mao.l ? PECA.MAO[v.mao.l] : null, r: v.mao.r ? PECA.MAO[v.mao.r] : null } });
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) S.vivo(el, { gestos: v.gestos, cada: [5, 9] });
+}
+function repinta() {
+  const velho = document.querySelector('[data-clima]'); if (!velho) return;
+  const novo = cartao(); if (!novo) { velho.remove(); return; }
+  const t = document.createElement('div'); t.innerHTML = novo; const n = t.firstElementChild;
+  // só troca se mudou algo (evita piscar e reiniciar o mascote à toa)
+  if (velho.outerHTML.replace(/<canvas[^>]*><\/canvas>/g, '') === n.outerHTML.replace(/<canvas[^>]*><\/canvas>/g, '')) return;
+  n.classList.add('is-novo'); velho.replaceWith(n); liga(n.parentElement || document);
+}
+/** depois de cada desenho do Hoje */
+export function liga(raiz = document) {
+  const card = raiz.querySelector('[data-clima]'); if (!card) return;
+  const E = estado();
+  if (E.modo === 'ok') vesteMascote(card, E);
+  else if (E.modo === 'convite') import('../sininho.js').then((S) => { S.alive(); const el = card.querySelector('[data-snh]'); if (el && !matchMedia('(prefers-reduced-motion: reduce)').matches) S.vivo(el, { gestos: ['tchau', 'pisca', 'olhaLados'], cada: [4, 8] }); });
+  // fora da tela, a cena para (economiza bateria); volta sozinha quando aparece
+  if ('IntersectionObserver' in window) { const io = new IntersectionObserver(([e]) => { if (!card.isConnected) return io.disconnect(); card.classList.toggle('is-parado', !e.isIntersecting); }); io.observe(card); }
+  card.onclick = (ev) => { const b = ev.target.closest('[data-clima-act]'); if (b) acao(b.dataset.climaAct, b); };
+  card.onkeydown = (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('[data-clima-act="detalhe"]')) { ev.preventDefault(); acao('detalhe'); } };
+  if (!ouvindo) {
+    ouvindo = true;
+    window.addEventListener('lembra:clima', repinta);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && document.querySelector('[data-clima]')) D.atualiza().catch(() => {}); });
+  }
+  clearInterval(timer);
+  timer = setInterval(() => { if (!document.querySelector('[data-clima]')) return clearInterval(timer); if (!document.hidden) { D.atualiza().catch(() => {}); repinta(); } }, 30 * 60e3);
+  if (E.modo !== 'convite' && E.modo !== 'fora') D.atualiza().catch(() => {});
+}
+
+/* ---------- ações ---------- */
+async function acao(k, b) {
+  const C = await import('../components.js');
+  if (k === 'depois') { D.adia(); C.toast('Tudo bem! Se quiser depois, é só ir em Ajustes do Pessoal › Tempo.'); return; }
+  if (k === 'atualiza') { C.toast('Atualizando a previsão…', { ms: 1200 }); await D.atualiza({ forca: true }); return; }
+  if (k === 'gps') return pedeGps(C);
+  if (k === 'cidade') return escolheCidade(C);
+  if (k === 'detalhe') return detalhe(C);
+  if (k === 'alerta') return alertas(C);
+  if (k === 'dispensa') { D.dispensa({ fen: b.dataset.fen, cat: b.dataset.cat, chave: b.dataset.chave }); C.toast('Entendido. Vou falar menos disso.'); repinta(); }
+}
+export async function pedeGps(C) {
+  C = C || await import('../components.js');
+  const st = await D.permissao();
+  if (st === 'denied') {
+    C.toast('A localização está bloqueada para o app. Você pode escolher a cidade.', { ms: 4200 });
+    return escolheCidade(C);
+  }
+  const ok = st === 'granted' || await C.confirmDialog({ title: 'Usar sua localização?', text: 'O Lembra usa só a sua cidade, para mostrar o tempo e avisar de chuva antes dos compromissos. A posição é arredondada (cerca de 1 km), fica neste aparelho e não aparece para ninguém. Você pode desligar quando quiser.', ok: 'Continuar', cancel: 'Escolher cidade' });
+  if (!ok) return escolheCidade(C);
+  C.toast('Procurando sua cidade…', { ms: 2000 });
+  try { await D.usaGps(); } catch (e) { C.toast(e.message || 'Não consegui a localização agora.', { ms: 4200 }); if (e.code === 'negado' || e.code === 'sem-gps') escolheCidade(C); }
+}
+export async function escolheCidade(C) {
+  C = C || await import('../components.js');
+  const l = D.lugar();
+  const s = C.openSheet({ className: 'clima-sheet', html: `${C.sheetHead('Sua cidade')}
+    <div class="clima-busca">
+      <button class="clima-busca__gps" data-gps>${icon('mappin', 18)} <span><b>Usar minha localização</b><small>Só a cidade, guardada neste aparelho</small></span></button>
+      <form data-busca><label class="sr" for="clima-q">Nome da cidade</label><input id="clima-q" name="q" type="search" placeholder="Ex.: Niterói, Campinas, Recife" autocomplete="off" enterkeyhint="search" value="${l?.modo === 'manual' ? esc(l.cidade || '') : ''}"><button class="btn btn--primary" type="submit">Buscar</button></form>
+      <div class="clima-busca__res" data-res aria-live="polite"></div>
+      ${l && l.modo !== 'nao' ? '<button class="clima-busca__off" data-off>Não quero ver o tempo</button>' : ''}
+      <p class="clima-busca__fonte">Busca de cidades: © OpenStreetMap</p>
+    </div>` });
+  const el = s.el, res = el.querySelector('[data-res]');
+  el.querySelector('[data-gps]').onclick = () => { s.close(); pedeGps(C); };
+  el.querySelector('[data-off]')?.addEventListener('click', () => { D.desliga(); s.close(); C.toast('Cartão do tempo desligado. Dá para ligar de novo em Ajustes do Pessoal.'); });
+  el.querySelector('[data-busca]').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const q = ev.target.q.value.trim(); if (q.length < 3) { res.innerHTML = '<p class="clima-busca__nada">Digite pelo menos 3 letras.</p>'; return; }
+    res.innerHTML = '<p class="clima-busca__nada">Procurando…</p>';
+    try {
+      const L = await D.buscaCidade(q);
+      res.innerHTML = L.length ? L.map((x, i) => `<button class="clima-busca__op" data-i="${i}">${icon('pin', 16)} <b>${esc(x.cidade)}</b><small>${esc(x.estado || x.uf)}</small></button>`).join('') : '<p class="clima-busca__nada">Não achei essa cidade no Brasil. Confere o nome?</p>';
+      res.querySelectorAll('[data-i]').forEach((b) => (b.onclick = async () => { const x = L[+b.dataset.i]; s.close(); C.toast(`Tempo de ${x.cidade} ✓`); await D.usaCidade(x); }));
+    } catch (e) { res.innerHTML = `<p class="clima-busca__nada">${e.code === 'sem-rede' ? 'Sem internet agora.' : 'A busca não respondeu. Tenta de novo.'}</p>`; }
+  };
+}
+function detalhe(C) {
+  const E = estado(); if (E.modo !== 'ok') return;
+  const { c } = E, a = c.tempo.atual, l = E.lugar;
+  const horas = (c.tempo.horas || []).filter((h) => h.ms >= Date.now() - 30 * 60e3).slice(0, 12);
+  const DS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  const dias = (c.tempo.dias || []).slice(0, 6);
+  const item = (lbl, val) => (val ? `<div><small>${lbl}</small><b>${val}</b></div>` : '');
+  C.openSheet({ className: 'clima-sheet', html: `${C.sheetHead(c.onde?.cidade || l.cidade || 'Previsão')}
+    <div class="clima-det">
+      <div class="clima-det__grade">
+        ${item('Sensação', grau(a.sens))}${item('Umidade', Number.isFinite(a.umid) ? `${Math.round(a.umid)}%` : '')}${item('Vento', Number.isFinite(a.vento) ? `${a.vento} km/h` : '')}
+        ${item('Rajadas', Number.isFinite(a.rajada) ? `${a.rajada} km/h` : '')}${item('Índice UV', Number.isFinite(a.uv) ? `${Math.round(a.uv)} · ${uvNivel(a.uv)}` : '')}${item('Nuvens', Number.isFinite(a.nuvem) ? `${Math.round(a.nuvem)}%` : '')}
+      </div>
+      <h3>Próximas horas</h3>
+      <div class="clima-det__horas">${horas.map((h) => { const k = tipoDoSimbolo(h.simbolo).k; return `<div><small>${hh(h.ms)}</small>${iconeTempo(k, ehNoite(h.ms, l.lat, l.lon))}<b>${grau(h.t)}</b><small class="${h.mm > 0 ? 'is-chuva' : ''}">${h.mm > 0 ? `${String(h.mm).replace('.', ',')} mm` : Number.isFinite(h.prob) ? `${h.prob}%` : '&nbsp;'}</small></div>`; }).join('')}</div>
+      <h3>Próximos dias</h3>
+      <div class="clima-det__dias">${dias.map((d, i) => `<div><span>${i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : DS[new Date(`${d.dia}T12:00`).getDay()]}</span>${iconeTempo(tipoDoSimbolo(d.simbolo).k)}<small class="${d.mm > 0.2 ? 'is-chuva' : ''}">${d.mm > 0.2 ? `${String(Math.round(d.mm * 10) / 10).replace('.', ',')} mm` : ''}</small><b>${grau(d.max)}</b><i>${grau(d.min)}</i></div>`).join('')}</div>
+      <p class="clima-det__nota">Previsão em blocos: depois de ~2 dias, o detalhe é por período e pode mudar. ${c.alertasOk === false ? 'Os alertas oficiais do INMET não responderam nesta atualização.' : (c.alertas || []).length ? '' : 'Sem alerta oficial do INMET para a sua cidade agora.'}</p>
+      <p class="clima-det__fonte">Previsão: MET Norway (CC BY 4.0) · Cidade: © OpenStreetMap · Alertas: INMET · Atualizado ${haQuanto(c.em)}</p>
+      <button class="btn btn--soft btn--block" data-cidade>${icon('pin', 17)} Trocar cidade</button>
+    </div>`, onMount: (s) => { s.el.querySelector('[data-cidade]').onclick = () => { s.close(); escolheCidade(C); }; } });
+}
+function alertas(C) {
+  const c = D.dados(); const L = (c?.alertas || []); if (!L.length) return;
+  const dt = (ms) => { const d = new Date(ms); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${hh(ms)}`; };
+  C.openSheet({ className: 'clima-sheet', html: `${C.sheetHead('Alerta oficial')}
+    <div class="clima-al">${L.map((x) => `<article class="clima-al__i clima-al__i--${x.nivel}">
+      <p class="clima-al__nv">${icon('alert', 16)} ${NIVEL[x.nivel] || 'Alerta'}</p>
+      <h3>${esc(x.evento)}</h3>
+      <p class="clima-al__q">De ${dt(x.inicio)} até ${dt(x.fim)}${x.area ? ` · ${esc(x.area)}` : ''}</p>
+      ${(x.riscos || []).length ? `<h4>Riscos</h4><ul>${x.riscos.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
+      ${(x.instrucoes || []).length ? `<h4>O que fazer</h4><ul>${x.instrucoes.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
+      <p class="clima-al__f">Fonte: INMET (alerta oficial)${/^https:\/\//.test(x.link || '') ? ` · <a href="${esc(x.link)}" target="_blank" rel="noopener">ver no site</a>` : ''}</p>
+    </article>`).join('')}
+    <p class="clima-al__e">Em emergência, ligue 199 (Defesa Civil) ou 193 (Bombeiros).</p></div>` });
+}

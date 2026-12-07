@@ -22,6 +22,7 @@ import { dayBrief, dayBriefRows, freeTime } from '../planner.js';
 import { itensAtrasados } from './atrasados.js';
 import { sininho } from '../sininho.js';
 import { levelInfo, offensive } from '../game.js';
+import { cartao as cartaoClima } from '../clima/cartao.js';
 
 /* ---------- elementos compartilhados ---------- */
 export function personSwitch() {
@@ -145,6 +146,9 @@ export function renderToday() {
   const prog = evs.length ? `<button class="foco__prog" data-action="toggle-types" aria-expanded="${!!ui.showTypes}">
       <span>${done} de ${evs.length} ${date === today ? 'hoje' : ''}</span><i class="foco__bar"><b style="width:${pct}%"></b></i>${dias >= 1 ? `<span>🔥 ${dias} ${dias === 1 ? 'dia' : 'dias'}</span>` : ''}
     </button>${ui.showTypes ? typesHtml : ''}` : '';
+  // tempo de verdade no topo do Hoje (substitui o "Comece por aqui"): o Foco fica só com o texto, um mascote por tela
+  let clima = ''; if (date === today) { try { clima = cartaoClima(); } catch (e) { console.warn('clima', e); } }
+  if (clima && F.vazio) Object.assign(F, { lbl: 'Sua agenda de hoje', tit: 'Nada marcado ainda', sub: 'O que você não pode esquecer? Eu te aviso na hora certa.' });
   const tempo = momento(), disp = disposicao(date === today ? F.mood : F.mood === 'comemora' ? 'feliz' : F.mood);
   // faixa de recados: a frase do dia, o ânimo da hora e os avisos que importam
   const qd = quoteOfDay(today), nMsg = conversas().total, nAm = store.eventsOn(amanha).filter((e) => ui.person === 'all' || (e.assignees || []).includes(ui.person)).length;
@@ -155,8 +159,8 @@ export function renderToday() {
     ...(nAm && new Date().getHours() >= 16 ? [{ ic: 'calendar', t: `Amanhã: ${nAm} ${nAm === 1 ? 'compromisso' : 'compromissos'}`, s: 'Já dá para se preparar' }] : []),
   ];
   const faixa = recados.length ? `<div class="hrf" data-falas-hora><div class="hrf__c">${recados.map((r, k) => `<div class="hrf__i${k ? '' : ' is-on'}" aria-hidden="${!!k}"${r.go ? ` data-action="${r.go}" role="button"` : ''}><span class="hrf__ic">${icon(r.ic, 18)}</span><p><span class="hrf__t">${r.t}</span><small>${r.s}</small></p></div>`).join('')}</div>${recados.length > 1 ? `<button class="hrf__p" aria-label="Próximo recado">${recados.map((_, k) => `<i${k ? '' : ' class="is-on"'}></i>`).join('')}</button>` : ''}</div>` : '';
-  const foco = `<section class="foco foco--cena${tempo === 'noite' ? ' hr--escuro' : ''}" aria-label="Em foco">
-      <div class="foco__palco">${cena(tempo)}<div class="foco__snh" data-hr-fig data-base="${F.mood}">${sininho(disp.mood, { size: 112 })}${acessorios(disp)}</div>
+  const foco = `${clima}<section class="foco foco--cena${clima ? ' foco--sotexto' : tempo === 'noite' ? ' hr--escuro' : ''}" aria-label="Em foco">
+      <div class="foco__palco">${clima ? '' : cena(tempo)}<div class="foco__snh"${clima ? '' : ' data-hr-fig'} data-base="${F.mood}">${sininho(disp.mood, { size: 112 })}${acessorios(disp)}</div>
         <p class="foco__lbl">${esc(F.lbl)}</p>
         <h2 class="foco__tit"${F.id ? ` data-action="open-event" data-id="${F.id}"` : ''}>${esc(F.tit)}</h2>
         ${F.sub ? `<p class="foco__sub">${esc(F.sub)}</p>` : ''}</div>

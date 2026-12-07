@@ -21,6 +21,8 @@ export function makeSocial(sql, meter = {}) {
   sql.exec('CREATE INDEX IF NOT EXISTS conv_ini ON conv(ini)');
   sql.exec(`CREATE TABLE IF NOT EXISTS msg (par TEXT NOT NULL, at INTEGER NOT NULL, id TEXT NOT NULL, de TEXT NOT NULL, tipo TEXT NOT NULL, txt TEXT, meta TEXT, reac TEXT, PRIMARY KEY (par, at, id)) WITHOUT ROWID`);
   sql.exec('CREATE TABLE IF NOT EXISTS midia (id TEXT PRIMARY KEY, v TEXT NOT NULL)');
+  // quando a dupla conversou pela última vez (só a data: o conteúdo some em 24 h). Serve para o "faz X dias que vocês não conversam".
+  sql.exec('CREATE TABLE IF NOT EXISTS fala (par TEXT PRIMARY KEY, ult INTEGER NOT NULL) WITHOUT ROWID');
   const q = (s, ...p) => sql.exec(s, ...p).toArray();
   const escreve = (n = 1) => { meter.rowsWritten = (meter.rowsWritten || 0) + n; };
   const conv = (u, o) => q('SELECT * FROM conv WHERE par = ?', parDe(u, o))[0] || null;
@@ -35,6 +37,9 @@ export function makeSocial(sql, meter = {}) {
       if (!c) q('INSERT INTO conv (par, a, b, ini, ult, la, lb) VALUES (?, ?, ?, ?, ?, ?, ?)', par, a, b, at, at, a === de ? at : 0, b === de ? at : 0);
       else q(`UPDATE conv SET ult = ?, l${lado(c, de)} = ? WHERE par = ?`, at, at, par);
       escreve(2);
+      // grava no máximo a cada 6 h por dupla (o que importa é o dia, não a mensagem)
+      const f = q('SELECT ult FROM fala WHERE par = ?', par)[0];
+      if (!f) { q('INSERT INTO fala (par, ult) VALUES (?, ?)', par, at); escreve(); } else if (at - f.ult > 6 * 3600e3) { q('UPDATE fala SET ult = ? WHERE par = ?', at, par); escreve(); }
       return { id, at };
     },
     acha(u, o, at, id) { const r = q('SELECT * FROM msg WHERE par = ? AND at = ? AND id = ?', parDe(u, o), Number(at) || 0, String(id || ''))[0]; return r || null; },
@@ -111,9 +116,11 @@ export function makeSocial(sql, meter = {}) {
     apagaDupla(u, o) {
       const par = parDe(u, o);
       for (const { id } of q("SELECT id FROM msg WHERE par = ? AND tipo IN ('foto', 'audio')", par)) q('DELETE FROM midia WHERE id = ?', id);
-      q('DELETE FROM msg WHERE par = ?', par); q('DELETE FROM conv WHERE par = ?', par); escreve(2);
+      q('DELETE FROM msg WHERE par = ?', par); q('DELETE FROM conv WHERE par = ?', par); q('DELETE FROM fala WHERE par = ?', par); escreve(2);
     },
-    apagaConta(u) { for (const c of q('SELECT a, b FROM conv WHERE a = ? OR b = ?', u, u)) api.apagaDupla(c.a, c.b); },
+    /** última vez que os dois trocaram mensagem (0 = nunca, ou faz muito tempo) */
+    ultimaFala(u, o) { const c = conv(u, o), f = q('SELECT ult FROM fala WHERE par = ?', parDe(u, o))[0]; return Math.max(c ? c.ult : 0, f ? f.ult : 0); },
+    apagaConta(u) { for (const c of q('SELECT a, b FROM conv WHERE a = ? OR b = ?', u, u)) api.apagaDupla(c.a, c.b); q('DELETE FROM fala WHERE par LIKE ? OR par LIKE ?', `${u}|%`, `%|${u}`); },
     conta() { return { conv: q('SELECT COUNT(*) AS n FROM conv')[0].n, msg: q('SELECT COUNT(*) AS n FROM msg')[0].n, midia: q('SELECT COUNT(*) AS n FROM midia')[0].n }; },
   };
   return api;

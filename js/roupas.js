@@ -64,8 +64,8 @@ const ROS = {
 };
 /* ---------- na mão (o ponto 0,0 é a palma) ---------- */
 const MAO = {
-  celular(c, t) { c.save(); c.rotate(-0.1); rr(c, C.tinta, -74, -190, 148, 250, 28); rr(c, C.creme, -60, -172, 120, 214, 16); const k = (t * 0.55) % 1; [0, 1, 2].forEach((i) => { const w = Math.max(0, Math.min(1, k * 3.4 - i)) * (i === 2 ? 52 : 88); if (w > 8) rr(c, i % 2 ? '#F3D9C2' : C.or, -44, -152 + i * 40, w, 22, 11); }); rr(c, '#E9D8C6', -44, -20, 88, 46, 10); const p = Math.floor(t * 7) % 6; rr(c, C.or, -38 + (p % 3) * 28, -14 + Math.floor(p / 3) * 20, 20, 14, 5); c.restore(); },
-  microfone(c, t) { c.save(); c.rotate(-0.12); rr(c, '#4A4E58', -22, -60, 44, 150, 18); rr(c, '#2B2E36', -58, -170, 116, 128, 56); c.globalAlpha = 0.5; [-132, -104, -76].forEach((y) => rr(c, '#8A90A0', -44, y, 88, 9, 4)); c.globalAlpha = 1; el(c, '#E5383B', 0, 6, 11 + Math.sin(t * 6) * 3); [0, 1].forEach((i) => { const k = (t * 1.1 + i * 0.5) % 1; c.globalAlpha = 1 - k; l(c, C.or, 13, `M${84 + k * 54} ${-150 - k * 18}Q${112 + k * 64}-106 ${84 + k * 54} ${-62 + k * 18}`); l(c, C.or, 13, `M${-84 - k * 54} ${-150 - k * 18}Q${-112 - k * 64}-106 ${-84 - k * 54} ${-62 + k * 18}`); }); c.restore(); },
+  celular(c, t) { c.save(); rr(c, C.tinta, -74, -190, 148, 250, 28); rr(c, C.creme, -60, -172, 120, 214, 16); const k = (t * 0.55) % 1; [0, 1, 2].forEach((i) => { const w = Math.max(0, Math.min(1, k * 3.4 - i)) * (i === 2 ? 52 : 88); if (w > 8) rr(c, i % 2 ? '#F3D9C2' : C.or, -44, -152 + i * 40, w, 22, 11); }); rr(c, '#E9D8C6', -44, -20, 88, 46, 10); const p = Math.floor(t * 7) % 6; rr(c, C.or, -38 + (p % 3) * 28, -14 + Math.floor(p / 3) * 20, 20, 14, 5); c.restore(); },
+  microfone(c, t) { c.save(); rr(c, '#4A4E58', -22, -60, 44, 150, 18); rr(c, '#2B2E36', -58, -170, 116, 128, 56); c.globalAlpha = 0.5; [-132, -104, -76].forEach((y) => rr(c, '#8A90A0', -44, y, 88, 9, 4)); c.globalAlpha = 1; el(c, '#E5383B', 0, 6, 11 + Math.sin(t * 6) * 3); [0, 1].forEach((i) => { const k = (t * 1.1 + i * 0.5) % 1; c.globalAlpha = 1 - k; l(c, C.or, 13, `M${84 + k * 54} ${-150 - k * 18}Q${112 + k * 64}-106 ${84 + k * 54} ${-62 + k * 18}`); l(c, C.or, 13, `M${-84 - k * 54} ${-150 - k * 18}Q${-112 - k * 64}-106 ${-84 - k * 54} ${-62 + k * 18}`); }); c.restore(); },
   bandeira(c, t, cores) {
     const s = Math.sin(t * 4) * 14, [a, b] = Array.isArray(cores) && cores.length ? cores : ['#2E6FE0', '#FFF6EE'];
     l(c, '#8C5A2E', 15, 'M0 60V-210');
@@ -73,11 +73,11 @@ const MAO = {
     pano(212, 158, a); pano(158, 104, b || a);
   },
   mala(c) { l(c, C.tinta, 15, 'M-34 44V16Q-34-8 0-8T34 16V44'); rr(c, '#8C4A20', -104, 40, 208, 158, 26); rr(c, '#A85C2C', -104, 40, 208, 62, 26); rr(c, C.sol, -74, 40, 24, 158, 4); rr(c, C.sol, 50, 40, 24, 158, 4); el(c, C.creme, 0, 132, 27); coracao(c, C.or, 0, 133, 0.42); },
-  copo(c, t) { c.save(); c.rotate(-0.08); f(c, 'rgba(255,255,255,.85)', 'M-56-118H56L42 46Q40 58 28 58H-28Q-40 58-42 46Z'); const y = -72 + Math.sin(t * 2.4) * 5; f(c, C.azul, `M-51-70Q-24 ${y - 12} 0-70T51-70L41 44Q39 52 28 52H-28Q-39 52-41 44Z`); l(c, C.or, 13, 'M14-40L40-186L80-196'); l(c, 'rgba(255,255,255,.8)', 9, 'M-34-52L-27 14'); c.restore(); },
+  copo(c, t) { c.save(); f(c, 'rgba(255,255,255,.85)', 'M-56-118H56L42 46Q40 58 28 58H-28Q-40 58-42 46Z'); const y = -72 + Math.sin(t * 2.4) * 5; f(c, C.azul, `M-51-70Q-24 ${y - 12} 0-70T51-70L41 44Q39 52 28 52H-28Q-39 52-41 44Z`); l(c, C.or, 13, 'M14-40L40-186L80-196'); l(c, 'rgba(255,255,255,.8)', 9, 'M-34-52L-27 14'); c.restore(); },
   caneca(c, t) { l(c, '#A3340C', 19, 'M60-62Q108-62 108-28T60 6'); rr(c, '#C2410C', -62, -92, 124, 128, 22); coracao(c, C.creme, 0, -22, 0.75); el(c, '#6B3A1C', 0, -90, 54, 15); c.globalAlpha = 0.9; [-24, 4, 32].forEach((x, i) => { const s = Math.sin(t * 1.8 + i) * 9; l(c, '#C98A5A', 8, `M${x}-116Q${x + s}-138 ${x}-158T${x}-196`); }); c.globalAlpha = 1; },
   halter(c) { rr(c, '#7C828C', -104, -13, 208, 26, 13); [-112, 76].forEach((x) => rr(c, '#33363E', x, -62, 36, 124, 13)); [-142, 112].forEach((x) => rr(c, '#4A4E58', x, -44, 30, 88, 11)); },
-  livro(c, t, cor = '#3B5FC0', cor2 = '#2A468F') { c.save(); c.rotate(-0.06); rr(c, cor2, -66, -158, 146, 176, 14); rr(c, C.creme, -58, -150, 130, 160, 8); l(c, '#D8C3A5', 4, 'M66-140V6M60-140V6'); rr(c, cor, -74, -164, 130, 176, 14); rr(c, cor2, -74, -164, 24, 176, 10); if (cor === '#3B5FC0') { rr(c, C.sol, -32, -132, 70, 46, 8); } c.restore(); },
-  biblia(c, t) { MAO.livro(c, t, '#7A2415', '#571509'); c.save(); c.rotate(-0.06); rr(c, C.sol, -2, -134, 15, 92, 5); rr(c, C.sol, -27, -108, 65, 15, 5); c.restore(); },
+  livro(c, t, cor = '#3B5FC0', cor2 = '#2A468F') { c.save(); rr(c, cor2, -66, -158, 146, 176, 14); rr(c, C.creme, -58, -150, 130, 160, 8); l(c, '#D8C3A5', 4, 'M66-140V6M60-140V6'); rr(c, cor, -74, -164, 130, 176, 14); rr(c, cor2, -74, -164, 24, 176, 10); if (cor === '#3B5FC0') { rr(c, C.sol, -32, -132, 70, 46, 8); } c.restore(); },
+  biblia(c, t) { MAO.livro(c, t, '#7A2415', '#571509'); c.save(); rr(c, C.sol, -2, -134, 15, 92, 5); rr(c, C.sol, -27, -108, 65, 15, 5); c.restore(); },
   secador(c, t) { f(c, '#FF8FB8', 'M-70-92H50C92-92 112-64 112-38S92 16 50 16H-70Z'); rr(c, '#D9367A', -94, -84, 30, 92, 8); rr(c, '#D9367A', 10, 4, 46, 112, 18); el(c, C.creme, 60, -38, 25); c.globalAlpha = 0.8; [-70, -38, -6].forEach((y, i) => { const s = Math.sin(t * 9 + i) * 11; l(c, '#fff', 9, `M-110 ${y}Q-140 ${y + s} -168 ${y}T-220 ${y}`); }); c.globalAlpha = 1; },
   coracao(c, t) { const s = 2 + Math.sin(t * 4) * 0.14; coracao(c, '#E5304A', 0, -46, s); c.globalAlpha = 0.5; el(c, '#fff', -30, -82, 15, 10, -0.6); c.globalAlpha = 1; },
   trofeu(c) { l(c, '#E5902A', 16, 'M-60-120Q-118-116-104-66T-48-34M60-120Q118-116 104-66T48-34'); f(c, C.sol, 'M-74-140H74Q76-16 0-8-76-16-74-140Z'); rr(c, '#E5902A', -13, -16, 26, 48, 5); rr(c, '#8C4A20', -56, 28, 112, 32, 9); texto(c, '1', 0, -82, 66, '#fff'); },
@@ -89,6 +89,72 @@ const MAO = {
   balao(c, t) { c.save(); c.scale(1 + Math.sin(t * 3) * 0.04, 1 + Math.sin(t * 3) * 0.04); f(c, '#fff', 'M-104-168C-104-210-72-232-30-232H62C106-232 134-206 134-166V-128C134-88 106-64 62-64H2L-46-18-40-64C-80-68-104-92-104-128Z'); [-46, 14, 74].forEach((x, i) => el(c, C.or, x, -148 + Math.sin(t * 5 + i) * 7, 17)); c.restore(); },
   bolha(c, t) { c.globalAlpha = 0.75 + 0.2 * Math.sin(t * 2); el(c, 'rgba(255,255,255,.9)', 0, -60, 62); c.globalAlpha = 1; texto(c, '😌', 0, -56, 70, '#000'); },
 };
+/* ---------- clima (o cartão do tempo no Hoje) ---------- */
+const balGC = (t, vento) => Math.sin(t * (vento ? 3.1 : 1.3)) * (vento ? 0.12 : 0.035) + (vento ? Math.sin(t * 7.3) * 0.03 : 0);
+const gc = (c, t, { vento = 0, dx = 120, alto = 200 } = {}) => {
+  // abre com desaceleração nos primeiros instantes do boneco na tela (t começa em 0 em cada boneco)
+  const k = Math.min(1, Math.max(0, t) / 0.9), e = t > 0 && t < 0.9 ? 1 - (1 - k) ** 3 : 1;
+  const bal = balGC(t, vento);
+  c.save(); // a inclinação da haste é do PUNHO (mao.js): aqui só a cobertura balança em cima dela
+  l(c, '#3A2A2E', 13, `M0 40V${-alto}`); l(c, '#3A2A2E', 13, 'M0 40Q0 78-30 78T-56 48');
+  c.translate(dx * 0.15, -alto); c.rotate(-0.2 - bal * 0.5); c.scale((0.25 + 0.75 * e) * 0.76, (0.6 + 0.4 * e) * 0.76);
+  const R = 300, gom = 'M-300 0C-290-170-160-250 0-252 160-250 290-170 300 0';
+  f(c, '#2F6FD6', `${gom}C262-34 214-34 180 0 140-36 84-36 60 0 20-36-20-36-60 0-84-36-140-36-180 0-214-34-262-34-300 0Z`);
+  c.save(); c.clip(P(`${gom}Z`)); f(c, '#4C8BF0', 'M-180 0C-150-140-80-240 0-252 60-240 110-140 60 0Z'); c.restore();
+  l(c, 'rgba(255,255,255,.35)', 8, 'M-230-90C-180-170-100-214-20-226'); l(c, '#24509E', 7, 'M0-250V0M-180 0Q-120-150 0-250M180 0Q120-150 0-250');
+  el(c, '#3A2A2E', 0, -258, 13, 15); void R; c.restore();
+};
+Object.assign(MAO, {
+  guardachuva(c, t) { gc(c, t); },
+  guardachuvaVento(c, t) { gc(c, t, { vento: 1 }); },
+  guardachuvaF(c, t) { c.save(); l(c, '#3A2A2E', 12, 'M0 40V-190'); l(c, '#3A2A2E', 12, 'M0 40Q0 74-26 74T-48 48'); f(c, '#2F6FD6', 'M0-200L30-60Q14-10 0 0-14-10-30-60Z'); l(c, '#24509E', 6, 'M0-196V-6'); rr(c, '#E9DDD0', -20, -96, 40, 18, 7); c.restore(); },
+  garrafa(c, t) { c.save(); rr(c, '#D9EEFC', -42, -170, 84, 220, 26); const y = -120 + Math.sin(t * 2.2) * 4; c.save(); c.beginPath(); c.roundRect(-42, -170, 84, 220, 26); c.clip(); f(c, '#5FB2F2', `M-50 ${y}Q-20 ${y - 10} 0 ${y}T50 ${y}V60H-50Z`); c.restore(); rr(c, C.or, -30, -206, 60, 42, 12); l(c, 'rgba(255,255,255,.75)', 9, 'M-24-140V-10'); c.restore(); },
+  leque(c) { c.save(); rr(c, C.esc, -10, -6, 20, 52, 9); for (let i = -3; i <= 3; i++) { c.save(); c.rotate(i * 0.2); f(c, i % 2 ? '#FFD36B' : C.creme, 'M0 0L-26-200Q0-214 26-200Z'); c.restore(); } el(c, C.esc, 0, 0, 14); c.restore(); },
+  protetor(c) { c.save(); rr(c, '#FFF3E0', -46, -176, 92, 214, 30); rr(c, C.sol, -46, -110, 92, 70, 0); rr(c, C.or, -26, -214, 52, 44, 10); texto(c, 'FPS', 0, -76, 34, C.tinta); texto(c, '50', 0, -134, 40, C.or); c.restore(); },
+  ingresso(c) { c.save(); f(c, C.sol, 'M-104-150H104V-116A18 18 0 0 0 104-80V-46H-104V-80A18 18 0 0 0-104-116Z'); l(c, '#E5902A', 6, 'M-40-144V-52'); texto(c, '🎬', 34, -98, 46, '#000'); c.restore(); },
+  floco(c, t) { c.save(); c.translate(0, -90); c.rotate(t * 0.6); for (let i = 0; i < 6; i++) { c.rotate(Math.PI / 3); l(c, '#EAF6FF', 12, 'M0 0V-64M0-36L-18-52M0-36L18-52'); } el(c, '#fff', 0, 0, 12); c.restore(); },
+});
+Object.assign(ROS, {
+  /* suor: gotinhas que escorrem da testa (calor) */
+  suor(c, t) { [[1196, 470, 0], [770, 500, 0.55]].forEach(([x, y, f0]) => { const k = (t * 0.45 + f0) % 1; c.globalAlpha = Math.min(1, (1 - k) * 2.2); f(c, '#7CC6FF', `M${x} ${y + k * 120 - 40}C${x + 22} ${y + k * 120 - 6} ${x + 22} ${y + k * 120 + 22} ${x} ${y + k * 120 + 24}S${x - 22} ${y + k * 120 - 6} ${x} ${y + k * 120 - 40}Z`); }); c.globalAlpha = 1; },
+  /* vapor do frio: nuvenzinha que sai da boca de tempos em tempos */
+  vapor(c, t) { const k = (t * 0.32) % 1; if (k > 0.55) return; const a = Math.sin((k / 0.55) * Math.PI) * 0.75; c.globalAlpha = a; [[1060, 700, 30], [1104, 676, 40], [1158, 650, 50]].forEach(([x, y, r], i) => el(c, '#F4FAFF', x + k * 90, y - k * 40, r * (0.6 + k * (0.6 + i * 0.1)))); c.globalAlpha = 1; },
+});
+/* ---------- como cada coisa é SEGURADA (mao.js): tipo de pegada, largura do cabo/objeto onde a mão fecha,
+   centro da pegada no desenho do objeto, inclinação natural (o punho segura nela) e distância até a ponta (inércia) ---------- */
+const PEGA = {
+  celular: { tipo: 'lado', w: 148, x: 0, y: 22, incl: -0.1, L: 170 },
+  microfone: { tipo: 'haste', w: 44, x: 0, y: 26, incl: -0.12, L: 160 },
+  bandeira: { tipo: 'haste', w: 15, x: 0, y: 2, incl: 0.04, L: 230 },
+  mala: { tipo: 'alca', w: 15, x: 0, y: -8, incl: 0, L: 150 },
+  copo: { tipo: 'lado', w: 100, x: 0, y: -22, incl: -0.08, L: 130 },
+  caneca: { tipo: 'haste', w: 20, x: 102, y: -28, incl: 0, L: 120 },
+  halter: { tipo: 'alca', w: 26, x: 0, y: 0, incl: 0, L: 120 },
+  livro: { tipo: 'lado', w: 154, x: 3, y: -58, incl: -0.06, L: 150 },
+  biblia: { tipo: 'lado', w: 154, x: 3, y: -58, incl: -0.06, L: 150 },
+  secador: { tipo: 'haste', w: 46, x: 33, y: 66, incl: 0, L: 150 },
+  coracao: { tipo: 'haste', w: 12, x: 0, y: 30, incl: 0, L: 120 },
+  trofeu: { tipo: 'haste', w: 26, x: 0, y: 8, incl: 0, L: 140 },
+  moeda: { tipo: 'haste', w: 12, x: 0, y: 24, incl: 0, L: 110 },
+  maleta: { tipo: 'alca', w: 15, x: 0, y: 2, incl: 0, L: 150 },
+  sacola: { tipo: 'alca', w: 11, x: 0, y: -14, incl: 0, L: 180 },
+  telefone: { tipo: 'lado', w: 112, x: 0, y: -40, incl: 0, L: 140 },
+  presente: { tipo: 'lado', w: 164, x: 0, y: -46, incl: 0, L: 150 },
+  balao: { tipo: 'haste', w: 10, x: 0, y: 12, incl: 0, L: 160 },
+  bolha: { tipo: 'haste', w: 10, x: 0, y: 12, incl: 0, L: 120 },
+  guardachuva: { tipo: 'haste', w: 13, x: 0, y: 10, incl: (t) => 0.3 + balGC(t, 0), L: 280 },
+  guardachuvaVento: { tipo: 'haste', w: 13, x: 0, y: 10, incl: (t) => 0.3 + balGC(t, 1), L: 280 },
+  guardachuvaF: { tipo: 'haste', w: 12, x: 0, y: 10, incl: (t) => -0.22 + Math.sin(t * 1.4) * 0.04, L: 210 },
+  garrafa: { tipo: 'lado', w: 84, x: 0, y: -40, incl: -0.12, L: 160 },
+  leque: { tipo: 'haste', w: 20, x: 0, y: 26, incl: (t) => -0.5 + Math.sin(t * 9) * 0.32, L: 150 },
+  protetor: { tipo: 'lado', w: 92, x: 0, y: -52, incl: -0.1, L: 150 },
+  ingresso: { tipo: 'lado', w: 208, x: 0, y: -98, incl: (t) => -0.28 + Math.sin(t * 2) * 0.05, L: 140 },
+  floco: { tipo: 'haste', w: 10, x: 0, y: 12, incl: 0, L: 120 },
+};
+for (const k in PEGA) if (MAO[k]) MAO[k].pega = PEGA[k];
+/** junta várias peças de rosto numa só (óculos escuros + suor, cachecol + vapor) */
+export const rostos = (...fs) => (c, t) => fs.forEach((fn) => { if (fn) { c.save(); fn(c, t); c.restore(); } });
+export const PECA = { CAB, ROS, MAO };
 const CAPA = (c, t) => { const m = Math.sin(t * 2.2) * 16; f(c, '#A3200F', `M760 360C650 520 ${560 + m} 720 ${520 + m} 900C640 866 700 880 780 862H1196C1276 880 1336 866 ${1456 - m} 900C${1416 - m} 720 1326 520 1216 360Z`); f(c, '#C93018', `M780 360C690 520 ${620 + m} 720 ${590 + m} 872C680 850 720 860 780 850Z`); };
 /* pose de cada mão: braço usado e ângulo (o mesmo dos gestos) */
 const B = { baixo: 12, cima: 4, aberto: 22 };
@@ -123,7 +189,7 @@ export const ROUPAS = {
 /** monta a roupa no formato que o boneco entende */
 export function roupa(nome, cores) {
   const r = ROUPAS[nome]; if (!r) return null;
-  if (cores && r.mao?.r === 'bandeira') { const f0 = MAO.bandeira; return { nome, mood: r.mood, semBracos: !!r.semBracos, boca: r.boca, l: r.l, r: r.r, atras: null, cab: null, ros: r.ros ? ROS[r.ros] : null, mao: { l: null, r: (c, t) => f0(c, t, cores) } }; }
+  if (cores && r.mao?.r === 'bandeira') { const f0 = MAO.bandeira, fb = (c, t) => f0(c, t, cores); fb.pega = f0.pega; return { nome, mood: r.mood, semBracos: !!r.semBracos, boca: r.boca, l: r.l, r: r.r, atras: null, cab: null, ros: r.ros ? ROS[r.ros] : null, mao: { l: null, r: fb } }; }
   return { nome, mood: r.mood, semBracos: !!r.semBracos, boca: r.boca, l: r.l, r: r.r, atras: r.capa ? CAPA : null, cab: r.cab ? CAB[r.cab] : null, ros: r.ros ? ROS[r.ros] : null, mao: { l: r.mao?.l ? MAO[r.mao.l] : null, r: r.mao?.r ? MAO[r.mao.r] : null } };
 }
 /* cachecol liso, nas cores: nada de escudo, listra de uniforme ou símbolo de clube */
