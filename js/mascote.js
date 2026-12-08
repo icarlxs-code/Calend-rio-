@@ -691,17 +691,17 @@ function volta() {
   if (Math.random() < 0.65) setTimeout(() => { if (!blocked()) { const c = ctx(), l = (Math.random() < 0.6 && puxaPapo(c)) || melhor(falas(c)); fala(l, l?.gesto || 'tchau'); } }, 800);
   else setTimeout(() => act(el(), pick(['tchau', 'pulo', 'pisca'])), 700);
 }
-/* o ciclo: some por 15 s a 1 min (aleatório), volta, fala quando tem algo; nunca passa de 1 min sumido */
+/* o ciclo: fica no cantinho, faz um gesto ou fala quando tem algo (só volta de 'away' quando arrastado/saiu por outro motivo) */
 function ciclo() {
   clearTimeout(spyT);
   if (!B) return;
-  if (B.dataset.st === 'away') { spyT = setTimeout(() => { volta(); ciclo(); }, R(15, 60) * 1000); return; }
+  if (B.dataset.st === 'away') { spyT = setTimeout(() => { volta(); ciclo(); }, 2500); return; }
   spyT = setTimeout(() => {
     if (!B || document.hidden || blocked() || falando() || arr) return ciclo();
     // não espia mais pelas laterais (cobria o conteúdo): só um gesto pequeno no cantinho dele, ou sai um pouco
     if (Math.random() < 0.22) { const l = puxaPapo(ctx()); if (l) fala(l, l.gesto); ciclo(); }
     else if (Math.random() < 0.5) { act(el(), pick(['sim', 'olhaLados', 'pisca'])); ciclo(); }
-    else { sai(); ciclo(); }
+    else { act(el(), pick(['tchau', 'pulo', 'pisca', 'olhaLados'])); ciclo(); } // não some mais: fica sempre no cantinho
   }, R(20, 60) * 1000);
 }
 
