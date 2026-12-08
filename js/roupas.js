@@ -91,23 +91,92 @@ const MAO = {
 };
 /* ---------- clima (o cartão do tempo no Hoje) ---------- */
 const balGC = (t, vento) => Math.sin(t * (vento ? 3.1 : 1.3)) * (vento ? 0.12 : 0.035) + (vento ? Math.sin(t * 7.3) * 0.03 : 0);
-const gc = (c, t, { vento = 0, dx = 120, alto = 200 } = {}) => {
-  // abre com desaceleração nos primeiros instantes do boneco na tela (t começa em 0 em cada boneco)
-  const k = Math.min(1, Math.max(0, t) / 0.9), e = t > 0 && t < 0.9 ? 1 - (1 - k) ** 3 : 1;
-  const bal = balGC(t, vento);
-  c.save(); // a inclinação da haste é do PUNHO (mao.js): aqui só a cobertura balança em cima dela
-  l(c, '#3A2A2E', 13, `M0 40V${-alto}`); l(c, '#3A2A2E', 13, 'M0 40Q0 78-30 78T-56 48');
-  c.translate(dx * 0.15, -alto); c.rotate(-0.2 - bal * 0.5); c.scale((0.25 + 0.75 * e) * 0.76, (0.6 + 0.4 * e) * 0.76);
-  const R = 300, gom = 'M-300 0C-290-170-160-250 0-252 160-250 290-170 300 0';
-  f(c, '#2F6FD6', `${gom}C262-34 214-34 180 0 140-36 84-36 60 0 20-36-20-36-60 0-84-36-140-36-180 0-214-34-262-34-300 0Z`);
-  c.save(); c.clip(P(`${gom}Z`)); f(c, '#4C8BF0', 'M-180 0C-150-140-80-240 0-252 60-240 110-140 60 0Z'); c.restore();
-  l(c, 'rgba(255,255,255,.35)', 8, 'M-230-90C-180-170-100-214-20-226'); l(c, '#24509E', 7, 'M0-250V0M-180 0Q-120-150 0-250M180 0Q120-150 0-250');
-  el(c, '#3A2A2E', 0, -258, 13, 15); void R; c.restore();
+const VARETA = { topo: -390, ponta: 89 };
+const GC = {
+  topo: [0, -388], esq: [-299, -202], dir: [272, -177],
+  frenteL: [-157, -236], frenteR: [121, -217],
+  trasL: [-183, -158], trasC: [-15, -140], trasR: [145, -141],
+};
+// Curvas Bézier medidas na arte aprovada, no referencial da haste.
+// Reusar os mesmos pontos em painéis vizinhos evita fendas durante as rajadas.
+const topoL = [[-241, -317], [-126, -392], GC.topo];
+const topoR = [[120, -404], [223, -291], GC.dir];
+const fr1 = [[-265, -241], [-201, -260], GC.frenteL];
+const fr2 = [[-99, -263], [29, -272], GC.frenteR];
+const fr3 = [[163, -243], [218, -243], GC.dir];
+const tr1 = [[-258, -222], [-211, -190], GC.trasL];
+const tr2 = [[-129, -184], [-59, -177], GC.trasC];
+const tr3 = [[17, -175], [117, -167], GC.trasR];
+const tr4 = [[174, -180], [246, -190], GC.dir];
+const gomoL = [[-50, -377], [-124, -328], GC.frenteL];
+const gomoR = [[55, -382], [104, -302], GC.frenteR];
+const rev = (inicio, [a, b]) => [b, a, inicio];
+const grada = (c, a, b, paradas) => {
+  const g = c.createLinearGradient(a[0], a[1], b[0], b[1]); paradas.forEach(([i, cor]) => g.addColorStop(i, cor)); return g;
+};
+const hasteChuva = (c, topo, ponta, w, marca = false) => {
+  const g = grada(c, [-w * .6, 0], [w * .6, 0], [[0, '#21172D'], [.36, '#352641'], [.58, '#2D2039'], [1, '#21182E']]);
+  rr(c, g, -w / 2, topo, w, ponta - topo, w / 2);
+  if (marca) rr(c, 'rgba(145,108,202,.18)', -w * .2, topo + 12, w * .19, Math.min(110, ponta - topo - 12), 2);
+};
+const gc = (c, t = 0, { vento = 0 } = {}) => {
+  // t=0 é a pose estável (retrato / reduzir movimento). Na animação só o tecido
+  // se deforma; a haste continua no eixo x=0 e cruza a palma exatamente em y=36.
+  const k = Math.min(1, Math.max(0, t) / .76), abertura = t > 0 && k < 1 ? 1 - (1 - k) ** 3 : 1;
+  const gust = (t ? Math.sin(t * (vento ? 4.1 : 2.1)) : 0) * (vento ? 1 : .32);
+  const eco = (t ? Math.sin(t * 5.8 - .75) : 0) * (vento ? 1 : .22);
+  const warp = ([x, y]) => {
+    const frouxo = Math.max(0, Math.min(1, (y + 388) / 222)), lado = x / 300;
+    return [x * (.30 + .70 * abertura) + frouxo ** 2 * gust * 8,
+      y + (1 - abertura) * frouxo * 99 + frouxo ** 2 * (gust * 14 * lado + eco * 6 * lado ** 2)];
+  };
+  const pano = (p, curvas, cor) => {
+    c.beginPath(); c.moveTo(...warp(p));
+    curvas.forEach((q) => c.bezierCurveTo(...q.flatMap(warp)));
+    c.closePath(); c.fillStyle = cor; c.fill();
+  };
+  c.save();
+  // Pino superior e cabo de resina roxa. A ponta curta vale para mão direita
+  // ou esquerda; não introduz outra curva que pareça um cabo solto dos dedos.
+  hasteChuva(c, VARETA.topo - 27, VARETA.ponta, 13, true);
+  const fundo = grada(c, [9, -256], [54, -137], [[0, '#201146'], [.52, '#2D175B'], [1, '#3A1D73']]);
+  pano(GC.esq, [topoL, topoR, rev(GC.trasR, tr4), rev(GC.trasC, tr3), rev(GC.trasL, tr2), rev(GC.esq, tr1)], fundo);
+  pano(GC.frenteL, [fr2, [[134, -193], [143, -166], GC.trasR], rev(GC.trasC, tr3), rev(GC.trasL, tr2), [[-176, -185], [-165, -211], GC.frenteL]],
+    grada(c, [-70, -265], [83, -140], [[0, '#281350'], [1, '#361969']]));
+  // O fuste é visível apenas embaixo da lona; a lona é pintada na frente dele.
+  hasteChuva(c, -289, VARETA.ponta, 13);
+  const l = grada(c, [-151, -384], [-142, -203], [[0, '#45268E'], [.56, '#3C1E83'], [1, '#31166D']]);
+  const m = grada(c, [-82, -380], [103, -220], [[0, '#5B34AD'], [.46, '#51299E'], [1, '#49218F']]);
+  const r = grada(c, [22, -388], [256, -231], [[0, '#422287'], [.58, '#3C1D7B'], [1, '#351A72']]);
+  pano(GC.esq, [topoL, gomoL, rev(GC.esq, fr1)], l);
+  pano(GC.topo, [gomoR, rev(GC.frenteL, fr2), rev(GC.topo, gomoL)], m);
+  pano(GC.topo, [topoR, rev(GC.frenteR, fr3), rev(GC.topo, gomoR)], r);
+  // As pequenas terminações acompanham as costuras, não boiam à parte.
+  [GC.esq, GC.frenteL, GC.frenteR, GC.dir, GC.trasL, GC.trasC, GC.trasR].forEach((p, i) => {
+    const [x, y] = warp(p); el(c, i < 4 ? '#442487' : '#3A215F', x, y + 1, i === 1 || i === 2 ? 5.7 : 4.8, 5.1);
+  });
+  c.restore();
+};
+const gcFechado = (c, t = 0) => {
+  c.save();
+  const v = (t ? Math.sin(t * 2.2) : 0) * 2.7;
+  hasteChuva(c, -220, VARETA.ponta, 12);
+  const lona = grada(c, [-40, -160], [36, -139], [[0, '#32196F'], [.37, '#522C9D'], [.67, '#452282'], [1, '#2D155F']]);
+  c.beginPath(); c.moveTo(0, -207);
+  c.bezierCurveTo(11, -179, 38 + v, -117, 28 + v, -55);
+  c.bezierCurveTo(23 + v, -24, 12, -10, 0, -4);
+  c.bezierCurveTo(-11, -13, -23, -27, -30 + v, -54);
+  c.bezierCurveTo(-36 + v, -107, -13, -179, 0, -207); c.closePath();
+  c.fillStyle = lona; c.fill();
+  const fita = grada(c, [-26, -80], [27, -72], [[0, '#301964'], [.65, '#6944B6'], [1, '#472885']]);
+  rr(c, fita, -28 + v, -87, 56, 18, 6);
+  el(c, '#BFA8EC', 18 + v, -78, 3, 3);
+  c.restore();
 };
 Object.assign(MAO, {
   guardachuva(c, t) { gc(c, t); },
   guardachuvaVento(c, t) { gc(c, t, { vento: 1 }); },
-  guardachuvaF(c, t) { c.save(); l(c, '#3A2A2E', 12, 'M0 40V-190'); l(c, '#3A2A2E', 12, 'M0 40Q0 74-26 74T-48 48'); f(c, '#2F6FD6', 'M0-200L30-60Q14-10 0 0-14-10-30-60Z'); l(c, '#24509E', 6, 'M0-196V-6'); rr(c, '#E9DDD0', -20, -96, 40, 18, 7); c.restore(); },
+  guardachuvaF(c, t) { gcFechado(c, t); },
   garrafa(c, t) { c.save(); rr(c, '#D9EEFC', -42, -170, 84, 220, 26); const y = -120 + Math.sin(t * 2.2) * 4; c.save(); c.beginPath(); c.roundRect(-42, -170, 84, 220, 26); c.clip(); f(c, '#5FB2F2', `M-50 ${y}Q-20 ${y - 10} 0 ${y}T50 ${y}V60H-50Z`); c.restore(); rr(c, C.or, -30, -206, 60, 42, 12); l(c, 'rgba(255,255,255,.75)', 9, 'M-24-140V-10'); c.restore(); },
   leque(c) { c.save(); rr(c, C.esc, -10, -6, 20, 52, 9); for (let i = -3; i <= 3; i++) { c.save(); c.rotate(i * 0.2); f(c, i % 2 ? '#FFD36B' : C.creme, 'M0 0L-26-200Q0-214 26-200Z'); c.restore(); } el(c, C.esc, 0, 0, 14); c.restore(); },
   protetor(c) { c.save(); rr(c, '#FFF3E0', -46, -176, 92, 214, 30); rr(c, C.sol, -46, -110, 92, 70, 0); rr(c, C.or, -26, -214, 52, 44, 10); texto(c, 'FPS', 0, -76, 34, C.tinta); texto(c, '50', 0, -134, 40, C.or); c.restore(); },
@@ -142,9 +211,9 @@ const PEGA = {
   presente: { tipo: 'lado', w: 164, x: 0, y: -46, incl: 0, L: 150 },
   balao: { tipo: 'haste', w: 10, x: 0, y: 12, incl: 0, L: 160 },
   bolha: { tipo: 'haste', w: 10, x: 0, y: 12, incl: 0, L: 120 },
-  guardachuva: { tipo: 'haste', w: 13, x: 0, y: 36, incl: (t) => 0.3 + balGC(t, 0), L: 280 },
-  guardachuvaVento: { tipo: 'haste', w: 13, x: 0, y: 36, incl: (t) => 0.3 + balGC(t, 1), L: 280 },
-  guardachuvaF: { tipo: 'haste', w: 12, x: 0, y: 36, incl: (t) => -0.22 + Math.sin(t * 1.4) * 0.04, L: 210 },
+  guardachuva: { tipo: 'haste', guardaChuva: 'aberto', w: 13, x: 0, y: 36, incl: (t) => 0.3 + balGC(t, 0), L: 280 },
+  guardachuvaVento: { tipo: 'haste', guardaChuva: 'aberto', w: 13, x: 0, y: 36, incl: (t) => 0.3 + balGC(t, 1), L: 280 },
+  guardachuvaF: { tipo: 'haste', guardaChuva: 'fechado', w: 12, x: 0, y: 36, incl: (t) => -0.22 + Math.sin(t * 1.4) * 0.04, L: 210 },
   garrafa: { tipo: 'lado', w: 84, x: 0, y: -40, incl: -0.12, L: 160 },
   leque: { tipo: 'haste', w: 20, x: 0, y: 26, incl: (t) => -0.5 + Math.sin(t * 9) * 0.32, L: 150 },
   protetor: { tipo: 'lado', w: 92, x: 0, y: -52, incl: -0.1, L: 150 },
