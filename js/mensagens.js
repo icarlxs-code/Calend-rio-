@@ -10,7 +10,7 @@ import { call, podeSocial, ICO, rosto, desde, ouvir, atualiza, conversas, organi
 import { entende, procura, abreAchar } from './achar.js';
 import { tranca, estaAberta } from './tranca.js';
 
-const online = (t) => t && Date.now() - t < 5 * 60e3;
+const online = (t) => t > 0 && Date.now() - t < 3 * 60e3;
 const vib = (q) => { try { navigator.vibrate && navigator.vibrate(q); } catch { /* ok */ } };
 const abre = async (uid, c) => (await import('./privado.js')).openConversa(uid, c);
 const previa = (c) => `${c.meu ? 'Você: ' : ''}${c.unica ? `① ${c.tipo === 'audio' ? 'Áudio' : 'Foto'}` : c.tipo === 'foto' ? '📷 Foto' : c.tipo === 'audio' ? '🎤 Áudio' : c.tipo === 'apagada' ? 'Mensagem apagada' : c.tipo === 'story' ? `Respondeu ao story: ${c.txt}` : c.txt}`;

@@ -805,8 +805,10 @@ async function handle(req, env) {
     const memberOf = (u) => 'u' + String(u).replace(/[^A-Za-z0-9]/g, '').slice(0, 24);
     const DAY = 864e5, now = Date.now();
     const vivos = (l) => l.filter((x) => now < (x.fim || x.at + DAY));
-    const marcaOnline = async () => { const k = `ls:${meU}`, v = +(await env.CAL.get(k)) || 0; if (now - v > 90e3) await env.CAL.put(k, String(now), { expirationTtl: 30 * 864e2 }); };
-    const vistoEm = async (u) => (env.VISIVEL && env.VISIVEL(u) ? now : +(await env.CAL.get(`ls:${u}`)) || 0);
+    // ls:<uid> = última vez no app; negativo = saiu do app (fechou/minimizou) naquele instante
+    const marcaOnline = async (off = false) => { const k = `ls:${meU}`, v = +(await env.CAL.get(k)) || 0; if (off) await env.CAL.put(k, String(-now), { expirationTtl: 30 * 864e2 }); else if (v <= 0 || now - v > 30e3) await env.CAL.put(k, String(now), { expirationTtl: 30 * 864e2 }); };
+    // positivo = online agora; negativo = offline (o número é a última vez que esteve no app)
+    const vistoEm = async (u) => { if (env.VISIVEL && env.VISIVEL(u)) return now; const v = +(await env.CAL.get(`ls:${u}`)) || 0; return v > 0 && now - v < 75e3 ? v : -Math.abs(v); };
     const horaDe = async (u) => brNow(Date.now(), (await env.CAL.get(`pprofile:${memberOf(u)}`, 'json'))?.tz).h;
     const dormindo = async (u) => { const c = (await env.CAL.get(`card:${u}`, 'json')) || {}; if (c.teen !== true) return false; const h = await horaDe(u); return h >= 22 || h < 7; }; // modo dormir (menores)
     const isFriend = async (a, b) => a === b || (await getL(`friends:${a}`)).includes(b);
@@ -856,7 +858,7 @@ async function handle(req, env) {
       // como no Instagram/WhatsApp: os seus primeiro, depois quem tem novidade, do mais recente ao mais antigo
       rows.sort((a, b) => (b.me - a.me) || (a.stories.every((x) => x.seen) - b.stories.every((x) => x.seen)) || (Math.max(...b.stories.map((x) => x.at)) - Math.max(...a.stories.map((x) => x.at))));
       const pedidos = (await getL(`freq:${meU}`)).length;
-      const online = (await Promise.all(fr.slice(0, 200).map(async (u) => ({ u, t: await vistoEm(u) })))).filter((x) => now - x.t < 5 * 60e3).slice(0, 20);
+      const online = (await Promise.all(fr.slice(0, 200).map(async (u) => ({ u, t: await vistoEm(u) })))).filter((x) => x.t > 0 && now - x.t < 75e3).slice(0, 20);
       const on = await Promise.all(online.map(async (x) => { const c = await cardOf(x.u); return { uid: x.u, name: c.name, photo: c.photo, color: c.color }; }));
       return reply(env, req, { ok: true, rows, pedidos, online: on });
     }
@@ -1064,7 +1066,7 @@ async function handle(req, env) {
       const premios = (await getL(`fprem:${meU}`)).slice(0, 100);
       return reply(env, req, { ok: true, friends: friends.sort((x, y) => y.level - x.level || y.xp - x.xp).map((c) => ({ ...c, close: close.includes(c.uid) })), requests, me: await cardOf(meU), premios, valores: PREMIO });
     }
-    if (url.pathname === '/friends/ping') { await marcaOnline(); return reply(env, req, { ok: true }); }
+    if (url.pathname === '/friends/ping') { await marcaOnline(body.off === true); return reply(env, req, { ok: true }); }
     // amigos próximos (como os "Melhores amigos" do Instagram): só você vê a sua lista
     if (url.pathname === '/friends/close') {
       const u = clean(body.uid, 64);

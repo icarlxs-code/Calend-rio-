@@ -21,7 +21,7 @@ import { cartaoEvento, escolheEventoPraMandar, pacote, abreEventoMandado, jaTenh
 const som = (f, ...a) => import('./sound.js').then((s) => s[f] && s[f](...a)).catch(() => {});
 const vib = (q) => { try { navigator.vibrate && navigator.vibrate(q); } catch { /* ok */ } };
 const hora = (at) => new Date(at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-const online = (t) => t && Date.now() - t < 5 * 60e3;
+const online = (t) => t > 0 && Date.now() - t < 3 * 60e3;
 
 export { openMensagens } from './mensagens.js';
 
@@ -65,7 +65,7 @@ export async function openConversa(uid, prev = {}) {
     }));
   }
   let quem = D.com.name + (D.com.photo || '');
-  const status = () => { const s = $('[data-st]'); if (!s) return; const ch = D.com.name + (D.com.photo || ''); if (ch !== quem) { quem = ch; const b = $('[data-perfil]'); const v = b.querySelector('.stface'); if (v) v.outerHTML = rosto(D.com, 42); b.querySelector('b').textContent = D.com.name; } s.className = Date.now() < digT ? 'is-dig' : online(D.online) ? 'is-on' : ''; s.textContent = Date.now() < digT ? (digV === 'audio' ? 'gravando áudio…' : 'digitando…') : online(D.online) ? 'online agora' : D.online ? `visto há ${desde(D.online)}` : 'some em 24 h'; };
+  const status = () => { const s = $('[data-st]'); if (!s) return; const ch = D.com.name + (D.com.photo || ''); if (ch !== quem) { quem = ch; const b = $('[data-perfil]'); const v = b.querySelector('.stface'); if (v) v.outerHTML = rosto(D.com, 42); b.querySelector('b').textContent = D.com.name; } s.className = Date.now() < digT ? 'is-dig' : online(D.online) ? 'is-on' : ''; s.textContent = Date.now() < digT ? (digV === 'audio' ? 'gravando áudio…' : 'digitando…') : online(D.online) ? 'online agora' : D.online ? `visto há ${desde(Math.abs(D.online))}` : 'some em 24 h'; };
   const citacao = (m) => `<span class="cit"><b>${m.de === D.com.uid || (!m.meu && m.de !== eu()) ? esc(n1()) : 'Você'}</b><small>${m.unica ? '① ' : ''}${m.tipo === 'foto' ? '📷 Foto' : m.tipo === 'audio' ? '🎤 Áudio' : m.tipo === 'evento' ? `📅 ${esc(m.ev?.title || 'Evento')}` : esc(m.txt || '')}</small></span>`;
   const eu = () => store.user?.uid;
   const bolha = (m, i, L) => {
@@ -262,17 +262,26 @@ export async function openConversa(uid, prev = {}) {
       setTimeout(() => inp.click(), 60);
     })) });
   }
+  /* papel de parede da conversa (vale para todas as conversas deste aparelho) */
+  const papel = () => { try { return localStorage.getItem('lembra.papel') || ''; } catch { return ''; } };
+  const aplicaPapel = (root) => { const c = (root || a.el).querySelector('.conv'); if (!c) return; const p = papel(); if (p) { c.dataset.papel = p; c.style.setProperty('--papel', `url(media/papel/${p}.webp)`); } else { delete c.dataset.papel; c.style.removeProperty('--papel'); } };
+  function papeis() {
+    const nomes = ['Creme', 'Manhã', 'Café', 'Mel', 'Neblina', 'Noite', 'Grafite', 'Lua', 'Carvão', 'Brasa'];
+    const s = openSheet({ className: 'sheet--solid', html: `${sheetHead('Papel de parede', { left: '<button class="btn-text" data-close>Fechar</button>' })}<div class="page page--sheet"><div class="papeis"><button type="button" data-p="" class="${papel() ? '' : 'is-on'}" style="background:var(--fx-bg, #111)"><span>Padrão</span></button>${nomes.map((n, i) => `<button type="button" data-p="${i + 1}" class="${papel() === String(i + 1) ? 'is-on' : ''}" style="background-image:url(media/papel/${i + 1}-p.webp)"><span>${n}</span></button>`).join('')}</div></div>`, onMount: (x) => x.el.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => { try { if (b.dataset.p) localStorage.setItem('lembra.papel', b.dataset.p); else localStorage.removeItem('lembra.papel'); } catch { /* ok */ } aplicaPapel(); s.close(); })) });
+  }
   function menu() {
-    const s = openSheet({ className: 'sheet--solid', html: `${sheetHead(esc(n1()), { left: '<button class="btn-text" data-close>Fechar</button>' })}<div class="page page--sheet"><div class="agroup"><button class="frow" data-o="perfil">${icon('user', 18)}<span class="frow__id"><b>Ver perfil</b></span></button><button class="frow" data-o="mudo">${icon(D.mudo ? 'bell' : 'eyeoff', 18)}<span class="frow__id"><b>${D.mudo ? 'Voltar a avisar' : 'Silenciar'}</b><small>${D.mudo ? 'Recebe os avisos de novo' : 'Continua recebendo, sem aviso no celular'}</small></span></button>${[['fix', 'left', 'Fixar no topo', 'Soltar do topo'], ['arq', 'download', 'Arquivar', 'Tirar das arquivadas'], ['tra', 'lock', 'Trancar com PIN', 'Destrancar']].map(([k, ic, x, y]) => `<button class="frow" data-o="${k}">${icon(k === 'fix' ? 'star' : ic, 18)}<span class="frow__id"><b>${conversas().cfg[k].includes(uid) ? y : x}</b></span></button>`).join('')}<button class="frow" data-o="limpa">${icon('trash', 18)}<span class="frow__id"><b>Limpar conversa</b><small>Só para você</small></span></button><button class="frow is-danger" data-o="den">${icon('flag', 18)}<span class="frow__id"><b>Denunciar ou bloquear</b></span></button></div></div>`, onMount: (x) => x.el.querySelectorAll('[data-o]').forEach((b) => (b.onclick = async () => {
+    const s = openSheet({ className: 'sheet--solid', html: `${sheetHead(esc(n1()), { left: '<button class="btn-text" data-close>Fechar</button>' })}<div class="page page--sheet"><div class="agroup"><button class="frow" data-o="perfil">${icon('user', 18)}<span class="frow__id"><b>Ver perfil</b></span></button><button class="frow" data-o="mudo">${icon(D.mudo ? 'bell' : 'eyeoff', 18)}<span class="frow__id"><b>${D.mudo ? 'Voltar a avisar' : 'Silenciar'}</b><small>${D.mudo ? 'Recebe os avisos de novo' : 'Continua recebendo, sem aviso no celular'}</small></span></button>${[['fix', 'left', 'Fixar no topo', 'Soltar do topo'], ['arq', 'download', 'Arquivar', 'Tirar das arquivadas'], ['tra', 'lock', 'Trancar com PIN', 'Destrancar']].map(([k, ic, x, y]) => `<button class="frow" data-o="${k}">${icon(k === 'fix' ? 'star' : ic, 18)}<span class="frow__id"><b>${conversas().cfg[k].includes(uid) ? y : x}</b></span></button>`).join('')}<button class="frow" data-o="papel">${icon('image', 18)}<span class="frow__id"><b>Papel de parede</b></span></button><button class="frow" data-o="limpa">${icon('trash', 18)}<span class="frow__id"><b>Limpar conversa</b><small>Só para você</small></span></button><button class="frow is-danger" data-o="den">${icon('flag', 18)}<span class="frow__id"><b>Denunciar ou bloquear</b></span></button></div></div>`, onMount: (x) => x.el.querySelectorAll('[data-o]').forEach((b) => (b.onclick = async () => {
       s.close(); const o = b.dataset.o;
       if (o === 'perfil') (await import('./friends.js')).openPublicProfile(uid, D.com);
       if (o === 'mudo') call('/friends/msg-mute', { com: uid, on: !D.mudo }).then((r) => { D.mudo = r.mudo; toast(r.mudo ? 'Conversa silenciada' : 'Avisos ligados'); atualiza(true); }).catch((e) => toast(e.message));
       if (['fix', 'arq', 'tra'].includes(o)) muda(uid, o, !conversas().cfg[o].includes(uid), n1());
       if (o === 'limpa') { if (!(await confirmDialog({ title: 'Limpar a conversa?', text: 'As mensagens somem só para você.', ok: 'Limpar', danger: true }))) return; try { await call('/friends/msg-clear', { com: uid }); D.msgs = []; pinta(true); atualiza(true); } catch (e) { toast(e.message); } }
       if (o === 'den') denuncia(null);
+      if (o === 'papel') papeis();
     })) });
   }
   function liga(x) {
+    aplicaPapel(x.el);
     const q = (s) => x.el.querySelector(s), tx = q('[data-txt]'), ir = q('[data-ir]'), mic = q('[data-mic]'), l = q('[data-lista]');
     const cresce = () => { tx.style.height = 'auto'; tx.style.height = Math.min(132, tx.scrollHeight) + 'px'; const tem = !!tx.value.trim(); ir.hidden = !tem; mic.hidden = tem; };
     tx.oninput = () => { cresce(); if (tx.value.trim()) digitando(uid); };

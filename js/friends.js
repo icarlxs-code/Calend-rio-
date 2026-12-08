@@ -41,8 +41,10 @@ export const achavel = () => prefLe('lembra.achavel') !== '0';
 /* online: avisa o servidor de vez em quando enquanto o app está aberto (pra amigos verem a bolinha verde) */
 let ultPing = 0;
 export function pingOnline() {
-  if (store.mode !== 'cloud' || !server() || !store.solo || store.shared || !store.user || document.hidden) return;
-  if (Date.now() - ultPing < 3 * 60e3) return;
+  if (store.mode !== 'cloud' || !server() || !store.solo || store.shared || !store.user) return;
+  // saiu do app: avisa na hora (os amigos veem "visto há…" em vez da bolinha verde)
+  if (document.hidden) { if (ultPing) { ultPing = 0; call('/friends/ping', { off: true }).catch(() => {}); } return; }
+  if (Date.now() - ultPing < 40e3) return;
   ultPing = Date.now(); call('/friends/ping').catch(() => {});
 }
 const site = () => (CONFIG.siteUrl || location.href.replace(/#.*$/, '')).replace(/\/?$/, '/');
@@ -190,7 +192,7 @@ export function openFriends() {
     </div>`;
   const html = () => {
     const vis = St ? St.visitasCache().list : [];
-    const todos = !data ? [] : data.friends.slice().sort((x, y) => (y.online || 0) - (x.online || 0) || x.name.localeCompare(y.name, 'pt-BR'));
+    const todos = !data ? [] : data.friends.slice().sort((x, y) => (isOnline(y.online) - isOnline(x.online)) || (Math.abs(y.online || 0) - Math.abs(x.online || 0)) || x.name.localeCompare(y.name, 'pt-BR'));
     const on = todos.filter((c) => isOnline(c.online));
     const prox = todos.filter((c) => c.close);
     const resto = todos.filter((c) => !c.close);
@@ -352,8 +354,8 @@ export function openShareChoice() {
 /* ---------- perfil público (aberto pelo ranking, pelos contatos ou pela lista) ----------
    Como visitar um perfil no Instagram, com o "o que faz" do LinkedIn: foto (com anel se postou story),
    nome, profissão · cargo, local, bio, nível, XP, brasão e conquistas. Dá para pedir amizade dali. */
-export const onlineTxt = (t) => { if (!t) return ''; const m = Math.round((Date.now() - t) / 60000); return m < 5 ? 'online agora' : m < 60 ? `visto há ${m} min` : m < 1440 ? `visto há ${Math.round(m / 60)} h` : `visto há ${Math.round(m / 1440)} d`; };
-export const isOnline = (t) => t && Date.now() - t < 5 * 60e3;
+export const onlineTxt = (t) => { if (!t) return ''; if (isOnline(t)) return 'online agora'; const m = Math.max(1, Math.round((Date.now() - Math.abs(t)) / 60000)), h = Math.round(m / 60), d = Math.round(m / 1440); return m < 25 ? `visto há ${m} min` : m < 45 ? 'visto há meia hora' : m < 1440 ? `visto há ${h} ${h === 1 ? 'hora' : 'horas'}` : `visto há ${d} ${d === 1 ? 'dia' : 'dias'}`; };
+export const isOnline = (t) => t > 0 && Date.now() - t < 3 * 60e3;
 export async function openPublicProfile(uid, prev = {}, onRemoved) {
   const { badgeById, badgeArt, RARITY, crest } = await import('./badges.js');
   const G = await import('./game.js');

@@ -5667,3 +5667,7 @@ body:has(.sheet-wrap.is-open) .niver-selo, body:has(.sheet-wrap.is-open) .niver-
   background: radial-gradient(circle at 86% 40%, ivory 0 9%, transparent 11%), linear-gradient(to top, ivory 0 21%, #c33443 23% 100%);
   clip-path: polygon(0 100%, 9% 56%, 37% 9%, 57% 0, 77% 13%, 97% 40%, 92% 57%, 78% 60%, 70% 43%, 76% 99%);
 }
+/* bolinha de online: bem visível, na frente do anel, no canto de baixo à direita */
+.ststrip__on { left: auto !important; right: 4px; top: 50px !important; z-index: 5; width: 17px !important; height: 17px !important; }
+.ststrip__it.is-on::after { display: none; }
+.anel__n--meu { left: auto; right: 0; margin-left: 0; }

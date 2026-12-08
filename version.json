@@ -1,14 +1,15 @@
 {
-  "version": "2.79.4",
-  "build": "aekgc652",
+  "version": "2.79.5",
+  "build": "7j4nwrvv",
   "date": "2026-12-08",
   "min": "2.58.5",
-  "title": "Natal dentro do app",
+  "title": "Online na hora e conversas novas",
   "notes": [
-    "Trenó, estrela cadente e stickers de Natal agora aparecem dentro do app com frequência",
-    "Stories do Lembra com fundo de Natal",
-    "O trenó agora é animado: o Lembra acena e as renas galopam pelo céu",
-    "Stickers animados de Natal aparecem de vez em quando"
+    "Bolinha verde só para quem está com o app aberto agora; ao sair aparece \"visto há…\"",
+    "10 papéis de parede do Lembra para as conversas (menu ⋯ da conversa)",
+    "Mensagens, conversa e \"Quem viu\" com visual mais limpo",
+    "Stories vencidos saem da contagem; seu story mostra quantos você postou",
+    "Trenó e stickers de Natal em alta resolução, saindo pelo canto da tela"
   ],
-  "builtAt": "2026-12-08T22:16:23.372Z"
+  "builtAt": "2026-12-08T22:25:26.309Z"
 }

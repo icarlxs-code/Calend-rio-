@@ -252,7 +252,7 @@ export async function socialRoute(c) {
     const amigo = await isFriend(meU, com), r = S.lista(meU, com, { antes: Number(body.antes) || 0 }, now), k = await cardOf(com);
     const esconde = (await semLido(meU)) || (await semLido(com)); // quem desliga a confirmação também deixa de ver a dos outros
     if (!body.antes) { const ate = S.leu(meU, com); if (ate && !esconde) avisa(com, { t: 'lida', de: meU, ate }); if (ate) avisa(meU, { t: 'li', com }); }
-    return [{ ok: true, msgs: r.msgs, mais: !!r.mais, lidoAte: esconde ? 0 : r.lidoAte, amigo, com: { uid: com, name: k.name, photo: k.photo, color: k.color, teen: k.teen }, online: amigo && env.VISIVEL && env.VISIVEL(com) ? now : amigo ? +(await CAL.get(`ls:${com}`)) || 0 : 0, mudo: (await getL(`mudo:${meU}`)).includes(com) }];
+    return [{ ok: true, msgs: r.msgs, mais: !!r.mais, lidoAte: esconde ? 0 : r.lidoAte, amigo, com: { uid: com, name: k.name, photo: k.photo, color: k.color, teen: k.teen }, online: amigo && env.VISIVEL && env.VISIVEL(com) ? now : amigo ? -Math.abs(+(await CAL.get(`ls:${com}`)) || 0) : 0, mudo: (await getL(`mudo:${meU}`)).includes(com) }];
   }
   if (path === '/friends/msg-media') { const v = S.midia(meU, com, body.at, body.id, now, body.abrir === true); if (v && body.abrir === true) avisa(com, { t: 'mudou', de: meU }); return v ? [{ ok: true, v }] : erro('Isso já sumiu.', 404); }
   if (path === '/friends/msg-del') { if (!S.apaga(meU, com, body.at, body.id)) return erro('Não dá mais para apagar.', 404); avisa(com, { t: 'mudou', de: meU }); return [{ ok: true }]; }

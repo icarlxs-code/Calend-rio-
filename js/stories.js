@@ -32,7 +32,7 @@ const face = (c, size = 56) => c.photo ? `<span class="stface" style="--s:${size
 
 /* ---------- cache do feed (o Lembra usa para puxar assunto) ---------- */
 let feed = { rows: [], pedidos: 0, online: [], at: 0 }, visitas = { list: [], at: 0 };
-export const feedCache = () => (doAparelho(), feed);
+export const feedCache = () => (doAparelho(), { ...feed, rows: vivosAgora(feed.rows) });
 export const visitasCache = () => (doAparelho(), visitas);
 /* o último feed/visitas fica guardado no aparelho: as bolinhas de story aparecem na hora ao abrir */
 let doCache = false;
@@ -117,14 +117,17 @@ export async function postStory({ title = '', ref = '', kind = 'w', cam } = {}) 
 const lembraKey = () => `lembra.storyLembra.${APP_VERSION}`;
 // visto uma vez, some (volta só quando tiver novidade nova); e como todo story, some em 24 h mesmo sem ver
 const lembraVisto = () => { try { if (localStorage.getItem(lembraKey()) === '1') return true; const k = lembraKey() + '.desde', d = Number(localStorage.getItem(k)); if (!d) { localStorage.setItem(k, String(Date.now())); return false; } return Date.now() - d > 24 * 3600e3; } catch { return true; } };
-export const meuStory = () => feed.rows.find((r) => r.me && r.stories.length) || null;
+/* tira os stories vencidos (24 h) e quem ficou sem nenhum */
+export const vivosAgora = (rows) => (rows || []).map((r) => ({ ...r, stories: (r.stories || []).filter((s) => Date.now() < (s.fim || (s.at || 0) + 864e5)) }));
+export const meuStory = () => vivosAgora(feed.rows).find((r) => r.me && r.stories.length) || null;
 export function storyStrip(rows = feed.rows, { comMeu = true, lembra = true, convidar = false, dot = false } = {}) {
+  rows = vivosAgora(rows); // story que passou das 24 h sai na hora (mesmo vindo do que ficou guardado no aparelho)
   const meus = rows.find((r) => r.me && r.stories.length), on = onSet();
   const itens = rows.filter((r) => !r.me && r.stories.length);
   const novos = itens.filter((r) => r.stories.some((x) => !x.seen)), vistos = itens.filter((r) => !r.stories.some((x) => !x.seen)); // quem tem story novo vem primeiro
-  const lb = lembra && mascotOn() ? `<button class="ststrip__it" data-st-lembra role="listitem"><span class="stface stface--snh" style="--s:60px">${sininho('feliz', { size: 58 })}</span>${anel({ stories: [{}] })}<small>Lembra</small></button>` : '';
+  const lb = lembra && mascotOn() && !lembraVisto() ? `<button class="ststrip__it" data-st-lembra role="listitem"><span class="stface stface--snh" style="--s:60px">${sininho('feliz', { size: 58 })}</span>${anel({ stories: [{}] })}<small>Lembra</small></button>` : '';
   return `<div class="ststrip" role="list">
-    ${comMeu ? `<button class="ststrip__it" data-st-me role="listitem" aria-label="${rotulo(meus, '', true)}">${face(store.member(store.me) || { name: 'Você' }, 60)}<i class="ststrip__plus" data-st-novo role="button" aria-label="Novo story">${icon('plus', 14)}</i><small>Seu story</small>${anel(meus, { meu: true })}</button>` : ''}
+    ${comMeu ? `<button class="ststrip__it" data-st-me role="listitem" aria-label="${rotulo(meus, '', true)}">${face(store.member(store.me) || { name: 'Você' }, 60)}<i class="ststrip__plus" data-st-novo role="button" aria-label="Novo story">${icon('plus', 14)}</i><small>Seu story</small>${anel(meus, { meu: true })}${meus ? `<b class="anel__n anel__n--meu" aria-hidden="true">${meus.stories.length > 9 ? '9+' : meus.stories.length}</b>` : ''}</button>` : ''}
     ${!lembraVisto() ? lb : ''}
     ${novos.map((r) => `<button class="ststrip__it${pulsa(r)}" data-st-owner="${esc(r.uid)}" role="listitem" aria-label="${esc(rotulo(r, r.name.split(' ')[0]))}">${face(r, 60)}${anel(r)}${bolinha(r)}${ponto(r.uid, on)}<small>${esc(r.name.split(' ')[0])}</small></button>`).join('')}
     ${vistos.map((r) => `<button class="ststrip__it" data-st-owner="${esc(r.uid)}" role="listitem" aria-label="${esc(rotulo(r, r.name.split(' ')[0]))}">${face(r, 60)}${anel(r)}${ponto(r.uid, on)}<small>${esc(r.name.split(' ')[0])}</small></button>`).join('')}
@@ -367,7 +370,7 @@ function openViewers(id, onClose, foto, st = {}) {
   const html = () => `<div class="stvw">
     <header class="stvw__top"><button class="stvw__x" data-close aria-label="Fechar">${icon('x', 22)}</button>
       ${foto ? `<span class="stvw__thumb"><img src="${esc(foto)}" alt=""></span>` : ''}
-      <span class="stvw__n">${icon('eye', 16)} ${lista ? lista.length : st.views || 0}${lista && lista.some((c) => c.gostou) ? ` · ${ICO.coracao(15, true)} ${lista.filter((c) => c.gostou).length}` : ''}</span>${st.title ? `<small class="stvw__t">${icon('check', 12)} ${esc(st.title)}</small>` : ''}</header>
+      <span class="stvw__n">${icon('eye', 16)} ${((n) => `${n} ${n === 1 ? 'visualização' : 'visualizações'}`)(lista ? lista.length : st.views || 0)}${lista && lista.some((c) => c.gostou) ? ` · ${ICO.coracao(15, true)} ${lista.filter((c) => c.gostou).length}` : ''}</span>${st.title ? `<small class="stvw__t">${icon('check', 12)} ${esc(st.title)}</small>` : ''}</header>
     <h3 class="stvw__h">Quem viu este story</h3>
     ${!lista ? '<div class="fx__load"><i></i><i></i><i></i></div>' : lista.length ? lista.map((c) => `<button class="stvw__row" data-uid="${esc(c.uid || '')}" aria-label="Ver perfil de ${esc(c.name)}">${face(c, 52)}<span><b>${esc(c.name)}</b><small>${desde(c.at).replace(/^há/, 'Há').replace(/^agora$/, 'Agora')}</small></span>${c.repostou ? `<i class="stvw__r">${icon('repeat', 18)}</i>` : ''}${c.gostou ? `<i class="stvw__g">${ICO.coracao(20, true)}</i>` : ''}</button>`).join('') : '<p class="fhelp">Ninguém viu ainda. Daqui a pouco aparece gente 👀</p>'}</div>`;
   const liga = (el) => el.querySelectorAll('.stvw__row[data-uid]').forEach((b) => (b.onclick = async () => { const c = (lista || []).find((v) => v.uid === b.dataset.uid); if (c) (await import('./friends.js')).openFriendProfile(c); }));
