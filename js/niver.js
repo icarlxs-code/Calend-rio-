@@ -1,5 +1,5 @@
 /* Aniversário da pessoa: no dia (das 00h às 23h59, no fuso do celular) o Lembra faz festa.
-   1ª abertura do dia: tela cheia com fogos, confete e o Lembra dando os parabéns. Depois, um selo de festa no canto
+   1ª abertura do dia: vídeo do Lembra dando os parabéns (um de dois, sorteado por pessoa); acaba e entra no app. Depois, um selo de festa no canto
    que repete a comemoração. No dia seguinte tudo volta ao normal sozinho. */
 import { store } from './store.js';
 
@@ -13,59 +13,38 @@ export function ehNiver(birth = store.profile?.birth) {
   const y = new Date().getFullYear(), bis = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
   return md === '02-29' && !bis && h === '02-28';
 }
-const idade = (birth) => { const b = new Date(`${birth}T12:00:00`), n = new Date(); return n.getFullYear() - b.getFullYear(); };
-const nome = () => String(store.profile?.nickname || (store.profile?.name || '').split(' ')[0] || '').trim().slice(0, 24);
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const FRASES = ['Hoje o dia é todo seu! Aproveita cada minuto, você é especial demais 💛', 'Mais um ano de você no mundo, e o mundo agradece! 🎉', 'Hoje não tem compromisso mais importante do que comemorar VOCÊ 🎂', 'Que esse novo ano venha cheio de coisas boas, e eu te lembro de todas! 🔔'];
 
-/* fogos + confete num canvas (leve, para sozinho) */
-function festa(cv, ms = 5200) {
-  const c = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), CORES = ['#FF7A1A', '#FFD23F', '#FF4F8B', '#3DB8FF', '#7BE04B', '#B07CFF', '#fff'];
-  const W = () => cv.clientWidth, H = () => cv.clientHeight;
-  const ajusta = () => { cv.width = W() * dpr; cv.height = H() * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0); }; ajusta();
-  const p = [], t0 = performance.now(); let ult = 0, raf = 0;
-  const explode = (x, y) => { const cor = CORES[(Math.random() * CORES.length) | 0], n = 46; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, v = 2.2 + Math.random() * 3.2; p.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 0.05, life: 1, dec: 0.012 + Math.random() * 0.01, cor: Math.random() < 0.25 ? '#fff' : cor, r: 2 + Math.random() * 1.6, tipo: 'f' }); } };
-  const confete = (n) => { for (let i = 0; i < n; i++) p.push({ x: Math.random() * W(), y: -20 - Math.random() * H() * 0.4, vx: (Math.random() - 0.5) * 1.6, vy: 1.6 + Math.random() * 2.4, g: 0.02, life: 1, dec: 0.0025, cor: CORES[(Math.random() * 6) | 0], r: 4 + Math.random() * 4, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, tipo: 'c' }); };
-  confete(140); explode(W() * 0.5, H() * 0.3);
-  const frame = (t) => {
-    const dt = t - t0;
-    if (dt < ms - 1500 && t - ult > 520) { ult = t; explode(W() * (0.15 + Math.random() * 0.7), H() * (0.12 + Math.random() * 0.3)); if (Math.random() < 0.5) confete(25); }
-    c.clearRect(0, 0, W(), H());
-    for (let i = p.length - 1; i >= 0; i--) {
-      const q = p[i]; q.vy += q.g; q.x += q.vx; q.y += q.vy; q.life -= q.dec; if (q.tipo === 'f') { q.vx *= 0.985; q.vy *= 0.985; }
-      if (q.life <= 0 || q.y > H() + 30) { p.splice(i, 1); continue; }
-      c.globalAlpha = Math.max(0, Math.min(1, q.life * 1.4)); c.fillStyle = q.cor;
-      if (q.tipo === 'c') { q.rot += q.vr; c.save(); c.translate(q.x, q.y); c.rotate(q.rot); c.fillRect(-q.r / 2, -q.r / 4, q.r, q.r / 2); c.restore(); } else { c.beginPath(); c.arc(q.x, q.y, q.r, 0, 7); c.fill(); }
-    }
-    c.globalAlpha = 1;
-    if (dt < ms || p.length) raf = requestAnimationFrame(frame);
-  };
-  raf = requestAnimationFrame(frame);
-  return () => cancelAnimationFrame(raf);
+/* qual vídeo esta pessoa recebe: sorteado uma vez e guardado (uns veem o 1, outros o 2) */
+function qualVideo() {
+  let v = ''; try { v = localStorage.getItem('lembra.niver.v') || ''; } catch { /* ok */ }
+  if (v !== '1' && v !== '2') { v = Math.random() < 0.5 ? '1' : '2'; try { localStorage.setItem('lembra.niver.v', v); } catch { /* ok */ } }
+  return v;
 }
 
+/* vídeo de parabéns em tela cheia; ao acabar fecha sozinho e entra no app */
 export function celebra() {
   document.querySelector('.niver')?.remove();
-  const b = store.profile?.birth, n = nome(), anos = b ? idade(b) : 0, frase = FRASES[new Date().getFullYear() % FRASES.length];
+  const v = qualVideo();
   const el = document.createElement('div');
-  el.className = 'niver'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Feliz aniversário');
-  el.innerHTML = `<canvas class="niver__fx" aria-hidden="true"></canvas>
-    <div class="niver__raios" aria-hidden="true"></div>
-    <div class="niver__bal" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-    <div class="niver__box">
-      <img class="niver__lembra" src="media/niver/lembra-bolo.webp" alt="" width="260" height="260">
-      <p class="niver__fala">Parabéns pra você! 🎶</p>
-      <h2 class="niver__t">Feliz aniversário${n ? `,<br><b>${esc(n)}</b>` : '!'}</h2>
-      ${anos > 0 && anos < 120 ? `<p class="niver__anos">${anos} anos de pura luz ✨</p>` : ''}
-      <p class="niver__s">${frase}</p>
-      <button class="niver__ok" type="button">Obrigado, Lembra! 🎉</button>
-    </div>`;
+  el.className = 'niver niver--video'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Feliz aniversário');
+  el.innerHTML = `<video class="niver__v" playsinline webkit-playsinline preload="auto" poster="media/niver/v${v}.jpg"><source src="media/niver/v${v}.mp4" type="video/mp4"></video>
+    <button class="niver__som" type="button" hidden>🔊 Tocar com som</button>
+    <button class="niver__x" type="button" aria-label="Fechar">✕</button>`;
   document.body.appendChild(el);
-  const para = festa(el.querySelector('canvas'));
-  try { navigator.vibrate?.([60, 40, 60, 40, 120]); } catch { /* ok */ }
+  const vid = el.querySelector('video'), som = el.querySelector('.niver__som');
+  let foi = false;
+  const fecha = () => { if (foi) return; foi = true; el.classList.remove('is-in'); el.classList.add('is-out'); setTimeout(() => { try { vid.pause(); } catch { /* ok */ } el.remove(); }, 650); selo(); };
+  vid.addEventListener('timeupdate', () => { if (vid.duration && vid.currentTime >= vid.duration - 0.5) fecha(); });
+  vid.addEventListener('ended', fecha);
+  vid.addEventListener('error', fecha, true);
+  setTimeout(() => { if (!foi && vid.currentTime === 0) fecha(); }, 8000); // não carregou: não prende a pessoa
+  el.querySelector('.niver__x').onclick = fecha;
+  // tenta com som; o celular bloqueou? toca sem som e oferece o botão de som
+  const pr = vid.play();
+  if (pr && pr.catch) pr.catch(() => { vid.muted = true; som.hidden = false; vid.play().catch(fecha); });
+  som.onclick = () => { vid.muted = false; som.hidden = true; vid.play().catch(() => {}); };
+  try { navigator.vibrate?.([60, 40, 60]); } catch { /* ok */ }
   requestAnimationFrame(() => el.classList.add('is-in'));
-  const fecha = () => { para(); el.classList.remove('is-in'); el.classList.add('is-out'); setTimeout(() => el.remove(), 500); selo(); };
-  el.querySelector('.niver__ok').onclick = fecha;
 }
 
 /* selo de festa (fica o dia todo): toca e repete a comemoração */
