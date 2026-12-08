@@ -1,14 +1,11 @@
 /* Abertura do Lembra — motion design calculado a cada quadro da tela (60/120 fps).
-   4 roteiros (MODELO 1–4), todos terminando na mesma METAMORFOSE com ENCAIXE EXATO:
-   o ícone final é o ícone de verdade separado em camadas (assets/mascot/icone: fundo, olhos, pupilas,
-   sobrancelhas, boca). Cada peça do Sininho desliza até a posição e o tamanho exatos da mesma peça no ícone
-   (cada uma com a sua curva e o seu tempo); só quando estão sobrepostas a camada do ícone assume — sem corte.
-   Depois o ícone continua vivo: pisca, as pupilas acompanham as letras, as sobrancelhas sobem.
+   Quatro roteiros com o mesmo Sininho do app, fechando com o ícone oficial
+   da marca. O rosto do ícone continua vivo depois da transição.
      1 Splash    – uma gota cai, espirra, o Sininho salta da poça, olha em volta;
      2 Corrida   – ele entra correndo, freia levantando poeira, olha para você;
      3 Despertar – ele cochila, o sino balança (dim-dom), acorda surpreso;
      4 Espiada   – o quadrado aparece, ele espia por trás, olha, pula para dentro. */
-import { sininho, alive } from './sininho.js';
+import { sininho, alive, mascotePronto } from './sininho.js';
 import { sfx, warm } from './sfx.js';
 
 /* ===== AJUSTES ===== */
@@ -44,17 +41,15 @@ const lerp = (a, b, k) => a + (b - a) * k;
 
 /* geometria */
 const T = 150;                       // quadrado do ícone durante a metamorfose (px)
-const RS = 320, RSH = (RS * 1080) / 1160, U = RS / 1160; // elemento do boneco (px) e px por unidade do desenho
+const RS = 320, RSH = (RS * 1080) / 1160; // elemento do boneco (px) e px por unidade do desenho
 const ICON_F = 72, GAP = 14, WORD_H = 44, WW = 720, WH = 159, WORD_W = (WW / WH) * WORD_H;
 const LET = [[1, 103], [105, 215], [228, 398], [414, 530], [541, 612], [612, 719]];
 const LAYERS = ['base', 'olho-l', 'olho-r', 'pupila-l', 'pupila-r', 'sob-l', 'sob-r', 'boca'];
-const FEAT = { eyeL: 'olho-l', eyeR: 'olho-r', pupL: 'pupila-l', pupR: 'pupila-r', browL: 'sob-l', browR: 'sob-r', mouth: 'boca' };
-const BODY512 = [-4.5, 6, 521, 495];  // medido: larguras do sino em 3 alturas casam com o corpo do boneco   // onde o corpo do sino fica no ícone (espaço 512)
 const DROPS = [[-1, -1.4, 7], [1, -1.6, 6], [-1.6, -0.8, 5], [1.7, -0.9, 6], [-0.6, -2, 4], [0.7, -2.1, 5], [-2.1, -0.4, 4], [2.2, -0.5, 4]];
 
 let LAY = null;
 const layP = fetch('assets/mascot/icone/layout.json').then((r) => r.json()).then((j) => { LAY = j.layers; }).catch(() => {});
-export const ready = () => Promise.all([layP, ...LAYERS.map((n) => new Promise((res) => { const i = new Image(); i.onload = i.onerror = res; i.src = `assets/mascot/icone/${n}.png`; }))]);
+export const ready = () => Promise.all([layP, mascotePronto(), ...LAYERS.map((n) => new Promise((res) => { const i = new Image(); i.onload = i.onerror = res; i.src = `assets/mascot/icone/${n}.png`; }))]);
 
 export function mountIntro(host) {
   host.innerHTML = `<div class="ab ab--${FUNDO}">
@@ -118,8 +113,6 @@ export function runIntro(ab, { onEnd, model } = {}) {
   ];
   const playSfx = (t) => SFX.forEach(([n, at, o], i) => once('s' + i, t, at, () => sfx(n, o, at)));
   const zEnd = T / RS;
-  /* retângulo da marca → coordenadas do desenho do boneco (dado o transform atual dele) */
-  const toView = ([x, y, w, h], rx, ry, rz) => [400 + ((x - rx) / rz + RS / 2) / U, -40 + ((y - ry) / rz + RSH / 2) / U, w / rz / U, h / rz / U];
 
   let t0 = 0, raf = 0, done = false;
   const frame = () => {
@@ -195,7 +188,7 @@ export function runIntro(ab, { onEnd, model } = {}) {
       if (t >= 1.82) ry = -78 - Math.sin(Math.PI * seg(t, 1.82, 2.1)) * 60;
     }
 
-    /* ---------- METAMORFOSE com encaixe exato ---------- */
+    /* ---------- Sininho vivo → símbolo da marca ---------- */
     let mo = 0;
     if (m >= 0) {
       mo = C.suave(seg(m, 0, 0.62));
@@ -205,39 +198,30 @@ export function runIntro(ab, { onEnd, model } = {}) {
       else { bw = lerp(Math.max(bw, 10), T, g); bh = lerp(Math.max(bh, 10), T, g); by = lerp(by, 0, C.saida(seg(m, 0, 0.5))); brad = lerp(50, 24.5, C.suave(seg(m, 0.05, 0.6))); }
       bop = Math.max(bop, C.saida(seg(m, 0, 0.2)));
       shOp *= 1 - C.suave(seg(m, 0, 0.3));
-      if (R) {
-        if (!cue.mo) { cue.mo = 1; R.setMood('feliz'); Object.assign(R.s.px, { t: 0 }); R.s.py.t = 0; R.s.lean.t = 0; R.s.bY.t = 0; R.s.bYr.t = 0; R.s.by.t = 0; R.s.sq.t = 0; }
-        const kk = {
-          body: C.suave(seg(m, 0.04, 0.6)),
-          eyeL: C.suave(seg(m, 0.1, 0.56)), eyeR: C.suave(seg(m, 0.13, 0.59)),
-          pupL: C.mola(seg(m, 0.18, 0.64)), pupR: C.mola(seg(m, 0.21, 0.67)),
-          browL: C.mola(seg(m, 0.22, 0.62)), browR: C.mola(seg(m, 0.25, 0.65)),
-          mouth: C.mola(seg(m, 0.28, 0.7)),
-        };
-        // alvo no espaço do PRÓPRIO boneco (com o transform final): as peças viajam junto com o corpo e encaixam exato no fim
-        const rr = { body: toView(toMark(BODY512), 0, 0, zEnd) };
-        // depois do encaixe o próprio Sininho continua vivo dentro do quadrado (sem trocar por imagem)
-        const lt = m - 1.01, blink = (at) => { const b = seg(lt, at, at + 0.2); return b > 0 && b < 1 ? 1 - 0.92 * Math.sin(Math.PI * b) : 1; };
-        const bl = lt > 0 ? Math.min(blink(0.6), blink(1.95)) : 1;
-        const look = lt > 0 ? C.suave(seg(lt, 0.3, 0.55)) * (1 - C.suave(seg(lt, 1.15, 1.45))) : 0;
-        const browUp = lt > 0 ? C.mola(seg(lt, 0.28, 0.5)) * (1 - C.suave(seg(lt, 0.95, 1.25))) : 0;
-        const land = ls.reduce((acc, _, i) => { const q = seg(t, MS + 1.12 + i * 0.055 + 0.3, MS + 1.12 + i * 0.055 + 0.46); return acc + (q > 0 && q < 1 ? Math.sin(Math.PI * q) : 0); }, 0);
-        const live = (n, [x, y, w, h]) => {
-          if (n.startsWith('olho')) { const cy = y + h * 0.55, nh = h * bl; return [x, cy - (cy - y) * bl, w, nh]; }
-          if (n.startsWith('pupila')) { const e = MR[n.replace('pupila', 'olho')], cy = e[1] + e[3] * 0.55, nh = h * bl; return [x + look * 4.2, cy - (cy - y) * bl - look * 0.6, w, nh]; }
-          if (n.startsWith('sob')) return [x, y - browUp * 4.5, w, h];
-          if (n === 'boca') { const nw = w * (1 + land * 0.03), nh = h * (1 + land * 0.08); return [x - (nw - w) / 2, y, nw, nh]; }
-          return [x, y, w, h];
-        };
-        for (const [f, n] of Object.entries(FEAT)) rr[f] = toView(live(n, MR[n]), 0, 0, zEnd);
-        R.xf = { limbs: 1 - C.suave(seg(m, 0, 0.32)), abs: { k: kk, r: rr, a: {} } };
+      if (R && !cue.mo) {
+        cue.mo = 1; R.setMood('feliz');
+        R.s.px.t = 0; R.s.py.t = 0; R.s.lean.t = 0; R.s.by.t = 0; R.s.sq.t = 0;
       }
+      const acende = C.suave(seg(m, .46, .79));
+      const lt = m - 1.01, blink = (at) => { const b = seg(lt, at, at + .2); return b > 0 && b < 1 ? 1 - .92 * Math.sin(Math.PI * b) : 1; };
+      const bl = Math.min(blink(.6), blink(1.95));
+      const look = C.suave(seg(lt, .3, .55)) * (1 - C.suave(seg(lt, 1.15, 1.45)));
+      const browUp = C.mola(seg(lt, .28, .5)) * (1 - C.suave(seg(lt, .95, 1.25)));
+      ico.style.transform = `scale(${lerp(1.08, 1, acende)})`;
+      for (const n of LAYERS) {
+        img[n].style.opacity = acende;
+        if (n.startsWith('olho') || n.startsWith('pupila')) {
+          const pin = n.startsWith('pupila'), q = pin ? MR[n.replace('pupila', 'olho')] : MR[n];
+          img[n].style.transformOrigin = `50% ${q[1] + q[3] * .55 - MR[n][1]}px`;
+          img[n].style.transform = `translate(${pin ? look * 4.2 : 0}px,${pin ? -look * .6 : 0}px) scaleY(${bl})`;
+        } else if (n.startsWith('sob')) img[n].style.transform = `translateY(${-browUp * 4.5}px)`;
+      }
+      rop *= 1 - acende;
     }
-    const rigGone = false; // o Sininho animado se sustenta até o fim (sem trocar pela imagem do ícone)
 
     /* aplica */
     rigEl.style.transform = `translate(${rx}px, ${ry}px) translate(-50%, -50%) scale(${rz})`;
-    rigEl.style.opacity = rigGone ? 0 : rop;
+    rigEl.style.opacity = rop;
     rigEl.style.zIndex = rigBehind ? 1 : 4;
     const cm = C.suave(seg(m, 0.05, 0.55)), half = lerp(RS, T / 2 / rz, cm), rad = lerp(RS, (T * 0.245) / rz, cm);
     let clip = 'none';
