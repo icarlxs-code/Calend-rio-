@@ -271,10 +271,10 @@ function renderLists() {
     <h2 class="psecao psecao--1">Cuidados e dinheiro</h2>
     <div class="pfins">${cartaoFinancas()}${cartaoCiclo()}${cartaoRemedios()}${cartaoHabitos()}</div>
     <h2 class="psecao">Listas e notas</h2>
-    <button class="pmemocard" data-action="ptab" data-tab="p-notas">${tile('note', ['#FFB86B', '#FF7A59'], 44)}
+    <button class="pmemocard" data-action="ptab" data-tab="p-notas"><span class="org3d org3d--notas" aria-hidden="true"></span>
       <span><strong>Notas</strong><small>${memos.length ? `Última: ${esc(memos[0].text.slice(0, 48))}` : 'O que você fez ou onde deixou as coisas, com dia e hora'}</small></span>${icon('right', 16)}</button>
     ${lists.length ? `<div class="pgrid">${lists.map(listCard).join('')}<button class="plistcard plistcard--new" data-action="p-newlist">${icon('plus', 22)}<strong>Nova lista</strong></button></div>`
-      : emptyCard('listcheck', 'Suas listas', 'Mercado, coisas pra fazer, ideias, presentes… tudo num lugar só, sem data.')}
+      : `<button class="plistvazio" data-action="p-newlist"><span class="org3d org3d--listas" aria-hidden="true"></span><span><b>Crie sua primeira lista</b><small>Mercado, coisas pra fazer, ideias, presentes… sem data.</small></span>${icon('plus', 20)}</button>`}
     ${presets.length ? section('Começar rápido', `<div class="pchips">${presets.map((p) => `<button class="pchip" data-action="p-newlist" data-name="${esc(p.name)}" data-ic="${p.ic}">${tile(p.ic, LIST_ICONS[p.ic].g, 24)}${esc(p.name)}</button>`).join('')}<button class="pchip" data-action="p-newlist">${tile('plus', ['#B9B2C6', '#8A8296'], 24)}Outra</button></div>`) : ''}
     ${forYou()}
     <div style="height:28px"></div>
