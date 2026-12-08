@@ -4,6 +4,17 @@
 import { store } from './store.js';
 
 const hoje = () => { const d = new Date(); return `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+/* o que o Lembra fala no cartão do Início no dia do aniversário (troca a cada hora) */
+export const FALAS_NIVER = [
+  'Hoje é seu dia! Já separei o chapéu de festa 🥳',
+  'Parabéns! Hoje eu só lembro de coisa boa 🎂',
+  'Toquei o sino mais alto hoje: é seu aniversário! 🔔',
+  'Hoje a agenda tem um compromisso só: ser feliz 🎉',
+  'Já comeu bolo? Isso conta como compromisso cumprido 😋',
+  'Mais um ano de você! O mundo tá mais bonito hoje ✨',
+  'Hoje pode tudo: até esquecer de mim um pouquinho 😄',
+  'Faz um pedido! Eu guardo segredo 🤫🎂',
+]
 const chaveDia = () => { const d = new Date(); return `lembra.niver.${d.getFullYear()}-${hoje()}`; };
 export function ehNiver(birth = store.profile?.birth) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(birth || '')) return false;
@@ -47,16 +58,44 @@ export function celebra() {
   requestAnimationFrame(() => el.classList.add('is-in'));
 }
 
-/* selo de festa (fica o dia todo): toca e repete a comemoração */
+/* selo de festa (fica o dia todo): o Lembra de chapéu fala uma coisa nova a cada toque, solta confete
+   e oferece rever o vídeo */
+let fala = 0;
+function confete(x, y) {
+  const C = ['#FF7A1A', '#FFD23F', '#FF4F8B', '#3DB8FF', '#7BE04B', '#B07CFF'];
+  for (let i = 0; i < 26; i++) {
+    const c = document.createElement('i'); c.className = 'niver-conf';
+    const a = Math.random() * Math.PI * 2, r = 60 + Math.random() * 90;
+    c.style.cssText = `left:${x}px;top:${y}px;background:${C[i % C.length]};--dx:${Math.cos(a) * r}px;--dy:${Math.sin(a) * r - 40}px;--rz:${Math.random() * 720 - 360}deg`;
+    document.body.appendChild(c); setTimeout(() => c.remove(), 1100);
+  }
+}
+function balao(s, txt) {
+  document.querySelector('.niver-bal')?.remove();
+  const b = document.createElement('div'); b.className = 'niver-bal'; b.setAttribute('role', 'status');
+  b.innerHTML = `<p></p><button type="button">▶ Ver o vídeo de novo</button>`;
+  b.querySelector('p').textContent = txt;
+  b.querySelector('button').onclick = (e) => { e.stopPropagation(); b.remove(); celebra(); };
+  document.body.appendChild(b);
+  requestAnimationFrame(() => b.classList.add('is-in'));
+  clearTimeout(balao.t); balao.t = setTimeout(() => { b.classList.remove('is-in'); setTimeout(() => b.remove(), 300); }, 7000);
+}
 function selo() {
   if (document.querySelector('.niver-selo') || !ehNiver()) return;
   const s = document.createElement('button');
-  s.type = 'button'; s.className = 'niver-selo'; s.setAttribute('aria-label', 'É seu aniversário! Tocar para comemorar de novo');
+  s.type = 'button'; s.className = 'niver-selo'; s.setAttribute('aria-label', 'É seu aniversário! Tocar no Lembra');
   s.innerHTML = '<img src="media/niver/lembra-bolo.webp" alt="" width="58" height="58"><span>🎂</span>';
-  s.onclick = celebra;
+  s.onclick = () => {
+    const r = s.getBoundingClientRect(); confete(r.left + r.width / 2, r.top + r.height / 2);
+    s.classList.remove('is-pulo'); void s.offsetWidth; s.classList.add('is-pulo');
+    try { navigator.vibrate?.(30); } catch { /* ok */ }
+    balao(s, FALAS_NIVER[fala++ % FALAS_NIVER.length]);
+  };
   document.body.appendChild(s);
+  // aparece já falando
+  setTimeout(() => balao(s, FALAS_NIVER[(new Date().getHours()) % FALAS_NIVER.length]), 700); fala = new Date().getHours() + 1;
   // virou o dia: volta ao normal
-  const t = setInterval(() => { if (!ehNiver()) { s.remove(); clearInterval(t); } }, 60e3);
+  const t = setInterval(() => { if (!ehNiver()) { s.remove(); document.querySelector('.niver-bal')?.remove(); clearInterval(t); } }, 60e3);
 }
 
 /* chamado ao abrir o app (depois da abertura): só no dia do aniversário */

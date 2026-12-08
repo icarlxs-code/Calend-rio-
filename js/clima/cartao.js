@@ -11,6 +11,7 @@ import { personal, occurrences, primeiroNome } from '../personal.js';
 import * as D from './dados.js';
 import { cenario, restoDoDia, desatualizado, velhoDemais, tipoDoSimbolo, ehNoite, uvNivel } from './condicao.js';
 import { fraseDoTempo } from './frases.js';
+import { ehNiver, FALAS_NIVER } from '../niver.js';
 import { avalia, vestimenta, CORTE } from './contexto.js';
 import { cenaClima, iconeTempo } from './cena.js';
 
@@ -42,6 +43,8 @@ export function estado(agora = Date.now()) {
   const semAgenda = !proximos(agora).some((e) => e.date === todayKey() && !e.done);
   const slot = `${Math.floor(agora / 7200e3)}:${cen.k}:${cen.chuvaHoje ? 1 : 0}`;
   const frase = top ? { id: top.chave, texto: top.texto } : D.fraseFixa(slot, (rec) => fraseDoTempo(cen, { agora, recentes: rec, nome: primeiroNome(), max: c.tempo.dias?.[0]?.max, semente: Math.floor(agora / 7200e3) + (store.user?.uid || '').length, semAgenda }));
+  // aniversário da pessoa: o Lembra fala de festa o dia todo e veste chapéu de festa com presente na mão
+  if (ehNiver()) { const i = Math.floor(agora / 3600e3) % FALAS_NIVER.length, v = vestimenta(cen, top); return { modo: 'ok', c, cen, top, frase: { id: `niver-${i}`, texto: FALAS_NIVER[i] }, lugar: l, resto: restoDoDia(c, agora), velho: desatualizado(c, agora), erro: D.erro(), v: { ...v, mood: 'feliz', cab: 'festa', ros: [], mao: { l: 'presente', r: v.mao?.r || null }, l: 'cima', gestos: ['pisca', 'riso', 'sim'] } }; }
   return { modo: 'ok', c, cen, top, frase, lugar: l, resto: restoDoDia(c, agora), velho: desatualizado(c, agora), erro: D.erro(), v: vestimenta(cen, top) };
 }
 

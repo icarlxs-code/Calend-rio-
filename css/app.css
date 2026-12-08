@@ -5633,3 +5633,14 @@ html.intro-done .view { animation: introEntra .9s cubic-bezier(.2, .8, .2, 1) bo
 .niver__som { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 28px); transform: translateX(-50%); z-index: 3; border: 0; border-radius: 999px; padding: 12px 20px; background: rgba(255,255,255,.92); color: #E8480C; font: 800 15px/1 "Nunito", system-ui, sans-serif; box-shadow: 0 6px 16px rgba(0,0,0,.25); cursor: pointer; }
 .intro.is-still .intro__v { animation: introStill 1.4s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes introStill { from { transform: scale(1.12); opacity: .4; } to { transform: none; opacity: 1; } }
+.niver-bal { position: fixed; right: 14px; bottom: calc(env(safe-area-inset-bottom) + 166px); z-index: 901; max-width: min(270px, calc(100vw - 32px)); padding: 12px 14px; border-radius: 18px 18px 4px 18px; background: #fff; color: #2A1A10; box-shadow: 0 10px 28px rgba(0,0,0,.18); font: 700 14.5px/1.35 "Nunito", system-ui, sans-serif; opacity: 0; transform: translateY(8px) scale(.96); transform-origin: 100% 100%; transition: opacity .25s ease, transform .25s cubic-bezier(.2, 1.4, .4, 1); }
+.niver-bal.is-in { opacity: 1; transform: none; }
+.niver-bal p { margin: 0 0 8px; }
+.niver-bal button { border: 0; padding: 7px 12px; border-radius: 999px; background: #FFF0E4; color: #E8480C; font: 800 13px/1 "Nunito", system-ui, sans-serif; cursor: pointer; }
+:root[data-theme="dark"] .niver-bal { background: #1F1B18; color: #F5EDE6; } :root[data-theme="dark"] .niver-bal button { background: #3A2516; color: #FF9A55; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .niver-bal { background: #1F1B18; color: #F5EDE6; } :root:not([data-theme="light"]) .niver-bal button { background: #3A2516; color: #FF9A55; } }
+.niver-selo.is-pulo { animation: niverPulo .5s cubic-bezier(.2, 1.6, .4, 1), niverDanca 1.8s ease-in-out .5s infinite; }
+@keyframes niverPulo { 0% { transform: scale(1); } 40% { transform: scale(1.25) translateY(-10px) rotate(-8deg); } 100% { transform: scale(1); } }
+.niver-conf { position: fixed; z-index: 902; width: 8px; height: 5px; border-radius: 1px; pointer-events: none; animation: niverConf 1s cubic-bezier(.15, .7, .3, 1) forwards; }
+@keyframes niverConf { to { transform: translate(var(--dx), calc(var(--dy) + 120px)) rotate(var(--rz)); opacity: 0; } }
+body:has(.sheet-wrap.is-open) .niver-selo, body:has(.sheet-wrap.is-open) .niver-bal { opacity: 0; pointer-events: none; transition: opacity .2s; }
