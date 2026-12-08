@@ -10,8 +10,9 @@ import { PALMA } from './roupas.js';
 import { bracoTubo, maoLivre, maoSegura, palmaDe, pegaDe, inclDe, carregaMaos, temMao, alcance, maoForma, pegaNoPunho, formaDaPega, betaDe, grossuraPunho } from './mao.js';
 import { esc } from './utils.js';
 import { Lembra, pegaGuardaChuva, curva } from './lembra/vivo.js';
-import { carregaOriginal } from './lembra/original.js';
-import { BOCAS, bocaPosada, olhosDoRig, inerciaDoRosto } from './lembra/atuacao.js';
+import { carregaOriginal, retargetArm } from './lembra/original.js';
+import { faceNatural } from './lembra/face-natural.js';
+import { BOCAS, olhosDoRig, inerciaDoRosto } from './lembra/atuacao.js';
 
 /* O ator usa a própria pintura aprovada. O Canvas de reserva usa a
    mesma arte enquanto a GPU se recupera ou está indisponível. */
@@ -186,7 +187,7 @@ class Spring {
 
 /* ---------- emoções (alvos de cada canal) ---------- */
 const EMO = {
-  feliz: { lid: 0, happy: 0, brow: [-4, 4, -8], mouth: 'riso', arms: ['baixo', 12, 'baixo', -12], amp: 1, breath: 3.2 },
+  feliz: { lid: 0, happy: 0, brow: [-4, 4, -8], mouth: 'fechada', arms: ['baixo', 12, 'baixo', -12], amp: 1, breath: 3.2 },
   acena: { lid: 0, happy: 0, brow: [0, 0, -6], mouth: 'aberta', arms: ['baixo', 12, 'baixo', -12], amp: 1, breath: 3.2, loop: 'tchau' },
   comemora: { lid: 0, happy: 1, brow: [-6, 6, -16], mouth: 'riso', arms: ['aberto', 24, 'aberto', -24], amp: 0.6, breath: 2.4, loop: 'pulo', enf: 'confete' },
   danca: { lid: 0, happy: 1, brow: [0, 0, -8], mouth: 'riso', arms: ['aberto', 10, 'aberto', -10], amp: 0, breath: 2.4, loop: 'danca' },
@@ -622,6 +623,7 @@ class Rig {
     if (this.sleeping) this.wake();
     if (this.calm) return; // expressão/roupa continuam disponíveis, sem disparar um gesto animado
     if (name === 'tchau') {
+      this.tchauAprovadoT = this.t;
       const back = e.arms;
       s.lean.t = 2.2; s.bx.t = 6;                                  // inclina para o lado oposto ao aceno
       this.arms(['aberto', 20, back[2], back[3]]); this.maoGesto('l', 'tchau', 1.25);
@@ -729,7 +731,7 @@ class Rig {
       const cruz = name === 'cruza', t0 = this.t, dur = cruz ? 2.6 : 2.2, m0 = this.mouth;
       this.toque = this.toque || {};
       const P = cruz ? { l: [1075, 770], r: [885, 735] } : { l: [575, 455], r: [1385, 455] };
-      ['l', 'r'].forEach((sd, i) => { const [x, y] = P[sd]; this.toque[sd] = { t0, ate: t0 + dur, forma: cruz ? 'relax' : 'soco', aperta: 0,
+      ['l', 'r'].forEach((sd, i) => { const [x, y] = P[sd]; this.toque[sd] = { t0, ate: t0 + dur, forma: cruz ? 'relax' : 'soco', aperta: 0, atravessa: cruz,
         pos: (t) => { const u = t - t0; return cruz ? [x, y + Math.sin(u * 2.2 + i) * 4] : [x + (sd === 'l' ? -1 : 1) * Math.sin(Math.min(1, u / 0.3) * Math.PI / 2) * 10, y - Math.abs(Math.sin(u * 5)) * 18 * Math.min(1, u / 0.4)]; } }; });
       if (cruz) { this.setMouth('fechada'); s.bY.t = (e.brow[2] || 0) + 10; s.bYr.t = (e.brow[3] ?? e.brow[2]) + 10; s.lean.t = -1; s.px.t = 14; }
       else { this.setMouth('riso'); s.bY.t = (e.brow[2] || 0) - 10; s.bYr.t = (e.brow[3] ?? e.brow[2]) - 10; s.sq.vel += 1.2; }
@@ -1022,12 +1024,17 @@ class Rig {
     }
     // Acessórios e canvas usam as juntas deste mesmo quadro, inclusive na primeira pintura após vestir.
     const P = L.passo(this.calm ? 0 : dt);
+    P.bracosAtor = Object.fromEntries(['l','r'].map(l=>[l,{
+      pose: this.pose[l], objeto: !!AC?.mao?.[l], toque: this.toque?.[l]?.ate>this.t,
+      aceno: !this.calm&&!this.voz ? this.t-(this.tchauAprovadoT??Infinity) : -1,
+      desvio: L.s.ext[l]?.d, pulso: this.pulso?.[l]?.psi, inercia: L.s.ext[l]?.d2,
+    }]));
     const sq = Math.max(-0.14, Math.min(0.14, (s.sq.v + s.sag.v) * (1 - kb)));
     const v = P.vista; v.amassa = [v.amassa[0] * (1 + sq * 0.7) * (X.body ?? 1), v.amassa[1] * (1 - sq)];
     v.gira = (v.gira || 0) + (s.lean.v * (1 - kb) * Math.PI) / 180; v.sobe = (v.sobe || 0) + Math.max(0, -s.by.v) * 0.62;
     const t = this.calm ? 0 : this.t;
     Object.assign(P, olhosDoRig(s),
-      bocaPosada(this.mouth, this.pm, this.t - (this.pmT ?? this.t), s.mz.v, !!(this.voz || this.pmVoz), this.calm));
+      faceNatural({mood:this.mood,mouth:this.mouth,previous:this.pm,elapsed:this.t-(this.pmT??this.t),scale:s.mz.v,voice:!!this.voz,voiceTransition:!!this.pmVoz,reduced:this.calm,joy:s.happy.v,gaze:s.px.v,style:this.boca}));
     P.rosto = inerciaDoRosto({ giroVel: s.lean._vel, yVel: s.by._vel, curvatura: s.bend.v, olhaX: s.px.v, reduzido: this.calm });
     P.pupila = [faixa(s.px.v, -31, 31), faixa(s.py.v, -22, 22)];
     P.pupOffset = { l: [0, 0], r: [0, 0] };
@@ -1042,7 +1049,7 @@ class Rig {
     P.bend = this.calm ? 0 : faixa(s.bend.v, -34, 34);
     P.semBracos = !!AC?.semBracos;
     P.semSombra = true; // sombra fixa da cena, desenhada uma vez abaixo
-    P.cheek = [0, 0];
+    P.cheek = [0, 0]; P.contatoBraco = [0, 0];
     for (const [i, lado] of ['l', 'r'].entries()) {
       const F = P.perna[lado], B = P.braco[lado], folga = i ? 'R' : 'L';
       F.A[0] += faixa(s['fx' + folga].v, -26, 26);
@@ -1056,6 +1063,8 @@ class Rig {
         const [E, W] = curva(B.S, alvo, i ? 1 : -1, [108, 85]);
         B.E = B.E.map((v, n) => lerpN(v, E[n], k)); B.W = B.W.map((v, n) => lerpN(v, W[n], k));
         B.ang += Math.atan2(Math.sin(ang - B.ang), Math.cos(ang - B.ang)) * k;
+        B.destino = [542 + (p[0] - 384) / 1.23, 1101 + (p[1] - 902) / 1.23];
+        P.contatoBraco[i] = toca.atravessa === false ? 0 : k;
         P.cheek[i] = (toca.aperta || 0) * k;
       } else if (!L.s.segura[lado] && !this.calm) {
         B.ang += faixa(this.pulso?.[lado]?.psi || 0, -.45, .45);
@@ -1085,6 +1094,12 @@ class Rig {
       P.guardaOriginal.enquadra = z;
       P.guardaOriginal.desloca = Math.max(0, cx + 965 * esc * z - W + W * .024);
     }
+    const ancora = (lado) => {
+      const B = P.braco[lado], i = lado === 'l' ? 0 : 1;
+      const [x,y,z] = retargetArm(B, i ? -1 : 1, P.contatoBraco[i]).hand;
+      return [384 + 1.23 * (x - Math.sin(z) * 27 - 542),
+              902 + 1.23 * (y + Math.cos(z) * 27 - 1101)];
+    };
     P.gripAngle = Object.fromEntries(Object.entries(pegas).map(([lado, peg]) => [lado, peg.angulo]));
     const cx = VIVO_OFS[0] + 384 + s.bx.v * (1 - kb), cy = VIVO_OFS[1] + 902;
     VIVO.desenha({ x: (cx - this.vista.x) * this.scale, y: (cy - this.vista.y) * this.scale, esc: this.scale, ...v }, P);
@@ -1101,15 +1116,16 @@ class Rig {
     for (const lado of ['l', 'r']) {
       const peg = pegas[lado]; if (!peg || lado === original) continue;
       const fn = AC.mao[lado], Pg = pegaDe(fn), tempo = this.calm ? 0 : Math.max(0.001, this.t - (this.maoT0 ?? this.t));
-      c.save(); corpoT(); c.translate(peg.x + VIVO_OFS[0], peg.y + VIVO_OFS[1]); c.rotate(peg.angulo);
+      const [x,y] = ancora(lado);
+      c.save(); corpoT(); c.translate(x + VIVO_OFS[0], y + VIVO_OFS[1]); c.rotate(peg.angulo);
       c.scale(1.32, 1.32); c.translate(-Pg.x, -Pg.y); fn(c, tempo); c.restore();
     }
     // Demais acessórios conservam suas camadas e o desenho de dedos já usado por eles.
     const objetos = (haste) => { for (const lado of ['l', 'r']) {
       const fn = AC && AC.mao && AC.mao[lado], B = P.braco && P.braco[lado]; if (!fn || !B || guardaChuva(lado)) continue;
       const Pg = pegaDe(fn); if ((Pg.tipo === 'haste') !== haste) continue;
-      const th = inclDe(Pg, this.t), dx = Math.cos(B.ang), dy = Math.sin(B.ang);
-      const hx = B.W[0] + dx * 52 + VIVO_OFS[0], hy = B.W[1] + dy * 52 + VIVO_OFS[1];
+      const th = inclDe(Pg, this.t), [x,y] = ancora(lado);
+      const hx = x + VIVO_OFS[0], hy = y + VIVO_OFS[1];
       const ro = lado === 'l' ? -th : th, m = lado === 'l' ? -1 : 1; // +x local = longe do corpo
       c.save(); corpoT(); c.translate(hx, hy); c.rotate(ro);
       c.save(); c.scale(1.32, 1.32); c.translate(-Pg.x, -Pg.y); fn(c, this.t); c.restore();

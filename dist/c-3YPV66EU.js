@@ -1,0 +1,1 @@
+var e=Object.defineProperty;var n=(a,s)=>{for(var o in s)e(a,o,{get:s[o],enumerable:!0})};var c=["Novo aceno e m\xE3os relaxadas nas laterais do corpo","Express\xF5es naturais: o Sininho alterna o repouso, o olhar pensativo e o sorriso nas horas certas","Os gestos, a fala e os avisos continuam com as mesmas fun\xE7\xF5es"];export{n as a,c as b};

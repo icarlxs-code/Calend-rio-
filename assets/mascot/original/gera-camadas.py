@@ -52,8 +52,8 @@ arm=Image.fromarray(left)
 edge=np.interp(Y,[0,675,696,733,769,803,850,895,920,940,1171],[0,262,264,258,250,235,221,219,228,248,248])
 neutral[:,:,3]=np.uint8(neutral[:,:,3]*np.where((Y>=675)&(Y<940),np.clip((X-edge)/2,0,1),1))
 # O pigmento dorsal remanescente na junta original fica por baixo do braço animado.
-scuff=(X<253)&(Y>769)&(Y<895)&(neutral[:,:,3]>0)
-neutral[scuff,:3]=skin[scuff,:3]
+blend=np.clip((290-X)/15,0,1)*np.clip((Y-741)/24,0,1)*np.clip((919-Y)/21,0,1)
+neutral[:,:,:3]=np.uint8(neutral[:,:,:3]*(1-blend[:,:,None])+skin[:,:,:3]*blend[:,:,None])
 Image.fromarray(neutral).save(root/'repouso.webp',lossless=True,method=6)
 rosto=neutral.copy()
 mask=(brow>0)|(mouth>0)

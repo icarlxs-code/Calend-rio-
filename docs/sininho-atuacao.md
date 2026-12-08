@@ -65,3 +65,13 @@ deslocamento mantém palma e cabo alinhados; só a borda do tecido recebe a ondu
 Sem o guarda-chuva, a pintura ganha braços livres que recebem as juntas e poses do Rig.
 O Canvas de compatibilidade mantém a mesma arte com movimentos simplificados.
 A versão em produção depende de checagem em iPhone/Safari e do build de publicação normal.
+
+### Segunda revisão: braço como parte do personagem
+
+Fora da chuva, a geometria de ombro, cotovelo, punho, palma e dedos usa uma superfície contínua.
+Os comprimentos, curvas e pivôs são retargeteados para a anatomia da pintura aprovada, em vez de
+colar o recorte da mão na lateral. A transição dos dedos se dá no espaço da articulação, não
+por transparência entre duas imagens. Alcances de contato passam à frente da pintura; o braço
+que repousa permanece atrás dela. A mão e os objetos usam a mesma posição de punho.
+A chuva continua com a mão e o cabo da pintura original. Este conjunto é uma prévia para
+comparação dos dez GIFs; não é uma versão publicada.
