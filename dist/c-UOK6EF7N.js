@@ -1,1 +1,0 @@
-var s=Object.defineProperty;var c=(e,o)=>{for(var a in o)s(e,a,{get:o[a],enumerable:!0})};var r=["O Sininho ganhou volume arredondado, express\xE3o e gestos mais naturais.","No cart\xE3o de clima, ele segura o guarda-chuva quando chove e coloca os \xF3culos quando faz sol."];export{c as a,r as b};

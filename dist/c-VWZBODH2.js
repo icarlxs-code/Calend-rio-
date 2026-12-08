@@ -1,0 +1,1 @@
+var s=Object.defineProperty;var n=(e,a)=>{for(var o in a)s(e,o,{get:a[o],enumerable:!0})};var i=["O Sininho ganhou dedos articulados e pega de objetos alinhada ao punho.","O olhar antecipa o gesto de apontar e os p\xE9s acompanham a dire\xE7\xE3o dos passos."];export{n as a,i as b};

@@ -1,12 +1,12 @@
 {
-  "version": "2.76.0",
-  "build": "bukcw63h",
+  "version": "2.76.1",
+  "build": "jfcz2e4e",
   "date": "2026-12-08",
   "min": "2.58.5",
-  "title": "Sininho mais vivo",
+  "title": "Gestos e pegadas do Sininho",
   "notes": [
-    "O Sininho ganhou volume arredondado, expressão e gestos mais naturais.",
-    "No cartão de clima, ele segura o guarda-chuva quando chove e coloca os óculos quando faz sol."
+    "O Sininho ganhou dedos articulados e pega de objetos alinhada ao punho.",
+    "O olhar antecipa o gesto de apontar e os pés acompanham a direção dos passos."
   ],
-  "builtAt": "2026-12-08T17:13:40.146Z"
+  "builtAt": "2026-12-08T17:19:55.417Z"
 }
