@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "lovart-api": {
+      "commit": "1eac56fc80d6bef2787585cf45b5582fccc68dfb",
+      "computedHash": "7123740a7222edd8fc5cda1f5fce704f89fe31ba55de394a427c10e2a3451368",
+      "skillPath": "templates/SKILL.md",
+      "source": "lovartai/lovart-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
