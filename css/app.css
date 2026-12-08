@@ -5554,3 +5554,6 @@ input[type="date"].input::-webkit-calendar-picker-indicator, input[type="time"].
 .plistvazio { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border: 1px dashed var(--line-2); border-radius: 20px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .plistvazio span:not(.org3d) { flex: 1; display: grid; gap: 2px; } .plistvazio b { font-size: 16px; font-weight: 800; } .plistvazio small { font-size: 13.5px; color: var(--text-2); }
 @media (max-width: 360px) { .ppage .pfins:has(.pfin--ciclo) .pfin__b small { font-size: 14px; } .ppage .pfins .pfin__ic { width: 52px; height: 52px; } }
+.pmemocard > .org3d, .plistvazio > .org3d { flex: 0 0 52px !important; width: 52px !important; height: 52px !important; min-height: 52px; margin: 0; }
+.pmemocard > span:not(.org3d) { flex: 1; min-width: 0; text-align: left; }
+.plistvazio { overflow: visible; }
