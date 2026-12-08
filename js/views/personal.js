@@ -36,7 +36,7 @@ import { usagePlaceholder, fillUsage } from '../usage.js';
 import { onDone, streak } from '../reward.js';
 import { suggestions, addSuggestion, hideSuggestion, forYouLead } from '../foryou.js';
 import { agruparInicio } from '../inicio-pessoal.js';
-import { cartao as cartaoClima } from '../clima/cartao.js';
+import { cartao as cartaoClima, climaPronto } from '../clima/cartao.js';
 import { sininho, greetLine, interactive, say, alive, vivo, veste } from '../sininho.js';
 import { offensive, levelInfo } from '../game.js';
 import { perfilHero } from './aj2.js';
@@ -166,7 +166,7 @@ function renderHome() {
   <div class="page ppage">
     ${personal.error === 'rules' ? `<div class="palert">${tile('alert', ['#FF8A7A', '#E5341F'], 36)}<div><strong>O Pessoal ainda não está liberado na nuvem</strong><small>O que você anota não fica salvo. No Firebase: Firestore → Regras → cole as regras novas → Publicar. Depois feche e abra o app.</small></div></div>` : personal.error === 'net' ? `<div class="palert">${tile('alert', ['#FFB547', '#FF7A1A'], 36)}<div><strong>Sem conexão com a nuvem</strong><small>Confira a internet. O que você anotar aparece quando a conexão voltar.</small></div></div>` : ''}
     ${faixaConvites()}
-    ${(() => { const b = balaoHoje(t, late, pending, today), base = baseDoMascote(t, late, pending, today), d = disposicao(base); return `<div class="pcena">${cena()}<span class="pcena__fig pcena__fig--snh" data-hr-fig data-base="${base}">${sininho(d.mood, { size: 128 })}${acessorios(d)}</span><p class="pcena__bal">${b.bal}</p></div>${b.extra ? `<div class="pcena__mais">${b.extra}</div>` : ''}`; })()}
+    ${(() => { const b = balaoHoje(t, late, pending, today), base = baseDoMascote(t, late, pending, today), d = disposicao(base); if (climaPronto()) { try { const c = cartaoClima({ recado: b.bal }); if (c) return `${c}${b.extra ? `<div class="pcena__mais">${b.extra}</div>` : ''}`; } catch (e) { console.warn('clima', e); } } return `<div class="pcena">${cena()}<span class="pcena__fig pcena__fig--snh" data-hr-fig data-base="${base}">${sininho(d.mood, { size: 128 })}${acessorios(d)}</span><p class="pcena__bal">${b.bal}</p></div>${b.extra ? `<div class="pcena__mais">${b.extra}</div>` : ''}`; })()}
     <form class="pquick" data-form="pquick" onsubmit="return false">
       ${icon('sparkle', 18)}
       <input name="q" placeholder="Marque, anote ou pergunte…" aria-label="Falar com o assistente" autocomplete="off" enterkeyhint="send" maxlength="400">
@@ -196,11 +196,8 @@ function renderHome() {
     }).join('')}</div>`) : ''}
 
     <div class="pchips pchips--ini pchips--atalho">${quickCats.slice(0, 4).map((k) => `<button class="pchip" data-action="p-new" data-cat="${k}">${catTile(k, 24)}${esc(CATS[k].label)}</button>`).join('')}</div>
-    ${(() => { try { const c = cartaoClima(); return c ? `<h2 class="psecao">Tempo agora</h2>${c}` : ''; } catch (e) { console.warn('clima', e); return ''; } })()}
-    <h2 class="psecao">Cuidados e dinheiro</h2>
-    <div class="pfins">${cartaoFinancas()}${cartaoCiclo()}${cartaoRemedios()}${cartaoHabitos()}</div>
-    ${lists.length ? section('Listas', `<div class="pgrid">${lists.slice(0, 4).map(listCard).join('')}</div>`, `<button class="btn-text btn-text--sm" data-action="ptab" data-tab="p-listas">Ver todas</button>`) : ''}
-    <section class="pmaisw"><h2 class="psecao">Pra você</h2><div class="pmais"></div>${forYou()}</section>
+    ${(() => { try { if (climaPronto()) return ''; const c = cartaoClima(); return c ? `<h2 class="psecao">Tempo agora</h2>${c}` : ''; } catch (e) { console.warn('clima', e); return ''; } })()}
+    <section class="pmaisw"><h2 class="psecao">Pra você</h2><div class="pmais"></div></section>
     <div style="height:28px"></div>
   </div>`;
 }
@@ -277,13 +274,17 @@ function renderLists() {
   const lists = personal.lists;
   const presets = LIST_PRESETS.filter((p) => !lists.some((l) => l.name.toLowerCase() === p.name.toLowerCase()));
   const memos = personal.memos;
-  return `${header('Pessoal', 'Listas', '', true)}
+  return `${header('Pessoal', 'Organizar', '', true)}
   <div class="page ppage">
+    <h2 class="psecao psecao--1">Cuidados e dinheiro</h2>
+    <div class="pfins">${cartaoFinancas()}${cartaoCiclo()}${cartaoRemedios()}${cartaoHabitos()}</div>
+    <h2 class="psecao">Listas e notas</h2>
     <button class="pmemocard" data-action="ptab" data-tab="p-notas">${tile('note', ['#FFB86B', '#FF7A59'], 44)}
       <span><strong>Notas</strong><small>${memos.length ? `Última: ${esc(memos[0].text.slice(0, 48))}` : 'O que você fez ou onde deixou as coisas, com dia e hora'}</small></span>${icon('right', 16)}</button>
     ${lists.length ? `<div class="pgrid">${lists.map(listCard).join('')}<button class="plistcard plistcard--new" data-action="p-newlist">${icon('plus', 22)}<strong>Nova lista</strong></button></div>`
       : emptyCard('listcheck', 'Suas listas', 'Mercado, coisas pra fazer, ideias, presentes… tudo num lugar só, sem data.')}
     ${presets.length ? section('Começar rápido', `<div class="pchips">${presets.map((p) => `<button class="pchip" data-action="p-newlist" data-name="${esc(p.name)}" data-ic="${p.ic}">${tile(p.ic, LIST_ICONS[p.ic].g, 24)}${esc(p.name)}</button>`).join('')}<button class="pchip" data-action="p-newlist">${tile('plus', ['#B9B2C6', '#8A8296'], 24)}Outra</button></div>`) : ''}
+    ${forYou()}
     <div style="height:28px"></div>
   </div>`;
 }
@@ -295,7 +296,7 @@ function renderMemos() {
   const list = q ? all.filter((m) => m.text.toLowerCase().includes(q)) : all;
   const days = [];
   for (const m of list) { const d = days[days.length - 1]; if (d && d.date === m.date) d.items.push(m); else days.push({ date: m.date, items: [m] }); }
-  return `${header(`<button class="pback" data-action="ptab" data-tab="p-listas">${icon('left', 14)} Listas</button>`, 'Notas')}
+  return `${header(`<button class="pback" data-action="ptab" data-tab="p-listas">${icon('left', 14)} Organizar</button>`, 'Notas')}
   <div class="page ppage">
     <form class="memoadd" data-form="memo" autocomplete="off">
       <textarea name="t" rows="2" maxlength="500" placeholder="O que você fez ou onde deixou? Ex.: deixei o tênis em cima da mesa"></textarea>
@@ -380,7 +381,7 @@ export const personalTabbar = () => `
   ${ptabBtn('p-hoje', 'heart', 'Início')}
   ${ptabBtn('p-agenda', 'calendar', 'Agenda')}
   <button class="tabbar__fab" data-action="p-new" aria-label="Anotar">${icon('plus', 28)}</button>
-  ${ptabBtn('p-listas', 'list', 'Listas')}
+  ${ptabBtn('p-listas', 'grid', 'Organizar')}
   ${ptabBtn('p-ajustes', 'settings', 'Ajustes')}`;
 
 export function bindPersonal(view) {

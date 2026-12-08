@@ -166,3 +166,9 @@
 .clima-al__mais { margin-top: 10px; font-size: 14px; } .clima-al__mais summary { min-height: 36px; display: flex; align-items: center; font-weight: 800; cursor: pointer; } .clima-al__mais ul { margin-top: 4px; }
 .clima-al__faz { padding: 14px 16px; border-radius: 16px; border-left: 6px solid; } .clima-al__faz h4 { margin: 0 0 6px; font-size: 15px; } .clima-al__faz ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.45; }
 @media (max-width: 360px) { .clima__temp { font-size: 54px; } .clima__meio { padding-right: 118px; } .clima__snh { transform: scale(.9); transform-origin: right bottom; } .clima__onde { max-width: 52%; } }
+/* recado do Lembra dentro do cartão do tempo (Pessoal): um cartão só, balão saindo do mascote */
+.clima__fala { position: relative; margin: 0; padding: 12px 16px; border-radius: 20px 6px 20px 20px; background: #FFFDF9; color: #2A1208; font-size: 16px; font-weight: 800; line-height: 1.35; box-shadow: 0 6px 16px rgba(0,0,0,.18); }
+.clima__fala::before { content: ""; position: absolute; right: 46px; top: -9px; width: 18px; height: 18px; background: inherit; transform: rotate(45deg); border-radius: 3px; }
+.clima__fala small { display: block; margin-top: 4px; font-size: 13px; font-weight: 700; color: #6B4A36; }
+.clima__fala button { color: #B93A08; }
+.clima__fala + .clima__frase { font-size: 14.5px; color: var(--text-2); }

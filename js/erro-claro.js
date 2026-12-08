@@ -20,7 +20,7 @@ const TIPOS = [
   { re: /permission|insufficient|denied|não autorizado/i, oque: 'O servidor recusou um pedido por falta de permissão.', grav: 'incomoda' },
 ];
 const TELAS = { 'aba:hoje': 'tela Hoje', 'aba:calendario': 'Calendário', 'aba:empresas': 'Empresas', 'aba:ajustes': 'Ajustes', mensagens: 'Mensagens', privado: 'conversa', profile: 'Perfil', 'minhas-frases': 'Minhas frases',
-  'pessoal:p-hoje': 'Pessoal › Hoje', 'pessoal:p-listas': 'Pessoal › Listas', 'pessoal:p-notas': 'Pessoal › Notas', acc: 'abriu um item', friends: 'Amigos', lixeira: 'Lixeira', plans: 'Planos', assistente: 'Assistente', ficha: 'Ficha' };
+  'pessoal:p-hoje': 'Pessoal › Hoje', 'pessoal:p-listas': 'Pessoal › Organizar', 'pessoal:p-notas': 'Pessoal › Notas', acc: 'abriu um item', friends: 'Amigos', lixeira: 'Lixeira', plans: 'Planos', assistente: 'Assistente', ficha: 'Ficha' };
 /** "# · aba:ajustes › acc › aba:hoje › profile" → "Ajustes › abriu um item › tela Hoje › Perfil" */
 export function caminho(steps) {
   return String(steps || '').replace(/^#\s*·?\s*/, '').split(/\s*›\s*|\s*·\s*/).map((x) => x.trim()).filter((x) => x && x !== '#').map((x) => TELAS[x] || x.replace(/^aba:|^pessoal:p-/, '').replace(/-/g, ' ')).join(' › ');
