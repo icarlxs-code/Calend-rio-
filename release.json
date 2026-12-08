@@ -1,12 +1,12 @@
 {
-  "version": "2.76.0",
+  "version": "2.77.0",
   "date": "2026-12-08",
   "min": "2.58.5",
-  "title": "Triunfos novos",
+  "title": "Triunfos novos e abertura em vídeo",
   "notes": [
     "Todos os triunfos com arte nova: o Lembra com uma expressão para cada conquista",
-    "Séries agrupadas num cartão só, com o número do nível por cima e os níveis no detalhe",
     "Emblemas do mês: use o Lembra 10 dias no mês e ganhe o emblema daquele mês",
-    "Compartilhe qualquer conquista como story"
+    "Abertura nova em vídeo, entrando no app com uma transição suave",
+    "O Sininho ganhou dedos articulados e o olhar antecipa o gesto de apontar"
   ]
 }
