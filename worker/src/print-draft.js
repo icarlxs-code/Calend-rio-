@@ -1,8 +1,7 @@
 // Extrai somente um rascunho. Não acessa agenda, não guarda a imagem, não cria eventos.
 export const MAX_PRINT_BODY = 720_000;
 const MAX_BASE64 = 700_000;
-const MODEL = 'gpt-5.4-mini';
-const URL = 'https://api.openai.com/v1/responses';
+const MODEL = '@cf/google/gemma-4-26b-a4b-it';
 const SCHEMA = {
   type: 'object', additionalProperties: false, required: ['title', 'date', 'time'],
   properties: { title: { type: ['string', 'null'] }, date: { type: ['string', 'null'] }, time: { type: ['string', 'null'] } },
@@ -73,7 +72,7 @@ export function reservePrint(env, uid, now = new Date()) {
     const userKey = 'print-count:' + day + ':' + uid, globalKey = 'print-count:' + day;
     const bound = (x, fallback, max) => Number.isInteger(+x) && +x >= 1 ? Math.min(+x, max) : fallback;
     const user = Number(await env.CAL.get(userKey)) || 0, total = Number(await env.CAL.get(globalKey)) || 0;
-    if (user >= bound(env.PRINT_MAX_PER_USER, 5, 50) || total >= bound(env.PRINT_MAX_PER_DAY, 60, 1000)) {
+    if (user >= bound(env.PRINT_MAX_PER_USER, 3, 10) || total >= bound(env.PRINT_MAX_PER_DAY, 20, 50)) {
       throw fail(429, 'O limite de leitura de prints de hoje acabou. Você ainda pode anotar manualmente.');
     }
     const exp = { expirationTtl: 2 * 86400 };
@@ -84,32 +83,37 @@ export function reservePrint(env, uid, now = new Date()) {
   return work;
 }
 
-export async function extractPrintDraft(env, image, send = fetch) {
-  if (!env.OPENAI_API_KEY) throw fail(503, 'A leitura de prints ainda não está disponível. Você pode anotar manualmente.');
-  let res;
+export async function extractPrintDraft(env, image) {
+  if (typeof env.AI_PRINT?.run !== 'function') throw fail(503, 'A leitura de prints ainda não está disponível. Você pode anotar manualmente.');
+  let timer;
   try {
-    res = await send(URL, {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: env.OPENAI_PRINT_MODEL || MODEL, store: false, max_output_tokens: 240,
-        instructions: INSTRUCTIONS,
-        input: [{ role: 'user', content: [{ type: 'input_image', image_url: image, detail: 'high' }] }],
-        text: { format: { type: 'json_schema', name: 'rascunho_lembrete', strict: true, schema: SCHEMA } },
-      }),
-      signal: AbortSignal.timeout(18000),
-    });
-  } catch { throw upstream(); }
-  if (!res.ok) {
-    if (res.status === 429) throw fail(429, 'A leitura de prints está ocupada. Tente de novo mais tarde.');
+    const result = await Promise.race([
+      env.AI_PRINT.run(MODEL, {
+        messages: [
+          { role: 'system', content: INSTRUCTIONS + ' Responda só com o objeto JSON.' },
+          { role: 'user', content: [
+            { type: 'text', text: 'Leia o compromisso explícito deste print.' },
+            { type: 'image_url', image_url: { url: image } },
+          ] },
+        ],
+        response_format: { type: 'json_schema', json_schema: { name: 'rascunho_lembrete', strict: true, schema: SCHEMA } },
+        temperature: 0.1,
+        max_completion_tokens: 512,
+        store: false,
+      }, { rejectIfBusy: true }),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(upstream()), 18000); }),
+    ]);
+    const choice = result?.choices?.[0] ?? result?.result?.choices?.[0];
+    if (choice?.message?.refusal || choice?.finish_reason === 'content_filter') return { title: '', date: '', time: '' };
+    if (choice?.finish_reason && choice.finish_reason !== 'stop') throw upstream();
+    const raw = choice?.message?.content ?? result?.response ?? result?.result?.response;
+    if (typeof raw !== 'string' || raw.length > 2000) throw upstream();
+    return cleanPrintDraft(JSON.parse(raw.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, '$1')));
+  } catch (e) {
+    const code = Number(e?.code);
+    if (Number(e?.status ?? e?.statusCode) === 429 || code === 3036 || code === 3040) {
+      throw fail(429, 'A leitura de prints atingiu um limite temporário. Você ainda pode anotar manualmente.');
+    }
     throw upstream();
-  }
-  try {
-    const result = await res.json();
-    if (result.status && result.status !== 'completed') throw upstream();
-    const messages = (result.output || []).filter((x) => x.type === 'message' && x.role === 'assistant').flatMap((x) => x.content || []);
-    if (messages.some((x) => x.type === 'refusal')) return { title: '', date: '', time: '' };
-    const raw = messages.filter((x) => x.type === 'output_text' && typeof x.text === 'string').map((x) => x.text).join('');
-    return cleanPrintDraft(JSON.parse(raw));
-  } catch { throw upstream(); }
+  } finally { clearTimeout(timer); }
 }

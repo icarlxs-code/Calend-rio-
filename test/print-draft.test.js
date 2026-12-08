@@ -6,14 +6,12 @@ import { MAX_PRINT_BODY, printImage, cleanPrintDraft, readPrintJson, extractPrin
 const image = 'data:image/jpeg;base64,/9j/AAAAAAAA';
 const envOf = () => {
   const kv = new Map();
-  return { OPENAI_API_KEY: 'test-fake', ALLOW_EMULATOR_TOKENS: '1', CAL: {
+  return { ALLOW_EMULATOR_TOKENS: '1', CAL: {
     async get(k) { return kv.get(k) ?? null; },
     async put(k, v) { kv.set(k, v); },
   } };
 };
-const mockOutput = (text) => Response.json({ status: 'completed', output: [{
-  type: 'message', role: 'assistant', content: [{ type: 'output_text', text: JSON.stringify(text) }],
-}] });
+const mockOutput = (obj) => ({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(obj) } }] });
 
 test('print: aceita só JPEG limitado e deixa datas impossíveis/horários ambíguos em branco', () => {
   assert.equal(printImage({ image }), image);
@@ -33,16 +31,18 @@ test('print: limite real de leitura mesmo sem Content-Length', async () => {
   await assert.rejects(readPrintJson(req), { status: 413 });
 });
 
-test('print: OpenAI recebe somente a imagem; recusa não vira data inventada', async () => {
-  const r = await extractPrintDraft(envOf(), image, async (url, o) => {
-    assert.equal(url, 'https://api.openai.com/v1/responses');
-    const sent = JSON.parse(o.body);
+test('print: Cloudflare recebe só imagem e instruções; recusa não vira data', async () => {
+  const r = await extractPrintDraft({ AI_PRINT: { async run(model, sent, opts) {
+    assert.equal(model, '@cf/google/gemma-4-26b-a4b-it');
     assert.equal(sent.store, false);
-    assert.equal(sent.text.format.strict, true);
-    assert.deepEqual(sent.input, [{ role: 'user', content: [{ type: 'input_image', image_url: image, detail: 'high' }] }]);
-    return Response.json({ output: [{ type: 'message', role: 'assistant', content: [{ type: 'refusal' }] }] });
-  });
+    assert.equal(sent.response_format.json_schema.strict, true);
+    assert.equal(opts.rejectIfBusy, true);
+    assert.deepEqual(sent.messages[1].content[1], { type: 'image_url', image_url: { url: image } });
+    return { choices: [{ message: { refusal: 'recusado' } }] };
+  } } }, image);
   assert.deepEqual(r, { title: '', date: '', time: '' });
+  await assert.rejects(extractPrintDraft({ AI_PRINT: { run: async () => ({ response: 'texto não estruturado' }) } }, image), { status: 502 });
+  await assert.rejects(extractPrintDraft({ AI_PRINT: { run: async () => { throw Object.assign(new Error('limite'), { code: 3036 }); } } }, image), { status: 429 });
 });
 
 test('print: limites diário por pessoa e global em concorrência', async () => {
@@ -51,7 +51,7 @@ test('print: limites diário por pessoa e global em concorrência', async () => 
   assert.deepEqual(res.map((x) => x.status), ['fulfilled', 'rejected', 'fulfilled', 'rejected']);
 });
 
-test('print: rota real exige login, não mostra segredo e retorna só rascunho', async (t) => {
+test('print: rota real exige login e usa binding sem chave nem contexto da agenda', async () => {
   const env = envOf();
   const b64 = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url');
   const token = b64({ alg: 'none' }) + '.' + b64({ sub: 'main', exp: Date.now() / 1000 + 600 }) + '.';
@@ -60,14 +60,14 @@ test('print: rota real exige login, não mostra segredo e retorna só rascunho',
     body: JSON.stringify({ image, history: 'private', context: 'private' }),
   });
   assert.equal((await safeHandle(req(), env)).status, 401);
-  assert.equal((await safeHandle(req(token), { ...env, OPENAI_API_KEY: '' })).status, 503);
-  const f = t.mock.method(globalThis, 'fetch', async (url, opts) => {
-    assert.equal(url, 'https://api.openai.com/v1/responses');
-    assert.ok(!opts.body.includes('private'));
+  assert.equal((await safeHandle(req(token), env)).status, 503);
+  let calls = 0;
+  const res = await safeHandle(req(token), { ...env, AI_PRINT: { run: async (_model, payload) => {
+    calls++;
+    assert.ok(!JSON.stringify(payload).includes('private'));
     return mockOutput({ title: 'Captação', date: '2026-12-10', time: '08:17' });
-  });
-  const res = await safeHandle(req(token), env);
+  } } });
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { draft: { title: 'Captação', date: '2026-12-10', time: '08:17' } });
-  assert.equal(f.mock.callCount(), 1);
+  assert.equal(calls, 1);
 });

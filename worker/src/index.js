@@ -412,7 +412,7 @@ async function handle(req, env) {
     const plan = await entitled(env, me);
     if (!plan.active) return reply(env, req, LOCKED, 402);
     if (plan.tier === 'essencial') return reply(env, req, { error: 'Importar prints faz parte do plano Profissional.', upgrade: true }, 402);
-    if (!env.OPENAI_API_KEY) return reply(env, req, { error: 'A leitura de prints ainda não está disponível. Você pode anotar manualmente.' }, 503);
+    if (typeof env.AI_PRINT?.run !== 'function') return reply(env, req, { error: 'A leitura de prints ainda não está disponível. Você pode anotar manualmente.' }, 503);
     try {
       const image = printImage(await readPrintJson(req));
       await reservePrint(env, me.id);

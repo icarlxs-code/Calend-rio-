@@ -91,18 +91,24 @@ const MAO = {
 };
 /* ---------- clima (o cartão do tempo no Hoje) ---------- */
 const balGC = (t, vento) => Math.sin(t * (vento ? 3.1 : 1.3)) * (vento ? 0.12 : 0.035) + (vento ? Math.sin(t * 7.3) * 0.03 : 0);
-const gc = (c, t, { vento = 0, dx = 120, alto = 200 } = {}) => {
-  // abre com desaceleração nos primeiros instantes do boneco na tela (t começa em 0 em cada boneco)
+const gc = (c, t, { vento = 0, alto = 205 } = {}) => {
+  // A haste e a mão giram juntas; apenas o tecido cede um pouco nas rajadas.
   const k = Math.min(1, Math.max(0, t) / 0.9), e = t > 0 && t < 0.9 ? 1 - (1 - k) ** 3 : 1;
   const bal = balGC(t, vento);
-  c.save(); // a inclinação da haste é do PUNHO (mao.js): aqui só a cobertura balança em cima dela
-  l(c, '#3A2A2E', 13, `M0 40V${-alto}`); l(c, '#3A2A2E', 13, 'M0 40Q0 78-30 78T-56 48');
-  c.translate(dx * 0.15, -alto); c.rotate(-0.2 - bal * 0.5); c.scale((0.25 + 0.75 * e) * 0.76, (0.6 + 0.4 * e) * 0.76);
-  const R = 300, gom = 'M-300 0C-290-170-160-250 0-252 160-250 290-170 300 0';
-  f(c, '#2F6FD6', `${gom}C262-34 214-34 180 0 140-36 84-36 60 0 20-36-20-36-60 0-84-36-140-36-180 0-214-34-262-34-300 0Z`);
-  c.save(); c.clip(P(`${gom}Z`)); f(c, '#4C8BF0', 'M-180 0C-150-140-80-240 0-252 60-240 110-140 60 0Z'); c.restore();
-  l(c, 'rgba(255,255,255,.35)', 8, 'M-230-90C-180-170-100-214-20-226'); l(c, '#24509E', 7, 'M0-250V0M-180 0Q-120-150 0-250M180 0Q120-150 0-250');
-  el(c, '#3A2A2E', 0, -258, 13, 15); void R; c.restore();
+  c.save();
+  l(c, '#35293F', 13, `M0 40V${-alto}`); l(c, '#35293F', 13, 'M0 40Q0 78-30 78T-56 48');
+  // O centro da cobertura fica preso à ponta da haste, mesmo durante a abertura.
+  c.translate(0, -alto); c.rotate(-0.12 - bal * 0.38);
+  c.scale((0.28 + 0.72 * e) * 0.95, (0.64 + 0.36 * e) * 0.78);
+  const bordo = 'M-300 0C-285-158-150-248 0-252 150-248 285-158 300 0';
+  const aba = `${bordo}C265-35 217-36 178-1 125-37 53-37 0 1-53-37-125-37-178-1-217-36-265-35-300 0Z`;
+  const tecido = c.createLinearGradient(-130, -245, 120, 10);
+  tecido.addColorStop(0, '#6A52BD'); tecido.addColorStop(1, '#2D1C66');
+  f(c, tecido, aba);
+  f(c, '#4A3092', 'M0-252C106-222 163-129 178-1 125-37 53-37 0 1 18-87 15-176 0-252Z');
+  f(c, 'rgba(156,120,224,.26)', 'M0-252C-105-221-164-128-178-1-125-37-53-37 0 1 18-87 15-176 0-252Z');
+  l(c, 'rgba(30,19,60,.34)', 4, 'M0-252Q-126-208-178-1M0-252Q23-157 0 1M0-252Q126-208 178-1');
+  el(c, '#322044', 0, -254, 12, 14); c.restore();
 };
 Object.assign(MAO, {
   guardachuva(c, t) { gc(c, t); },

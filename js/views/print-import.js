@@ -56,7 +56,7 @@ function openPrintImport(apply) {
   const back = '<button type="button" class="btn-text" data-close>Voltar</button>';
   return openSheet({
     html: sheetHead('Importar print', { left: back }) +
-      '<div class="form"><p>Escolha um print de conversa ou de ingresso. Recorte nomes, dados de saúde, de pagamento ou qualquer informação que não seja necessária. Ao tocar em Ler print, só essa imagem vai para a OpenAI; sua agenda não é enviada.</p>' +
+      '<div class="form"><p>Escolha um print de conversa ou de ingresso. Recorte nomes, dados de saúde, de pagamento ou qualquer informação que não seja necessária. Ao tocar em Ler print, só essa imagem é processada pela IA da Cloudflare; sua agenda não é enviada.</p>' +
       '<div class="fgroup"><label for="print-import-file" class="flabel">Print ou imagem</label><input id="print-import-file" class="input" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"></div>' +
       '<p data-print-status role="status" aria-live="polite"></p><button type="button" class="btn btn--primary btn--block" data-print-read disabled>Ler print</button>' +
       '<form data-print-review hidden><p>Confira o que foi encontrado. Isso é só um rascunho. Nada foi salvo.</p>' +
