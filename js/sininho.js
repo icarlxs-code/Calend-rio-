@@ -21,6 +21,7 @@ function vivoPronto() {
   vivoP = carregaVivo(VIVO_CV, base).then((v) => { VIVO = v; RIGS.forEach((r) => { if (r.sleeping) r.wake(); }); kick(); }).catch((e) => { console.warn('lembra vivo', e); VIVO = false; });
   return vivoP;
 }
+const VIVO_OFS = [595.6, 106.8];
 const HUMOR_VIVO = { comemora: 'rindo', danca: 'rindo', amor: 'feliz', rico: 'rindo', estrelado: 'rindo', apaixonado: 'rindo', chorando: 'triste', triste: 'triste', cansado: 'triste',
   bravo: 'bravo', surpreso: 'surpreso', sono: 'neutro', calmo: 'neutro', sonolento: 'neutro', desconfiado: 'neutro', tonto: 'neutro', zonzo: 'neutro', descolado: 'neutro' };
 const GESTO_VIVO = { tchau: 'tchau', pulo: 'pulo', vibra: 'comemora', comemora: 'comemora', biceps: 'comemora', aponta: 'aponta', apontaEsq: 'aponta', cruza: 'cruza', sim: 'joinha', joinha: 'joinha', paz: 'paz', riso: 'comemora' };
@@ -914,17 +915,41 @@ class Rig {
     P.palpebra = P.palpebra.map((f) => Math.max(f, Math.min(1, s.lid.v)));
     const cv = this.cv, W = cv.width, H = cv.height;
     if (VIVO_CV.width !== W || VIVO_CV.height !== H) { VIVO_CV.width = W; VIVO_CV.height = H; }
-    const e = this.scale * 0.93;
-    VIVO.desenha({ x: (FEET[0] + s.bx.v * 0.3 - this.vista.x) * this.scale, y: (FEET[1] + 6 - this.vista.y) * this.scale, esc: e, ...v }, P);
+    // o corpo novo tem as MESMAS medidas do antigo (770×776 contra 772×816): 1 unidade do vivo = 1 do desenho antigo,
+    // deslocado de VIVO_OFS. Assim roupas e objetos (roupas.js, feitos no corpo antigo) caem no lugar certo.
+    const AC = this.ac, seg = { l: AC && AC.mao && AC.mao.l ? ((AC.l && AC.l[0]) || 'cima') : null, r: AC && AC.mao && AC.mao.r ? ((AC.r && AC.r[0]) || 'cima') : null };
+    { const R0 = { baixo: [12, -12], cima: [-16, 16], aberto: [6, -6] }, pl = this.pose.l || 'baixo', pr = this.pose.r || 'baixo', rad = Math.PI / 180;
+      // o corpo acelera → o braço fica pra trás (inércia); sobe rápido → braço cai, desce → braço flutua
+      const vy = s.by._vel || 0, vx = (s.bx._vel || 0) + (s.lean._vel || 0) * 9, lag = Math.max(-0.5, Math.min(0.5, vy * 0.0009)), lx = Math.max(-0.45, Math.min(0.45, vx * 0.0011));
+      L.s.ext = { l: { pose: pl, d: -((s.aL.v - (R0[pl] || R0.baixo)[0]) * rad) + lag - lx, d2: lag * 0.6 }, r: { pose: pr, d: (s.aR.v - (R0[pr] || R0.baixo)[1]) * rad + lag + lx, d2: lag * 0.6 } }; }
+    L.s.segura = { l: seg.l && (seg.l === 'baixo' ? 'baixo' : 'cima'), r: seg.r && (seg.r === 'baixo' ? 'baixo' : 'cima') };
+    const cx = VIVO_OFS[0] + 384 + s.bx.v * (1 - kb), cy = VIVO_OFS[1] + 902;
+    VIVO.desenha({ x: (cx - this.vista.x) * this.scale, y: (cy - this.vista.y) * this.scale, esc: this.scale, ...v }, P);
     const c = this.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
     if (!this.semSombra) {
       const alto = Math.max(0, v.sobe) / 160, k2 = Math.max(0.4, 1 - alto * 0.5), gx = (FEET[0] + s.bx.v * 0.3 - this.vista.x) * this.scale, gy = (FEET[1] + 10 - this.vista.y) * this.scale, rr = 300 * k2 * this.scale;
       const g0 = c.createRadialGradient(gx, gy, 0, gx, gy, rr); g0.addColorStop(0, `rgba(60,22,4,${(0.26 - alto * 0.1).toFixed(3)})`); g0.addColorStop(1, 'rgba(60,22,4,0)');
       c.save(); c.translate(gx, gy); c.scale(1, 0.15); c.fillStyle = g0; c.beginPath(); c.arc(0, 0, rr, 0, Math.PI * 2); c.fill(); c.restore();
     }
-    c.drawImage(VIVO_CV, 0, 0);
+    // roupa: mesma transformação do corpo (chão → giro → achatado), nas medidas do desenho antigo
+    const corpoT = () => { c.setTransform(this.scale, 0, 0, this.scale, -this.vista.x * this.scale, -this.vista.y * this.scale); c.translate(cx, cy - (v.sobe || 0)); c.rotate(v.gira || 0); c.scale(v.amassa[0], v.amassa[1]); c.translate(-cx, -cy); };
+    if (AC && AC.atras) { c.save(); corpoT(); AC.atras(c, this.t); c.restore(); }
+    // objeto na mão: o ponto de pegar fica no centro do punho fechado. Cabo comprido (guarda-chuva, bandeira):
+    // desenhado ANTES do boneco, então a mão fica por cima do cabo, segurando de verdade
+    const objetos = (haste) => { for (const lado of ['l', 'r']) {
+      const fn = AC && AC.mao && AC.mao[lado], B = P.braco && P.braco[lado]; if (!fn || !B) continue;
+      const Pg = pegaDe(fn); if ((Pg.tipo === 'haste') !== haste) continue;
+      const th = inclDe(Pg, this.t), dx = Math.cos(B.ang), dy = Math.sin(B.ang);
+      const hx = B.W[0] + dx * 52 + VIVO_OFS[0], hy = B.W[1] + dy * 52 + VIVO_OFS[1];
+      c.save(); corpoT(); c.translate(hx, hy); c.rotate(lado === 'l' ? -th : th); c.scale(1.32, 1.32); c.translate(-Pg.x, -Pg.y); fn(c, this.t); c.restore();
+    } };
+    objetos(true);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(VIVO_CV, 0, 0);
+    if (AC && AC.cab) { c.save(); corpoT(); AC.cab(c, this.t); c.restore(); }
+    if (AC && AC.ros) { c.save(); corpoT(); AC.ros(c, this.t); c.restore(); }
+    objetos(false);
   }
-  usaVivo() { return VIVO && !(this.ac && (this.ac.mao || Object.keys(this.ac).some((k) => !['mood', 'l', 'r', 'boca', 'frente'].includes(k)))); }
+  usaVivo() { return !!VIVO; }
 
   draw() {
     if (VIVO === null) vivoPronto();

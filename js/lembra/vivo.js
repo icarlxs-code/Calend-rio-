@@ -331,6 +331,7 @@ export function ik(S, T, dobra, [L1, L2] = BRACO) {
 /* formas de mão: abre (dedos afastados), fecha (dobrados) */
 /* poses dos braços em ângulos [ombro, cotovelo (relativo), punho (relativo)] — espaço do braço direito */
 export const POSES = {
+  segCima: [-0.62, -1.05, 0.1], segBaixo: [0.62, -1.2, 0.35],
   solto: [0.7, 0.45, 0.22], paz: [-0.2, -1.25, 0.35], tchau: [-0.55, -0.95, 0.05], comemora: [-0.95, -0.5, -0.1],
   aponta: [-0.12, 0.03, 0.0], joinha: [0.42, -1.4, 0.95], pulo: [-0.45, -0.35, -0.2],
 };
@@ -350,7 +351,7 @@ export class Lembra {
   constructor() {
     this.t = 0;
     this.s = { olhar: [0, 0], olharA: [0, 0], vira: 0, viraA: 0, humor: 'feliz', pisca: 1.6, piscando: 0, alegre: 0, fala: 0,
-      andar: 0, fase: 0, x: 0, vx: 0, badalo: [0, 0], acoes: [], pulso: {}, ombroA: {}, juntas: {}, troca: {}, maoA: { l: [0.15, 0.35], r: [0.15, 0.35] }, angA: {},
+      andar: 0, fase: 0, x: 0, vx: 0, badalo: [0, 0], acoes: [], pulso: {}, ombroA: {}, segura: {}, ext: {}, juntas: {}, troca: {}, maoA: { l: [0.15, 0.35], r: [0.15, 0.35] }, angA: {},
       sob: [0, 0], boca: [1, 1, 1, 0], lingua: 1 };
   }
   olha(x, y) { this.s.olhar = [x, y]; } virar(v) { this.s.vira = v; } humor(h) { this.s.humor = h; } falar(seg) { this.s.fala = seg; } andar(v) { this.s.andar = v; }
@@ -390,6 +391,9 @@ export class Lembra {
       // ângulos no "espaço do braço direito" (0 = pra fora na horizontal, +π/2 = pra baixo); o esquerdo é espelhado
       let pose = POSES.solto.slice(), mao = 'solta', wMax = 0;
       const junta = (w, nome, m) => { if (w <= 0) return; const P = POSES[nome]; for (let i = 0; i < 3; i++) pose[i] += (P[i] - pose[i]) * w; if (w > wMax && w > 0.45) { wMax = w; mao = m; } };
+      // física de fora (sininho.js: arrastar, pulinho, balanço do corpo): pose base + giro extra no ombro
+      const X = s.ext[lado];
+      if (X) { if (X.pose === 'aberto') junta(1, 'pulo', 'aberta'); else if (X.pose === 'cima') junta(1, 'segCima', 'aberta'); pose[0] += X.d || 0; pose[1] += X.d2 || 0; }
       // andar: braço balança oposto à perna
       pose[0] += -k * Math.sin(f) * 0.32 * anda; pose[1] += Math.max(0, k * Math.sin(f)) * 0.25 * anda;
       if (lado === 'r') { const w = this.peso('tchau', 0.3, 0.35); junta(w, 'tchau', 'tchau'); if (w > 0) { const o = t * Math.PI * 2 * 1.7; pose[1] += Math.sin(o) * 0.32 * w; pose[2] += Math.sin(o - 0.9) * 0.42 * w; } }
@@ -397,6 +401,7 @@ export class Lembra {
       if (lado === 'r') junta(this.peso('aponta', 0.3, 0.35), 'aponta', 'aponta');
       if (lado === 'r') junta(this.peso('joinha', 0.3, 0.35), 'joinha', 'joinha');
       if (lado === 'r') junta(this.peso('paz', 0.3, 0.35), 'paz', 'paz');
+      if (s.segura[lado]) junta(1, s.segura[lado] === 'cima' ? 'segCima' : 'segBaixo', 'punho');
       if (sobe > 20) junta(Math.min(1, sobe / 80), 'pulo', 'aberta');
       // dinâmica por junta (o cotovelo e o punho também sentem a velocidade de quem vem antes)
       const J = s.juntas[lado] || (s.juntas[lado] = [new Mola2(2.1, 0.62, -0.35, pose[0]), new Mola2(2.3, 0.5, 0, pose[1]), new Mola2(2.9, 0.42, 0, pose[2])]);
