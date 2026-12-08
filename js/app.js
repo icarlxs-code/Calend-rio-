@@ -210,7 +210,24 @@ function render() {
   if (oldStrip && !ui.stripReset) ui.stripLeft = stripLeftDay(oldStrip);
   ui.stripReset = false;
   const personalMode = ui.space === 'personal';
-  view.innerHTML = htmlDaAba(personalMode);
+  const novoHtml = htmlDaAba(personalMode);
+  // a tela não mudou (o app pede pra redesenhar várias vezes ao abrir: nuvem, perfil, mascote…): não troca nada,
+  // senão fotos, mascote e cartões somem e voltam — era o "pisca três vezes" ao entrar
+  const assinatura = `${hasAccess() ? 1 : 0}|${trialBanner()}|${novoHtml}`;
+  if (assinatura === view.__sig && view.firstElementChild) {
+    document.querySelectorAll('.tabbar__btn').forEach((b) => b.classList.toggle('is-on', b.dataset.tab === (personalMode ? (ui.ptab === 'p-notas' ? 'p-listas' : ui.ptab || 'p-hoje') : ui.tab)));
+    return;
+  }
+  // só o topo mudou (anel de XP, bolinha de aviso): troca só o topo, o resto da tela fica parado
+  const sigAntes = view.__sig || '', corte = (x) => { const k = x.search(/<\/header>/); return k < 0 ? null : [x.slice(0, k), x.slice(k)]; };
+  const A0 = corte(sigAntes), B0 = corte(assinatura), hdOld = view.querySelector(':scope > header');
+  if (A0 && B0 && A0[1] === B0[1] && hdOld) {
+    const tpl = document.createElement('template'); tpl.innerHTML = novoHtml;
+    const hdNew = [...tpl.content.children].find((n) => n.tagName === 'HEADER');
+    if (hdNew && hdNew.className === hdOld.className) { const st = hdOld.querySelector(':scope > .ststrip-wrap'); if (st) hdNew.append(st); hdOld.replaceWith(hdNew); view.__sig = assinatura; return; }
+  }
+  view.__sig = assinatura;
+  view.innerHTML = novoHtml;
   document.querySelectorAll('.tabbar__btn').forEach((b) => b.classList.toggle('is-on', b.dataset.tab === (personalMode ? (ui.ptab === 'p-notas' ? 'p-listas' : ui.ptab || 'p-hoje') : ui.tab)));
   window.scrollTo(0, scroll);
   const ni = view.querySelector('[data-form="note"] input');

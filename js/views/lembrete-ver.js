@@ -5,7 +5,8 @@ import { personal, CATS, REPEATS, occurrences, doneOn, toggleDone, savePersonal 
 import { itensSair } from '../levar.js';
 import { openSheet, sheetHead, toast } from '../components.js';
 import { icon } from '../icons.js';
-import { itemTile, openPersonalEditor } from './personal.js';
+import { store } from '../store.js';
+import { itemTile, openPersonalEditor, apagaItem } from './personal.js';
 import { esc, todayKey, addDays, fmtTime, fmtDayLong, diffDays } from '../utils.js';
 import { reaisTxt } from '../frase-conta.js';
 import { capaFilme } from '../filmes.js';
@@ -77,6 +78,7 @@ export function openLembrete(id, dataPedida = '') {
       ${LV.length ? `<section class="lv-levar"><div class="lv-levar__h">${icon('shoppingbag', 16)}<b>Pra levar</b><small>${LV.filter((x) => x.ok).length} de ${LV.length}</small></div><div class="lv-levar__l">${LV.map((x, i) => `<button type="button" class="lv-levar__i${x.ok ? ' is-ok' : ''}" data-lv="${i}" aria-pressed="${x.ok}"><span>${x.ok ? icon('check', 13) : ''}</span>${esc(x.t)}</button>`).join('')}</div></section>` : ''}
       ${det.length ? `<section class="lv-det">${det.map(([ic, tx]) => `<div>${icon(ic, 17)}<span>${esc(tx)}</span></div>`).join('')}</section>` : ''}
       <button class="btn ${feito ? 'btn--soft' : 'btn--primary'} btn--block lv-ok" data-feito>${icon('check', 18)} ${feito ? 'Desmarcar' : 'Marcar como feito'}</button>
+      <button class="btn btn--block btn--danger-soft lv-del" data-apagar>${icon('trash', 16)} ${it.junto?.owner && it.junto.owner !== store.user?.uid ? 'Sair do evento e apagar' : 'Excluir'}</button>
       ${prox.length ? `<h3 class="sd3__h">Próximos lembretes</h3><section class="lv-lista">${prox.map(linhaProx).join('')}</section>` : ''}
     </div>`;
   };
@@ -91,6 +93,7 @@ export function openLembrete(id, dataPedida = '') {
   function bind(el) {
     if (!el) return;
     el.querySelector('[data-editar]')?.addEventListener('click', () => { s.close(); setTimeout(() => openPersonalEditor(it.id), 260); });
+    el.querySelector('[data-apagar]')?.addEventListener('click', async () => { if (await apagaItem(personal.item(it.id) || it)) s.close(); });
     el.querySelector('[data-feito]')?.addEventListener('click', () => { toggleDone(it, date); s.set(html()); });
     el.querySelectorAll('[data-lv]').forEach((b) => b.addEventListener('click', () => {
       const atual = personal.item(it.id) || it, i = +b.dataset.lv;

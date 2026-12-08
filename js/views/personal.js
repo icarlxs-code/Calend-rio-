@@ -49,9 +49,9 @@ const catTile = (cat, size = 40) => { const c = CATS[cat] || CATS.lembrete; retu
 /* ícone de cada coisa pelo que está escrito (cabelo → secador, conta de luz → lâmpada…); senão, o da categoria */
 /* Ingresso (cinema, teatro, show, jogo): sala, cadeira e código ficam guardados, caso o papel se perca */
 export const ehIngresso = (t) => /\b(cinema|filme|teatro|show|espet[aá]culo|pe[çc]a|musical|stand.?up|jogo|est[aá]dio|ingresso|sess[aã]o|concerto)\b/i.test(t || '');
-const cadsDe = (g = {}) => (Array.isArray(g.cadeiras) && g.cadeiras.length ? g.cadeiras : String(g.cadeira || '').split(/[,;]\s*/).filter(Boolean));
+const cadsDe = (g) => (g = g || {}, Array.isArray(g.cadeiras) && g.cadeiras.length ? g.cadeiras : String(g.cadeira || '').split(/[,;]\s*/).filter(Boolean));
 const assentos = (n, cads = []) => Array.from({ length: n }, (_, i) => `<input class="ping__seat" name="ing_seat" placeholder="${i === 0 ? 'H5' : `${i + 1}ª`}" value="${esc(cads[i] || '')}" maxlength="8" autocomplete="off" aria-label="Cadeira ${i + 1}">`).join('');
-const ingressoHtml = (g = {}, on = false) => { const cads = cadsDe(g), n = Math.max(1, Math.min(10, Number(g.qtd) || cads.length || 1)); return `<div class="fgroup ping" data-ingresso${on ? '' : ' hidden'}>
+const ingressoHtml = (g, on = false) => { g = g || {}; const cads = cadsDe(g), n = Math.max(1, Math.min(10, Number(g.qtd) || cads.length || 1)); return `<div class="fgroup ping" data-ingresso${on ? '' : ' hidden'}>
   <div class="pfsel" data-fsel hidden></div>
   <input class="input ping__busca" name="ing_filme" placeholder="Qual filme? Toque num cartaz ou digite" value="${esc(g.filme || '')}" maxlength="80"><input type="hidden" name="ing_poster" value="${esc(g.poster || '')}">
   <div class="pfilmes" data-filmes hidden></div>
@@ -595,6 +595,19 @@ function openListForm(id = null) {
   return api;
 }
 
+/* apagar um item (do editor ou da tela do lembrete). Evento em conjunto: quem organizou cancela pra todos;
+   o convidado só sai (conta como "não vou"). Devolve true se apagou. */
+export async function apagaItem(it) {
+  if (!it) return false;
+  const copia = !!(it.junto && it.junto.owner && it.junto.owner !== store.user?.uid);
+  const dono = !copia && (it.junto?.pessoas || []).some((p) => !p.eu && p.st !== 'nao');
+  const text = copia ? `${it.title}\nVocê sai do evento e quem organizou fica sabendo.` : dono ? `${it.title}\nO evento é cancelado pra todo mundo que ia.` : it.title;
+  if (!(await confirmDialog({ title: copia ? 'Sair e apagar?' : 'Apagar?', text, ok: 'Apagar', danger: true }))) return false;
+  if (it.junto) (copia ? saiDa : cancela)(it);
+  avisaApagado(removePersonal(it.id), 'Apagado');
+  return true;
+}
+
 /* ---------- criar / editar anotação ---------- */
 export function openPersonalEditor(id = null, preset = {}) {
   const old = id ? personal.item(id) : null;
@@ -701,13 +714,7 @@ export function openPersonalEditor(id = null, preset = {}) {
         if (ok) { if (!id) okFx({ title: 'Anotado!', sub: `${dayLabel(ok.date || todayKey())}${ok.time ? ' às ' + fmtTime(ok.time) : ''}`, item: ok }); else toast('Salvo ✓'); }
       };
       const del = el.querySelector('[data-del]');
-      if (del) del.onclick = async () => {
-        if (!(await confirmDialog({ title: 'Apagar?', text: old.title, ok: 'Apagar', danger: true }))) return;
-        if (old.junto) (copiaJ ? saiDa : cancela)(old);
-        const lt = removePersonal(old.id);
-        a.close();
-        avisaApagado(lt, 'Apagado');
-      };
+      if (del) del.onclick = async () => { if (await apagaItem(old)) a.close(); };
       if (!old) setTimeout(() => form.title.focus(), 300);
     },
   });

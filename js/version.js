@@ -60,7 +60,7 @@ export async function fetchLatest() {
   latest = j;
   return j;
 }
-export async function checkVersion({ force = false } = {}) {
+export async function checkVersion({ force = false, quieto = false } = {}) {
   if (APP_BUILD === 'dev' || location.protocol === 'file:') return null;
   if (!force && Date.now() - lastCheck < 60e3) return latest;
   lastCheck = Date.now();
@@ -69,6 +69,8 @@ export async function checkVersion({ force = false } = {}) {
   if (j.build === APP_BUILD) return j;
   // QUALQUER versão nova: atualiza sozinho assim que a pessoa está livre (nada de tela bloqueando).
   // Se não atualizar sozinho, fica o botão "Atualizar" fixo no topo: um toque e o app recarrega.
+  // com o app aberto na mão: nunca recarrega sozinho (piscava do nada) — só o botão "Atualizar"
+  if (quieto) { showUpdPill(j); return j; }
   if (busy()) { showUpdPill(j); setTimeout(() => checkVersion({ force: true }), 20e3); return j; }
   let tried = '';
   try { tried = sessionStorage.getItem('lembra.autoUpd') || ''; } catch { /* ok */ }
@@ -175,8 +177,10 @@ export function startVersionWatch() {
   started = true;
   window.__verWatch = true;
   if (APP_MIN && cmpVer(APP_VERSION, APP_MIN) < 0) { /* build quebrado: nunca acontece, mas não trava */ }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion({ force: true }); });
-  setInterval(() => { if (!document.hidden) checkVersion(); }, 30 * 60e3);
+  // voltou depois de um tempo fora: pode recarregar na hora (a pessoa nem vê); saiu e voltou rapidinho: só o botão
+  let saiu = 0;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { saiu = Date.now(); return; } checkVersion({ force: true, quieto: !saiu || Date.now() - saiu < 2 * 60e3 }); });
+  setInterval(() => { if (!document.hidden) checkVersion({ quieto: true }); }, 30 * 60e3);
   // confere JÁ na entrada: se tem versão nova, a tela obrigatória aparece na hora (e tenta de novo, caso a rede demore)
   checkVersion({ force: true });
   setTimeout(() => checkVersion({ force: true }), 1500);

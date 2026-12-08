@@ -1,16 +1,14 @@
 {
-  "version": "2.70.1",
-  "build": "bm4436ij",
+  "version": "2.70.2",
+  "build": "hcpcol6i",
   "date": "2026-12-07",
   "min": "2.58.5",
-  "title": "Lembretes que fazem sentido",
+  "title": "Editar e excluir eventos juntos, sem piscar",
   "notes": [
-    "Hábito com meta de várias vezes (ex.: 8 copos de água): agora chega um aviso para cada copo, espalhados entre o primeiro e o último horário que você escolher",
-    "Os avisos de copos que você já marcou não chegam mais, e cada um diz quantos faltam",
-    "No editor do hábito você vê todos os horários dos avisos do dia antes de salvar",
-    "Cartão do tempo arrumado: mínima, frase e \"Atualizado\" não ficam mais escondidos atrás do mascote nem cortados, inclusive em celular pequeno",
-    "Alertas oficiais mais fáceis de ler: resumo do risco, período, \"Ver riscos completos\" só se quiser, e um único \"O que fazer\"",
-    "Braços do mascote entram no corpo sem degrau nem serrilhado"
+    "Eventos marcados com amigos: o botão Editar volta a abrir (quem organizou ficava travado)",
+    "Excluir direto na tela do lembrete; em evento de amigo, a opção é \"Sair do evento e apagar\"",
+    "A tela não pisca mais ao abrir o app: ela só é redesenhada quando algo realmente muda",
+    "O app não recarrega mais sozinho no meio do uso: com versão nova aparece o botão Atualizar"
   ],
-  "builtAt": "2026-12-07T18:46:44.441Z"
+  "builtAt": "2026-12-08T00:11:31.598Z"
 }
