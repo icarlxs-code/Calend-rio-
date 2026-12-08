@@ -22,6 +22,32 @@ function vivoPronto() {
   return vivoP;
 }
 const VIVO_OFS = [595.6, 106.8];
+/* DEDOS SEGURANDO (no estilo do Lembra novo): a palma do punho fica atrás do objeto (desenhada pelo vivo.js) e os
+   quatro dedos + o polegar passam POR CIMA do cabo/alça/borda, enrolados nele. Eixo local: o cabo corre em y,
+   +x aponta pra longe do corpo. w = grossura do que é segurado (unidades do desenho). */
+function dedosSegura(c, { w = 12, lado = 1, borda = false } = {}) {
+  const INK = '#5A2308', hw = w / 2;
+  // dedos atravessam o cabo inteiro; na borda (copo, celular) só pegam a beirada
+  const x0 = borda ? -hw - 14 : -hw - 16, x1 = borda ? -hw + 30 : hw + 18, H = 17, ys = [-26, -9, 8, 25];
+  c.save(); c.scale(lado, 1);
+  c.fillStyle = 'rgba(70,25,0,.22)'; c.beginPath(); c.roundRect(x0 + 2, ys[0] - H / 2 + 4, x1 - x0, ys[3] - ys[0] + H, 9); c.fill(); // sombra no objeto
+  ys.forEach((y, i) => {
+    const enc = i === 3 ? 6 : i === 0 ? 3 : 0, a = x0 + enc, b = x1 - enc;
+    const g = c.createLinearGradient(0, y - H / 2, 0, y + H / 2); g.addColorStop(0, '#FF9A4D'); g.addColorStop(0.55, '#F2741F'); g.addColorStop(1, '#C9520E');
+    c.fillStyle = g; c.strokeStyle = INK; c.lineWidth = 2.6;
+    c.beginPath(); c.roundRect(a, y - H / 2, b - a, H, H / 2); c.fill(); c.stroke();
+    // unha/ponta virando pra dentro (lado do corpo) e dobrinha da junta
+    c.lineWidth = 1.8; c.beginPath(); c.moveTo(a + 7, y - H / 2 + 4); c.quadraticCurveTo(a + 3, y, a + 7, y + H / 2 - 4); c.stroke();
+    c.strokeStyle = 'rgba(90,35,8,.45)'; c.beginPath(); c.moveTo((a + b) / 2 + 4, y - H / 2 + 4); c.lineTo((a + b) / 2 + 4, y + H / 2 - 4); c.stroke();
+    c.fillStyle = 'rgba(255,230,200,.45)'; c.beginPath(); c.ellipse((a + b) / 2, y - H / 4, (b - a) * 0.28, 2.6, 0, 0, Math.PI * 2); c.fill();
+  });
+  // polegar: por cima, do lado de fora, apontando pro corpo
+  const tg = c.createLinearGradient(0, -48, 0, -26); tg.addColorStop(0, '#FF9A4D'); tg.addColorStop(1, '#D95E12');
+  c.fillStyle = tg; c.strokeStyle = INK; c.lineWidth = 2.6;
+  c.beginPath(); c.ellipse((x0 + x1) / 2 + 4, ys[0] - H / 2 - 4, (x1 - x0) * 0.42, 10, -0.08, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.restore();
+}
+
 const HUMOR_VIVO = { comemora: 'rindo', danca: 'rindo', amor: 'feliz', rico: 'rindo', estrelado: 'rindo', apaixonado: 'rindo', chorando: 'triste', triste: 'triste', cansado: 'triste',
   bravo: 'bravo', surpreso: 'surpreso', sono: 'neutro', calmo: 'neutro', sonolento: 'neutro', desconfiado: 'neutro', tonto: 'neutro', zonzo: 'neutro', descolado: 'neutro' };
 const GESTO_VIVO = { tchau: 'tchau', pulo: 'pulo', vibra: 'comemora', comemora: 'comemora', biceps: 'comemora', aponta: 'aponta', apontaEsq: 'aponta', cruza: 'cruza', sim: 'joinha', joinha: 'joinha', paz: 'paz', riso: 'comemora' };
@@ -941,13 +967,17 @@ class Rig {
       const Pg = pegaDe(fn); if ((Pg.tipo === 'haste') !== haste) continue;
       const th = inclDe(Pg, this.t), dx = Math.cos(B.ang), dy = Math.sin(B.ang);
       const hx = B.W[0] + dx * 52 + VIVO_OFS[0], hy = B.W[1] + dy * 52 + VIVO_OFS[1];
-      c.save(); corpoT(); c.translate(hx, hy); c.rotate(lado === 'l' ? -th : th); c.scale(1.32, 1.32); c.translate(-Pg.x, -Pg.y); fn(c, this.t); c.restore();
+      const ro = lado === 'l' ? -th : th, m = lado === 'l' ? -1 : 1; // +x local = longe do corpo
+      c.save(); corpoT(); c.translate(hx, hy); c.rotate(ro);
+      c.save(); c.scale(1.32, 1.32); c.translate(-Pg.x, -Pg.y); fn(c, this.t); c.restore();
+      if (Pg.tipo === 'alca') c.rotate(Math.PI / 2);                                 // alça deitada: os dedos descem por cima dela
+      dedosSegura(c, { w: (Pg.tipo === 'lado' ? (Pg.w || 80) : Math.min(Pg.w || 12, 60)) * 1.32, lado: m, borda: Pg.tipo === 'lado' });
+      c.restore();
     } };
-    objetos(true);
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(VIVO_CV, 0, 0);
     if (AC && AC.cab) { c.save(); corpoT(); AC.cab(c, this.t); c.restore(); }
     if (AC && AC.ros) { c.save(); corpoT(); AC.ros(c, this.t); c.restore(); }
-    objetos(false);
+    objetos(true); objetos(false);
   }
   usaVivo() { return !!VIVO; }
 

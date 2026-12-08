@@ -1,19 +1,15 @@
 {
-  "version": "2.71.1",
-  "build": "xbze4aqp",
+  "version": "2.71.2",
+  "build": "64lwmt3y",
   "date": "2026-12-07",
   "min": "2.58.5",
-  "title": "Lembra novo, com roupas e tudo",
+  "title": "O Lembra segura as coisas de verdade",
   "notes": [
+    "Mãos do Lembra fecham em volta do que ele segura: os dedos passam por cima do cabo do guarda-chuva, da bandeira, da alça da mala e da sacola, e da borda do copo, do livro e do presente",
     "Braços do Lembra com física de novo: ao arrastar ele se debate e o braço fica pra trás do movimento; no pulinho os braços sobem e descem",
     "O Lembra novo agora usa roupas, chapéus, óculos e segura objetos: guarda-chuva, mala, copo, livro, bandeira, presente…",
     "A mão fecha em volta do que ele segura; no guarda-chuva o cabo passa por dentro da mão",
-    "O mascote Lembra foi redesenhado: braços com cotovelo que fazem parte do corpo, mãos ilustradas e movimentos mais naturais",
-    "Acena, pula, aponta e comemora do jeito novo em todas as telas",
-    "Eventos marcados com amigos: o botão Editar volta a abrir (quem organizou ficava travado)",
-    "Excluir direto na tela do lembrete; em evento de amigo, a opção é \"Sair do evento e apagar\"",
-    "A tela não pisca mais ao abrir o app: ela só é redesenhada quando algo realmente muda",
-    "O app não recarrega mais sozinho no meio do uso: com versão nova aparece o botão Atualizar"
+    "O mascote Lembra foi redesenhado: braços com cotovelo que fazem parte do corpo, mãos ilustradas e movimentos mais naturais"
   ],
-  "builtAt": "2026-12-08T01:02:33.717Z"
+  "builtAt": "2026-12-08T01:04:20.667Z"
 }
