@@ -137,3 +137,12 @@ body.lm-recua #view { transform: scale(.955); transform-origin: 50% var(--oy, 50
 :root[data-ocasiao]:not([data-ocasiao=""]) .tabbar__btn[data-tab="ajustes"] svg {color:var(--ocasiao-cor)}
 :root[data-ocasiao="virada"] .cena__astro {background:#ffedbd;box-shadow:0 0 26px #f6dba980}
 :root[data-ocasiao="natal"] .cena::after,:root[data-ocasiao="virada"] .cena::after {content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle at 18% 24%,white 1.4px,transparent 2px),radial-gradient(circle at 76% 42%,white 1px,transparent 2px);background-size:63px 59px,89px 87px}
+:root[data-ocasiao="natal"] { --festa-cab:#27573f; --festa-luz:#43805d; }
+:root[data-ocasiao="virada"] { --festa-cab:#30254f; --festa-luz:#665181; }
+:root[data-ocasiao="pascoa"] { --festa-cab:#744337; --festa-luz:#995e50; }
+:root[data-ocasiao]:not([data-ocasiao=""]) .hdr--hoje {
+  background:radial-gradient(ellipse at 105% 0%,var(--festa-luz),transparent 65%),var(--festa-cab)!important;
+  border-radius:0 0 22px 22px;padding:16px;color:white;
+}
+:root[data-ocasiao]:not([data-ocasiao=""]) .hdr--hoje :is(.hdr__ola,.hdr__sub,.hdr__titles h1) {color:white}
+:root[data-ocasiao]:not([data-ocasiao=""]) :is(.clima__bt:not(.clima__bt--sec),.wday.is-sel) {background:var(--ocasiao-cor);color:white}
