@@ -398,7 +398,7 @@ export function visitaCard() {
   return `<button class="visita" data-action="visitas"><span class="visita__rostos">${n.slice(0, 3).map((c) => `<i class="visita__anel">${face(c, 44)}</i>`).join('')}</span><span class="visita__t"><b>${n.length === 1 ? `${esc(p)} viu seu perfil` : `${esc(p)} e mais ${n.length - 1} viram seu perfil`}</b><small>${desde(n[0].at)} · toque para ver</small></span><em>${n.length}</em></button>`;
 }
 /** põe (ou atualiza) o cartão de visita no Hoje sem redesenhar a tela */
-export function pintaVisita() { const v = document.getElementById('view'); if (!v) return; v.querySelector('.visita')?.remove(); const alvo = v.querySelector('.page > .foco, .page > .pquick'); const h = alvo && visitaCard(); if (h) alvo.insertAdjacentHTML('afterend', h); }
+export function pintaVisita() { const v = document.getElementById('view'); if (!v) return; v.querySelector('.visita')?.remove(); const pm = v.querySelector('.page .pmais'); if (pm) { const h = visitaCard(); if (h) pm.insertAdjacentHTML('afterbegin', h); return; } const alvo = v.querySelector('.page > .foco, .page > .pquick'); const h = alvo && visitaCard(); if (h) alvo.insertAdjacentHTML('afterend', h); }
 export async function openVisitors() {
   let lista = null;
   const novos = new Set(visitasNovas().map((x) => x.uid));

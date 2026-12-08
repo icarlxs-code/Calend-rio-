@@ -154,6 +154,7 @@ const htmlDaAba = (personalMode) => (personalMode ? renderPersonalSpace() : ui.t
 function poeComeco(view, personalMode) {
   if (!(personalMode ? (ui.ptab || 'p-hoje') === 'p-hoje' : ui.tab === 'hoje') || !window.__comeco) return;
   const C = window.__comeco, h = C.cartaoPrimeiro() || window.__retro?.cartaoRetro() || C.cartaoCheckup() || C.cartaoEnquete(); if (!h) return;
+  const pm = personalMode && !/class="prim"/.test(h) && view.querySelector('.page .pmais'); if (pm) { pm.insertAdjacentHTML('beforeend', h); return; }
   const alvo = (personalMode ? view.querySelector('.page > .pquick') : (view.querySelector('.page > .l-bento') || view.querySelector('.page > .l-live') || view.querySelector('.page > .foco'))); if (alvo) alvo.insertAdjacentHTML(/class="prim"/.test(h) ? 'beforebegin' : 'afterend', h); else view.querySelector('.page')?.insertAdjacentHTML('afterbegin', h);
 }
 import('./retro-telas.js').then((m) => { window.__retro = m; }).catch(() => {});

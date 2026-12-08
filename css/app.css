@@ -5493,3 +5493,11 @@ input[type="date"].input::-webkit-calendar-picker-indicator, input[type="time"].
 .hb-horas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .hb-horas .fm-chip { padding: 6px 10px; font-size: 13px; }
 .hb-horas__t { font-size: 12px; opacity: .75; }
+/* Pessoal organizado em blocos: agenda → tempo → cuidados → pra você */
+.ppage .psecao { margin: 22px 4px -4px; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
+.ppage .pmaisw { display: grid; gap: 12px; }
+.ppage .pmaisw > .psecao { margin-bottom: 0; }
+.ppage .pmaisw:not(:has(.pmais > *)):not(:has(.foryou)) { display: none; }
+.ppage .pmais { display: grid; gap: 12px; }
+.ppage .pmais:empty { display: none; }
+.ppage .pmais > *, .ppage .pmaisw > .foryou { margin: 0; }
