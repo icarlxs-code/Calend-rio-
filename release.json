@@ -1,11 +1,10 @@
 {
-  "version": "2.75.0",
+  "version": "2.76.0",
   "date": "2026-12-08",
   "min": "2.58.5",
-  "title": "Organizar com cara nova",
+  "title": "Sininho mais vivo",
   "notes": [
-    "Aba Organizar com ícones 3D novos: dinheiro, remédios, hábitos, ciclo, notas e listas",
-    "Finanças em destaque e ferramentas arrumadas em grade",
-    "Início mais limpo: o recado do mascote fica dentro do cartão do tempo"
+    "O Sininho ganhou volume arredondado, expressão e gestos mais naturais.",
+    "No cartão de clima, ele segura o guarda-chuva quando chove e coloca os óculos quando faz sol."
   ]
 }

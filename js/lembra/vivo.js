@@ -25,9 +25,9 @@ precision mediump float;
 #endif
 uniform sampler2D uSdf; uniform vec2 uRes; uniform mat3 uInv; uniform float uPx; uniform vec4 uLuz;
 uniform vec2 uSL, uEL, uWL, uSR, uER, uWR; uniform vec4 uHL, uHR;      // mãos: ângulo, abre, fecha, lado do polegar
-uniform vec2 uKL, uAL, uKR, uAR; uniform vec2 uFL, uFR;                  // pernas: quadril, tornozelo; pés: giro, ergue
+uniform vec2 uKL, uNL, uAL, uKR, uNR, uAR; uniform vec2 uFL, uFR;                  // pernas: quadril, tornozelo; pés: giro, ergue
 uniform vec2 uFace, uPup; uniform vec4 uLid; uniform vec4 uSob; uniform vec4 uBoca; uniform float uLingua;
-uniform float uBadalo, uChaoY, uChaoA;
+uniform float uBadalo, uChaoY, uChaoA, uVirada, uBrilhoOlho;
 uniform vec4 uExpressao; // pupila (escala), tipo de olho, boca especial, relógio
 uniform vec4 uPupLR;     // deslocamentos independentes L/R (ex.: zonzo)
 uniform vec4 uContato;   // corado, lágrima, pressão da bochecha esquerda/direita
@@ -56,7 +56,23 @@ float curva(vec2 p, vec2 a, vec2 c, vec2 b, float r) {              // traço nu
 float cob(float d) { return clamp(0.5 - d / uPx, 0., 1.); }                 // cobertura com borda lisa (1 px)
 vec4 sobre(vec4 baixo, vec3 c, float a) { return vec4(c * a + baixo.rgb * (1. - a), a + baixo.a * (1. - a)); }
 
+// A vertical profile derives the radius of each horizontal section from the original silhouette.
+float raioCorpo(float y) {
+  if (y < 200.) return mix(128., 216., smoothstep(142., 200., y));
+  if (y < 320.) return mix(216., 287., (y - 200.) / 120.);
+  if (y < 510.) return mix(287., 330., (y - 320.) / 190.);
+  if (y < 650.) return mix(330., 386., smoothstep(510., 650., y));
+  if (y < 710.) return mix(386., 356., smoothstep(650., 710., y));
+  return mix(356., 275., smoothstep(710., 755., y));
+}
+float larguraProjetada() {
+  float c = cos(uVirada), s = sin(uVirada);
+  return sqrt(c*c + 1.045*1.045*s*s);
+}
 float corpoD(vec2 p) {
+  // The bell is round; the flat loop alone foreshortens in profile.
+  float width = mix(mix(.35, 1., abs(cos(uVirada))), larguraProjetada(), smoothstep(127., 185., p.y));
+  p.x = 384. + (p.x - 384.) / width;
   vec2 uv = ((p + 96.) * 0.5 + 0.5) / 512.;
   if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) return 200.;
   vec4 t = texture2D(uSdf, uv); return 512. * (t.r * (256. / 257.) + t.g * (1. / 257.)) - 256.;
@@ -79,6 +95,34 @@ vec3 luzMembro(vec2 p) {
   return mix(luzCorpo(p), vec3(.979, .359, .032) * uLuz.rgb, .25);
 }
 /* volume nas bordas de um membro: claro do lado da luz, sombra (meia-lua) do outro, como nas peças oficiais */
+vec3 luzVolumeSino(vec2 p) {
+  float r = raioCorpo(p.y) * larguraProjetada();
+  float nx = clamp((p.x - 386.) / r, -1., 1.);
+  float nz = sqrt(max(0., 1. - nx * nx));
+  float inclinacao = (raioCorpo(p.y + 9.) - raioCorpo(p.y - 9.)) / 18.;
+  vec3 n = normalize(vec3(nx, -inclinacao, nz));
+  vec3 light = normalize(vec3(-0.76, -0.53, 0.59));
+  float diffuse = dot(n, light);
+  float spec = max(0., dot(n, normalize(light + vec3(0., 0., 1.))));
+  vec3 mid = vec3(1., 0.465, 0.135);
+  vec3 deep = vec3(0.805, 0.251, 0.071);
+  vec3 lightOrange = vec3(1., 0.60, 0.235);
+  vec3 enamel = mix(deep, mid, smoothstep(-0.23, 0.20, diffuse));
+  enamel = mix(enamel, lightOrange, 0.83 * smoothstep(0.53, 0.65, diffuse));
+  float specArea = smoothstep(0.935, 0.978, spec);
+  enamel = mix(enamel, vec3(1.,0.73,0.36), specArea * 0.36);
+  // Broad amber light on the top of the dome. Keep the glossy marks graphic and local.
+  float highlight = elipse(gira(p - vec2(267., 219.), -0.4), vec2(32., 61.));
+  float lightArea = 1. - smoothstep(-3., 5., highlight);
+  enamel = mix(enamel, vec3(1., 0.77, 0.40), 0.37 * lightArea);
+  float underside = smoothstep(645., 748., p.y);
+  enamel = mix(enamel, vec3(0.77, 0.20, 0.065), underside * 0.34);
+  float lipY = (p.y - 645.) / 33.;
+  float lip = exp(-lipY*lipY);
+  enamel = mix(enamel, vec3(1., 0.63, 0.27), 0.14 * lip * max(0.,diffuse));
+  vec3 c = mix(luzCorpo(p), enamel, smoothstep(128., 185., p.y)*0.91);
+  return c;
+}
 vec3 volume(vec3 c, float d, vec2 n, float R) {
   float e = 1. - smoothstep(0., R, -d); float l = dot(n, normalize(vec2(-0.55, -0.83)));
   if (l > 0.) c = mix(c, vec3(1., 0.64, 0.29) * uLuz.rgb, e * e * l * 0.18); else c = mix(c, vec3(0.65, 0.16, 0.01) * uLuz.rgb, e * e * (-l) * 0.26);
@@ -107,7 +151,7 @@ void main() {
   { vec2 g = (p - vec2(384., uChaoY)) / vec2(300., 46.); float s = clamp(1. - length(g), 0., 1.); col = sobre(col, vec3(70., 25., 0.) / 255., s * s * 0.32 * uChaoA); }
 
   float dB = corpoD(pb);
-  vec2 bc = vec2(384., 703.); float dOco = elipse(p - bc, vec2(345., 55.));   // a boca escura do sino
+  vec2 bc = vec2(384., 703.); float dOco = elipse(p - bc, vec2(345. * larguraProjetada(), 55.));   // a boca escura do sino
   float aCorpo = cob(dB), aOco = cob(dOco) * aCorpo;
 
   // por dentro do sino (escuro) — as pernas e o badalo aparecem por aqui
@@ -115,7 +159,8 @@ void main() {
   // pernas e pés (saem de DENTRO do sino)
   for (int s = 0; s < 2; s++) {
     vec2 K = s == 0 ? uKL : uKR, A = s == 0 ? uAL : uAR, F = s == 0 ? uFL : uFR; float lado = s == 0 ? -1. : 1.;
-    float dl = tubo(p, K, A, 66., 60.);
+    vec2 N = s == 0 ? uNL : uNR;
+    float dl = smin(tubo(p, K, N, 66., 58.), tubo(p, N, A, 58., 60.), 9.);
     vec2 pc = A + vec2(lado * 32., 55.); vec2 qf = gira(p - pc, F.x);
     // Base larga e levemente achatada: sapato arredondado em vez de oval de perfil.
     float dp = elipse(qf + vec2(0., 8.), vec2(119., 64.));
@@ -152,7 +197,7 @@ void main() {
   // corpo (frente) + a parte fundida do ombro
   {
     float aU = cob(dU) * (1. - cob(dOco) * cob(dB));
-    vec3 c = luzCorpo(pb);
+    vec3 c = mix(luzCorpo(p), luzVolumeSino(pb), aCorpo);
     if (abs(dB) < 84.) {
       // Leve volume de curvatura, sem linhas: a normal é medida na própria
       // silhueta, de modo que o aro, o ombro e a borda reagem à mesma luz.
@@ -177,6 +222,9 @@ void main() {
   // ROSTO: proporções da arte, com pálpebras e sobrancelhas independentes.
   if (dB < 0.) {
     vec2 p = pb;
+    float raio = raioCorpo(p.y);
+    float cenaX = clamp((p.x - 384.) / (raio * larguraProjetada()), -.999, .999);
+    p.x = 384. + raio * sin(asin(cenaX) - uVirada);
     vec2 f = uFace; float fx = uExpressao.y;
     for (int s = 0; s < 2; s++) {
       float lado = s == 0 ? -1. : 1.;
@@ -207,7 +255,8 @@ void main() {
           olho = sobre(olho, ir, cob(dp) * eyeA);
           if (fx < 1. || (fx >= 5. && fx < 7.)) {
             float brill = cob(length(q - vec2(28., -35.) * z) - 16.5 * z) * cob(dp) * eyeA;
-            olho = sobre(olho, vec3(1., 1., .995), brill);
+            float pequeno = cob(length(q - vec2(-17., 17.) * z) - (6. + 6. * uBrilhoOlho) * z) * cob(dp) * eyeA;
+            olho = sobre(olho, vec3(1., .995, .96), max(brill, .85 * pequeno));
             if (fx >= 5.) {
               float tide = cob(elipse(q - vec2(-3., 32.), vec2(53., 19.) * z));
               vec2 sq = q - vec2(-24., -19.); float sparkle = abs(sq.x) + abs(sq.y) + .55 * min(abs(sq.x), abs(sq.y));
@@ -456,7 +505,8 @@ export class Vivo {
     const L = P.luz || [1, 1, 1]; gl.uniform4f(U.uLuz, L[0], L[1], L[2], 1);
     const v2 = (n, p) => gl.uniform2f(U[n], p[0], p[1]);
     for (const [k, S] of [['L', P.braco.l], ['R', P.braco.r]]) { v2('uS' + k, S.S); v2('uE' + k, S.E); v2('uW' + k, S.W); gl.uniform4f(U['uH' + k], S.ang, S.abre, S.fecha, S.polegar); const m = S.mao || [0, 0, 0, 1]; gl.uniform4f(U['uM' + k], m[0], m[1], m[2], m[3]); }
-    for (const [k, S] of [['L', P.perna.l], ['R', P.perna.r]]) { v2('uK' + k, S.K); v2('uA' + k, S.A); gl.uniform2f(U['uF' + k], S.pe, 0); }
+    for (const [k, S] of [['L', P.perna.l], ['R', P.perna.r]]) { v2('uK' + k, S.K); v2('uN' + k, S.N || S.K.map((v, i) => (v + S.A[i]) * .5)); v2('uA' + k, S.A); gl.uniform2f(U['uF' + k], S.pe, 0); }
+    gl.uniform1f(U.uVirada, finite(P.virada)); gl.uniform1f(U.uBrilhoOlho, unit(P.brilhoOlho));
     v2('uFace', P.rosto); v2('uPup', P.pupila); gl.uniform4f(U.uLid, P.palpebra[0], P.palpebra[1], P.alegre, 0);
     gl.uniform4f(U.uSob, P.sob[0], P.sob[1], P.sob[2], P.sob[3]); gl.uniform4f(U.uBoca, P.boca[0], P.boca[1], P.boca[2], P.boca[3]); gl.uniform1f(U.uLingua, P.lingua);
     gl.uniform4f(U.uExpressao, Math.max(.52, Math.min(1.25, finite(P.pupScale, 1))), own(OLHOS_FX, P.faceFx), own(BOCA_FX, P.mouthFx), finite(P.tempo) % 1200);
