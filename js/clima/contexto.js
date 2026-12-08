@@ -183,6 +183,8 @@ export function vestimenta(cen, sug) {
   if (k === 'neve') Object.assign(v, { mood: 'surpreso', cab: 'gorro', ros: ['cachecol'], r: 'cima', mao: { l: '', r: 'floco' }, gestos: ['pisca', 'riso'] });
   if (k === 'neblina') Object.assign(v, { mood: 'desconfiado', gestos: ['olhaLados', 'pensa'] });
   if (k === 'nublado') Object.assign(v, { mood: 'calmo', gestos: ['pisca', 'olhaLados', 'pensa'] });
+  // Chuva prevista na saída não é chuva agora: leva o guarda-chuva fechado junto com o ingresso.
+  if (cat === 'cinema' && sug.fen === 'chuva' && !chuvoso && !v.mao.l) Object.assign(v, { l: 'cima', r: 'cima', mao: { l: 'guardachuvaF', r: 'ingresso' } });
   // o compromisso entra na outra mão (sem tirar o que protege do tempo)
   if (cat === 'cinema' && !v.mao.r) Object.assign(v, { r: 'cima', mao: { ...v.mao, r: 'ingresso' } });
   if (cat === 'praia' && !chuvoso) Object.assign(v, { cab: 'palha', ros: ['escuros'], r: 'cima', mao: { l: v.mao.l, r: 'protetor' }, mood: 'feliz' });
