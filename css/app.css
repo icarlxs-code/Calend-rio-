@@ -5502,3 +5502,37 @@ input[type="date"].input::-webkit-calendar-picker-indicator, input[type="time"].
 .ppage .pmais:empty { display: none; }
 .ppage .pmais > *, .ppage .pmaisw > .foryou { margin: 0; }
 .ppage .psecao--1 { margin-top: 4px; }
+/* ===== revisão de design do Pessoal (2.74) ===== */
+/* humor dentro do cartão do tempo: botões baixos, numa linha */
+.clima__extra { display: grid; gap: 8px; }
+.clima__extra .phum__b, .pcena__mais .phum__b { min-height: 48px; flex-direction: row; gap: 4px; padding: 6px 4px; border-radius: 14px; }
+.clima__extra .phum__b i, .pcena__mais .phum__b i { font-size: 18px; }
+.clima__extra .phum__b small, .pcena__mais .phum__b small { font-size: 11.5px; }
+@media (max-width: 380px) { .clima__extra .phum__b small, .pcena__mais .phum__b small { display: none; } }
+/* atrasados: um aviso só, claro */
+.patras { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent); border-radius: var(--r-m, 20px); background: color-mix(in srgb, var(--danger) 10%, var(--surface)); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.patras > .ic:first-child { color: var(--danger); flex: none; }
+.patras span { flex: 1; display: grid; } .patras b { font-size: 16px; font-weight: 800; } .patras small { font-size: 13px; color: var(--text-2); }
+/* Organizar: ferramentas em grade 2×2, dinheiro em destaque */
+.ppage .pfins { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ppage .pfins > .pfin { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 124px; margin: 0; padding: 14px; text-align: left; }
+.ppage .pfins > .pfin > .ic:last-child { display: none; }
+.ppage .pfins > .pfin .pfin__b { display: grid; gap: 2px; min-width: 0; }
+.ppage .pfins > .pfin .pfin__b > span:not(.pfin__io) { display: none; }
+.ppage .pfins > .pfin .pfin__b b { font-size: 15.5px; line-height: 1.25; }
+.ppage .pfins > .pfin .pfin__b small { font-size: 12.5px; }
+.ppage .pfins > .pfin--fin { grid-column: 1 / -1; min-height: 0; }
+.ppage .pfins > .pfin--fin .pfin__b > span { display: flex; }
+.ppage .pfins > .pfin--fin > .ic:last-child { display: block; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); }
+.ppage .pfins > .pfin--fin { position: relative; }
+/* "Conte o que você curte": discreto, não compete com o resto */
+.ppage .foryou__likes { background: var(--surface); color: var(--text); border: 1px dashed var(--line-2); box-shadow: none; }
+.ppage .foryou__likes > .ic:first-child { color: var(--accent); }
+.ppage .foryou__likes small { color: var(--text-2); opacity: 1; }
+.ppage .pfins > .pfin--fin ~ .pfin:nth-child(even):last-child, .ppage .pfins:not(:has(.pfin--fin)) > .pfin:nth-child(odd):last-child { grid-column: 1 / -1; flex-direction: row; align-items: center; min-height: 72px; }
+.clima__extra .phum__b, .pcena__mais .phum__b { flex-direction: column; gap: 2px; min-height: 56px; padding: 6px 2px; }
+.clima__extra .phum__b small, .pcena__mais .phum__b small { display: block !important; font-size: 11px; }
+.ppage .pmemocard ~ .pempty, .ppage .pmemocard ~ .empty { padding: 16px 18px; text-align: left; }
+.ppage .pmemocard ~ .pempty .vazio__fig, .ppage .pmemocard ~ .empty .vazio__fig, .ppage .pmemocard ~ .pempty canvas, .ppage .pmemocard ~ .pempty [data-snh] { display: none; }
+.clima__extra .phum { gap: 5px; }
+.clima__extra .phum__b small, .pcena__mais .phum__b small { font-size: 10.5px; letter-spacing: -.02em; text-overflow: clip; }

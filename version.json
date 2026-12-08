@@ -1,16 +1,17 @@
 {
-  "version": "2.73.0",
-  "build": "wukyjkqj",
-  "date": "2026-12-07",
+  "version": "2.74.0",
+  "build": "p5cfq4vf",
+  "date": "2026-12-08",
   "min": "2.58.5",
-  "title": "Início leve e nova aba Organizar",
+  "title": "Pessoal mais limpo",
   "notes": [
+    "Início sem repetição: saíram os chips que repetiam a agenda e os atalhos que repetiam o botão +",
+    "Como você tá? agora fica dentro do cartão do tempo, com botões baixos numa linha só",
+    "Ficou pra trás mostra até 3 itens e um botão para resolver o resto",
+    "Organizar: dinheiro, remédios, hábitos e ciclo em grade, e o cartão de listas vazio ficou pequeno",
     "O recado do Lembra agora fica dentro do cartão do tempo: um cartão só no topo, em vez de dois grandes",
     "Início só com o seu dia: tempo, progresso, agenda e aniversários",
-    "A aba Listas virou Organizar: dinheiro, remédios, hábitos e ciclo, listas e notas, e as sugestões Feito para você",
-    "Início do Pessoal em ordem: primeiro o Lembra e o campo de anotar, depois sua agenda (Hoje, Amanhã, Esta semana, Depois e aniversários), em seguida o tempo, os cuidados e o dinheiro, e no fim o que é Pra você (visitas, retrospectiva e sugestões)",
-    "Mãos do Lembra fecham em volta do que ele segura: os dedos passam por cima do cabo do guarda-chuva, da bandeira, da alça da mala e da sacola, e da borda do copo, do livro e do presente",
-    "Braços do Lembra com física de novo: ao arrastar ele se debate e o braço fica pra trás do movimento; no pulinho os braços sobem e descem"
+    "A aba Listas virou Organizar: dinheiro, remédios, hábitos e ciclo, listas e notas, e as sugestões Feito para você"
   ],
-  "builtAt": "2026-12-08T02:35:06.498Z"
+  "builtAt": "2026-12-08T08:51:00.115Z"
 }

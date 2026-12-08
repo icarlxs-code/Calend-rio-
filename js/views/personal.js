@@ -160,26 +160,19 @@ function renderHome() {
   const bdays = birthdays().filter((b) => diffDays(t, b.next) <= 45).slice(0, 8);
   const pending = today.filter((o) => !o.done).length;
   const lists = personal.lists;
-  const quickCats = ['aniversario', 'beleza', 'buscar', 'saude', 'pagar', 'compromisso'];
-  return `
+    return `
   ${header(`${icon('lock', 11)} Só você vê`, `${esc(greeting())}${firstName() ? ', ' + esc(firstName()) : ''}`, `${botaoMensagens()}<button class="iconbtn iconbtn--ai" data-action="assistant" aria-label="Assistente">${icon('sparkle', 19)}</button><button class="iconbtn iconbtn--me" data-action="profile" aria-label="Seu perfil e conquistas">${store.me ? meRing(store.me, 32) : icon('user', 20)}</button>`, true)}
   <div class="page ppage">
     ${personal.error === 'rules' ? `<div class="palert">${tile('alert', ['#FF8A7A', '#E5341F'], 36)}<div><strong>O Pessoal ainda não está liberado na nuvem</strong><small>O que você anota não fica salvo. No Firebase: Firestore → Regras → cole as regras novas → Publicar. Depois feche e abra o app.</small></div></div>` : personal.error === 'net' ? `<div class="palert">${tile('alert', ['#FFB547', '#FF7A1A'], 36)}<div><strong>Sem conexão com a nuvem</strong><small>Confira a internet. O que você anotar aparece quando a conexão voltar.</small></div></div>` : ''}
     ${faixaConvites()}
-    ${(() => { const b = balaoHoje(t, late, pending, today), base = baseDoMascote(t, late, pending, today), d = disposicao(base); if (climaPronto()) { try { const c = cartaoClima({ recado: b.bal }); if (c) return `${c}${b.extra ? `<div class="pcena__mais">${b.extra}</div>` : ''}`; } catch (e) { console.warn('clima', e); } } return `<div class="pcena">${cena()}<span class="pcena__fig pcena__fig--snh" data-hr-fig data-base="${base}">${sininho(d.mood, { size: 128 })}${acessorios(d)}</span><p class="pcena__bal">${b.bal}</p></div>${b.extra ? `<div class="pcena__mais">${b.extra}</div>` : ''}`; })()}
+    ${(() => { const b = balaoHoje(t, late, pending, today), base = baseDoMascote(t, late, pending, today), d = disposicao(base); if (climaPronto()) { try { const c = cartaoClima({ recado: b.bal, extra: b.extra }); if (c) return c; } catch (e) { console.warn('clima', e); } } return `<div class="pcena">${cena()}<span class="pcena__fig pcena__fig--snh" data-hr-fig data-base="${base}">${sininho(d.mood, { size: 128 })}${acessorios(d)}</span><p class="pcena__bal">${b.bal}</p></div>${b.extra ? `<div class="pcena__mais">${b.extra}</div>` : ''}`; })()}
     <form class="pquick" data-form="pquick" onsubmit="return false">
       ${icon('sparkle', 18)}
       <input name="q" placeholder="Marque, anote ou pergunte…" aria-label="Falar com o assistente" autocomplete="off" enterkeyhint="send" maxlength="400">
       <button class="pquick__go" aria-label="Enviar para o assistente">${icon('right', 18)}</button>
     </form>
     ${bentoPessoal(G, today)}
-    ${late.length || bdays.some((b) => diffDays(t, b.next) <= 7) ? `<div class="phero__stats">
-        <span>${icon('cal2', 14)}<b>${pending}</b> para hoje</span>
-        ${streak().days >= 2 ? `<span>🔥<b>${streak().days}</b> dias seguidos</span>` : ''}
-        ${late.length ? `<button class="is-warn" data-action="atrasados">${icon('alert', 14)}<b>${late.length}</b> atrasad${late.length > 1 ? 'os' : 'o'} ›</button>` : ''}
-        ${bdays.some((b) => diffDays(t, b.next) <= 7) ? `<span>${icon('cake', 14)}<b>${bdays.filter((b) => diffDays(t, b.next) <= 7).length}</b> aniversário${bdays.filter((b) => diffDays(t, b.next) <= 7).length > 1 ? 's' : ''} na semana</span>` : ''}
-      </div>` : ''}
-    ${late.length ? section('<span style="color:var(--danger)">Ficou pra trás</span>', `<div class="plist">${late.map((it) => row(it, it.date, false, { showDate: true })).join('')}</div>`) : ''}
+    ${late.length ? section('<span style="color:var(--danger)">Ficou pra trás</span>', `<div class="plist">${late.slice(0, 3).map((it) => row(it, it.date, false, { showDate: true })).join('')}</div>`, `<button class="btn-text btn-text--sm" data-action="atrasados">${late.length > 3 ? `Ver os ${late.length}` : 'Resolver'} ›</button>`) : ''}
     ${grupo('Hoje', diaCurto(t), `${rotina(G.rotina)}${G.hoje.length ? `<div class="plist">${G.hoje.map((o) => row(o.item, o.date, o.done, o)).join('')}</div>` : G.rotina.length ? '' : calma('Nada por aqui. Escreva no campo acima ou toque num atalho.')}`)}
     ${grupo('Amanhã', G.amanha.length ? diaCurto(addDays(t, 1)) : G.rotina.length ? 'só a rotina, dia livre' : 'dia livre', G.amanha.length ? lista(G.amanha, G.destaque) : '')}
     ${grupo('Esta semana', `até ${diaCurto(addDays(t, 7))}`, G.semana.length ? lista(G.semana, G.destaque) : calma('Nada marcado ainda.'))}
@@ -195,7 +188,6 @@ function renderHome() {
       </button>`;
     }).join('')}</div>`) : ''}
 
-    <div class="pchips pchips--ini pchips--atalho">${quickCats.slice(0, 4).map((k) => `<button class="pchip" data-action="p-new" data-cat="${k}">${catTile(k, 24)}${esc(CATS[k].label)}</button>`).join('')}</div>
     ${(() => { try { if (climaPronto()) return ''; const c = cartaoClima(); return c ? `<h2 class="psecao">Tempo agora</h2>${c}` : ''; } catch (e) { console.warn('clima', e); return ''; } })()}
     <section class="pmaisw"><h2 class="psecao">Pra você</h2><div class="pmais"></div></section>
     <div style="height:28px"></div>

@@ -65,7 +65,7 @@ function dicas(E) {
 }
 
 /** o HTML do cartão (o mascote é vestido depois, em liga()) */
-export function cartao({ recado = '' } = {}) {
+export function cartao({ recado = '', extra = '' } = {}) {
   const E = estado();
   if (E.modo === 'fora') return '';
   if (E.modo === 'convite') return `<section class="clima clima--convite" data-clima aria-label="Tempo na sua cidade">
@@ -103,7 +103,7 @@ export function cartao({ recado = '' } = {}) {
     </div>
     <div class="clima__snh" data-clima-snh>${sininho(E.v.mood, { size: 112 })}${['chuva', 'tempestade'].includes(cen.k) ? '<i class="clima__poca"></i><i class="clima__poca clima__poca--b"></i>' : ''}</div>
     <div class="clima__base">
-      ${recado ? `<p class="clima__fala">${recado}</p>` : ''}
+      ${recado ? `<p class="clima__fala">${recado}</p>` : ''}${extra ? `<div class="clima__extra">${extra}</div>` : ''}
       <p class="clima__frase${E.top ? ' is-recado' : ''}">${esc(E.frase?.texto || '')}${E.top ? ` <button class="clima__x" data-clima-act="dispensa" data-fen="${esc(E.top.fen)}" data-cat="${esc(E.top.cat)}" data-chave="${esc(E.top.chave)}" aria-label="Não ajudou, esconder este recado">${icon('x', 14)}</button>` : ''}</p>
       <div class="clima__linhas"><span class="clima__chip${chuva.seco ? ' is-seco' : ' is-chuva'}">${icon(chuva.ic, 15)} ${esc(chuva.t)}</span>${(al ? [] : dicas(E).filter(([, t]) => !(E.frase?.texto || '').toLowerCase().includes(t.split(' ').pop().toLowerCase()))).map(([ic, t]) => `<span class="clima__chip">${icon(ic, 15)} ${esc(t)}</span>`).join('')}</div>
       ${al ? `<button class="clima__alerta clima__alerta--${al.nivel}" data-clima-act="alerta">${icon('alert', 17)}<span><b>${NIVEL[al.nivel] || 'Alerta'} · ${esc(al.evento)}</b><small>INMET · até ${esc(fimTxt(al.fim))}${(c.alertas || []).length > 1 ? ` · ${c.alertas.length} alertas` : ''}</small></span>${icon('right', 16)}</button>` : ''}
@@ -126,7 +126,7 @@ async function vesteMascote(raiz, E) {
 }
 function repinta() {
   const velho = document.querySelector('[data-clima]'); if (!velho) return;
-  const novo = cartao({ recado: velho.querySelector('.clima__fala')?.innerHTML || '' }); if (!novo) { velho.remove(); return; }
+  const novo = cartao({ recado: velho.querySelector('.clima__fala')?.innerHTML || '', extra: velho.querySelector('.clima__extra')?.innerHTML || '' }); if (!novo) { velho.remove(); return; }
   const t = document.createElement('div'); t.innerHTML = novo; const n = t.firstElementChild;
   // só troca se mudou algo (evita piscar e reiniciar o mascote à toa)
   if (velho.outerHTML.replace(/<canvas[^>]*><\/canvas>/g, '') === n.outerHTML.replace(/<canvas[^>]*><\/canvas>/g, '')) return;
