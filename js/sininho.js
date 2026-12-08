@@ -7,7 +7,7 @@
    - movimento secundário: o rosto chega atrasado em relação ao corpo, braços e pés passam do ponto e voltam (molas).
    Cada parte é um canal com mola (frequência + amortecimento), desenhado em canvas a cada quadro da tela (60/120 Hz). */
 import { PALMA, gorroNatal } from './roupas.js';
-import { natalAtivo, PIADAS_NATAL, FALAS_NATAL } from './natal.js';
+import { natalAtivo, PIADAS_NATAL, falasNatal } from './natal.js';
 import { bracoTubo, maoLivre, maoSegura, palmaDe, pegaDe, inclDe, carregaMaos, temMao, alcance, maoForma, pegaNoPunho, formaDaPega, betaDe, grossuraPunho } from './mao.js';
 import { esc } from './utils.js';
 import { Lembra, pegaGuardaChuva, curva, carregaVivo, pivoDaMao, fechamentoDaMao } from './lembra/vivo.js';
@@ -1769,7 +1769,7 @@ export async function peek(mood, text, { ms = 3600, gesture, tries = 0, desde = 
 /* o que ele fala */
 export function greetLine({ first = '', pending = 0, late = 0, off = 0, offToday = true, hour = new Date().getHours() } = {}) {
   const n = first ? `, ${first}` : '';
-  if (natalAtivo() && !late && Math.random() < 0.5) return { mood: 'feliz', text: pick([`Ho ho ho${n}! ${pending ? `Hoje tem ${pending} ${pending === 1 ? 'coisa' : 'coisas'} antes da ceia.` : 'Agenda limpinha, igual neve nova!'}`, ...FALAS_NATAL, ...PIADAS_NATAL]) };
+  if (natalAtivo() && !late && Math.random() < 0.5) return { mood: 'feliz', text: pick([`Ho ho ho${n}! ${pending ? `Hoje tem ${pending} ${pending === 1 ? 'coisa' : 'coisas'} antes da ceia.` : 'Agenda limpinha, igual neve nova!'}`, ...falasNatal(), ...PIADAS_NATAL]) };
   if (hour >= 23 || hour < 5) return { mood: 'sono', text: pick([`Já é tarde${n}… amanhã eu te lembro de tudo.`, `Hora de descansar${n}. Eu cuido da agenda.`]) };
   if (late) return { mood: 'triste', text: late === 1 ? `Ficou 1 coisa pra trás${n}. Bora resolver?` : `Ficaram ${late} coisas pra trás${n}. Vamos juntos?` };
   if (off >= 2 && !offToday) return { mood: 'desconfiado', text: `Sua ofensiva de ${off} dias tá em risco! Conclua algo hoje.` };

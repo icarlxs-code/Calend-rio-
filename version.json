@@ -1,10 +1,12 @@
 {
-  "version": "2.79.0",
-  "build": "tezk2gfr",
+  "version": "2.79.1",
+  "build": "3tg5oieb",
   "date": "2026-12-08",
   "min": "2.58.5",
-  "title": "Chegou o Natal!",
+  "title": "Clima de Natal",
   "notes": [
+    "Até o dia 23 o Lembra fala dos preparativos: presentes, ceia, amigo secreto e quantos dias faltam",
+    "O “Feliz Natal” aparece só nos dias 24 e 25",
     "O Lembra entrou no clima: touca de Papai Noel, neve, guirlanda, luzinhas e cores de Natal em todo o app",
     "De vez em quando o trenó do Papai Noel passa voando pela tela",
     "Piadinhas e perguntas de Natal (pavê ou pacomê?)",
@@ -13,5 +15,5 @@
     "O mascote agora fica sempre no cantinho, em todas as telas",
     "A abertura agora aparece inteira em qualquer celular, com o nome Lembra sempre visível"
   ],
-  "builtAt": "2026-12-08T21:52:00.969Z"
+  "builtAt": "2026-12-08T21:56:13.702Z"
 }

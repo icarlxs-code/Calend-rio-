@@ -1,4 +1,4 @@
-/* Natal: neve caindo, guirlanda com luzinhas e o Lembra de gorro. Liga sozinho entre 20/12 e 06/01
+/* Natal: neve caindo, guirlanda com luzinhas e o Lembra de gorro. Liga sozinho de 01/12 a 25/12
    (o index.html põe a classe .natal no <html> antes de pintar a tela); ?natal=1 liga para ver antes. */
 export function natalAtivo() {
   return typeof document !== 'undefined' && document.documentElement.classList.contains('natal');
@@ -17,14 +17,31 @@ export const PIADAS_NATAL = [
   'Panetone com frutas ou chocotone? Essa é séria! 🍫',
   'Quantos dias faltam pro Natal? Eu sei, mas deixo você adivinhar 😉',
 ];
-export const FALAS_NATAL = [
+/* "Feliz Natal" só nos dias 24 e 25; antes disso, clima de preparativo (?natalDia=1 simula o dia) */
+export function diaDeNatal() {
+  try { if (/[?&]natalDia=1/.test(location.search)) return true; } catch { /* ok */ }
+  const d = new Date(); return d.getMonth() === 11 && (d.getDate() === 24 || d.getDate() === 25);
+}
+const faltam = () => { const d = new Date(), n = new Date(d.getFullYear(), 11, 25); return Math.max(1, Math.ceil((n - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5)); };
+const PREPARO = () => [
+  `O Natal tá chegando! Faltam ${faltam()} ${faltam() === 1 ? 'dia' : 'dias'} 🎄`,
+  'E aí, já comprou o presente de quem você ama? 🎁',
+  'Já fez a lista de presentes? Eu te lembro de cada um 📝',
+  'Amigo secreto: já sabe quem tirou? Bora anotar a ideia de presente! 🤫',
+  'Quem vai fazer a ceia esse ano? Já combinou com a família? 🍗',
+  'Já montou a árvore? Eu já coloquei meu gorro 🎅',
+  'Dica: compra os presentes antes da correria da última semana 😉',
+  'Já pensou na roupa da ceia? Ainda dá tempo! 👗',
+  'Quer que eu te lembre de mandar mensagem pra família no dia 24? ✨',
+];
+const NO_DIA = [
   'Feliz Natal! Já pendurei meu gorro 🎅',
   'Ho ho ho! Hoje eu lembro de tudo… até do panetone 🍞',
   'Meu sino tá tocando jingle bells o dia todo 🔔',
-  'Quem se organiza ganha presente do Papai Noel 🎁',
   'Já mandou mensagem pra família? Eu te lembro! 🎄',
-  'Natal é tempo de estar junto. Bora marcar? ✨',
+  'Natal é tempo de estar junto. Aproveita cada abraço ✨',
 ];
+export const falasNatal = () => (diaDeNatal() ? NO_DIA : PREPARO());
 
 let neveOn = false;
 function neve() {
@@ -60,7 +77,7 @@ function treno() {
   document.body.appendChild(t); setTimeout(() => t.remove(), 9000);
 }
 function pisca() {
-  import('./sininho.js').then((S) => { const L = Math.random() < 0.5 ? PIADAS_NATAL : FALAS_NATAL; S.peek('feliz', L[Math.floor(Math.random() * L.length)], { gesture: 'pulo' }); }).catch(() => {});
+  import('./sininho.js').then((S) => { const L = Math.random() < 0.5 ? PIADAS_NATAL : falasNatal(); S.peek('feliz', L[Math.floor(Math.random() * L.length)], { gesture: 'pulo' }); }).catch(() => {});
 }
 export function ligaNatal() {
   if (!natalAtivo()) return;
@@ -70,13 +87,16 @@ export function ligaNatal() {
   setTimeout(pisca, forte ? 14000 : 120000); setInterval(pisca, 15 * 60e3);
 }
 
-/* uma vez por temporada: o Lembra de gorro deseja Feliz Natal */
+/* saudação: antes do dia 24 um "O Natal tá chegando" (uma vez por temporada); no dia 24/25 o "Feliz Natal" (uma vez) */
 export function saudaNatal() {
   if (!natalAtivo()) return;
-  const k = `lembra.natal.oi.${new Date().getMonth() === 0 ? new Date().getFullYear() - 1 : new Date().getFullYear()}`;
+  const dia = diaDeNatal(), k = `lembra.natal.${dia ? 'dia' : 'prep'}.${new Date().getFullYear()}`;
   try { if (localStorage.getItem(k) && !/[?&]natal=1/.test(location.search)) return; localStorage.setItem(k, '1'); } catch { /* ok */ }
-  const el = document.createElement('div'); el.className = 'natal-oi'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Feliz Natal');
-  el.innerHTML = `<div class="natal-oi__c"><img src="media/natal/lembra-natal.webp" alt="" width="180" height="180"><h2>Feliz Natal! 🎄</h2><p>Que a sua agenda fique leve e o coração cheio. Eu sigo aqui lembrando de tudo pra você aproveitar quem ama.</p><button type="button" class="btn btn--primary">Obrigado, Lembra!</button></div>`;
+  const t = dia
+    ? ['Feliz Natal', 'Feliz Natal! 🎄', 'Que a sua agenda fique leve e o coração cheio. Eu sigo aqui lembrando de tudo pra você aproveitar quem ama.', 'Obrigado, Lembra!']
+    : ['O Natal tá chegando', 'O Natal tá chegando! 🎁', `Faltam ${faltam()} ${faltam() === 1 ? 'dia' : 'dias'}. Já comprou o presente de quem você ama? Anota aqui que eu te lembro de cada um.`, 'Bora preparar!'];
+  const el = document.createElement('div'); el.className = 'natal-oi'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', t[0]);
+  el.innerHTML = `<div class="natal-oi__c"><img src="media/natal/lembra-natal.webp" alt="" width="180" height="180"><h2>${t[1]}</h2><p>${t[2]}</p><button type="button" class="btn btn--primary">${t[3]}</button></div>`;
   const fecha = () => { el.classList.remove('is-in'); setTimeout(() => el.remove(), 350); };
   el.querySelector('button').onclick = fecha; el.onclick = (e) => { if (e.target === el) fecha(); };
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('is-in'));
