@@ -2,6 +2,7 @@
    responde na hora (sem IA, nada sai do aparelho) e aplica os ajustes que ela pedir no chat — tema, como o
    Lembra a chama, time, avisos, água, quantidade de mensagens, mascote e IA —, sempre com um toque de
    confirmação e com "desfazer". O entendimento das frases fica em chat-entende.js (puro, testado). */
+import { consultaFeriado } from './ocasioes.js';
 import { store, saveProfileQuiet } from './store.js';
 import { personal, savePrefs, savePersonal, occurrences, overdue, meusRitmos, primeiroNome } from './personal.js';
 import { todayKey, addDays } from './utils.js';
@@ -75,6 +76,8 @@ function dadosRitmo(chave, t) {
  */
 export async function responde(q) {
   const t = todayKey(), agora = agoraMin();
+  const feriado = consultaFeriado(q);
+  if (feriado) return { tipo: 'texto', texto: feriado };
   const aj = entendeAjuste(q);
   if (aj) {
     const card = textoAjuste(aj, estado());

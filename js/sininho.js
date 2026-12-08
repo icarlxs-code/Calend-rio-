@@ -1175,7 +1175,7 @@ class Rig {
     if (AC && AC.atras) { c.save(); corpoT(); AC.atras(c, this.t); c.restore(); }
     for (const lado of ['l', 'r']) {
       const peg = VIVO_WEBGL ? presos[lado] : pegas[lado];
-      if (!peg || lado === original) continue;
+      if (!peg || lado === original || peg.pg?.envolve) continue;
       const fn = AC.mao[lado], Pg = pegaDe(fn);
       const [x, y] = VIVO_WEBGL ? [peg.x, peg.y] : ancora(lado);
       c.save(); corpoT(); c.translate(x + VIVO_OFS[0], y + VIVO_OFS[1]); c.rotate(peg.angulo);
@@ -1195,6 +1195,14 @@ class Rig {
       c.restore();
     } };
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(VIVO_CV, 0, 0);
+    // A garrafa passa diante da palma; os dedos fecham sobre o cilindro.
+    for (const [lado, peg] of Object.entries(presos)) {
+      if (!peg.pg?.envolve) continue;
+      c.save(); corpoT(); c.translate(peg.x + VIVO_OFS[0], peg.y + VIVO_OFS[1]); c.rotate(peg.angulo);
+      c.save(); c.scale(1.32, 1.32); c.translate(-peg.pg.x, -peg.pg.y); peg.fn(c, tempoMao); c.restore();
+      dedosSegura(c, { w: peg.pg.w * 1.32, lado: lado === 'l' ? -1 : 1, borda: true });
+      c.restore();
+    }
     if (AC && AC.cab) { c.save(); corpoT(); AC.cab(c, this.t); c.restore(); }
     if (AC && AC.ros) { c.save(); corpoT(); AC.ros(c, this.t); c.restore(); }
     if (AC?.oculosSol) {

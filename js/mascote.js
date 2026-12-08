@@ -9,6 +9,7 @@
    - nunca fica parado: entre uma fala e outra ele pisca, olha pros lados, pensa, boceja, fica tímido, dá risada…;
    - aparece, fala e sai andando; volta sozinho em 15 s a 1 min;
    - por enquanto SÓ para o dono (CONFIG.adminEmail); para todo mundo: CONFIG.mascotPublic = true. */
+import { ocasiao, comentario, atuacaoDoCompromisso } from './ocasioes.js';
 import { piada, humorOn } from './humor.js';
 import { toca, aquece as aqueceSprites } from './sprite.js';
 import { humorDaFala } from './humor-fala.js';
@@ -351,10 +352,26 @@ function pontua(l) {
 const melhor = (L) => L.map((l) => [pontua(l), l]).sort((a, b) => b[0] - a[0])[0]?.[1];
 
 /* madrugada, sexta, segunda, datas */
+function celebraNoCanto() {
+  const { tema } = ocasiao();
+  if (!tema || !B) return;
+  const key = 'lembra.festa.' + todayKey();
+  try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch { return; }
+  if (tema === 'pascoa') {
+    fala({ t: 'Achou o ovinho! Feliz Páscoa, de mim para você.', m: 'feliz' }, 'riso');
+    return true;
+  } else if (tema === 'virada' && !calmo()) {
+    for (const x of [24, 76]) for (let i = 0; i < 14; i++) {
+      const estrela = document.createElement('i'), ang = i * Math.PI / 7;
+      estrela.className = 'niver-conf'; estrela.setAttribute('aria-hidden','true');
+      estrela.style.cssText = `left:${x}vw;top:25vh;background:${i%2?'#f3bd53':'#ad8aff'};--dx:${Math.cos(ang)*80}px;--dy:${Math.sin(ang)*80}px;--rz:90deg`;
+      document.body.append(estrela); setTimeout(() => estrela.remove(), 1100);
+    }
+  }
+}
 function especiais(c) {
-  const d = new Date(), md = `${d.getMonth() + 1}-${d.getDate()}`;
-  if (md === '12-25') return { k: 'natal', t: `Feliz Natal${c.primeiro}! 🎄 Hoje eu toco especial!`, m: 'danca' };
-  if (md === '1-1') return { k: 'ano', t: `Feliz Ano Novo${c.primeiro}! 🎆 Agenda nova, vida nova!`, m: 'danca' };
+  const evento = ocasiao();
+  if (evento.fala) return { k: 'ocasiao-' + evento.chave, t: evento.fala, m: evento.tema ? 'danca' : 'calmo' };
   if (c.h >= 0 && c.h < 5) return { k: 'madru', t: pick(['Acordado(a) a essa hora? 😴', 'Psiu… já é madrugada. Vai descansar!', 'Eu tava dormindo… mas tô aqui 🥱']), m: 'sono' };
   if (c.dow === 5 && c.h >= 17) return { k: 'sextou', t: pick(['Sextou! 🎉', 'Sexta-feira! Bora fechar a semana bonito?']), m: 'danca' };
   if (c.dow === 1 && c.h < 11) return { k: 'segunda', t: pick(['Segunda-feira… bora com calma ☕', 'Semana nova, agenda nova! 💪']), m: 'feliz' };
@@ -580,7 +597,7 @@ function fala(line, gesto, tentativa = 0, desde = Date.now(), id = 0) {
   const g = gesto || line.gesto;
   if (g) setTimeout(() => act(el(), g), 220);
   // roteiro: uma sequência de gestos enquanto fala (olha pros lados, desconfia, tapa a boca rindo…)
-  (line.roteiro || []).forEach((r, i) => setTimeout(() => { if (B && falando()) act(el(), r); }, 900 + i * 1900));
+  (line.roteiro || []).forEach((r, i) => setTimeout(() => { if (B && atual.id === id && falando()) act(el(), r); }, 900 + i * 1900));
   setTimeout(() => { balao(line); window.__snhGuarda && window.__snhGuarda(); setTimeout(() => window.__snhGuarda && window.__snhGuarda(), busyUntil - Date.now() + 300); }, 260);
   atual.ate = Math.max(atual.ate, busyUntil || 0);
 }
@@ -1100,7 +1117,7 @@ export function start() {
   B.dataset.st = 'away'; B.dataset.side = 'r';
   B.innerHTML = `<div class="snhbud__bub" role="status" aria-live="polite"><span></span><div class="snhbud__acoes"></div></div><button class="snhbud__fig" aria-label="Lembra, seu companheiro">${sininho('feliz', { size: 96 })}</button>`;
   document.body.appendChild(B);
-  B.querySelector('.snhbud__fig').addEventListener('click', onTap);
+  B.querySelector('.snhbud__fig').addEventListener('click', () => { if (!celebraNoCanto()) onTap(); });
   arrastavel(B.querySelector('.snhbud__fig'));
   { const p = lePos(); if (p) { const L = limites(); encosta(p.side, cl(p.fy * innerHeight, L.y0, L.y1)); } }
   let guardaT = 0;
@@ -1116,7 +1133,7 @@ export function start() {
   // só no modo de teste local (emuladores): ganchos para o robô de testes
   try { if (localStorage.getItem('cal.emulator') === '1' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__lembra = { finge: () => { state('rest'); busyUntil = 0; fingeDormir(); }, toca: onTap, papo: () => puxaPapo(ctx()), falas: () => falas(ctx()), livre: () => livre, solta: () => { voltaCanto(); }, rebelde: () => { if (livre) { busyUntil = 0; fala({ t: fraseDe('rebelde'), m: 'bravo' }, 'nao'); setTimeout(andaPraCasa, 2600); } }, estado: () => ({ st: B && B.dataset.st, humor: el()?.dataset.snh, fingindo, fala: B && B.querySelector('.snhbud__bub span')?.textContent }) }; } catch { /* ok */ }
   // chega dando oi, com o que mais importa agora
-  setTimeout(() => { state('rest'); setTimeout(() => fala(abre(ctx()), 'tchau'), 900); }, 1200);
+  setTimeout(() => { state('rest'); setTimeout(() => { fala(abre(ctx()), 'tchau'); if (ocasiao().tema === 'virada') celebraNoCanto(); }, 900); }, 1200);
   ciclo(); cena();
 }
 export function stop() {
@@ -1128,11 +1145,17 @@ export function stop() {
 /* o app avisa o que aconteceu; ele reage */
 export function react(kind, o = {}) {
   if (kind === 'created') salvouAgora = Date.now();
-  if (!B || (blocked() && !['done', 'nivel', 'visitas', 'story', 'pedido', 'gostou', 'comentou', 'repostou', 'torcida'].includes(kind))) return;
+  if (!B || (blocked() && !['created', 'done', 'nivel', 'visitas', 'story', 'pedido', 'gostou', 'comentou', 'repostou', 'torcida'].includes(kind))) return;
   if (kind === 'erro') { reactErro(el()); return fala({ t: 'Ops, não salvou. Tento de novo quando a internet voltar.', m: 'triste', p: PRIO.erro }, 'pop'); }
   if (kind === 'nivel') { reactNivel(el()); return fala({ t: o.nivel ? `Nível ${o.nivel}! Subiu de nível 🎉` : 'Subiu de nível! 🎉', m: 'comemora', p: PRIO.nivel }, null); }
   if (kind === 'done') return fala(o.perfect ? { k: 'perfeito', t: pick(['Dia 100%! Você zerou tudo! 🏆', 'Zerou o dia! Pode comemorar 🎉']), m: 'danca', p: PRIO.perfeito } : o.late ? { t: outra(DONE_LATE), m: 'feliz', p: PRIO.done, gesto: 'alivio' } : { t: feito(o), m: 'feliz', p: PRIO.done }, comemora());
-  if (kind === 'created') return fala({ t: (Math.random() < 0.5 && papo.trocadilho(o.titulo)) || (papo.serio(o.titulo) ? '' : piada(o.titulo || '', 'c')) || outra(CREATED), m: 'feliz', p: PRIO.created }, 'sim');
+  if (kind === 'created') {
+    const titulo = o.titulo || '', filme = o.filme || '', serio = papo.serio(titulo);
+    const texto = comentario(filme || titulo) || (filme ? 'Sessão marcada para ' + q(filme) + '!' : '') ||
+      (!serio && (papo.trocadilho(titulo) || piada(titulo, 'c'))) || (titulo ? q(titulo) + ' entrou na agenda.' : outra(CREATED));
+    const [gesto, ...roteiro] = atuacaoDoCompromisso(filme || titulo, serio);
+    return fala({ t: texto, m: serio ? 'calmo' : 'feliz', roteiro, p: PRIO.created }, gesto);
+  }
   if (kind === 'pedido') return fala({ t: pick([`Pedido enviado! Agora é torcer pra ${(o.nome || 'pessoa').split(' ')[0]} aceitar 🤞`, 'Mandei o convite voando! 🕊️ Já já chega no celular da pessoa.', 'Feito! Amizade a um toque de distância 🤝']), m: 'comemora', roteiro: ['balanca'] }, 'pulo');
   if (kind === 'story') return fala({ t: pick(['Postou story! Agora todo mundo vai ver que você fez 😎📸', 'XP em dobro na conta! Fotógrafo(a) profissional, hein 📸', 'Prova registrada! Ninguém pode dizer que você não fez 😏']), m: 'danca', roteiro: ['balanca'] }, 'pulo');
   if (kind === 'privado') return fala({ t: pick(['Chegou mensagem! Quem será? 👀', 'Plim! Tem gente falando com você 💌', 'Psiu… mensagem nova. Ela some em 24 h!']), m: 'feliz', p: 0, acoes: [{ label: 'Abrir', go: () => import('./privado.js').then((m) => m.openMensagens()) }] }, 'sobrancelha');

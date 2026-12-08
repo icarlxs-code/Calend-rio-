@@ -214,7 +214,7 @@ const PEGA = {
   guardachuva: { tipo: 'haste', guardaChuva: 'aberto', w: 13, x: 0, y: 36, incl: (t) => 0.3 + balGC(t, 0), L: 280 },
   guardachuvaVento: { tipo: 'haste', guardaChuva: 'aberto', w: 13, x: 0, y: 36, incl: (t) => 0.3 + balGC(t, 1), L: 280 },
   guardachuvaF: { tipo: 'haste', guardaChuva: 'fechado', w: 12, x: 0, y: 36, incl: (t) => -0.22 + Math.sin(t * 1.4) * 0.04, L: 210 },
-  garrafa: { tipo: 'lado', w: 84, x: 0, y: -40, incl: -0.12, L: 160 },
+  garrafa: { envolve: true, tipo: 'lado', w: 84, x: 0, y: -40, incl: -0.12, L: 160 },
   leque: { tipo: 'haste', w: 20, x: 0, y: 26, incl: (t) => -0.5 + Math.sin(t * 9) * 0.32, L: 150 },
   protetor: { tipo: 'lado', w: 92, x: 0, y: -52, incl: -0.1, L: 150 },
   ingresso: { tipo: 'lado', w: 208, x: 0, y: -98, incl: (t) => -0.28 + Math.sin(t * 2) * 0.05, L: 140 },
