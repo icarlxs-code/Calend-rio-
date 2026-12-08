@@ -428,7 +428,15 @@ export async function openAdmin() {
         <button class="arow arow--btn" data-tab-admin="erros"><span>Erros do app</span><b class="${errors && errors.length ? 'bad' : 'good'}">${errors === null ? '—' : errors.length ? `${errors.length} ›` : 'nenhum ✓'}</b></button>
       </div>
       <button class="arow arow--btn" data-tab-admin="dados"><span>📊 Dados: quem usa, dificuldades, atraso médio, botões mais usados</span><b>abrir ›</b></button>
-      <button class="arow arow--btn" data-tab-admin="vip"><span>👑 Vitalícios</span><b>${vipN} ›</b></button>`;
+      <button class="arow arow--btn" data-tab-admin="vip"><span>👑 Vitalícios</span><b>${vipN} ›</b></button>
+      <button class="arow arow--btn" data-tab-admin="disparo"><span>📣 Disparar notificação para todos</span><b>abrir ›</b></button>`;
+    } else if (tab === 'disparo') {
+      body = `<h3 class="ah">📣 Disparar notificação</h3>
+      <p class="fhelp">Chega na hora no celular de todo mundo que ativou as notificações (${notif} de ${users.length} pessoas).</p>
+      <label class="flabel">Título</label><input class="input" data-bc-t maxlength="60" placeholder="Ex.: O Natal tá chegando! 🎄">
+      <label class="flabel">Mensagem</label><textarea class="input" data-bc-b maxlength="240" rows="4" placeholder="Ex.: Já comprou o presente de quem você ama? Anota no Lembra que eu te lembro."></textarea>
+      <p class="fhelp" data-bc-st></p>
+      <button class="btn btn--primary btn--block" data-bc-go>📣 Disparar para todos</button>`;
     } else if (tab === 'vip') {
       body = vipHtml(users);
     } else if (tab === 'dados') {
@@ -522,6 +530,36 @@ export async function openAdmin() {
         } catch (e) { toast(e.message || 'Não consegui agora.'); }
         na.disabled = false;
       };
+      // disparo para todos: pergunta "tem certeza?" antes, e manda em lotes mostrando o andamento
+      const bc = a.el.querySelector('[data-bc-go]');
+      if (bc) {
+        const st = a.el.querySelector('[data-bc-st]');
+        const anda = async (api) => {
+          let j;
+          do { j = (await api('/admin/broadcast', { acao: 'lote' })).job; if (!j) break; st.textContent = `Enviando… ${j.i} de ${j.total} pessoas`; } while (!j.fim);
+          return j;
+        };
+        bc.onclick = async () => {
+          const t = a.el.querySelector('[data-bc-t]').value.trim(), m = a.el.querySelector('[data-bc-b]').value.trim();
+          if (!t || !m) { toast('Escreva o título e a mensagem.'); return; }
+          const ok = await confirmDialog({ title: 'Tem certeza?', text: `Essa notificação vai chegar AGORA no celular de todos os usuários (${notif} com notificações ligadas): “${t}” — ${m} Depois de enviada não dá para desfazer.`, ok: 'Sim, disparar', cancel: 'Não' });
+          if (!ok) return;
+          bc.disabled = true;
+          try {
+            const { api } = await import('../avisos.js');
+            const c = await api('/admin/broadcast', { acao: 'criar', title: t, body: m });
+            st.textContent = `Enviando… 0 de ${c.job.total} pessoas`;
+            const j = await anda(api);
+            st.textContent = j ? `✓ Enviado: chegou em ${j.pessoas} pessoa${j.pessoas === 1 ? '' : 's'} (${j.aparelhos} aparelho${j.aparelhos === 1 ? '' : 's'}).` : '';
+            toast('Notificação disparada ✓', { ms: 4000 });
+          } catch (e) {
+            if (e && /andamento/.test(e.message || '') && (await confirmDialog({ title: 'Continuar o disparo anterior?', text: 'Um disparo ficou pela metade. Quer terminar de enviar ele agora?', ok: 'Sim, continuar', cancel: 'Não' }))) {
+              try { const { api } = await import('../avisos.js'); const j = await anda(api); st.textContent = j ? `✓ Disparo anterior concluído (${j.pessoas} pessoas).` : ''; } catch (e2) { toast(e2.message || 'Não consegui agora.'); }
+            } else toast((e && e.message) || 'Não consegui agora.');
+          }
+          bc.disabled = false;
+        };
+      }
       const r = a.el.querySelector('[data-reload]');
       if (r) r.onclick = () => load();
       const ce = a.el.querySelector('[data-clear-errors]');

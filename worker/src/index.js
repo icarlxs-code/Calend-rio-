@@ -307,7 +307,7 @@ async function joinedProof(env, token, owner, uid) {
 }
 
 /* Limite de pedidos por minuto (por pessoa e por rota). Protege contra abuso e contra derrubar o servidor. */
-const LIMITS = { '/clima': 20, '/clima/busca': 12, '/friends/achar': 20, '/friends/id': 15, '/futebol': 20, '/admin/grant': 30, '/admin/nudge-update': 20, '/log': 10, '/notify': 60, '/schedule': 30, '/personal': 30, '/frase-queixa': 20, '/coach': 20, '/ask': 15, '/desabafo': 8, '/saude/ia': 10, '/saude/entender': 6, '/notif/diario': 20, '/fala': 20, '/tidy': 20, '/billing/checkout': 8, '/billing/portal': 8, '/billing/store-verify': 10, '/billing/trial': 5, '/subscribe': 10, '/unsubscribe': 10, '/test': 6, '/coach-test': 4, '/pnudge-test': 4, '/account/delete': 3, '/share/sync': 20, '/seen': 20, '/support/send': 10, '/support/thread': 30, '/support/inbox': 30, '/support/reply': 30, '/rank/act': 40, '/rank/board': 20, '/rank/admin': 20, '/friends/link': 10, '/friends/open': 20, '/friends/answer': 30, '/friends/remove': 20, '/friends/card': 10, '/friends/list': 30, '/friends/story-post': 6, '/friends/story-delete': 10, '/friends/stories': 30, '/friends/story-view': 90, '/friends/story-viewers': 20, '/friends/story-like': 60, '/friends/story-comment': 15, '/friends/story-comments': 60, '/friends/story-comment-del': 30, '/friends/story-repost': 6, '/friends/msg-send': 40, '/friends/msg-list': 60, '/friends/msg-media': 90, '/friends/msg-react': 60, '/friends/msg-del': 30, '/friends/convs': 40, '/friends/visit': 30, '/friends/emocao': 30, '/friends/emocoes': 30, '/friends/emocoes-config': 20, '/friends/visitors': 20, '/friends/visibilidade': 20, '/prefs/notif': 20, '/conta/unico': 20, '/futebol/noticia': 30, '/musica/busca': 40, '/musica/trecho': 60, '/notif/abriu': 60, '/friends/report': 10, '/friends/block': 10, '/friends/public': 60, '/friends/request': 15, '/friends/contacts': 4, '/friends/suggest': 20, '/friends/email': 15, '/friends/perto': 10, '/friends/close': 30, '/friends/dismiss': 30, '/friends/ping': 40, '/friends/junto-convidar': 20, '/friends/junto-responder': 30, '/friends/junto-cancelar': 20, '/friends/junto-ver': 60, '/friends/junto-lista': 30, '/friends/junto-com': 30, '/staff/me': 30, '/staff/list': 20, '/staff/set': 20, '/staff/remove': 20, '/staff/metrics': 20, '/staff/reports': 20, '/staff/report-action': 30, '/lb/report': 20, '/lb/board': 40 };
+const LIMITS = { '/clima': 20, '/clima/busca': 12, '/friends/achar': 20, '/friends/id': 15, '/futebol': 20, '/admin/grant': 30, '/admin/nudge-update': 20, '/admin/broadcast': 300, '/log': 10, '/notify': 60, '/schedule': 30, '/personal': 30, '/frase-queixa': 20, '/coach': 20, '/ask': 15, '/desabafo': 8, '/saude/ia': 10, '/saude/entender': 6, '/notif/diario': 20, '/fala': 20, '/tidy': 20, '/billing/checkout': 8, '/billing/portal': 8, '/billing/store-verify': 10, '/billing/trial': 5, '/subscribe': 10, '/unsubscribe': 10, '/test': 6, '/coach-test': 4, '/pnudge-test': 4, '/account/delete': 3, '/share/sync': 20, '/seen': 20, '/support/send': 10, '/support/thread': 30, '/support/inbox': 30, '/support/reply': 30, '/rank/act': 40, '/rank/board': 20, '/rank/admin': 20, '/friends/link': 10, '/friends/open': 20, '/friends/answer': 30, '/friends/remove': 20, '/friends/card': 10, '/friends/list': 30, '/friends/story-post': 6, '/friends/story-delete': 10, '/friends/stories': 30, '/friends/story-view': 90, '/friends/story-viewers': 20, '/friends/story-like': 60, '/friends/story-comment': 15, '/friends/story-comments': 60, '/friends/story-comment-del': 30, '/friends/story-repost': 6, '/friends/msg-send': 40, '/friends/msg-list': 60, '/friends/msg-media': 90, '/friends/msg-react': 60, '/friends/msg-del': 30, '/friends/convs': 40, '/friends/visit': 30, '/friends/emocao': 30, '/friends/emocoes': 30, '/friends/emocoes-config': 20, '/friends/visitors': 20, '/friends/visibilidade': 20, '/prefs/notif': 20, '/conta/unico': 20, '/futebol/noticia': 30, '/musica/busca': 40, '/musica/trecho': 60, '/notif/abriu': 60, '/friends/report': 10, '/friends/block': 10, '/friends/public': 60, '/friends/request': 15, '/friends/contacts': 4, '/friends/suggest': 20, '/friends/email': 15, '/friends/perto': 10, '/friends/close': 30, '/friends/dismiss': 30, '/friends/ping': 40, '/friends/junto-convidar': 20, '/friends/junto-responder': 30, '/friends/junto-cancelar': 20, '/friends/junto-ver': 60, '/friends/junto-lista': 30, '/friends/junto-com': 30, '/staff/me': 30, '/staff/list': 20, '/staff/set': 20, '/staff/remove': 20, '/staff/metrics': 20, '/staff/reports': 20, '/staff/report-action': 30, '/lb/report': 20, '/lb/board': 40 };
 const hits = new Map();
 export function tooMany(key, max, now = Date.now()) {
   const h = hits.get(key);
@@ -477,6 +477,35 @@ async function handle(req, env) {
       if (gifted) { sent = await vipNotify(env, uid); await markVipSent(env, uid, sent); st.vip = { ...st.vip, sent }; }
       return reply(env, req, { ok: true, status: st, ...(gifted ? { gifted: true, sent } : {}) });
     } catch (e) { return reply(env, req, { error: e.message }, e.status || 500); }
+  }
+  // disparo de notificação para TODOS (Painel do dono → "Disparar notificação"): o painel cria o disparo e depois
+  // pede os lotes um a um (o plano grátis limita quantos envios cabem numa chamada); o andamento fica salvo,
+  // então se o painel fechar no meio dá para continuar de onde parou, sem mandar duas vezes para ninguém
+  if (url.pathname === '/admin/broadcast') {
+    if (!isAdmin(env, me)) return reply(env, req, { error: 'só o dono do app' }, 403);
+    if (typeof env.CAL.scan !== 'function') return reply(env, req, { error: 'lista de aparelhos indisponível' }, 503);
+    let job = await env.CAL.get('bc:job', 'json');
+    if (body.acao === 'ver') return reply(env, req, { ok: true, job });
+    if (body.acao === 'cancelar') { if (job) { job.fim = Date.now(); job.cancelado = true; await env.CAL.put('bc:job', JSON.stringify(job), { expirationTtl: 7 * 86400 }); } return reply(env, req, { ok: true, job }); }
+    if (body.acao === 'criar') {
+      const title = clean(body.title, 60).trim(), texto = clean(body.body, 240).trim();
+      if (!title || !texto) return reply(env, req, { error: 'Escreva o título e a mensagem.' }, 400);
+      if (job && !job.fim && Date.now() - job.em < 30 * 60e3) return reply(env, req, { error: 'Já tem um disparo em andamento. Continue ou cancele ele antes.', job }, 409);
+      const membros = (await env.CAL.scan('dev:')).map(([k]) => k.slice(4));
+      job = { id: Date.now().toString(36), title, body: texto, em: Date.now(), membros, i: 0, pessoas: 0, aparelhos: 0, fim: 0 };
+      await env.CAL.put('bc:job', JSON.stringify(job), { expirationTtl: 7 * 86400 });
+      const { membros: _m, ...pub } = job;
+      return reply(env, req, { ok: true, job: { ...pub, total: membros.length } });
+    }
+    // acao 'lote': manda para as próximas pessoas (até 12 por chamada) e devolve o andamento
+    if (!job || job.fim) return reply(env, req, { ok: true, job: job && { ...job, membros: undefined, total: (job.membros || []).length } });
+    const msg = { title: job.title, body: job.body, tag: `dono-${job.id}`, url: './' };
+    const lote = job.membros.slice(job.i, job.i + 12);
+    const r = await Promise.all(lote.map((m) => sendToMember(env, m, msg).catch(() => 0)));
+    job.i += lote.length; job.aparelhos += r.reduce((a, n) => a + n, 0); job.pessoas += r.filter(Boolean).length;
+    if (job.i >= job.membros.length) job.fim = Date.now();
+    await env.CAL.put('bc:job', JSON.stringify(job), { expirationTtl: 7 * 86400 });
+    return reply(env, req, { ok: true, job: { ...job, membros: undefined, total: job.membros.length } });
   }
   // dono do app pede para uma pessoa atualizar (notificação que abre o app já na versão nova)
   if (url.pathname === '/admin/nudge-update') {
