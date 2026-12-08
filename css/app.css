@@ -5631,3 +5631,5 @@ html.intro-done .view { animation: introEntra .9s cubic-bezier(.2, .8, .2, 1) bo
 .niver--video.is-out { transition: opacity .6s ease, transform .6s ease; transform: scale(1.06); }
 .niver__x { position: absolute; top: calc(env(safe-area-inset-top) + 12px); right: 14px; z-index: 3; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(0,0,0,.35); color: #fff; font-size: 16px; cursor: pointer; }
 .niver__som { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 28px); transform: translateX(-50%); z-index: 3; border: 0; border-radius: 999px; padding: 12px 20px; background: rgba(255,255,255,.92); color: #E8480C; font: 800 15px/1 "Nunito", system-ui, sans-serif; box-shadow: 0 6px 16px rgba(0,0,0,.25); cursor: pointer; }
+.intro.is-still .intro__v { animation: introStill 1.4s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes introStill { from { transform: scale(1.12); opacity: .4; } to { transform: none; opacity: 1; } }
