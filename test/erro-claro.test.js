@@ -9,5 +9,5 @@ test('os erros do print viram português simples, com a correção', () => {
   assert.match(explica({ msg: "Can't find variable: x", ver: '2.34.0', steps: 'mensagens' }).situacao, /Voltou a acontecer/);
   assert.equal(explica({ msg: 'Script error.' }).gravidade, 'externo');
   assert.match(explica({ msg: 'TypeError: Load failed' }).oque, /sem internet/);
-  assert.equal(caminho('# · pessoal:p-listas › minhas-frases'), 'Pessoal › Listas › Minhas frases');
+  assert.equal(caminho('# · pessoal:p-listas › minhas-frases'), 'Pessoal › Organizar › Minhas frases');
 });
