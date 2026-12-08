@@ -97,7 +97,7 @@ export function ligaNatal() {
   if (!natalAtivo()) return;
   guirlanda(); neve();
   const forte = /[?&]natal=1/.test(location.search);
-  setTimeout(treno, forte ? 6000 : 40000); setInterval(treno, (forte ? 25 : 240) * 1000);
+  setTimeout(treno, forte ? 6000 : 12000); setInterval(treno, (forte ? 25 : 70) * 1000);
   setTimeout(pisca, forte ? 14000 : 120000); setInterval(pisca, 15 * 60e3);
 }
 

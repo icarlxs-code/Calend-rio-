@@ -62,7 +62,7 @@
 :root[data-theme="dark"] .natal-oi__c { background-image: url(../media/natal/fundo-escuro.webp); }
 
 /* trenó do Papai Noel cruzando o céu, de vez em quando: entra e sai suave, balança no ar e deixa um rastro de brilho */
-.natal-treno { position: fixed; left: 0; width: 230px; height: 121px; z-index: 60; pointer-events: none;
+.natal-treno { position: fixed; left: 0; width: 230px; height: 121px; z-index: 8100; pointer-events: none;
   animation: natal-voa 10.5s cubic-bezier(.45, .05, .55, .95) forwards; }
 .natal-treno__img { position: absolute; inset: 0; background: url(../media/natal/treno-anim.webp) center / contain no-repeat;
   filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .18)); animation: natal-boia 2.4s ease-in-out infinite; }
@@ -80,7 +80,7 @@
 @keyframes natal-boia { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
 @keyframes natal-faisca { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: translate(-14px, 6px) scale(.3); } }
 /* estrela cadente */
-.natal-estrela { position: fixed; z-index: 60; width: 120px; height: 2px; pointer-events: none; border-radius: 2px;
+.natal-estrela { position: fixed; z-index: 8100; width: 120px; height: 2px; pointer-events: none; border-radius: 2px;
   background: linear-gradient(90deg, rgba(255, 255, 255, 0), #FFF6D8); box-shadow: 0 0 8px rgba(255, 236, 180, .8);
   transform: rotate(-24deg); animation: natal-cai 1.6s ease-out forwards; }
 .natal-estrela::after { content: ''; position: absolute; right: -2px; top: -2px; width: 6px; height: 6px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px 3px #FFE9B0; }
@@ -90,7 +90,7 @@
 :root.natal .stv--lembra { background: radial-gradient(55% 32% at 50% 42%, rgba(255, 170, 90, .28), transparent 70%), url(../media/natal/story-fundo.webp) center / cover no-repeat, #5a0d14; }
 
 /* stickers animados do Lembra (recortados do Lovart): aparecem de vez em quando num canto, dão oi e saem */
-.natal-sticker { position: fixed; z-index: 61; pointer-events: none; bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); width: 175px; aspect-ratio: var(--ar, 1.4);
+.natal-sticker { position: fixed; z-index: 8101; pointer-events: none; bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); width: 175px; aspect-ratio: var(--ar, 1.4);
   background: center / contain no-repeat; animation: natal-stk 5.2s cubic-bezier(.34, 1.4, .64, 1) forwards; }
 .natal-sticker.is-esq { left: 8px; } .natal-sticker:not(.is-esq) { right: 8px; }
 @keyframes natal-stk { 0% { transform: translateY(40px) scale(.6); opacity: 0; } 12% { transform: none; opacity: 1; } 86% { transform: none; opacity: 1; } 100% { transform: translateY(30px) scale(.8); opacity: 0; } }

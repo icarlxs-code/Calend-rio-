@@ -1,22 +1,14 @@
 {
-  "version": "2.79.3",
-  "build": "zd6v3oiu",
+  "version": "2.79.4",
+  "build": "aekgc652",
   "date": "2026-12-08",
   "min": "2.58.5",
-  "title": "Natal animado",
+  "title": "Natal dentro do app",
   "notes": [
-    "O trenó agora é animado: o Lembra acena e as renas galopam pelo céu",
-    "Stickers animados de Natal aparecem de vez em quando",
+    "Trenó, estrela cadente e stickers de Natal agora aparecem dentro do app com frequência",
     "Stories do Lembra com fundo de Natal",
-    "Arte nova do “O Natal tá chegando”",
-    "Painel do dono: nova ferramenta para disparar uma notificação para todos os usuários, com confirmação antes de enviar",
-    "Até o dia 23 o Lembra fala dos preparativos: presentes, ceia, amigo secreto e quantos dias faltam",
-    "O “Feliz Natal” aparece só nos dias 24 e 25",
-    "O Lembra entrou no clima: touca de Papai Noel, neve, guirlanda, luzinhas e cores de Natal em todo o app",
-    "De vez em quando o trenó do Papai Noel passa voando pela tela",
-    "Piadinhas e perguntas de Natal (pavê ou pacomê?)",
-    "Abertura especial de Natal",
-    "O tema sai sozinho no dia 26 e volta tudo ao normal"
+    "O trenó agora é animado: o Lembra acena e as renas galopam pelo céu",
+    "Stickers animados de Natal aparecem de vez em quando"
   ],
-  "builtAt": "2026-12-08T22:13:26.518Z"
+  "builtAt": "2026-12-08T22:16:23.372Z"
 }
