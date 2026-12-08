@@ -71,10 +71,24 @@ function guirlanda() {
 
 /* trenó com renas cruzando o céu de vez em quando (rapidinho, sem atrapalhar) */
 function treno() {
-  if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches || document.querySelector('.natal-treno, .sheet-wrap.is-open, .natal-oi')) return;
+  if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches || document.querySelector('.natal-treno, .natal-estrela, .sheet-wrap.is-open, .natal-oi, .stv')) return;
+  // de vez em quando passa uma estrela cadente no lugar do trenó (variedade, sem exagero)
+  if (Math.random() < 0.3) {
+    const e = document.createElement('i'); e.className = 'natal-estrela'; e.setAttribute('aria-hidden', 'true');
+    e.style.top = `${6 + Math.random() * 18}%`; e.style.left = `${20 + Math.random() * 60}%`;
+    document.body.appendChild(e); setTimeout(() => e.remove(), 1800); return;
+  }
+  // às vezes um sticker animado do Lembra (abraço na rena ou saindo do presente) no canto
+  if (Math.random() < 0.3) {
+    const k = Math.random() < 0.5 ? ['abraco', 1.37] : ['presente', 1.78];
+    const e = document.createElement('i'); e.className = 'natal-sticker' + (Math.random() < 0.5 ? ' is-esq' : ''); e.setAttribute('aria-hidden', 'true');
+    e.style.backgroundImage = `url(media/natal/${k[0]}.webp)`; e.style.setProperty('--ar', k[1]);
+    document.body.appendChild(e); setTimeout(() => e.remove(), 5400); return;
+  }
   const t = document.createElement('div'); t.className = 'natal-treno'; t.setAttribute('aria-hidden', 'true');
-  t.style.top = `${8 + Math.random() * 22}%`; if (Math.random() < 0.5) t.classList.add('is-volta');
-  document.body.appendChild(t); setTimeout(() => t.remove(), 9000);
+  t.innerHTML = '<i class="natal-treno__rastro"></i><i class="natal-treno__img"></i>';
+  t.style.top = `${5 + Math.random() * 14}%`; if (Math.random() < 0.5) t.classList.add('is-volta');
+  document.body.appendChild(t); setTimeout(() => t.remove(), 11000);
 }
 function pisca() {
   import('./sininho.js').then((S) => { const L = Math.random() < 0.5 ? PIADAS_NATAL : falasNatal(); S.peek('feliz', L[Math.floor(Math.random() * L.length)], { gesture: 'pulo' }); }).catch(() => {});

@@ -1,9 +1,13 @@
 {
-  "version": "2.79.2",
+  "version": "2.79.3",
   "date": "2026-12-08",
   "min": "2.58.5",
-  "title": "Painel do dono",
+  "title": "Natal animado",
   "notes": [
+    "O trenó agora é animado: o Lembra acena e as renas galopam pelo céu",
+    "Stickers animados de Natal aparecem de vez em quando",
+    "Stories do Lembra com fundo de Natal",
+    "Arte nova do “O Natal tá chegando”",
     "Painel do dono: nova ferramenta para disparar uma notificação para todos os usuários, com confirmação antes de enviar",
     "Até o dia 23 o Lembra fala dos preparativos: presentes, ceia, amigo secreto e quantos dias faltam",
     "O “Feliz Natal” aparece só nos dias 24 e 25",

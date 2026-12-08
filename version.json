@@ -1,10 +1,14 @@
 {
-  "version": "2.79.2",
-  "build": "yjwfbyjd",
+  "version": "2.79.3",
+  "build": "zd6v3oiu",
   "date": "2026-12-08",
   "min": "2.58.5",
-  "title": "Painel do dono",
+  "title": "Natal animado",
   "notes": [
+    "O trenó agora é animado: o Lembra acena e as renas galopam pelo céu",
+    "Stickers animados de Natal aparecem de vez em quando",
+    "Stories do Lembra com fundo de Natal",
+    "Arte nova do “O Natal tá chegando”",
     "Painel do dono: nova ferramenta para disparar uma notificação para todos os usuários, com confirmação antes de enviar",
     "Até o dia 23 o Lembra fala dos preparativos: presentes, ceia, amigo secreto e quantos dias faltam",
     "O “Feliz Natal” aparece só nos dias 24 e 25",
@@ -12,9 +16,7 @@
     "De vez em quando o trenó do Papai Noel passa voando pela tela",
     "Piadinhas e perguntas de Natal (pavê ou pacomê?)",
     "Abertura especial de Natal",
-    "O tema sai sozinho no dia 26 e volta tudo ao normal",
-    "O mascote agora fica sempre no cantinho, em todas as telas",
-    "A abertura agora aparece inteira em qualquer celular, com o nome Lembra sempre visível"
+    "O tema sai sozinho no dia 26 e volta tudo ao normal"
   ],
-  "builtAt": "2026-12-08T21:58:50.039Z"
+  "builtAt": "2026-12-08T22:13:26.518Z"
 }
