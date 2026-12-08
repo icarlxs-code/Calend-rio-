@@ -9,24 +9,37 @@
 import { PALMA } from './roupas.js';
 import { bracoTubo, maoLivre, maoSegura, palmaDe, pegaDe, inclDe, carregaMaos, temMao, alcance, maoForma, pegaNoPunho, formaDaPega, betaDe, grossuraPunho } from './mao.js';
 import { esc } from './utils.js';
-import { carregaVivo, Lembra, pegaGuardaChuva, curva } from './lembra/vivo.js';
+import { Lembra, pegaGuardaChuva, curva } from './lembra/vivo.js';
+import { carregaOriginal } from './lembra/original.js';
 import { BOCAS, bocaPosada, olhosDoRig, inerciaDoRosto } from './lembra/atuacao.js';
 
-/* O LEMBRA NOVO (js/lembra/vivo.js): o desenho é feito por código (forma do corpo + rosto vetorial + braços com
-   cotovelo e mãos ilustradas). O "cérebro" daqui continua igual (humor, gestos, olhar, arrastar, falar); só o
-   desenho troca. Um único WebGL desenha todos os bonecos da tela (o navegador limita quantos podem existir). */
-let VIVO = null, vivoP = null; const VIVO_CV = typeof document !== 'undefined' ? document.createElement('canvas') : null;
-function vivoPronto() {
-  if (vivoP || !VIVO_CV) return vivoP;
-  let base; try { base = new URL('../assets/mascot/vivo/', import.meta.url).href; } catch { base = 'assets/mascot/vivo/'; }
-  vivoP = carregaVivo(VIVO_CV, base).then((v) => { VIVO = v; RIGS.forEach((r) => { if (r.sleeping) r.wake(); }); kick(); }).catch((e) => { console.warn('lembra vivo', e); VIVO = false; });
+/* O ator usa a própria pintura aprovada. O Canvas de reserva usa a
+   mesma arte enquanto a GPU se recupera ou está indisponível. */
+const VIVO_OFS = [595.6, 106.8];
+let VIVO = null, vivoP = null, VIVO_WEBGL = false;
+const VIVO_GPU = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+const VIVO_RESERVA = VIVO_GPU ? document.createElement('canvas') : null;
+let VIVO_CV = VIVO_GPU, reservaP = null;
+const baseOriginal = () => new URL('../assets/mascot/original/', import.meta.url).href;
+const redesenha = () => { RIGS.forEach((r) => { if (r.sleeping) r.wake(); }); kick(); };
+function usaReserva(){
+  reservaP ||= carregaOriginal(VIVO_RESERVA, baseOriginal(), true);
+  return reservaP.then(({gpu}) => {
+    if (!VIVO_WEBGL) { VIVO = gpu; VIVO_CV = VIVO_RESERVA; redesenha(); }
+  });
+}
+function vivoPronto(){
+  if(vivoP || !VIVO_GPU)return vivoP;
+  vivoP = carregaOriginal(VIVO_GPU, baseOriginal()).then(({gpu}) => {
+    VIVO = gpu; VIVO_CV = VIVO_GPU; VIVO_WEBGL = true; redesenha();
+  }).catch(() => usaReserva()).catch((e)=>{VIVO=false;console.warn('lembra vivo',e);});
   return vivoP;
 }
-if (VIVO_CV) {
-  VIVO_CV.addEventListener('webglcontextlost', (e) => { e.preventDefault(); VIVO = false; RIGS.forEach((r) => r.sleeping ? r.wake() : r.draw()); });
-  VIVO_CV.addEventListener('webglcontextrestored', () => { VIVO = null; vivoP = null; vivoPronto(); });
+if(VIVO_GPU){
+  VIVO_GPU.addEventListener('webglcontextlost', (e) => { e.preventDefault(); VIVO_WEBGL=false; VIVO=false; usaReserva().catch(()=>{}); });
+  VIVO_GPU.addEventListener('webglcontextrestored', () => { vivoP=null; vivoPronto(); });
 }
-const VIVO_OFS = [595.6, 106.8];
+
 /* DEDOS SEGURANDO (no estilo do Lembra novo): a palma do punho fica atrás do objeto (desenhada pelo vivo.js) e os
    quatro dedos + o polegar passam POR CIMA do cabo/alça/borda, enrolados nele. Eixo local: o cabo corre em y,
    +x aponta pra longe do corpo. w = grossura do que é segurado (unidades do desenho). */
@@ -1060,6 +1073,18 @@ class Rig {
         pegas[lado] = pegaGuardaChuva(P.braco[lado], lado, tipo, inclDe(Pg, t), this.pulso?.[lado]?.a, this.calm);
       }
     }
+    // A chuva aberta usa a mesma pose, haste e mão pintadas no GIF.
+    // A versão dobrada ainda se ancora no mesmo ponto de uma mão livre.
+    const original = ['l', 'r'].find((lado) => guardaChuva(lado) === 'aberto');
+    if (original) P.guardaOriginal = { angulo: this.calm ? 0 : Math.max(-.075, Math.min(.075, (pegas[original]?.angulo || 0) * .15)) };
+    if (P.guardaOriginal) {
+      const esc = this.scale, cx = (VIVO_OFS[0] + 384 - this.vista.x) * esc;
+      // Enquadra a arte inteira sem escalar nem virar apenas a sombrinha.
+      const chao = (VIVO_OFS[1] + 902 - this.vista.y) * esc;
+      const z = Math.min(1, (chao - Math.min(65 * esc, (v.sobe || 0) * esc) - 14 * esc) / (1450 * esc), W / (1620 * esc));
+      P.guardaOriginal.enquadra = z;
+      P.guardaOriginal.desloca = Math.max(0, cx + 965 * esc * z - W + W * .024);
+    }
     P.gripAngle = Object.fromEntries(Object.entries(pegas).map(([lado, peg]) => [lado, peg.angulo]));
     const cx = VIVO_OFS[0] + 384 + s.bx.v * (1 - kb), cy = VIVO_OFS[1] + 902;
     VIVO.desenha({ x: (cx - this.vista.x) * this.scale, y: (cy - this.vista.y) * this.scale, esc: this.scale, ...v }, P);
@@ -1074,7 +1099,7 @@ class Rig {
     if (AC && AC.atras) { c.save(); corpoT(); AC.atras(c, this.t); c.restore(); }
     // No cartão do tempo, a haste sai de trás da palma existente. Sem uma segunda mão por cima.
     for (const lado of ['l', 'r']) {
-      const peg = pegas[lado]; if (!peg) continue;
+      const peg = pegas[lado]; if (!peg || lado === original) continue;
       const fn = AC.mao[lado], Pg = pegaDe(fn), tempo = this.calm ? 0 : Math.max(0.001, this.t - (this.maoT0 ?? this.t));
       c.save(); corpoT(); c.translate(peg.x + VIVO_OFS[0], peg.y + VIVO_OFS[1]); c.rotate(peg.angulo);
       c.scale(1.32, 1.32); c.translate(-Pg.x, -Pg.y); fn(c, tempo); c.restore();
@@ -1103,13 +1128,13 @@ class Rig {
     }
     if (this.enf && !this.calm) { c.save(); corpoT(); enfeite(c, this.enf, t); c.restore(); }
   }
-  usaVivo() { return !!VIVO; }
+  usaVivo() { return VIVO_WEBGL; }
 
   draw() {
     if (VIVO === null) vivoPronto();
     // O encaixe no ícone de abertura usa coordenadas absolutas de partes.
     // Não simplificar o logo institucional para a silhueta do rosto.
-    if (this.usaVivo() && !this.xf?.abs) return this.drawVivo();
+    if (VIVO && !this.xf?.abs) return this.drawVivo();
     const c = this.ctx, s = this.s, L = LAY, e = EMO[this.mood];
     if (!L || !IMG) return;
     this.maosNovas = temMao('relax');

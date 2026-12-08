@@ -54,3 +54,14 @@ a cada quadro. Preservamos as proporções e as cores, não a pose única do GIF
 - Repetir em Safari de iPhone real, com menos movimento ligado e desligado,
   e confirmar que o uso de bateria/fluidez não regrediu. A prévia automatizada
   no Chromium não substitui essa etapa nem a revisão em produção.
+
+### Revisão visual: usar a pintura, não reinterpretar o desenho
+
+O ator em `js/lembra/original.js` usa o RGBA usado no GIF aprovado. A silhueta, a boca aberta,
+os olhos, os arcos das sobrancelhas, o badalo e a mão fechada no guarda-chuva vêm da pintura.
+As máscaras geradas separam o material dos olhos, da boca e das sobrancelhas, o que permite
+animar cada parte sem trocar o personagem nem exibir uma sequência de GIF. Na chuva, um mesmo
+deslocamento mantém palma e cabo alinhados; só a borda do tecido recebe a ondulação adicional.
+Sem o guarda-chuva, a pintura ganha braços livres que recebem as juntas e poses do Rig.
+O Canvas de compatibilidade mantém a mesma arte com movimentos simplificados.
+A versão em produção depende de checagem em iPhone/Safari e do build de publicação normal.
