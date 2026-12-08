@@ -5668,6 +5668,14 @@ body:has(.sheet-wrap.is-open) .niver-selo, body:has(.sheet-wrap.is-open) .niver-
   clip-path: polygon(0 100%, 9% 56%, 37% 9%, 57% 0, 77% 13%, 97% 40%, 92% 57%, 78% 60%, 70% 43%, 76% 99%);
 }
 /* bolinha de online: bem visível, na frente do anel, no canto de baixo à direita */
-.ststrip__on { left: auto !important; right: 4px; top: 50px !important; z-index: 5; width: 17px !important; height: 17px !important; }
+/* bolinha de online: SEMPRE por cima da foto, no canto de baixo à direita, sem halo pulsando (2.79.6) */
+.ststrip__it > .ststrip__on { position: absolute; left: auto !important; right: 8px; top: 53px !important; z-index: 6; width: 16px !important; height: 16px !important; border: 3px solid var(--bg, #0b0b0b) !important; box-shadow: none !important; animation: none !important; background: #2FD25B; box-sizing: border-box; }
+.sheet--fx .ststrip__it > .ststrip__on { border-color: var(--fx-bg, var(--bg)) !important; }
+/* conversa recente: o balãozinho verde ficava ATRÁS da foto (parecia uma bolinha escondida) — sai; o toque já abre a conversa */
+.ststrip__conv > .ststrip__chat { display: none !important; }
+.ststrip__conv > .ststrip__n { z-index: 6; }
 .ststrip__it.is-on::after { display: none; }
 .anel__n--meu { left: auto; right: 0; margin-left: 0; }
+/* 2.79.6: Mensagens e perfil do amigo sem degradê — fundo liso, limpo (pedido do dono) */
+.sheet--fx .sheet__inner { background: var(--fx-bg) !important; }
+.sheet--fx .fvisit { background: var(--fx-card) !important; }

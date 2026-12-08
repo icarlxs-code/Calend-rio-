@@ -263,8 +263,8 @@ export async function openConversa(uid, prev = {}) {
     })) });
   }
   /* papel de parede da conversa (vale para todas as conversas deste aparelho) */
-  const papel = () => { try { return localStorage.getItem('lembra.papel') || ''; } catch { return ''; } };
-  const aplicaPapel = (root) => { const c = (root || a.el).querySelector('.conv'); if (!c) return; const p = papel(); if (p) { c.dataset.papel = p; c.style.setProperty('--papel', `url(media/papel/${p}.webp)`); } else { delete c.dataset.papel; c.style.removeProperty('--papel'); } };
+  function papel() { try { return localStorage.getItem('lembra.papel') || ''; } catch { return ''; } }
+  function aplicaPapel(root) { const c = (root || a.el).querySelector('.conv'); if (!c) return; const p = papel(); if (p) { c.dataset.papel = p; c.style.setProperty('--papel', `url(media/papel/${p}.webp)`); } else { delete c.dataset.papel; c.style.removeProperty('--papel'); } }
   function papeis() {
     const nomes = ['Creme', 'Manhã', 'Café', 'Mel', 'Neblina', 'Noite', 'Grafite', 'Lua', 'Carvão', 'Brasa'];
     const s = openSheet({ className: 'sheet--solid', html: `${sheetHead('Papel de parede', { left: '<button class="btn-text" data-close>Fechar</button>' })}<div class="page page--sheet"><div class="papeis"><button type="button" data-p="" class="${papel() ? '' : 'is-on'}" style="background:var(--fx-bg, #111)"><span>Padrão</span></button>${nomes.map((n, i) => `<button type="button" data-p="${i + 1}" class="${papel() === String(i + 1) ? 'is-on' : ''}" style="background-image:url(media/papel/${i + 1}-p.webp)"><span>${n}</span></button>`).join('')}</div></div>`, onMount: (x) => x.el.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => { try { if (b.dataset.p) localStorage.setItem('lembra.papel', b.dataset.p); else localStorage.removeItem('lembra.papel'); } catch { /* ok */ } aplicaPapel(); s.close(); })) });

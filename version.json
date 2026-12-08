@@ -1,15 +1,13 @@
 {
-  "version": "2.79.5",
-  "build": "7j4nwrvv",
+  "version": "2.79.6",
+  "build": "x5avb3la",
   "date": "2026-12-08",
   "min": "2.58.5",
-  "title": "Online na hora e conversas novas",
+  "title": "Conversas voltaram a abrir",
   "notes": [
-    "Bolinha verde só para quem está com o app aberto agora; ao sair aparece \"visto há…\"",
-    "10 papéis de parede do Lembra para as conversas (menu ⋯ da conversa)",
-    "Mensagens, conversa e \"Quem viu\" com visual mais limpo",
-    "Stories vencidos saem da contagem; seu story mostra quantos você postou",
-    "Trenó e stickers de Natal em alta resolução, saindo pelo canto da tela"
+    "Corrigido: a conversa não abria e não dava para mandar mensagem",
+    "Bolinha verde de online por cima da foto, sem halo",
+    "Mensagens e perfil do amigo sem degradê, fundo limpo"
   ],
-  "builtAt": "2026-12-08T22:25:26.309Z"
+  "builtAt": "2026-12-08T23:53:59.696Z"
 }
