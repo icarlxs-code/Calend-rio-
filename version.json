@@ -1,13 +1,12 @@
 {
-  "version": "2.78.0",
-  "build": "44reu2a7",
+  "version": "2.78.1",
+  "build": "bfogvwb3",
   "date": "2026-12-08",
   "min": "2.58.5",
-  "title": "O calendário ganha vida",
+  "title": "Cenários de festa e pegada da garrafa",
   "notes": [
-    "Cores e falas de Natal, virada do ano e Páscoa.",
-    "O Sininho comenta compromissos e antecipa feriados.",
-    "A garrafinha aparece à frente da palma."
+    "Paisagens e navegação acompanham as festas.",
+    "Os dedos envolvem a garrafa pelo lado de fora, com o polegar em oposição."
   ],
-  "builtAt": "2026-12-08T20:41:56.459Z"
+  "builtAt": "2026-12-08T21:04:26.604Z"
 }

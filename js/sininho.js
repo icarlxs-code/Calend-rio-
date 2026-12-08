@@ -1200,7 +1200,18 @@ class Rig {
       if (!peg.pg?.envolve) continue;
       c.save(); corpoT(); c.translate(peg.x + VIVO_OFS[0], peg.y + VIVO_OFS[1]); c.rotate(peg.angulo);
       c.save(); c.scale(1.32, 1.32); c.translate(-peg.pg.x, -peg.pg.y); peg.fn(c, tempoMao); c.restore();
-      dedosSegura(c, { w: peg.pg.w * 1.32, lado: lado === 'l' ? -1 : 1, borda: true });
+      // Na garrafa, os dedos vêm da borda externa e o polegar faz oposição por dentro.
+      c.scale(lado === 'r' ? 1 : -1, 1);
+      c.lineCap = 'round';
+      for (const [i, alcance] of [32, 38, 34, 25].entries()) {
+        const y = -21 + i * 15;
+        c.beginPath(); c.moveTo(51, y - 3); c.quadraticCurveTo(46, y + 6, 51 - alcance, y + 4);
+        c.strokeStyle = '#c65312'; c.lineWidth = 15; c.stroke();
+        c.strokeStyle = '#fa872f'; c.lineWidth = 11; c.stroke();
+      }
+      c.beginPath(); c.moveTo(-51, -8); c.quadraticCurveTo(-44, -24, -24, -28);
+      c.strokeStyle = '#cd5a16'; c.lineWidth = 21; c.stroke();
+      c.strokeStyle = '#ff923c'; c.lineWidth = 16; c.stroke();
       c.restore();
     }
     if (AC && AC.cab) { c.save(); corpoT(); AC.cab(c, this.t); c.restore(); }

@@ -1,1 +1,0 @@
-var r=Object.defineProperty;var n=(o,a)=>{for(var e in a)r(o,e,{get:a[e],enumerable:!0})};var d=["Cores e falas de Natal, virada do ano e P\xE1scoa.","O Sininho comenta compromissos e antecipa feriados.","A garrafinha aparece \xE0 frente da palma."];export{n as a,d as b};

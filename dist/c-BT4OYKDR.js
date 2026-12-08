@@ -1,0 +1,1 @@
+var s=Object.defineProperty;var d=(e,a)=>{for(var o in a)s(e,o,{get:a[o],enumerable:!0})};var n=["Paisagens e navega\xE7\xE3o acompanham as festas.","Os dedos envolvem a garrafa pelo lado de fora, com o polegar em oposi\xE7\xE3o."];export{d as a,n as b};
