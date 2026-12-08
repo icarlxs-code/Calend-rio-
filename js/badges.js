@@ -171,8 +171,12 @@ export const CATS = {
 const rarityAt = (i, n) => (n === 1 ? 'raro' : i / (n - 1) < 0.3 ? 'comum' : i / (n - 1) < 0.65 ? 'raro' : i / (n - 1) < 0.95 ? 'epico' : 'lendario');
 const BADGES = [];
 const add = (b) => BADGES.push({ hue: CATS[b.cat].hue, shape: CATS[b.cat].shape, ...b });
+/* cor de cada série na arte nova (o número do nível usa a mesma cor) */
+export const NOME_SERIE = { pont: 'Pontualidade', seq: 'Sequência', perf: 'Dias perfeitos', plan: 'Planejamento', cedo: 'Madrugada', noite: 'Coruja', fds: 'Fim de semana', pes: 'Autocuidado', bil: 'Bilhetes', men: 'Marcações', cli: 'Clientes', mes: 'Constância' };
+export const COR_SERIE = { pont: '#E5484D', seq: '#F76B15', perf: '#E8A400', plan: '#2F7BF5', cedo: '#1C9BD6', noite: '#7A4BE0', fds: '#E5468F', pes: '#2EAF5A', bil: '#12A594', men: '#0B8FD0', cli: '#A0642D', mes: '#4F46E5' };
 const series = (cat, key, metric, goals, names, icon, desc, extra = {}) => goals.forEach((goal, i) => add({
   id: `${key}${goal}`, cat, metric, goal, name: typeof names[i] === 'function' ? names[i] : () => names[i], icon: Array.isArray(icon) ? icon[i] : icon,
+  serie: key, cor: COR_SERIE[key], tier: i + 1, tiers: goals.length,
   desc: () => desc(goal), rarity: extra.rarity ? extra.rarity[i] : rarityAt(i, goals.length), ...(extra.hue ? { hue: extra.hue } : {}),
 }));
 const one = (cat, id, metric, goal, name, icon, desc, rarity = 'comum', extra = {}) => add({ id, cat, metric, goal, name: typeof name === 'function' ? name : () => name, icon, desc: () => desc, rarity, ...extra });
@@ -261,5 +265,17 @@ add({ id: 'vitalicio', cat: 'especial', metric: 'vip', goal: 1, name: () => 'Vit
 export { BADGES };
 export const badgeById = (id) => BADGES.find((b) => b.id === id);
 /* desenha um emblema da lista (metal pela raridade) */
-export const badgeSrc = (b) => `media/emblemas/${b.id}.webp`;
-export function badgeArt(b, size = 96, opts = {}) { return artImg(badgeSrc(b), size, { ...opts, rar: b.rarity }, b.name()); }
+/* arte "Triunfos": uma ilustração por série (o número do nível vai por cima, em CSS) e uma por emblema avulso */
+export const badgeSrc = (b) => (b.crestTier ? `media/emblemas/${b.id}.webp` : `media/triunfos/${b.serie || b.id}.webp`);
+const fmtN = (n) => (n >= 10000 ? `${Math.round(n / 1000)}mil` : String(n));
+/* emblemas que têm versão animada (WebP em loop feito a partir de vídeo): aparecem no detalhe e na comemoração */
+export const ANIMADOS = new Set([]);
+const animKey = (b) => (b.crestTier ? '' : b.serie || b.id);
+export const badgeAnimSrc = (b) => (ANIMADOS.has(animKey(b)) ? `media/triunfos/anim/${animKey(b)}.webp` : '');
+export function badgeArt(b, size = 96, opts = {}) {
+  const src = (opts.anim && !opts.locked && badgeAnimSrc(b)) || badgeSrc(b);
+  const h = artImg(src, size, { ...opts, rar: b.rarity }, b.name());
+  return b.serie && size >= 40 ? h.replace(/<\/span>$/, `<b class="bart__n" style="--c:${b.cor || b.hue}">${fmtN(b.goal)}</b></span>`) : h;
+}
+/* séries: todos os níveis de uma mesma conquista (ex.: Pontualidade 1 → 1000) */
+export const seriesOf = (key) => BADGES.filter((x) => x.serie === key);

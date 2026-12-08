@@ -1,13 +1,14 @@
 {
-  "version": "2.75.0",
-  "build": "g2ytxkci",
+  "version": "2.76.0",
+  "build": "674aj2p3",
   "date": "2026-12-08",
   "min": "2.58.5",
-  "title": "Organizar com cara nova",
+  "title": "Triunfos novos",
   "notes": [
-    "Aba Organizar com ícones 3D novos: dinheiro, remédios, hábitos, ciclo, notas e listas",
-    "Finanças em destaque e ferramentas arrumadas em grade",
-    "Início mais limpo: o recado do mascote fica dentro do cartão do tempo"
+    "Todos os triunfos com arte nova: o Lembra com uma expressão para cada conquista",
+    "Séries agrupadas num cartão só, com o número do nível por cima e os níveis no detalhe",
+    "Emblemas do mês: use o Lembra 10 dias no mês e ganhe o emblema daquele mês",
+    "Compartilhe qualquer conquista como story"
   ],
-  "builtAt": "2026-12-08T16:08:39.711Z"
+  "builtAt": "2026-12-08T18:13:34.979Z"
 }

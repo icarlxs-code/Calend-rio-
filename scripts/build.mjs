@@ -52,9 +52,8 @@ writeFileSync(idxPath, readFileSync(idxPath, 'utf8')
   .replace(/\/\*APP\*\/'[^']*'\/\*APP\*\//, `/*APP*/'./${entry}'/*APP*/`)
   .replace(/<!--PRELOAD-->[\s\S]*?<!--\/PRELOAD-->/, `<!--PRELOAD-->\n  ${preload}\n  <!--/PRELOAD-->`));
 
-/* a abertura (js/abertura.js e o que ela usa) e as letras também abrem sem internet */
-const ab = await build({ entryPoints: [resolve(root, 'js/abertura.js')], bundle: true, format: 'esm', write: false, metafile: true, logLevel: 'silent', outdir: resolve(root, '.x') });
-const abertura = Object.keys(ab.metafile.inputs).map((f) => relative(root, resolve(process.cwd(), f)).replace(/\\/g, '/')).filter((f) => /^(js|functions|config)/.test(f));
+/* a capa da abertura em vídeo e as letras também abrem sem internet (o vídeo em si o navegador guarda) */
+const abertura = ['media/abertura/a2.jpg', 'media/abertura/a5.jpg'];
 const fontes = readdirSync(resolve(root, 'media/fonts')).filter((f) => f.endsWith('.woff2')).map((f) => `media/fonts/${f}`);
 /* estilos menores (mesma ordem, mesmo conteúdo) */
 for (const c of ['app', 'arte', 'motion', 'marca', 'social', 'chama', 'clima']) { const r = await build({ stdin: { contents: readFileSync(resolve(root, `css/${c}.css`), 'utf8'), loader: 'css' }, minify: true, write: false, target: ['safari15'], legalComments: 'none', logLevel: 'error', bundle: false }); writeFileSync(resolve(root, `css/${c}.min.css`), r.outputFiles[0].text); }

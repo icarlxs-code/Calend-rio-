@@ -461,7 +461,7 @@ function show(it, done) {
   let medalHtml = '', kicker = '', title = '', sub = '', xp = 0, color = '#FFD60A';
   if (it.type === 'badge') {
     const r = RARITY[it.b.rarity];
-    medalHtml = badgeArt(it.b, 190); kicker = `Conquista ${r.fem} desbloqueada`; title = it.b.name(); sub = esc(it.b.desc()); xp = r.xp; color = r.color;
+    medalHtml = badgeArt(it.b, 190, { anim: true }); kicker = `Conquista ${r.fem} desbloqueada`; title = it.b.name(); sub = esc(it.b.desc()); xp = r.xp; color = r.color;
   } else if (it.type === 'level') {
     const t = tierOf(it.level), newTier = tierOf(it.from || 0).from !== t.from;
     medalHtml = crest(it.level, 190); kicker = 'Subiu de nível!'; title = `Nível ${it.level}`;

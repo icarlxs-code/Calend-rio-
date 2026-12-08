@@ -12,6 +12,7 @@ import { sininho, alive, act, vivo } from '../sininho.js';
 import { mascotOn } from '../mascote.js';
 import { meuStory, openViewer, comoPostar, refreshFeed } from '../stories.js';
 import { CONFIG } from '../../config.js';
+import { mesesDoAno, mesSrc, META_MES } from '../mensais.js';
 import { professionFor } from '../../functions/catalog.js';
 
 const fmt = (n) => Number(n || 0).toLocaleString('pt-BR');
@@ -23,7 +24,7 @@ export function openProfile() { return openEditProfile(); }
 
 export async function openProfilePage({ tab = '' } = {}) {
   const G = await import('../game.js');
-  const { BADGES, RARITY, badgeArt, crest, TIERS, CATS } = await import('../badges.js');
+  const { BADGES, RARITY, badgeArt, crest, TIERS, CATS, seriesOf, NOME_SERIE } = await import('../badges.js');
   let cur = tab, cat = 'todas';
   const html = () => {
     const me = store.member(store.me) || {};
@@ -35,12 +36,27 @@ export async function openProfilePage({ tab = '' } = {}) {
     const prof = store.profile || {};
     const ring = `conic-gradient(${L.tier.hue} ${Math.round(L.pct * 360)}deg, color-mix(in srgb, ${L.tier.hue} 18%, transparent) 0)`;
     const grid = () => {
-      const list = [...earned.map((b) => ({ b, p: { done: true, at: st.badges[b.id] } })), ...locked].filter((x) => cat === 'todas' || x.b.cat === cat);
-      return `<div class="pcats">${[['todas', 'Todas'], ...Object.entries(CATS).map(([k, v]) => [k, v.name])].map(([k, l]) => `<button class="pcats__b${cat === k ? ' is-on' : ''}" data-cat="${k}">${esc(l)}</button>`).join('')}</div>
-        <div class="bgrid">${list.map(({ b, p }) => `<button class="bgrid__it${p.done ? '' : ' is-locked'}" data-badge="${b.id}">
+      // como nos Triunfos: cada série vira um cartão só (mostra o nível mais alto já ganho e "3 de 8")
+      const vistos = new Set();
+      const list = [...earned.map((b) => ({ b, p: { done: true, at: st.badges[b.id] } })), ...locked].filter((x) => cat === 'todas' || x.b.cat === cat).flatMap((x) => {
+        if (!x.b.serie) return [x];
+        if (vistos.has(x.b.serie)) return [];
+        vistos.add(x.b.serie);
+        const tiers = seriesOf(x.b.serie), ganhos = tiers.filter((t) => st.badges[t.id]);
+        const top = ganhos[ganhos.length - 1];
+        return [top ? { b: top, p: { done: true, at: st.badges[top.id] }, serie: { n: ganhos.length, t: tiers.length } } : { b: tiers[0], p: G.progressOf(tiers[0]), serie: { n: 0, t: tiers.length } }];
+      });
+      const ano = new Date().getFullYear(), meses = mesesDoAno(G.diasAtivos().dias, ano);
+      const mensais = cat !== 'todas' ? '' : `<div class="pmes"><div class="pmes__h"><b>Emblemas de ${ano}</b><small>${meses.filter((m) => m.ok).length} de 12</small></div>
+        <div class="pmes__g">${meses.map((m) => `<button class="pmes__it${m.ok ? ' is-ok' : ''}${m.atual ? ' is-now' : ''}" data-mes="${m.i}" style="--c:${m.cor}">
+          <span class="pmes__img"><img src="${mesSrc(m.i)}" alt="" width="84" height="84" loading="lazy" decoding="async"></span>
+          <b>${m.nome}</b>${m.atual && !m.ok ? `<small>${m.dias}/${META_MES} dias</small>` : m.ok ? '<small>Conquistado</small>' : ''}
+        </button>`).join('')}</div></div>`;
+      return `${mensais}<div class="pcats">${[['todas', 'Todas'], ...Object.entries(CATS).map(([k, v]) => [k, v.name])].map(([k, l]) => `<button class="pcats__b${cat === k ? ' is-on' : ''}" data-cat="${k}">${esc(l)}</button>`).join('')}</div>
+        <div class="bgrid">${list.map(({ b, p, serie }) => `<button class="bgrid__it${p.done ? '' : ' is-locked'}" data-badge="${b.id}">
           <span class="b3d${p.done ? ' is-on' : ''}" style="--d:${(b.id.length * 37) % 50 / 10}s">${badgeArt(b, 84, { locked: !p.done })}</span>
-          <b>${esc(b.name())}</b>
-          ${p.done ? `<small>${RARITY[b.rarity].label}</small>` : `<span class="bgrid__p"><i style="width:${Math.round(p.pct * 100)}%"></i></span><small>${fmt(p.value)}/${fmt(p.goal)}</small>`}
+          <b>${esc(b.serie ? NOME_SERIE[b.serie] : b.name())}</b>
+          ${serie && serie.n ? `<small>${serie.n} de ${serie.t}</small>` : p.done ? `<small>${RARITY[b.rarity].label}</small>` : `<span class="bgrid__p"><i style="width:${Math.round(p.pct * 100)}%"></i></span><small>${fmt(p.value)}/${fmt(p.goal)}</small>`}
         </button>`).join('')}</div>`;
     };
     const levels = () => {
@@ -144,6 +160,7 @@ export async function openProfilePage({ tab = '' } = {}) {
         if (one) act(one.querySelector('[data-snh]'), one.dataset.g);
       }, 2600);
       el.addEventListener('click', (ev) => { if (ev.target.closest('[data-replay-streak]')) import('../streak.js').then((m) => m.showStreak(Math.max(1, G.offensive().days))); });
+      el.querySelectorAll('[data-mes]').forEach((b) => (b.onclick = () => mesDetail(Number(b.dataset.mes), G)));
       el.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { cur = b.dataset.tab; a.set(html()); setTimeout(() => el.querySelector('.pf2__tabs')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }));
       if (cur) setTimeout(() => el.querySelector('.pf2__tabs')?.scrollIntoView({ block: 'start' }), 80);
       el.querySelectorAll('[data-cat]').forEach((b) => (b.onclick = () => { cat = b.dataset.cat; a.set(html()); }));
@@ -164,26 +181,68 @@ export async function openProfilePage({ tab = '' } = {}) {
   return api;
 }
 
+/* ---------- emblema do mês ---------- */
+function mesDetail(i, G) {
+  const ano = new Date().getFullYear(), m = mesesDoAno(G.diasAtivos().dias, ano)[i];
+  const txt = m.ok ? `Você usou o Lembra em ${m.dias} dias de ${m.nome.toLowerCase()}.` : m.futuro ? `Use o Lembra em ${META_MES} dias de ${m.nome.toLowerCase()} para ganhar.` : m.atual ? `Faltam ${META_MES - m.dias} ${META_MES - m.dias === 1 ? 'dia' : 'dias'} usando o Lembra este mês.` : `Precisava de ${META_MES} dias usando o Lembra em ${m.nome.toLowerCase()}. Ficou em ${m.dias}.`;
+  openSheet({
+    className: 'sheet--bdg',
+    html: `${sheetHead('')}<div class="bdet" style="--c:${m.cor}">
+      <div class="bdet__stage"><div class="bdet__medal"><span class="pmes__big${m.ok ? '' : ' is-off'}"><img src="${mesSrc(i)}" alt="" width="210" height="210"></span></div><div class="bdet__shadow"></div></div>
+      <span class="bdet__rar" style="--rc:${m.cor}">Emblema do mês · ${ano}</span>
+      <h2>${esc(m.nome)}: ${esc(m.tema)}</h2><p>${esc(txt)}</p>
+      ${m.ok ? `<button class="btn btn--primary bdet__share" data-share>${icon('share', 16)} Compartilhar no story</button>`
+        : `<div class="bdet__prog"><span><i style="width:${Math.round(Math.min(1, m.dias / META_MES) * 100)}%"></i></span><small>${m.dias} de ${META_MES} dias</small></div>`}
+    </div>`,
+    onMount: (x) => {
+      const sh = x.el.querySelector('[data-share]');
+      if (sh) sh.onclick = async () => { sh.disabled = true; const me = store.member(store.me) || {}; const { compartilhaEmblema } = await import('../cartao-emblema.js'); await compartilhaEmblema({ src: mesSrc(i), cor: m.cor, titulo: `${m.nome} ${ano}`, sub: m.tema, nome: (me.name || '').split(' ')[0] }, toast); sh.disabled = false; };
+    },
+  });
+}
+
 /* ---------- detalhes de um emblema: dá para girar a medalha com o dedo ---------- */
 export async function badgeDetail(id) {
   const G = await import('../game.js');
-  const { badgeById, badgeArt, RARITY, CATS } = await import('../badges.js');
-  const b = badgeById(id);
+  const { badgeById, badgeArt, badgeSrc, RARITY, CATS, seriesOf, NOME_SERIE } = await import('../badges.js');
+  let b = badgeById(id);
   if (!b) return;
-  const p = G.progressOf(b), r = RARITY[b.rarity];
-  const a = openSheet({
-    className: 'sheet--bdg',
-    html: `${sheetHead('')}
-      <div class="bdet">
-        <div class="bdet__stage" data-tilt><div class="bdet__medal">${badgeArt(b, 210, { locked: !p.done })}</div><div class="bdet__shadow"></div></div>
-        <span class="bdet__rar" style="--rc:${r.color}">${esc(r.label)} · ${esc(CATS[b.cat].name)}</span>
+  const tiers = b.serie ? seriesOf(b.serie) : [b];
+  const corpo = () => {
+    const p = G.progressOf(b), r = RARITY[b.rarity], cor = b.cor || b.hue;
+    const fila = tiers.length > 1 ? `<div class="bdet__tiers" role="tablist">${tiers.map((t) => {
+      const ok = G.progressOf(t).done;
+      return `<button class="bdet__tier${ok ? ' is-ok' : ''}${t.id === b.id ? ' is-sel' : ''}" style="--c:${cor}" data-tier="${t.id}" aria-label="${esc(t.name())}"><span>${t.goal >= 10000 ? Math.round(t.goal / 1000) + 'mil' : t.goal}</span></button>`;
+    }).join('')}</div>` : '';
+    return `<div class="bdet" style="--c:${cor}">
+        <div class="bdet__stage" data-tilt><div class="bdet__medal">${badgeArt(b, 210, { locked: !p.done, anim: true })}</div><div class="bdet__shadow"></div></div>
+        ${fila}
+        <span class="bdet__rar" style="--rc:${r.color}">${esc(r.label)} · ${esc(b.serie ? NOME_SERIE[b.serie] : CATS[b.cat].name)}</span>
         <h2>${esc(b.name())}</h2>
         <p>${esc(b.desc())}</p>
-        ${p.done ? `<p class="bdet__when">${icon('check', 14)} Conquistado em ${esc(dt(p.at))} · +${r.xp} XP</p>`
+        ${p.done ? `<p class="bdet__when">${icon('check', 14)} Conquistado em ${esc(dt(p.at))} · +${r.xp} XP</p>
+          <button class="btn btn--primary bdet__share" data-share>${icon('share', 16)} Compartilhar no story</button>`
           : `<div class="bdet__prog"><span><i style="width:${Math.round(p.pct * 100)}%"></i></span><small>${fmt(p.value)} de ${fmt(p.goal)} · vale +${r.xp} XP</small></div>`}
         <p class="fhelp">Arraste a medalha para girar.</p>
-      </div>`,
-    onMount: (x) => tilt(x.el.querySelector('[data-tilt]')),
+      </div>`;
+  };
+  const liga = (el) => {
+    const box = el.querySelector('[data-bdet]');
+    tilt(box.querySelector('[data-tilt]'));
+    box.querySelectorAll('[data-tier]').forEach((x) => { x.onclick = () => { b = badgeById(x.dataset.tier); box.innerHTML = corpo(); liga(el); }; });
+    const sh = box.querySelector('[data-share]');
+    if (sh) sh.onclick = async () => {
+      sh.disabled = true;
+      const me = store.member(store.me) || {};
+      const { compartilhaEmblema } = await import('../cartao-emblema.js');
+      await compartilhaEmblema({ src: badgeSrc(b), cor: b.cor || b.hue, numero: b.serie ? String(b.goal) : '', titulo: b.name(), sub: b.desc(), nome: (me.name || '').split(' ')[0] }, toast);
+      sh.disabled = false;
+    };
+  };
+  const a = openSheet({
+    className: 'sheet--bdg',
+    html: `${sheetHead('')}<div data-bdet>${corpo()}</div>`,
+    onMount: (x) => liga(x.el),
   });
   return a;
 }
