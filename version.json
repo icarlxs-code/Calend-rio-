@@ -1,14 +1,13 @@
 {
-  "version": "2.78.0",
-  "build": "quodiwov",
+  "version": "2.78.2",
+  "build": "b46jhs7j",
   "date": "2026-12-08",
   "min": "2.58.5",
   "title": "Abertura nova",
   "notes": [
     "Abertura nova e minimalista: o Lembra pequenininho no centro com o nome embaixo (duas versões que se revezam)",
-    "No seu aniversário o Lembra fica de chapéu de festa no canto: toca nele pra ganhar confete e um recado novo 🎂",
-    "A abertura em vídeo agora aparece no iPhone e também no modo Pessoal",
-    "No dia do seu aniversário o Lembra abre o app com um vídeo de parabéns só pra você 🎂"
+    "Paisagens e navegação acompanham as festas.",
+    "Os dedos envolvem a garrafa pelo lado de fora, com o polegar em oposição."
   ],
-  "builtAt": "2026-12-08T21:05:02.547Z"
+  "builtAt": "2026-12-08T21:05:31.742Z"
 }

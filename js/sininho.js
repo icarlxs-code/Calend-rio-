@@ -1175,7 +1175,7 @@ class Rig {
     if (AC && AC.atras) { c.save(); corpoT(); AC.atras(c, this.t); c.restore(); }
     for (const lado of ['l', 'r']) {
       const peg = VIVO_WEBGL ? presos[lado] : pegas[lado];
-      if (!peg || lado === original) continue;
+      if (!peg || lado === original || peg.pg?.envolve) continue;
       const fn = AC.mao[lado], Pg = pegaDe(fn);
       const [x, y] = VIVO_WEBGL ? [peg.x, peg.y] : ancora(lado);
       c.save(); corpoT(); c.translate(x + VIVO_OFS[0], y + VIVO_OFS[1]); c.rotate(peg.angulo);
@@ -1195,6 +1195,25 @@ class Rig {
       c.restore();
     } };
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(VIVO_CV, 0, 0);
+    // A garrafa passa diante da palma; os dedos fecham sobre o cilindro.
+    for (const [lado, peg] of Object.entries(presos)) {
+      if (!peg.pg?.envolve) continue;
+      c.save(); corpoT(); c.translate(peg.x + VIVO_OFS[0], peg.y + VIVO_OFS[1]); c.rotate(peg.angulo);
+      c.save(); c.scale(1.32, 1.32); c.translate(-peg.pg.x, -peg.pg.y); peg.fn(c, tempoMao); c.restore();
+      // Na garrafa, os dedos vêm da borda externa e o polegar faz oposição por dentro.
+      c.scale(lado === 'r' ? 1 : -1, 1);
+      c.lineCap = 'round';
+      for (const [i, alcance] of [32, 38, 34, 25].entries()) {
+        const y = -21 + i * 15;
+        c.beginPath(); c.moveTo(51, y - 3); c.quadraticCurveTo(46, y + 6, 51 - alcance, y + 4);
+        c.strokeStyle = '#c65312'; c.lineWidth = 15; c.stroke();
+        c.strokeStyle = '#fa872f'; c.lineWidth = 11; c.stroke();
+      }
+      c.beginPath(); c.moveTo(-51, -8); c.quadraticCurveTo(-44, -24, -24, -28);
+      c.strokeStyle = '#cd5a16'; c.lineWidth = 21; c.stroke();
+      c.strokeStyle = '#ff923c'; c.lineWidth = 16; c.stroke();
+      c.restore();
+    }
     if (AC && AC.cab) { c.save(); corpoT(); AC.cab(c, this.t); c.restore(); }
     if (AC && AC.ros) { c.save(); corpoT(); AC.ros(c, this.t); c.restore(); }
     if (AC?.oculosSol) {

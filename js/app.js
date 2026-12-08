@@ -1,3 +1,10 @@
+import { ocasiao } from './ocasioes.js';
+function atualizaTemaDoDia() {
+  document.documentElement.dataset.ocasiao = ocasiao().tema;
+}
+atualizaTemaDoDia();
+document.addEventListener('visibilitychange', atualizaTemaDoDia);
+setInterval(atualizaTemaDoDia, 60000);
 /* Inicialização, navegação e ações globais */
 import { avisaApagado, openLixeira } from './lixeira.js';
 import { decoraAjustes } from './views/aj2.js';
@@ -1113,6 +1120,7 @@ function showLogin(errMsg = '') {
       <p class="login__pe">${icon('lock', 14)} Seus dados são só seus.${isStandalone() ? '' : ` <button type="button" data-installguide>${icon('download', 15)} Instalar o app</button>`}</p>
     </form></div>
   </div>`;
+  window.__comeco?.avisoDados();
   showLogin.ja = true;
   const f = root.querySelector('[data-login]');
   /* o Lembra recebe, reage a cada campo e explica os erros */
@@ -1120,7 +1128,7 @@ function showLogin(errMsg = '') {
   aquece3d(['acena', 'aponta', 'segredo', 'joia', 'festa', 'triste', 'pensa', 'amor']);
   const diz = (t, pose) => { if (!bal || bal._u === t) return; bal._u = t; pose3d(bon, pose); say(null, t, { bubble: bal, speed: 18 }); };
   if (msg) { const p0 = { triste: 'triste', desconfiado: 'pensa', acena: 'acena', feliz: 'joia' }; import('./guia.js').then(({ falaDoErro }) => { const l = falaDoErro(msg); setTimeout(() => diz(l.t, p0[l.m] || 'pensa'), 200); import('./sfx.js').then((m) => m.ui('erro')); }).catch(() => {}); }
-  else setTimeout(() => diz(signupMode ? 'Oi! Eu sou o Lembra. Você vive, eu lembro 🔔' : 'Voltou! Eu já tava com saudade 🧡', 'acena'), 520);
+  else setTimeout(() => diz((ocasiao().tema && ocasiao().fala) || (signupMode ? 'Oi! Eu sou o Lembra. Você vive, eu lembro 🔔' : 'Voltou! Eu já tava com saudade 🧡'), 'acena'), 520);
   const senhaBoa = (v) => [v.length >= 8, /[A-Za-zÀ-ÿ]/.test(v), /\d/.test(v)];
   const escuta = (c, ev, fn) => { const i = f.elements[c]; if (i) i.addEventListener(ev, () => fn(i)); };
   escuta('name', 'focus', () => diz('Como eu te chamo?', 'aponta'));
@@ -1137,6 +1145,7 @@ function showLogin(errMsg = '') {
   if (fx) fx.onclick = () => { loginEmail = loginTypo; loginTypo = ''; loginName = tidyName(f.name?.value || loginName); loginPass = f.pass.value; loginConsent = !!f.consent?.checked; showLogin(); };
   root.querySelector('[data-eye]').onclick = () => {
     f.pass.type = f.pass.type === 'password' ? 'text' : 'password';
+    root.querySelector('[data-eye]').setAttribute('aria-label', f.pass.type === 'text' ? 'Ocultar senha' : 'Mostrar senha');
     diz(f.pass.type === 'text' ? 'Opa, espiei só um pouquinho 👀' : 'Olhos fechados de novo! 🙈', f.pass.type === 'text' ? 'pensa' : 'segredo');
   };
   f.onsubmit = async (ev) => {
@@ -1314,7 +1323,7 @@ async function showNewPassword(code) {
         <button class="btn btn--primary btn--block" data-go>Salvar senha nova e entrar</button>
       </form></div>`;
     const f = root.querySelector('[data-newpass]');
-    root.querySelector('[data-eye]').onclick = () => { const t = f.pass.type === 'password' ? 'text' : 'password'; f.pass.type = t; f.pass2.type = t; };
+    root.querySelector('[data-eye]').onclick = () => { const t = f.pass.type === 'password' ? 'text' : 'password'; f.pass.type = t; f.pass2.type = t; root.querySelector('[data-eye]').setAttribute('aria-label', t === 'text' ? 'Ocultar senhas' : 'Mostrar senhas'); };
     f.onsubmit = async (ev) => {
       ev.preventDefault();
       const pass = f.pass.value;
@@ -1603,7 +1612,7 @@ function startApp() {
   // avisos já liberados neste celular: o aparelho passa a avisar a conta que entrou (também conta nova)
   if (store.mode === 'cloud' && push.permission() === 'granted') { push.register().catch(() => {}); setTimeout(() => push.register().catch(() => {}), 20000); setTimeout(() => push.register().catch(() => {}), 90000); }
   // a inscrição do iPhone pode vencer sem aviso: recadastra ao voltar para o app (no máximo a cada 6 h) e quando o service worker pedir
-  { const renova = (forca) => { try { const k = 'lembra.push-renovado', t = Number(localStorage.getItem(k)) || 0; if (!forca && Date.now() - t < 6 * 3600e3) return; if (store.mode !== 'cloud' || push.permission() !== 'granted') return; localStorage.setItem(k, String(Date.now())); push.register().catch(() => {}); } catch { /* ok */ } };
+  { const renova = (forca) => { try { const k = 'lembra.push-renovado', t = Number(localStorage.getItem(k)) || 0; if (!forca && Date.now() - t < 6 * 3600e3) return; if (store.mode !== 'cloud' || push.permission() !== 'granted') return; push.register().then((result) => { if (result.ok) localStorage.setItem(k, String(Date.now())); }).catch(() => {}); } catch { /* ok */ } };
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') renova(false); });
     navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.t === 'push-renovar') renova(true); }); }
   setTimeout(() => openDeepLink(), 300);

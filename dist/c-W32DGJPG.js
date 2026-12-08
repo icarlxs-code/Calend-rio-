@@ -1,0 +1,1 @@
+var s=Object.defineProperty;var n=(o,e)=>{for(var a in e)s(o,a,{get:e[a],enumerable:!0})};var v=["Abertura nova e minimalista: o Lembra pequenininho no centro com o nome embaixo (duas vers\xF5es que se revezam)","Paisagens e navega\xE7\xE3o acompanham as festas.","Os dedos envolvem a garrafa pelo lado de fora, com o polegar em oposi\xE7\xE3o."];export{n as a,v as b};

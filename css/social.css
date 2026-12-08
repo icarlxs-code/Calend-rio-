@@ -401,3 +401,4 @@ body.has-unica { overflow: hidden; }
 .pfin__vazio { display: flex; flex-direction: column; gap: 4px; padding: 24px 12px; text-align: center; border-radius: 16px; background: var(--surface); border: 1px dashed var(--line); }
 .pfin__vazio small { color: var(--text-2); }
 .pfin__cfg { margin-top: 18px; }
+.login__folha > .avdados { position: static; margin: 18px auto 0; max-width: 100%; box-shadow: none; }

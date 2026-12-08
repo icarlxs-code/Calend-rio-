@@ -62,6 +62,7 @@ export function celebra() {
    e oferece rever o vídeo */
 let fala = 0;
 function confete(x, y) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const C = ['#FF7A1A', '#FFD23F', '#FF4F8B', '#3DB8FF', '#7BE04B', '#B07CFF'];
   for (let i = 0; i < 26; i++) {
     const c = document.createElement('i'); c.className = 'niver-conf';

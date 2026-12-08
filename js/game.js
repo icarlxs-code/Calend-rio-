@@ -306,7 +306,7 @@ export function onEvent(prev, item) {
     if (S.d.created <= CAPS.createCount) S.c.created = (S.c.created || 0) + 1;
     if (S.d.created <= CAPS.createXp) gain(XP.create, 'compromisso marcado', { fly: false });
     settle();
-    import('./mascote.js').then((M) => M.react('created')).catch(() => {});
+    import('./mascote.js').then((M) => M.react('created', { titulo: item.title })).catch(() => {});
   }
   if (item.status === 'feito' && prev?.status !== 'feito' && mineEv(item) && item.time) aprende(item.type, (Date.now() - dueOf(item.date, item.time)) / 60e3 - (Number(item.duration) || 0));
   if (item.status === 'feito' && prev?.status !== 'feito' && mineEv(item)) completed({ key: `e:${item.id}`, due: dueOf(item.date, item.time), createdAt: item.createdAt || 0, titulo: item.title || '', hasTime: /^\d{2}:\d{2}$/.test(item.time || '') });
@@ -314,6 +314,9 @@ export function onEvent(prev, item) {
 /* Pessoal: concluiu um lembrete (ou um dia de um lembrete que repete) */
 export function onPersonal(before, after) {
   if (!after) return;
+  if (!before && after.title && !after.done && after.date >= todayKey()) {
+    import('./mascote.js').then(M => M.react('created', { titulo: after.title, filme: after.ingresso?.filme })).catch(() => {});
+  }
   try { retro.aoPessoal(before, after); } catch { /* ok */ }
   if (!after.repeat || after.repeat === 'none') {
     if (after.done && !before?.done) completed({ key: `p:${after.id}`, due: dueOf(after.date, after.time), createdAt: after.createdAt || 0, kind: 'personal', titulo: after.title || '' });

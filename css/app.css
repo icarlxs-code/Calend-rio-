@@ -5644,3 +5644,26 @@ html.intro-done .view { animation: introEntra .9s cubic-bezier(.2, .8, .2, 1) bo
 .niver-conf { position: fixed; z-index: 902; width: 8px; height: 5px; border-radius: 1px; pointer-events: none; animation: niverConf 1s cubic-bezier(.15, .7, .3, 1) forwards; }
 @keyframes niverConf { to { transform: translate(var(--dx), calc(var(--dy) + 120px)) rotate(var(--rz)); opacity: 0; } }
 body:has(.sheet-wrap.is-open) .niver-selo, body:has(.sheet-wrap.is-open) .niver-bal { opacity: 0; pointer-events: none; transition: opacity .2s; }
+
+/* A cor de ocasião entra nos controles de ação. Alertas mantêm suas cores semânticas. */
+:root[data-ocasiao="natal"] { --ocasiao-cor: #a62437; --ocasiao-enfeite: "❄"; }
+:root[data-ocasiao="virada"] { --ocasiao-cor: #5c478c; --ocasiao-enfeite: "✦"; }
+:root[data-ocasiao="pascoa"] { --ocasiao-cor: #81482f; --ocasiao-enfeite: "🥚"; }
+:root[data-ocasiao]:not([data-ocasiao=""]) .btn--primary { background: var(--ocasiao-cor); color: white; }
+:root[data-ocasiao]:not([data-ocasiao=""]) .snhbud__fig::after {
+  content: var(--ocasiao-enfeite); position: absolute; inset: 7% 0 auto auto;
+  color: var(--ocasiao-cor); font-size: 1.25rem; pointer-events: none;
+}
+:root[data-ocasiao="natal"] .login__folha, :root[data-ocasiao="virada"] .login__folha, :root[data-ocasiao="pascoa"] .login__folha {
+  border-top: 3px solid var(--ocasiao-cor);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-ocasiao="natal"] .snhbud__fig::after { animation: floco-do-sino 4s ease-out 2; }
+  @keyframes floco-do-sino { from { opacity: 0; transform: translate(-8px,-10px); } 40% { opacity: 1; } to { transform: translateY(10px); } }
+}
+:root[data-ocasiao="natal"] .snhbud__fig::before {
+  content: ""; position: absolute; z-index: 1; pointer-events: none;
+  width: 38%; height: 29%; top: 4%; left: 32%; transform: rotate(-9deg);
+  background: radial-gradient(circle at 86% 40%, ivory 0 9%, transparent 11%), linear-gradient(to top, ivory 0 21%, #c33443 23% 100%);
+  clip-path: polygon(0 100%, 9% 56%, 37% 9%, 57% 0, 77% 13%, 97% 40%, 92% 57%, 78% 60%, 70% 43%, 76% 99%);
+}

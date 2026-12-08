@@ -12,7 +12,8 @@ export function cena(tempo = momento()) {
 /* O Lembra em 2D, na direção de arte oficial, desenhado e animado no canvas (o motor gráfico do aparelho):
    braço, olhos, boca e corpo se mexem quadro a quadro, a 60 fps, como um vídeo, mas sem vídeo.
    Cada "pose" vira uma expressão e um gesto de verdade (acenar, apontar, pular, pensar…). */
-import { sininho, alive, setMood, act } from './sininho.js';
+import { PECA, cachecol } from './roupas.js';
+import { sininho, alive, setMood, act, veste } from './sininho.js';
 const POSE = {
   acena: ['acena', 'tchau'], aponta: ['feliz', 'aponta'], segredo: ['desconfiado', 'maoBoca'], joia: ['feliz', 'sim'],
   festa: ['comemora', 'pulo'], triste: ['triste', null], pensa: ['calmo', 'pensa'], amor: ['amor', 'pop'],
@@ -26,7 +27,10 @@ const fazPose = (el, pose) => {
 let agendado = false;
 const monta = () => {
   if (agendado) return; agendado = true;
-  requestAnimationFrame(() => { agendado = false; alive(); document.querySelectorAll('.c3d[data-novo]').forEach((el) => { el.removeAttribute('data-novo'); fazPose(el, el.dataset.c3d); }); });
+  requestAnimationFrame(() => { agendado = false; alive(); document.querySelectorAll('.c3d[data-novo]').forEach((el) => { el.removeAttribute('data-novo'); fazPose(el, el.dataset.c3d);
+    if (document.documentElement.dataset.ocasiao === 'natal') {
+      veste(el.querySelector('[data-snh]'), { cab: (c,t) => PECA.CAB.gorro(c,t,true), ros: cachecol(['#246749','#fbebc9']) });
+    } }); });
 };
 export const boneco3d = (pose = 'acena', tam = 180, cls = '') => { monta(); return `<span class="c3d c2d ${cls}" style="--s:${tam}px" data-c3d="${pose}" data-novo><i class="c3d__sombra"></i>${sininho((POSE[pose] || ['feliz'])[0], { size: Math.round(tam * 0.8) })}</span>`; };
 export function pose3d(el, pose) {

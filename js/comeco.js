@@ -73,11 +73,16 @@ export async function respondeEnquete(v) {
 /* ---------- o que fica neste aparelho (primeira visita) ---------- */
 export function avisoDados() {
   try { if (localStorage.getItem('lembra.dados')) return; } catch { return; }
-  if (document.querySelector('.avdados')) return;
+  const folha = document.querySelector('.login__folha');
+  const existente = document.querySelector('.avdados');
+  if (existente) {
+    if (folha && existente.parentNode !== folha) folha.append(existente);
+    return;
+  }
   const w = document.createElement('div'); w.className = 'avdados'; w.setAttribute('role', 'region'); w.setAttribute('aria-label', 'Dados neste aparelho');
   w.innerHTML = '<p>Guardamos seu login e suas preferências neste aparelho. Sem cookies de publicidade. <a href="privacidade/" target="_blank" rel="noopener">Privacidade</a></p><button>Entendi</button>';
   w.querySelector('button').onclick = () => { try { localStorage.setItem('lembra.dados', '1'); } catch { /* ok */ } w.remove(); };
-  document.body.appendChild(w);
+  (folha || document.body).appendChild(w);
 }
 
 /* ---------- idade: só quando a pessoa entra na parte social ---------- */
