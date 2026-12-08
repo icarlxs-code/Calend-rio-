@@ -1,10 +1,10 @@
 import { atlasMaos, POSES_MAO } from './maos.js';
-/* O LEMBRA VIVO — desenhado por matemática, em tempo real (WebGL)
+/* O LEMBRA VIVO — reinterpretado a partir do Sininho aprovado, em tempo real (WebGL)
    Nada de recortes colados: o personagem é UMA forma só, calculada pixel a pixel na placa de vídeo.
-   - corpo: a silhueta oficial do sino, guardada como campo de distância (só a forma; tools/gera-sdf.py);
+   - corpo: a silhueta simétrica da arte aprovada, em um campo de distância (assets/mascot/vivo/gera-premium.py);
    - braços: tubos macios que NASCEM de dentro do corpo (união suave: o ombro vira parte do sino, sem emenda);
-   - mãos: palma + 4 dedos + polegar (cada dedo é um osso: abre, fecha, aponta, joinha), polegar sempre
-     virado para o corpo e a palma para dentro, como gente;
+   - mãos: poses do atlas articuladas pelo punho; em acessórios, palma e gomos com volume fecham sobre a haste.
+     Os dedos e o objeto compartilham o mesmo ponto do punho, sem escorregar durante a pose;
    - pernas e pés: saem de dentro da boca escura do sino;
    - rosto: olhos, pupilas com brilho, pálpebras, sobrancelhas e boca — tudo vetor, nas medidas da arte oficial;
    - luz: a mesma luz do mascote (realce em cima à esquerda, sombra embaixo/direita) + volume nas bordas.
@@ -28,25 +28,29 @@ uniform vec2 uSL, uEL, uWL, uSR, uER, uWR; uniform vec4 uHL, uHR;      // mãos:
 uniform vec2 uKL, uAL, uKR, uAR; uniform vec2 uFL, uFR;                  // pernas: quadril, tornozelo; pés: giro, ergue
 uniform vec2 uFace, uPup; uniform vec4 uLid; uniform vec4 uSob; uniform vec4 uBoca; uniform float uLingua;
 uniform float uBadalo, uChaoY, uChaoA;
+uniform vec4 uExpressao; // pupila (escala), tipo de olho, boca especial, relógio
+uniform vec4 uPupLR;     // deslocamentos independentes L/R (ex.: zonzo)
+uniform vec4 uContato;   // corado, lágrima, pressão da bochecha esquerda/direita
+uniform vec4 uFisica;    // curva do tronco, pega firme L/R, roupa cobrindo braços
+uniform vec2 uGripAngle; // ângulo real da haste, calculado junto com o acessório
 uniform sampler2D uMaos; uniform vec4 uML, uMR;   // mãos desenhadas: pose A, pose B, mistura, escala
 
-const vec3 PELE = vec3(252., 106., 18.) / 255.;
-const vec3 PE = vec3(240., 76., 0.) / 255.;
-const vec3 TINTA = vec3(46., 35., 31.) / 255.;
-const vec3 SOB = vec3(55., 38., 30.) / 255.;
-const vec3 BOCA_IN = vec3(149., 28., 24.) / 255.;
-const vec3 BOCA_TOPO = vec3(128., 22., 18.) / 255.;
-const vec3 LINGUA = vec3(234., 70., 62.) / 255.;
-const vec3 OCO = vec3(205., 49., 0.) / 255.;
-const vec3 BEIRA = vec3(232., 84., 10.) / 255.;
+const vec3 PELE = vec3(255., 112., 19.) / 255.;
+const vec3 PE = vec3(248., 86., 5.) / 255.;
+const vec3 TINTA = vec3(50., 36., 26.) / 255.;
+const vec3 SOB = vec3(56., 35., 22.) / 255.;
+const vec3 BOCA_IN = vec3(169., 29., 24.) / 255.;
+const vec3 BOCA_TOPO = vec3(140., 19., 19.) / 255.;
+const vec3 LINGUA = vec3(238., 63., 57.) / 255.;
+const vec3 OCO = vec3(193., 49., 4.) / 255.;
 
 float smin(float a, float b, float k) { float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * 0.25; }
-float tubo(vec2 p, vec2 a, vec2 b, float ra, float rb) { vec2 pa = p - a, ba = b - a; float t = clamp(dot(pa, ba) / dot(ba, ba), 0., 1.); return length(pa - ba * t) - mix(ra, rb, t); }
-float elipse(vec2 p, vec2 r) { float k0 = length(p / r), k1 = length(p / (r * r)); return k0 * (k0 - 1.) / max(k1, 1e-4); }
+float tubo(vec2 p, vec2 a, vec2 b, float ra, float rb) { vec2 pa = p - a, ba = b - a; float t = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-4), 0., 1.); return length(pa - ba * t) - mix(ra, rb, t); }
+float elipse(vec2 p, vec2 r) { float k0 = length(p / r), k1 = length(p / (r * r)); return k0 < 0.0001 ? -min(r.x, r.y) : k0 * (k0 - 1.) / max(k1, 1e-4); }
 vec2 gira(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x + s * p.y, -s * p.x + c * p.y); }
 float curva(vec2 p, vec2 a, vec2 c, vec2 b, float r) {              // traço numa curva (Bézier quadrática)
-  float d = 1e5; vec2 q0 = a;
-  for (int i = 1; i <= 8; i++) { float t = float(i) / 8.; vec2 q1 = mix(mix(a, c, t), mix(c, b, t), t); vec2 pa = p - q0, ba = q1 - q0; float h = clamp(dot(pa, ba) / dot(ba, ba), 0., 1.); d = min(d, length(pa - ba * h)); q0 = q1; }
+  float d = 4096.; vec2 q0 = a;
+  for (int i = 1; i <= 8; i++) { float t = float(i) / 8.; vec2 q1 = mix(mix(a, c, t), mix(c, b, t), t); vec2 pa = p - q0, ba = q1 - q0; float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-4), 0., 1.); d = min(d, length(pa - ba * h)); q0 = q1; }
   return d - r;
 }
 float cob(float d) { return clamp(0.5 - d / uPx, 0., 1.); }                 // cobertura com borda lisa (1 px)
@@ -55,123 +59,92 @@ vec4 sobre(vec4 baixo, vec3 c, float a) { return vec4(c * a + baixo.rgb * (1. - 
 float corpoD(vec2 p) {
   vec2 uv = ((p + 96.) * 0.5 + 0.5) / 512.;
   if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) return 200.;
-  vec4 t = texture2D(uSdf, uv); return (t.r * 255. * 256. + t.g * 255.) / 65535. * 512. - 256.;
+  vec4 t = texture2D(uSdf, uv); return 512. * (t.r * (256. / 257.) + t.g * (1. / 257.)) - 256.;
 }
-/* a luz do mascote (a mesma de sininho.js › pintaLuz 'corpo'), em função da posição */
+/* Luz de estúdio fosca da referência: dourado no topo, laranja no centro e
+   sombra quente nas laterais. Sem contraste preto ou emenda nas raízes. */
 vec3 luzCorpo(vec2 p) {
-  float W = 772., H = 816.; vec3 c = PELE; float a;
-  a = clamp((p.x / W - 0.55) / 0.45, 0., 1.) * 0.26; c = mix(c, vec3(140., 36., 0.) / 255., a);
-  float v = (p.y - 0.62 * H) / (0.38 * H); a = v < 0. ? 0. : (v < 0.75 ? v / 0.75 * 0.20 : 0.20 + (v - 0.75) / 0.25 * 0.10); c = mix(c, vec3(115., 26., 0.) / 255., clamp(a, 0., 0.3));
-  a = 0.30 * clamp(1. - length(p - vec2(0.33 * W, 0.30 * H)) / (0.48 * W), 0., 1.); c = mix(c, vec3(255., 236., 200.) / 255., a);
-  a = 0.22 * clamp(1. - length(p - vec2(0.30 * W, 0.20 * H)) / (0.13 * W), 0., 1.); c = mix(c, vec3(255., 250., 235.) / 255., a);
-  a = 0.16 * clamp(1. - length(p - vec2(1.02 * W, 0.52 * H)) / (0.30 * W), 0., 1.); c = mix(c, vec3(255., 180., 110.) / 255., a);
-  a = 0.14 * clamp(1. - length(p - vec2(0.5 * W, 0.17 * H)) / (0.16 * W), 0., 1.); c = mix(c, vec3(120., 30., 0.) / 255., a);
+  vec2 uv = p / vec2(768., 757.);
+  float v = smoothstep(.08, .83, uv.y);
+  vec3 c = mix(vec3(1., .523, .149), PELE, v);
+  float eixo = clamp(abs(uv.x - .46) * 2., 0., 1.);
+  c *= vec3(1., 1. - eixo * .042, 1. - eixo * .080);
+  vec2 f = (p - vec2(250., 215.)) / vec2(345., 490.);
+  c = mix(c, vec3(1., .582, .196), exp(-2.4 * dot(f,f)) * .28);
+  c = mix(c, vec3(.956, .350, .057), smoothstep(480., 780., p.y) * .25);
+  c = mix(c, vec3(1., .513, .110), exp(-4.2 * dot(uv - vec2(.53,.70), uv - vec2(.53,.70))) * .11);
   return c * uLuz.rgb;
+}
+vec3 luzMembro(vec2 p) {
+  return mix(luzCorpo(p), vec3(.979, .359, .032) * uLuz.rgb, .25);
 }
 /* volume nas bordas de um membro: claro do lado da luz, sombra (meia-lua) do outro, como nas peças oficiais */
 vec3 volume(vec3 c, float d, vec2 n, float R) {
   float e = 1. - smoothstep(0., R, -d); float l = dot(n, normalize(vec2(-0.55, -0.83)));
-  if (l > 0.) c = mix(c, vec3(1., 0.86, 0.68), e * l * 0.26); else c = mix(c, vec3(0.74, 0.20, 0.), e * e * (-l) * 0.3);
+  if (l > 0.) c = mix(c, vec3(1., 0.64, 0.29) * uLuz.rgb, e * e * l * 0.18); else c = mix(c, vec3(0.65, 0.16, 0.01) * uLuz.rgb, e * e * (-l) * 0.26);
   return c;
 }
 
-/* MÃO em CAMADAS (como desenho): palma, dedos (2 falanges) e polegar por cima.
-   - cada dedo tem volume próprio (mais escuro nas laterais, como um cilindro), não um contorno em volta;
-   - linha só onde uma parte passa NA FRENTE de outra (dedo sobre dedo, polegar, ponta dobrada no punho);
-   - vinco curto atravessando o dedo na articulação. */
-float tintaW;            // espessura da linha (depende do tamanho na tela)
-float gBorda;            // 0 no meio do dedo de cima, 1 na lateral (volume)
-void camada(float dl, float r, float on, inout float d, inout float baixo, inout float tinta, float k) {
-  if (dl < -tintaW) { tinta = 0.; gBorda = clamp(1. + dl / r, 0., 1.); }        // esta camada cobre o ponto
-  float cobre = smoothstep(-0.5, -2.5, baixo) * on;
-  float linha = (1. - smoothstep(tintaW * 0.4, tintaW, abs(dl))) * cobre;
-  float somb = (dl > 0. ? 1. - smoothstep(0., tintaW * 3.5, dl) : 0.) * cobre * 0.35;
-  tinta = max(tinta, max(linha * 0.85, somb));
-  d = smin(d, dl, k); baixo = min(baixo, dl);
-}
-vec2 rot2(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
-float caixa(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
-float maoD(vec2 q, vec4 H, float braco, out float tinta) {
-  float abre = H.y, fecha = H.z, modo = floor(abs(H.w) + 0.5);          // 1 normal, 2 joinha, 3 aponta
-  vec2 pc = vec2(40., 0.);
-  float d = braco, baixo = 1e5, dedos = 1e5; tinta = 0.; gBorda = 0.;
-  // palma: quadradinha de cantos redondos (não é bola); sai do punho sem contorno
-  float dP = caixa(q - pc, vec2(40., 44.), 24.);
-  camada(dP, 44., 0., d, baixo, tinta, 18.);
-  for (int j = 0; j < 4; j++) {
-    int i = 3 - j; float k = float(i) - 1.5;                               // do mindinho (atrás) ao indicador (na frente)
-    float fe = (modo > 2.5 && i == 0) ? 0. : fecha;
-    float r = i == 0 ? 12.5 : (i == 1 ? 13. : (i == 2 ? 12.5 : 11.));
-    float L = i == 0 ? 40. : (i == 1 ? 44. : (i == 2 ? 41. : 33.)); if (modo > 2.5 && i == 0) L = 46.;
-    vec2 base = pc + vec2(28. - abs(k) * 6., k * -24.);
-    float ang = -k * (0.07 + 0.15 * abre) * (1. - fe);
-    vec2 u = vec2(cos(ang), sin(ang)); vec2 m = base + u * L * 0.52;
-    vec2 u2 = rot2(u, fe * 2.6); vec2 tip = m + u2 * L * 0.48;                     // a ponta dobra pra dentro quando fecha
-    float d1 = tubo(q, base - u * 10., m, r, r * 0.97), d2 = tubo(q, m, tip, r * 0.97, r * 0.9);
-    // falange de baixo: linha só onde passa por cima de OUTRO dedo (não sobre a palma)
-    float bAnt = baixo; baixo = dedos;
-    camada(d1, r, 1., d, baixo, tinta, 4.);
-    // ponta: contorno só quando dobrada (punho); esticada, vira um vinco curto na articulação
-    camada(d2, r, smoothstep(0.35, 0.8, fe), d, baixo, tinta, fe > 0.3 ? 0.5 : 6.);
-    dedos = min(dedos, min(d1, d2)); baixo = min(bAnt, dedos);
-    float jt = abs(dot(q - m, u)), lt = abs(dot(q - m, vec2(-u.y, u.x)));
-    if (min(d1, d2) < -tintaW) tinta = max(tinta, (1. - smoothstep(tintaW * 0.35, tintaW * 0.9, jt)) * (1. - smoothstep(r * 0.35, r * 0.7, lt)) * 0.7 * (1. - fe));
-  }
-  // polegar por cima, do lado de dentro (virado pro corpo)
-  vec2 tb = pc + vec2(-18., 36.); float ta = 0.95 - 0.75 * fecha + 0.15 * abre; float tl = 32.;
-  if (modo > 1.5 && modo < 2.5) { ta = 1.62; tl = 38.; tb = pc + vec2(0., 30.); }                    // joinha: polegar pra cima
-  vec2 tt = tb + vec2(cos(ta), sin(ta)) * tl;
-  camada(tubo(q, tb, tt, 15., 13.), 15., 1., d, baixo, tinta, 8.);
-  return d;
-}
-float bracoD(vec2 p, vec2 S, vec2 E, vec2 Wr, vec4 H, out float vinco) {
+float bracoD(vec2 p, vec2 S, vec2 E, vec2 Wr) {
   // braço de borracha: uma curva só (sem cotovelo quebrado), afinando do ombro ao punho
-  float d = 1e5; vec2 a = S;
+  float d = 4096.; vec2 a = S;
   for (int i = 1; i <= 8; i++) {
     float t = float(i) / 8.; vec2 b = mix(mix(S, E, t), mix(E, Wr, t), t);
     d = min(d, tubo(p, a, b, mix(42., 31., t - 0.125), mix(42., 31., t))); a = b;
   }
-  vec2 q = gira(p - Wr, H.x); q.y *= sign(H.w);                             // sinal de H.w: lado do polegar
-  vinco = 0.; gBorda = 0.; return d;                                       // só o braço; a mão é desenhada (atlas)
+  return d; // a mão é desenhada a seguir no mesmo espaço do punho
 }
 
 void main() {
-  tintaW = max(2.4, uPx * 1.1);
   vec2 sc = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
   vec2 p = (uInv * vec3(sc, 1.)).xy;
+  // Só a campânula e o rosto curvam. Punho e acessório mantêm a mesma
+  // âncora, para a haste não escorregar entre os dedos durante a rajada.
+  vec2 pb = p - vec2(uFisica.x * (1. - smoothstep(15., 545., p.y)), 0.);
   vec4 col = vec4(0.);
 
   // sombra no chão (fica no chão quando ele pula)
   { vec2 g = (p - vec2(384., uChaoY)) / vec2(300., 46.); float s = clamp(1. - length(g), 0., 1.); col = sobre(col, vec3(70., 25., 0.) / 255., s * s * 0.32 * uChaoA); }
 
-  float dB = corpoD(p);
-  vec2 bc = vec2(384., 727.5); float dOco = elipse(p - bc, vec2(320., 46.5));   // a boca escura do sino
-  float aCorpo = cob(dB), aOco = cob(dOco) * aCorpo, aFrente = aCorpo * (1. - cob(dOco));
+  float dB = corpoD(pb);
+  vec2 bc = vec2(384., 703.); float dOco = elipse(p - bc, vec2(345., 55.));   // a boca escura do sino
+  float aCorpo = cob(dB), aOco = cob(dOco) * aCorpo;
 
   // por dentro do sino (escuro) — as pernas e o badalo aparecem por aqui
   { float fundo = smoothstep(bc.y - 46., bc.y + 30., p.y); col = sobre(col, mix(OCO * 0.82, OCO, fundo), aOco); }
-  // badalo
-  { vec2 q = gira(p - vec2(384., 686.), -uBadalo) - vec2(5., 62.);
-    float dd = elipse(q, vec2(106., 66.));
-    vec3 c = vec3(255., 110., 0.) / 255.; c = mix(c, vec3(90., 18., 0.) / 255., 0.45 * clamp(1. - (q.y + 60.) / 50., 0., 1.)); c = mix(c, vec3(120., 30., 0.) / 255., 0.3 * clamp(q.x / 106., 0., 1.));
-    float vis = max(1. - aCorpo, aOco); col = sobre(col, c * uLuz.rgb, cob(dd) * vis); }
   // pernas e pés (saem de DENTRO do sino)
   for (int s = 0; s < 2; s++) {
     vec2 K = s == 0 ? uKL : uKR, A = s == 0 ? uAL : uAR, F = s == 0 ? uFL : uFR; float lado = s == 0 ? -1. : 1.;
-    float dl = tubo(p, K, A, 70., 66.);
-    vec2 pc = A + vec2(lado * 34., 52.); vec2 qf = gira(p - pc, F.x); float dp = elipse(qf, vec2(102., 57.));
-    float d = smin(dl, dp, 10.);
+    float dl = tubo(p, K, A, 66., 60.);
+    vec2 pc = A + vec2(lado * 32., 55.); vec2 qf = gira(p - pc, F.x);
+    // Base larga e levemente achatada: sapato arredondado em vez de oval de perfil.
+    float dp = elipse(qf + vec2(0., 8.), vec2(119., 64.));
+    dp = -smin(-dp, 59. - qf.y, 14.);
+    float d = smin(dl, dp, 11.);
     vec3 c = dp < dl ? PE : PELE; c = mix(c, PE, smoothstep(-8., 8., dl - dp));
-    vec2 n = normalize(vec2(p.x - K.x, 0.) + vec2(0.001)); c = volume(c, dl < dp ? dl : dp, dl < dp ? n : normalize(qf + 0.001), 40.);
+    vec2 n = normalize(vec2(p.x - K.x, 0.) + vec2(0.001));
+    c = volume(c, dl < dp ? dl : dp, dl < dp ? n : normalize(qf + 0.001), 42.);
+    float almond = 1. - smoothstep(10., 76., length((qf-vec2(-20.,-24.))*vec2(.7,1.)));
+    c += vec3(.022, .044, .016) * almond;
+    c *= 1. - .10 * smoothstep(25., 65., qf.y);
     float escuro = 1. - smoothstep(bc.y - 50., bc.y + 46., p.y);                  // lá dentro do sino é escuro
     c = mix(c, vec3(85., 18., 0.) / 255., escuro * 0.9);
-    float vis = max(1. - aCorpo, aOco); col = sobre(col, c * uLuz.rgb, cob(d) * vis);
+    // A borda da campânula fica na frente da perna: só o tornozelo sai por baixo.
+    float vis = 1. - aCorpo; col = sobre(col, c * uLuz.rgb, cob(d) * vis);
   }
 
+  // badalo
+  { vec2 q = gira(p - vec2(384., 651.), -uBadalo) - vec2(0., 50.);
+    float taper = mix(112., 70., smoothstep(-10., 95., q.y));
+    float dd = elipse(q, vec2(taper, 91.));
+    vec3 c = mix(vec3(.873, .296, .014), vec3(1., .508, .025), smoothstep(-48., 56., q.y));
+    c += vec3(.006,.071,.022) * exp(-dot(q/vec2(95.,98.),q/vec2(95.,98.))) * smoothstep(9., 63., q.y);
+    c *= 1. - .1 * smoothstep(48., 110., abs(q.x));
+    float vis = max(1. - aCorpo, aOco); col = sobre(col, c * uLuz.rgb, cob(dd) * vis); }
+
   // BRAÇOS (calculados antes: o ombro funde com o corpo)
-  float vL, vR;
-  float dL = (length(p - uSL) < 420.) ? bracoD(p, uSL, uEL, uWL, uHL, vL) : 400.;
-  float dR = (length(p - uSR) < 420.) ? bracoD(p, uSR, uER, uWR, uHR, vR) : 400.;
+  float dL = (uFisica.w < .5 && length(p - uSL) < 420.) ? bracoD(p, uSL, uEL, uWL) : 400.;
+  float dR = (uFisica.w < .5 && length(p - uSR) < 420.) ? bracoD(p, uSR, uER, uWR) : 400.;
   // perto do ombro a união é macia (o braço cresce de dentro do corpo); longe, o braço passa POR CIMA do corpo
   float kL = mix(60., 0.5, smoothstep(60., 150., length(p - uSL))), kR = mix(60., 0.5, smoothstep(60., 150., length(p - uSR)));
   float dU = smin(smin(dB, dL, kL), dR, kR);
@@ -179,86 +152,266 @@ void main() {
   // corpo (frente) + a parte fundida do ombro
   {
     float aU = cob(dU) * (1. - cob(dOco) * cob(dB));
-    vec3 c = luzCorpo(p);
+    vec3 c = luzCorpo(pb);
+    if (abs(dB) < 84.) {
+      // Leve volume de curvatura, sem linhas: a normal é medida na própria
+      // silhueta, de modo que o aro, o ombro e a borda reagem à mesma luz.
+      vec2 e = vec2(4.,0.);
+      vec2 n = normalize(vec2(corpoD(pb+e)-corpoD(pb-e), corpoD(pb+e.yx)-corpoD(pb-e.yx)) + 1e-5);
+      float k = max(0., dot(n, normalize(vec2(-.59, -.81))));
+      float m = max(0., dot(n, normalize(vec2(.66, .74))));
+      float borda = 1. - smoothstep(0., 84., abs(dB));
+      c = mix(c, vec3(1., .66, .28) * uLuz.rgb, k * borda * .105);
+      c = mix(c, vec3(.79, .235, .008) * uLuz.rgb, m * borda * .17);
+    }
+    // Pequena oclusão, um pouco acima da abertura do sino, só na frente.
+    float rim = 1. - smoothstep(2., 66., abs(dOco));
+    c = mix(c, vec3(.89, .285, .01)*uLuz.rgb, rim * smoothstep(572.,674.,p.y) * .18);
     // sombra dos braços no corpo (só longe do ombro, onde o braço passa na frente)
-    vec2 o = vec2(-4., -8.); float sL = 1. - smoothstep(-4., 26., (length(p + o - uSL) < 420.) ? bracoD(p + o, uSL, uEL, uWL, uHL, vL) : 400.);
-    float sR = 1. - smoothstep(-4., 26., (length(p + o - uSR) < 420.) ? bracoD(p + o, uSR, uER, uWR, uHR, vR) : 400.);
+    vec2 o = vec2(-4., -8.); float sL = 1. - smoothstep(-4., 26., (uFisica.w < .5 && length(p + o - uSL) < 420.) ? bracoD(p + o, uSL, uEL, uWL) : 400.);
+    float sR = 1. - smoothstep(-4., 26., (uFisica.w < .5 && length(p + o - uSR) < 420.) ? bracoD(p + o, uSR, uER, uWR) : 400.);
     c = mix(c, vec3(0.55, 0.13, 0.), 0.24 * max(sL * smoothstep(120., 200., length(p - uSL)), sR * smoothstep(120., 200., length(p - uSR))) * cob(dB));
     col = sobre(col, c, aU);
   }
 
-  // ROSTO
+  // ROSTO: proporções da arte, com pálpebras e sobrancelhas independentes.
   if (dB < 0.) {
-    vec2 f = uFace;
+    vec2 p = pb;
+    vec2 f = uFace; float fx = uExpressao.y;
     for (int s = 0; s < 2; s++) {
-      vec2 ec = (s == 0 ? vec2(251.9, 404.7) : vec2(506.9, 410.7)) + f; vec2 er = s == 0 ? vec2(120., 94.) : vec2(113., 92.);
-      float lid = max(s == 0 ? uLid.x : uLid.y, uLid.z);  // rindo: o olho fecha (pálpebra desce), não some
-      float de = elipse(p - ec, er);
-      if (uLid.z < 0.99) {
-        vec4 olho = vec4(0.); olho = sobre(olho, vec3(1.), cob(de));
-        vec2 pc = (s == 0 ? vec2(286.9, 399.7) : vec2(471.9, 399.7)) + f + uPup;
-        float dp = max(elipse(p - pc, vec2(64.5, 71.5)), de);
-        olho = sobre(olho, TINTA, cob(dp));
-        float db = max(length(p - pc - vec2(27., -37.)) - 16.5, de); olho = sobre(olho, vec3(1.), cob(db));
-        // pálpebra: o olho só aparece ABAIXO dela (por cima fica a própria pele do corpo, já desenhada)
-        float ly = ec.y - er.y - 24. + (2. * er.y + 52.) * lid; float u = (p.x - ec.x) / er.x;
-        float lc = ly + 14. * (1. - lid) * (1. - u * u);
-        olho *= cob(lc - p.y);
-        float fio = abs(p.y - lc) - 3.5; olho = sobre(olho, BEIRA, cob(fio) * cob(de - 3.) * step(0.02, lid) * step(lid, 0.98));
-        olho *= 1. - smoothstep(0.75, 1., uLid.z);
+      float lado = s == 0 ? -1. : 1.;
+      float press = s == 0 ? uContato.z : uContato.w;
+      vec2 ec = vec2(384. + lado * 121., 359. - 9. * press) + f;
+      vec2 er = vec2(115. - 5. * press, 108. - 13. * press);
+      vec2 eq = p - ec;
+      float de = elipse(eq, er), eyeA = cob(de);
+      float lid = clamp(s == 0 ? uLid.x : uLid.y, 0., 1.);
+      float happy = clamp(uLid.z, 0., 1.);
+      float shut = smoothstep(.66, .995, lid), grin = smoothstep(.58, .99, happy);
+      if (uContato.x > .001 || press > .001) {
+        vec2 bl = (p - (ec + vec2(lado * 65., 105.))) / vec2(79., 36.);
+        col = sobre(col, vec3(.96, .30, .16), exp(-2.0 * dot(bl, bl)) * (.48 * uContato.x + .11 * press));
+      }
+      float ly = ec.y - er.y - 27. + (2. * er.y + 54.) * lid;
+      float lc = ly + 11. * (1. - lid) * (1. - clamp(eq.x * eq.x / (er.x * er.x), 0., 1.));
+      float vis = cob(lc - p.y) * (1. - max(shut, grin));
+      if (eyeA * vis > .001 || (fx >= 8. && fx < 9. && abs(eq.x) < 140. && abs(eq.y) < 115.)) {
+        vec4 olho = sobre(vec4(0.), mix(vec3(1., .998, .993), vec3(.981, .963, .953), smoothstep(32., 102., eq.y)), eyeA);
+        vec2 pp = vec2(384. + lado * 86., 360.) + f + uPup + (s == 0 ? uPupLR.xy : uPupLR.zw);
+        vec2 q = p - pp;
+        float z = max(.52, uExpressao.x);
+        float dp = elipse(q, vec2(65., 66.) * z);
+        if (fx < 1. || (fx >= 3. && fx < 4.) || (fx >= 5. && fx < 7.)) {
+          vec3 ir = mix(TINTA + vec3(.027, .008, 0.), TINTA - vec3(.025, .013, .006), smoothstep(-65., 58., q.y));
+          if (fx >= 3. && fx < 4.) ir = vec3(.044, .52, .25);
+          olho = sobre(olho, ir, cob(dp) * eyeA);
+          if (fx < 1. || (fx >= 5. && fx < 7.)) {
+            float brill = cob(length(q - vec2(28., -35.) * z) - 16.5 * z) * cob(dp) * eyeA;
+            olho = sobre(olho, vec3(1., 1., .995), brill);
+            if (fx >= 5.) {
+              float tide = cob(elipse(q - vec2(-3., 32.), vec2(53., 19.) * z));
+              vec2 sq = q - vec2(-24., -19.); float sparkle = abs(sq.x) + abs(sq.y) + .55 * min(abs(sq.x), abs(sq.y));
+              olho = sobre(olho, vec3(.51, .68, .98), tide * cob(dp) * .50);
+              olho = sobre(olho, vec3(1.), max(cob(length(q - vec2(14., 24.)) - 8.), cob(sparkle - 14. - 2. * sin(uExpressao.w * 3.)))
+                                         * eyeA * cob(dp));
+            }
+          }
+        }
+        if (fx >= 1. && fx < 2.) { // coração, com brilho preso ao formato
+          vec2 hq = q / 58.; hq.y *= -.95; hq.y -= .19;
+          float k = dot(hq, hq) - .62;
+          float h = k*k*k - hq.x*hq.x*hq.y*hq.y*hq.y;
+          olho = sobre(olho, mix(vec3(.79, .045, .10), vec3(.99, .24, .33), smoothstep(-44., 32., -q.y)),
+                       (1. - smoothstep(-.018, .03, h)) * eyeA);
+          olho = sobre(olho, vec3(1., .72, .76), cob(elipse(q + vec2(23., 30.), vec2(9., 5.))) * eyeA * .7);
+        } else if (fx >= 2. && fx < 3.) { // estrela dourada
+          vec2 qq = gira(q, .14 * sin(uExpressao.w * 2.9));
+          float a = atan(qq.y, qq.x) + 1.570796, sec = 1.256637;
+          float ang = abs(mod(a + sec * .5, sec) - sec * .5);
+          float star = length(qq) * cos(ang - 1.0472) - 29.;
+          olho = sobre(olho, vec3(.41, .19, .03), cob(star - 3.) * eyeA);
+          olho = sobre(olho, mix(vec3(.94, .48, .05), vec3(1., .84, .21), (1. - smoothstep(-30., 34., qq.y))), cob(star) * eyeA);
+        } else if (fx >= 3. && fx < 4.) { // cifrão
+          float c1 = curva(q, vec2(24., -25.), vec2(-27., -50.), vec2(-24., -17.), 6.);
+          float c2 = curva(q, vec2(-24., -17.), vec2(-23., 2.), vec2(9., 3.), 6.);
+          float c3 = curva(q, vec2(9., 3.), vec2(43., 13.), vec2(20., 32.), 6.);
+          float c4 = curva(q, vec2(20., 32.), vec2(-2., 47.), vec2(-28., 26.), 6.);
+          float dd = min(min(min(c1,c2),min(c3,c4)),tubo(q,vec2(0.,-48.),vec2(0.,48.),4.,4.));
+          olho = sobre(olho, vec3(.91, .99, .91), cob(dd) * eyeA);
+        } else if (fx >= 4. && fx < 5.) { // espiral seguindo a orientação da pupila
+          float r = length(q), ph = atan(q.y, q.x) - uExpressao.w * 4.6 * lado + r * .121;
+          float dd = abs(atan(sin(ph), cos(ph))) * max(3., r) - 4.7;
+          olho = sobre(olho, TINTA, cob(dd) * cob(r - 61.) * eyeA);
+        } else if (fx >= 7. && fx < 8.) { // X
+          float ds = min(tubo(q, vec2(-38., -33.), vec2(38., 33.), 9., 9.), tubo(q, vec2(38., -33.), vec2(-38., 33.), 9., 9.));
+          olho = sobre(olho, TINTA, cob(ds) * eyeA);
+        } else if (fx >= 8. && fx < 9.) { // óculos escuros
+          vec2 rg = gira(eq + vec2(0., 5.), lado * .07);
+          float dg = elipse(rg, vec2(120., 79.));
+          olho = vec4(0.);
+          olho = sobre(olho, vec3(.21, .10, .06), cob(dg - 5.));
+          olho = sobre(olho, mix(vec3(.085, .075, .13), vec3(.23, .24, .31), (1. - smoothstep(-51., 45., rg.y)) * .77), cob(dg));
+          olho = sobre(olho, vec3(.69, .72, .83), cob(abs(rg.y + rg.x * .52 + 14.) - 6.) * cob(dg) * .31);
+        } else if (fx >= 9.) { // olhos apertados no esforço
+          vec2 qq = vec2(q.x * -lado, q.y);
+          float dd = min(tubo(qq, vec2(-46.,-29.), vec2(27.,0.), 8.,9.),
+                         tubo(qq, vec2(27.,0.), vec2(-47.,29.), 9.,8.));
+          olho = sobre(olho, TINTA, cob(dd) * eyeA);
+        }
+        if (fx >= 8. && fx < 9.) vis = 1.;
+        olho *= vis;
         col = vec4(olho.rgb + col.rgb * (1. - olho.a), olho.a + col.a * (1. - olho.a));
-        if (lid > 0.85) { float w = 2. * er.x; float dc = curva(p, ec + vec2(-0.32 * w, 4.), ec + vec2(0., 26.), ec + vec2(0.32 * w, 4.), 6.5); col = sobre(col, SOB, cob(dc) * (lid - 0.85) / 0.15 * (1. - uLid.z)); }
       }
-      if (uLid.z > 0.01) { float w = 2. * er.x; float dc = curva(p, ec + vec2(-0.3 * w, 14.), ec + vec2(0., -40.), ec + vec2(0.3 * w, 14.), 7.5); col = sobre(col, SOB, cob(dc) * smoothstep(0.6, 1., uLid.z)); }
-      // sobrancelha (arco grosso de ponta redonda), sobe/desce e inclina
+      if (fx < 8. || fx >= 9.) {
+        // Cílio sutil acompanhando o fechamento. Mistura entre piscada e sorriso.
+        float fold = cob(abs(p.y - lc) - 2.7) * cob(de + 1.) * smoothstep(.04, .22, lid) * (1. - shut);
+        col = sobre(col, vec3(.65, .26, .055), fold * .66 * (1. - grin));
+        if (shut > .001 || grin > .001) {
+          float d = curva(eq, vec2(-81., 11.), vec2(0., mix(28., -58., grin)), vec2(81., 11.), mix(5.6, 8.3, grin));
+          col = sobre(col, mix(vec3(.64, .28, .07), SOB, grin), cob(d) * max(shut, grin));
+        }
+      }
+      if (uContato.y > .001) {   // lágrima no canto, com movimento próprio
+        float fage = fract(uExpressao.w * (fx >= 5. && fx < 7. ? 1.05 : .7) + (s == 0 ? .08 : .54));
+        vec2 tp = eq - vec2(lado * (74. + 16. * fage), 86. + 79. * fage);
+        float d = min(elipse(tp, vec2(15. - 4. * fage, 18. + 5. * fage)),
+                      tubo(tp, vec2(0., -1.), vec2(-lado * 7., -26.), 12., 1.5));
+        float a = uContato.y * (1. - smoothstep(.19, 1., fage));
+        col = sobre(col, vec3(.37, .71, .94), cob(d) * a * .88);
+        col = sobre(col, vec3(.91, .97, 1.), cob(elipse(tp + vec2(5., 6.), vec2(3.6, 6.))) * a);
+      }
+      // Sobrancelha: arco simétrico com a rotação sobre seu próprio centro.
       vec4 sb = uSob; float dy = s == 0 ? sb.x : sb.z, rot = s == 0 ? sb.y : sb.w;
-      vec2 a0 = s == 0 ? vec2(187., 252.) : vec2(470., 227.), c0 = s == 0 ? vec2(259., 159.) : vec2(513.5, 161.5), b0 = s == 0 ? vec2(300., 212.) : vec2(584., 259.);
-      vec2 m0 = (a0 + b0) * 0.5; vec2 pp = gira(p - m0 - f - vec2(0., dy), rot) + m0;
-      col = sobre(col, SOB, cob(curva(pp, a0, c0, b0, 13.)));
+      vec2 m0 = vec2(384. + lado * 130., 209.);
+      vec2 q = gira(p - m0 - f - vec2(0., dy), rot);
+      q.x *= -lado;
+      float db = curva(q, vec2(-47., 23.), vec2(-7., -27.), vec2(50., -11.), 17.);
+      col = sobre(col, mix(SOB * .92, SOB * 1.08, 1. - smoothstep(-16., 43., q.y)), cob(db));
     }
-    // BOCA: aberta (meia-lua com língua), redondinha (o), ou fechada (sorriso / tristinha)
+    if (fx >= 8. && fx < 9.) col = sobre(col, vec3(.18, .09, .065), cob(curva(p - f, vec2(366., 356.), vec2(384., 336.), vec2(402., 356.), 8.)));
+    // Boca: visemas animados continuamente; nunca troca a boca por uma imagem plana.
     {
-      vec4 b = uBoca; vec2 bc2 = vec2(383.9, 478.) + f; float w = 86. * b.y, h = 103. * b.x;
-      if (b.x > 0.06) {
-        vec2 q = p - bc2; float u = q.x / w;
-        float dm = max(elipse(q, vec2(w, h)), (11. * b.z * (1. - u * u) - 6.) - q.y);
-        float dO = elipse(q - vec2(0., h * 0.5), vec2(h * 0.42 + 8., h * 0.52));      // boca de "o"
-        dm = mix(dm, dO, b.w);
-        vec3 c = mix(BOCA_TOPO, BOCA_IN, smoothstep(0., 30., q.y));
-        float dl = max(elipse(q - vec2(0., h * 1.02), vec2(w * 0.78, h * 0.62)), dm);
-        col = sobre(col, c, cob(dm)); col = sobre(col, LINGUA, cob(dl) * uLingua);
-      } else {
-        float sm = b.z; float dc = curva(p, bc2 + vec2(-w * 0.62, 8. - 10. * sm), bc2 + vec2(0., 8. + 46. * sm), bc2 + vec2(w * 0.62, 8. - 10. * sm), 8.);
-        col = sobre(col, BOCA_IN, cob(dc));
+      vec4 b = uBoca;
+      float mf = uExpressao.z;
+      vec2 q = p - vec2(384. + (mf >= 3.5 ? 17. : 0.), 440.) - f;
+      float w = max(12., 92. * b.y), h = 100. * max(.025, b.x);
+      float ux = clamp(q.x / w, -1., 1.), arco = 10. * b.z * (1. - ux * ux);
+      float dt = elipse(q - vec2(0., h * .26), vec2(w, h * 1.10));
+      float dc = -smin(-dt, -(arco - q.y), 24. * min(1., b.x + .12));
+      float rd = elipse(q - vec2(0., h * .48), vec2(h * .44 + 8., h * .62));
+      float ds = mix(dc, rd, b.w);
+      float cav = smoothstep(.035, .22, b.x), tinc = smoothstep(.015, .095, b.x);
+      col = sobre(col, mix(BOCA_TOPO, BOCA_IN, smoothstep(0., h * .60, q.y)), cob(ds) * cav);
+      float lingua = elipse(q - vec2(0., h * 1.07), vec2(w * .82, h * .57));
+      col = sobre(col, LINGUA, cob(max(lingua, ds)) * cav * uLingua);
+      if (mf >= 1.5 && mf < 2.5) { // dentes cerrados acompanham a abertura
+        float dteeth = max(ds, abs(q.y - h * .36) - max(8., h * .30));
+        col = sobre(col, vec3(.995, .974, .91), cob(dteeth) * tinc);
+        col = sobre(col, BOCA_IN * .65, cob(max(dteeth + 4., abs(q.y - h * .36) - 2.3)) * tinc * .55);
       }
+      float asym = mf >= 3.5 ? -14. : 0.;
+      float closed = curva(q, vec2(-w * .73, 11. - 12. * b.z - asym), vec2(0., 11. + 42. * b.z), vec2(w * .73, 11. - 12. * b.z + asym), 7.);
+      if (mf >= .5 && mf < 1.5) {
+        closed = abs(q.y - 12. - sin(ux * 7.4) * 7.) - 6.;
+        closed = max(closed, abs(q.x) - w * .75);
+      } else if (mf >= 2.5 && mf < 3.5) {
+        closed = min(elipse(q + vec2(5., -13.), vec2(23., 9.)), elipse(q + vec2(-5., -25.), vec2(22., 8.)));
+      }
+      col = sobre(col, BOCA_IN, cob(closed) * (1. - cav));
     }
   }
 
   // braços por cima (fora da zona do ombro eles têm contorno próprio de volume)
-  for (int s = 0; s < 2; s++) {
+  if (uFisica.w < .5) for (int s = 0; s < 2; s++) {
     float d = s == 0 ? dL : dR; vec2 S = s == 0 ? uSL : uSR, E = s == 0 ? uEL : uER, Wr = s == 0 ? uWL : uWR; vec4 H = s == 0 ? uHL : uHR;
     if (d > 2. * uPx + 2. && length(p - Wr) > 140.) continue;
-    float v; float e = 1.5;
-    vec2 n = normalize(vec2(bracoD(p + vec2(e, 0.), S, E, Wr, H, v) - bracoD(p - vec2(e, 0.), S, E, Wr, H, v), bracoD(p + vec2(0., e), S, E, Wr, H, v) - bracoD(p - vec2(0., e), S, E, Wr, H, v)) + 1e-5);
-    vec3 c = luzCorpo(p); c = volume(c, d, n, 44.);
+    float e = 1.5;
+    vec2 n = normalize(vec2(bracoD(p + vec2(e, 0.), S, E, Wr) - bracoD(p - vec2(e, 0.), S, E, Wr), bracoD(p + vec2(0., e), S, E, Wr) - bracoD(p - vec2(0., e), S, E, Wr)) + 1e-5);
+    vec3 c = luzMembro(p); c = volume(c, d, n, 44.);
     // no ombro (dentro do corpo) o braço se dissolve na pele: nasce do corpo, sem ombreira nem recorte
-    float a = cob(d) * mix(1., smoothstep(40., 170., length(p - S)), cob(dB + 4.));
-    if (s == 0) { float vv; float dO = (length(p - uSR) < 420.) ? bracoD(p + vec2(-5., -9.), uSR, uER, uWR, uHR, vv) : 400.; c = mix(c, vec3(0.55, 0.13, 0.), 0.32 * (1. - smoothstep(-2., 20., dO))); }   // o braço da frente faz sombra no de trás
+    float a = cob(d) * mix(1., smoothstep(56., 160., length(p - S)), cob(dB + 4.));
+    if (s == 0) { float dO = (length(p - uSR) < 420.) ? bracoD(p + vec2(-5., -9.), uSR, uER, uWR) : 400.; c = mix(c, vec3(0.55, 0.13, 0.), 0.32 * (1. - smoothstep(-2., 20., dO))); }   // o braço da frente faz sombra no de trás
     if (d <= 2. * uPx + 2.) col = sobre(col, c, a);
-    // MÃO desenhada (ilustração da pose), com a mesma luz do corpo por cima
+    // Palma do punho e gomos abraçam a haste. Seu centro é o mesmo da haste no
+    // canvas de acessórios; os volumes passam na frente, não flutuam ao lado.
+    float grip = s == 0 ? uFisica.y : uFisica.z;
+    if (grip > .001 && length(p-Wr) < 151.) {
+      float dir = s == 0 ? -1. : 1.;
+      vec2 anchor = Wr + vec2(cos(H.x), sin(H.x)) * 50.;
+      vec2 gp = gira(p - anchor, s == 0 ? uGripAngle.x : uGripAngle.y); gp.x *= dir;
+      vec2 extra = vec2(-13., -2.);
+      float palmDebt = elipse(gp - extra, vec2(48., 55.));
+      float skin = smin(palmDebt, tubo(p, Wr, anchor, 29., 37.), 16.);
+      float inc = smoothstep(-48., 56., gp.y);
+      col = sobre(col, mix(luzMembro(p) * 1.04, vec3(.853, .245, .008) * uLuz.rgb, inc * .56), cob(skin) * grip);
+      // Polegar (atrás dos gomos): nasce da palma, fecha rente ao cabo.
+      vec2 th = gira(gp - vec2(-29., -15.), -.45);
+      float td = elipse(th, vec2(18., 31.));
+      col = sobre(col, mix(vec3(1., .49, .045), vec3(.80, .24, .005), smoothstep(-25., 22., th.y) * .76) * uLuz.rgb, cob(td) * grip);
+      // Três camadas visíveis como na referência aprovada; o mindinho vira por baixo.
+      for (int f = 0; f < 3; f++) {
+        float i = float(f);
+        vec2 fp = gira(gp - vec2(13. + 3. * i, -30. + i * 27.), .08 + i * .05);
+        float dd = tubo(fp, vec2(-27. + i * 2., 0.), vec2(28. - i * 2., 0.), 16.2, 17.4 - i);
+        float ao = (1. - smoothstep(0., 12., dd)) * step(0., dd) * cob(palmDebt) * smoothstep(-5., 12., fp.y);
+        col = sobre(col, vec3(.72, .205, .004) * uLuz.rgb, ao * grip * .37);
+        float slope = smoothstep(-16., 19., fp.y);
+        float rim = 1. - smoothstep(1., 12., -dd);
+        vec3 fc = mix(vec3(1., .497, .076), vec3(.89, .278, .009), slope * .93) * uLuz.rgb;
+        fc = mix(fc, vec3(.788, .222, .004) * uLuz.rgb, rim * slope * .27);
+        col = sobre(col, fc, cob(dd) * grip);
+      }
+    }
+    // Poses de mão desenhadas, com a mesma luz do corpo.
     vec4 M = s == 0 ? uML : uMR;
     vec2 q = gira(p - Wr, H.x); q.y *= sign(H.w); q /= M.w;
+    float rest = mix(1. - step(.5, M.x), 1. - step(.5, M.y), M.z) * (1. - grip);
+    if (rest > .001) {
+      // Mão em repouso: palma fofa afunilando no punho; dedos curvos, sem traço
+      // escuro no encaixe. O polegar aponta para o corpo após o espelhamento.
+      vec2 k = gira(q - vec2(36., -3.), -.10);
+      float dbase = elipse(k, vec2(43., 40.));
+      float baseLight = .20 * smoothstep(-26., 47., k.y) * smoothstep(0., 54., q.x);
+      vec3 baseColor = mix(luzMembro(p), vec3(.77, .235, .01) * uLuz.rgb, baseLight);
+      col = sobre(col, baseColor, cob(dbase) * rest);
+      for (int i = 0; i < 4; i++) {
+        float fi = float(i);
+        vec2 m = vec2(49. + 2. * fi, -29. + 17. * fi);
+        float lengthF = (i == 0 || i == 3) ? 28. : 37.;
+        float tt = .08 + .08 * fi;
+        vec2 f = gira(q - m, tt);
+        float dr = tubo(f, vec2(-13., 0.), vec2(lengthF - 11., 7. + fi), 12.8, 12.4);
+        float fsu = smoothstep(-10., 18., f.y);
+        float weight = (1. - smoothstep(1., 10., dr)) * step(0., dr) * cob(dbase) * fsu;
+        col = sobre(col, vec3(.73, .225, .007) * uLuz.rgb, rest * weight * .34);
+        vec3 finger = mix(baseColor * 1.04, vec3(.886, .296, .012) * uLuz.rgb, fsu * .65);
+        col = sobre(col, finger, cob(dr) * rest);
+      }
+      vec2 th = gira(q - vec2(29., 30.), .69);
+      float tD = tubo(th, vec2(-9., 0.), vec2(20., 0.), 15.5, 14.1);
+      float tLt = smoothstep(-13., 16., th.y);
+      col = sobre(col, mix(baseColor * 1.045, vec3(.82, .26, .007) * uLuz.rgb, tLt * .66), cob(tD) * rest);
+    }
     vec2 uv = (q - vec2(-30., -85.)) / 170.;
     if (uv.x > 0.002 && uv.x < 0.998 && uv.y > 0.002 && uv.y < 0.998) {
       vec4 ta = texture2D(uMaos, vec2((M.x + uv.x) / 6., uv.y)), tb = texture2D(uMaos, vec2((M.y + uv.x) / 6., uv.y));
       vec4 tm = mix(ta, tb, M.z);
-      vec3 cm = luzCorpo(p) * (0.35 + 1.3 * tm.r);
-      cm = mix(cm, vec3(0.42, 0.09, 0.), tm.g * 0.8);
-      col = sobre(col, cm, tm.a);
+      // Luz local da mão com tinta apenas nos vincos, como no acabamento da referência.
+      vec3 cm = luzMembro(p) * mix(.79, 1.10, smoothstep(.30, .69, tm.r));
+      cm = mix(cm, vec3(.62, .16, .018) * uLuz.rgb, tm.g * .44);
+      vec3 cj = mix(luzMembro(p), cm, smoothstep(0., 50., q.x));
+      col = sobre(col, cj, tm.a * (1. - grip - rest));
     }
   }
   gl_FragColor = col;
 }`;
+
+const OLHOS_FX = Object.freeze({ coracao: 1, estrela: 2, cifrao: 3, espiral: 4, umido: 5, brilho: 6, lagrima: 6,
+  xis: 7, oculos: 8, aperta: 9 });
+const BOCA_FX = Object.freeze({ onda: 1, dentes: 2, cerrado: 2, beijo: 3, canto: 4 });
+const finite = (n, fallback = 0) => Number.isFinite(n) ? n : fallback;
+const unit = (n) => Math.max(0, Math.min(1, finite(n)));
+const own = (obj, key) => Object.hasOwn(obj, key) ? obj[key] : 0;
 
 export class Vivo {
   constructor(canvas, sdfImg, maosImg) {
@@ -306,7 +459,15 @@ export class Vivo {
     for (const [k, S] of [['L', P.perna.l], ['R', P.perna.r]]) { v2('uK' + k, S.K); v2('uA' + k, S.A); gl.uniform2f(U['uF' + k], S.pe, 0); }
     v2('uFace', P.rosto); v2('uPup', P.pupila); gl.uniform4f(U.uLid, P.palpebra[0], P.palpebra[1], P.alegre, 0);
     gl.uniform4f(U.uSob, P.sob[0], P.sob[1], P.sob[2], P.sob[3]); gl.uniform4f(U.uBoca, P.boca[0], P.boca[1], P.boca[2], P.boca[3]); gl.uniform1f(U.uLingua, P.lingua);
-    gl.uniform1f(U.uBadalo, P.badalo); gl.uniform1f(U.uChaoY, CHAO[1] + up * 0); gl.uniform1f(U.uChaoA, Math.max(0.3, 1 - up / 260));
+    gl.uniform4f(U.uExpressao, Math.max(.52, Math.min(1.25, finite(P.pupScale, 1))), own(OLHOS_FX, P.faceFx), own(BOCA_FX, P.mouthFx), finite(P.tempo) % 1200);
+    const pl = P.pupOffset?.l || [], pr = P.pupOffset?.r || [];
+    gl.uniform4f(U.uPupLR, finite(pl[0]), finite(pl[1]), finite(pr[0]), finite(pr[1]));
+    gl.uniform4f(U.uContato, unit(P.blush), P.lagrima === true ? 1 : unit(P.lagrima), unit(P.cheek?.[0]), unit(P.cheek?.[1]));
+    const al = P.gripAngle || {};
+    const grip = (lado) => P.grip?.[lado] ?? (P.braco[lado].pega === 'chuva');
+    gl.uniform4f(U.uFisica, Math.max(-45, Math.min(45, finite(P.bend))), +!!grip('l'), +!!grip('r'), +!!P.semBracos);
+    gl.uniform2f(U.uGripAngle, finite(al.l, .43), finite(al.r, -.43));
+    gl.uniform1f(U.uBadalo, P.badalo); gl.uniform1f(U.uChaoY, CHAO[1] + up / ay); gl.uniform1f(U.uChaoA, P.semSombra ? 0 : Math.max(0.3, 1 - up / 260));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 }
@@ -332,6 +493,8 @@ export function ik(S, T, dobra, [L1, L2] = BRACO) {
 /* poses dos braços em ângulos [ombro, cotovelo (relativo), punho (relativo)] — espaço do braço direito */
 export const POSES = {
   segCima: [-0.62, -1.05, 0.1], segBaixo: [0.62, -1.2, 0.35],
+  // Cotovelo ligeiramente aberto, antebraço subindo e punho sem dobra brusca.
+  segChuva: [-0.68, -1.1, 0.36],
   solto: [0.7, 0.45, 0.22], paz: [-0.2, -1.25, 0.35], tchau: [-0.55, -0.95, 0.05], comemora: [-0.95, -0.5, -0.1],
   aponta: [-0.12, 0.03, 0.0], joinha: [0.42, -1.4, 0.95], pulo: [-0.45, -0.35, -0.2],
 };
@@ -346,6 +509,14 @@ export class Mola2 {
 }
 export const MAO_DESENHO = { solta: 'solta', aberta: 'aberta', tchau: 'aberta', punho: 'punho', joinha: 'joinha', aponta: 'aponta', paz: 'paz' };
 export const MAOS = { solta: [0.15, 0.35], aberta: [1, 0], tchau: [1, 0], punho: [0, 1], aponta: [0, 0.9], joinha: [0, 1] };
+
+// O ponto da haste é o centro da palma do atlas, no mesmo referencial que o shader da mão.
+export function pegaGuardaChuva(braco, lado, tipo, alvo, pulso, calma = false) {
+  const [x, y] = braco.W, a = braco.ang, sentido = lado === 'l' ? 1 : -1;
+  const inercia = !calma && Number.isFinite(pulso) ? Math.max(-0.10, Math.min(0.10, (pulso - alvo) * 0.42)) : 0;
+  const inclinacao = tipo === 'aberto' ? 0.46 + (alvo - 0.3) * 0.42 : 0.18 + (alvo + 0.22) * 0.42;
+  return { x: x + Math.cos(a) * 50, y: y + Math.sin(a) * 50, angulo: sentido * (inclinacao + inercia) };
+}
 
 export class Lembra {
   constructor() {
@@ -401,8 +572,23 @@ export class Lembra {
       if (lado === 'r') junta(this.peso('aponta', 0.3, 0.35), 'aponta', 'aponta');
       if (lado === 'r') junta(this.peso('joinha', 0.3, 0.35), 'joinha', 'joinha');
       if (lado === 'r') junta(this.peso('paz', 0.3, 0.35), 'paz', 'paz');
-      if (s.segura[lado]) junta(1, s.segura[lado] === 'cima' ? 'segCima' : 'segBaixo', 'punho');
-      if (sobe > 20) junta(Math.min(1, sobe / 80), 'pulo', 'aberta');
+      // A ação de fora já se inclinou pelo circuito da mola de Rig. Aqui só se
+      // resolve a pose específica DESSA mão, sem acenar na outra por engano.
+      const explicita = X?.mao === 'soco' ? 'punho' : X?.mao;
+      if (explicita && Object.hasOwn(MAO_DESENHO, explicita)) {
+        if (explicita === 'aponta' || explicita === 'joinha' || explicita === 'paz' || explicita === 'tchau') {
+          const extra = X.d || 0, extra2 = X.d2 || 0;
+          junta(1, explicita, explicita);
+          pose[0] += extra; pose[1] += extra2;
+        }
+        mao = explicita;
+      }
+      const pegaChuva = s.segura[lado] === 'chuva';
+      if (s.segura[lado]) {
+        junta(1, pegaChuva ? 'segChuva' : s.segura[lado] === 'cima' ? 'segCima' : 'segBaixo', 'punho');
+        if (pegaChuva && X) { pose[0] += (X.d || 0) * 0.23; pose[1] += (X.d2 || 0) * 0.28; }
+      }
+      if (sobe > 20 && !pegaChuva) junta(Math.min(1, sobe / 80), 'pulo', 'aberta');
       // dinâmica por junta (o cotovelo e o punho também sentem a velocidade de quem vem antes)
       const J = s.juntas[lado] || (s.juntas[lado] = [new Mola2(2.1, 0.62, -0.35, pose[0]), new Mola2(2.3, 0.5, 0, pose[1]), new Mola2(2.9, 0.42, 0, pose[2])]);
       const a1 = J[0].passo(dt, pose[0]);
@@ -413,14 +599,15 @@ export class Lembra {
       const E = [S[0] + Math.cos(t1) * L1, S[1] + Math.sin(t1) * L1], W = [E[0] + Math.cos(t2) * L2, E[1] + Math.sin(t2) * L2];
       // o braço é UMA curva macia que passa pelo cotovelo (controle da quadrática = 2E − (S+W)/2)
       const C = [2 * E[0] - (S[0] + W[0]) / 2, 2 * E[1] - (S[1] + W[1]) / 2];
-      const MF = MAOS[mao] || MAOS.solta, MA = s.maoA[lado]; MA[0] = mola(MA[0], MF[0], 14, dt); MA[1] = mola(MA[1], MF[1], 14, dt);
+      const MF = MAOS[mao] || (mao === 'paz' ? MAOS.aberta : MAOS.solta), MA = s.maoA[lado]; MA[0] = mola(MA[0], MF[0], 14, dt); MA[1] = mola(MA[1], MF[1], 14, dt);
       // troca do desenho da mão: cruza rápido (0,14 s) com um apertãozinho, como num rig 2D
       const alvoI = Math.max(0, POSES_MAO.indexOf(MAO_DESENHO[mao] || 'solta')), T = s.troca[lado] || (s.troca[lado] = { a: alvoI, b: alvoI, t: 1 });
       if (alvoI !== T.b) { T.a = T.t < 0.5 ? T.a : T.b; T.b = alvoI; T.t = 0; }
-      T.t = Math.min(1, T.t + dt / 0.14); const tm = sm(T.t), maoUni = [T.a, T.b, tm, 1.12 * (1 - 0.13 * Math.sin(Math.PI * T.t))];
+      T.t = Math.min(1, T.t + dt / 0.14); const tm = sm(T.t), repouso = (T.a === 0 ? 1 - tm : 0) + (T.b === 0 ? tm : 0);
+      const maoUni = [T.a, T.b, tm, (1.12 + 0.14 * repouso) * (1 - 0.13 * Math.sin(Math.PI * T.t))];
       // polegar SEMPRE do lado de dentro (virado para o corpo/cabeça): palma para dentro, como gente
       const perp = [-Math.sin(t3), Math.cos(t3)], dentro = [384 - W[0], 300 - W[1]], pol = perp[0] * dentro[0] + perp[1] * dentro[1] >= 0 ? 1 : -1;
-      braco[lado] = { S: S.slice(), E: C, W, ang: t3, mao: maoUni, abre: MA[0], fecha: MA[1], polegar: pol };
+      braco[lado] = { S: S.slice(), E: C, W, ang: t3, mao: maoUni, abre: MA[0], fecha: MA[1], polegar: pol, pega: s.segura[lado] };
     }
     // PERNAS: giram no quadril (dentro do sino)
     const perna = {};
@@ -435,6 +622,6 @@ export class Lembra {
 }
 
 export async function carregaVivo(canvas, base) {
-  const img = await new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(new Error('sdf')); i.src = base + 'corpo-sdf.png'; });
+  const img = await new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(new Error('sdf')); i.src = base + 'corpo-refinado-sdf.png'; });
   return new Vivo(canvas, img, atlasMaos());
 }

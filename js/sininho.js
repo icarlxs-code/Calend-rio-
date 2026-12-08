@@ -9,19 +9,38 @@
 import { PALMA } from './roupas.js';
 import { bracoTubo, maoLivre, maoSegura, palmaDe, pegaDe, inclDe, carregaMaos, temMao, alcance, maoForma, pegaNoPunho, formaDaPega, betaDe, grossuraPunho } from './mao.js';
 import { esc } from './utils.js';
-import { carregaVivo, Lembra } from './lembra/vivo.js';
+import { Lembra, pegaGuardaChuva, curva } from './lembra/vivo.js';
+import { carregaOriginal, retargetArm } from './lembra/original.js';
+import { faceNatural } from './lembra/face-natural.js';
+import { BOCAS, olhosDoRig, inerciaDoRosto } from './lembra/atuacao.js';
 
-/* O LEMBRA NOVO (js/lembra/vivo.js): o desenho é feito por código (forma do corpo + rosto vetorial + braços com
-   cotovelo e mãos ilustradas). O "cérebro" daqui continua igual (humor, gestos, olhar, arrastar, falar); só o
-   desenho troca. Um único WebGL desenha todos os bonecos da tela (o navegador limita quantos podem existir). */
-let VIVO = null, vivoP = null; const VIVO_CV = typeof document !== 'undefined' ? document.createElement('canvas') : null;
-function vivoPronto() {
-  if (vivoP || !VIVO_CV) return vivoP;
-  let base; try { base = new URL('../assets/mascot/vivo/', import.meta.url).href; } catch { base = 'assets/mascot/vivo/'; }
-  vivoP = carregaVivo(VIVO_CV, base).then((v) => { VIVO = v; RIGS.forEach((r) => { if (r.sleeping) r.wake(); }); kick(); }).catch((e) => { console.warn('lembra vivo', e); VIVO = false; });
+/* O ator usa a própria pintura aprovada. O Canvas de reserva usa a
+   mesma arte enquanto a GPU se recupera ou está indisponível. */
+const VIVO_OFS = [595.6, 106.8];
+let VIVO = null, vivoP = null, VIVO_WEBGL = false;
+const VIVO_GPU = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+const VIVO_RESERVA = VIVO_GPU ? document.createElement('canvas') : null;
+let VIVO_CV = VIVO_GPU, reservaP = null;
+const baseOriginal = () => new URL('../assets/mascot/original/', import.meta.url).href;
+const redesenha = () => { RIGS.forEach((r) => { if (r.sleeping) r.wake(); }); kick(); };
+function usaReserva(){
+  reservaP ||= carregaOriginal(VIVO_RESERVA, baseOriginal(), true);
+  return reservaP.then(({gpu}) => {
+    if (!VIVO_WEBGL) { VIVO = gpu; VIVO_CV = VIVO_RESERVA; redesenha(); }
+  });
+}
+function vivoPronto(){
+  if(vivoP || !VIVO_GPU)return vivoP;
+  vivoP = carregaOriginal(VIVO_GPU, baseOriginal()).then(({gpu}) => {
+    VIVO = gpu; VIVO_CV = VIVO_GPU; VIVO_WEBGL = true; redesenha();
+  }).catch(() => usaReserva()).catch((e)=>{VIVO=false;console.warn('lembra vivo',e);});
   return vivoP;
 }
-const VIVO_OFS = [595.6, 106.8];
+if(VIVO_GPU){
+  VIVO_GPU.addEventListener('webglcontextlost', (e) => { e.preventDefault(); VIVO_WEBGL=false; VIVO=false; usaReserva().catch(()=>{}); });
+  VIVO_GPU.addEventListener('webglcontextrestored', () => { vivoP=null; vivoPronto(); });
+}
+
 /* DEDOS SEGURANDO (no estilo do Lembra novo): a palma do punho fica atrás do objeto (desenhada pelo vivo.js) e os
    quatro dedos + o polegar passam POR CIMA do cabo/alça/borda, enrolados nele. Eixo local: o cabo corre em y,
    +x aponta pra longe do corpo. w = grossura do que é segurado (unidades do desenho). */
@@ -48,10 +67,11 @@ function dedosSegura(c, { w = 12, lado = 1, borda = false } = {}) {
   c.restore();
 }
 
-const HUMOR_VIVO = { comemora: 'rindo', danca: 'rindo', amor: 'feliz', rico: 'rindo', estrelado: 'rindo', apaixonado: 'rindo', chorando: 'triste', triste: 'triste', cansado: 'triste',
-  bravo: 'bravo', surpreso: 'surpreso', sono: 'neutro', calmo: 'neutro', sonolento: 'neutro', desconfiado: 'neutro', tonto: 'neutro', zonzo: 'neutro', descolado: 'neutro' };
-const GESTO_VIVO = { tchau: 'tchau', pulo: 'pulo', vibra: 'comemora', comemora: 'comemora', biceps: 'comemora', aponta: 'aponta', apontaEsq: 'aponta', cruza: 'cruza', sim: 'joinha', joinha: 'joinha', paz: 'paz', riso: 'comemora' };
+const PINCA_VIVO = { oi: 'solta', relax: 'solta', soco: 'punho', tchau: 'tchau', aberta: 'aberta', aponta: 'aponta', joinha: 'joinha', paz: 'paz' };
+const faixa = (x, a, b) => Math.max(a, Math.min(b, x));
+const suave = (x) => { const k = faixa(x, 0, 1); return k * k * (3 - 2 * k); };
 
+const COMPAT = new URL('../assets/mascot/refinado/', import.meta.url).href;
 const R = (() => { try { return new URL('../assets/mascot/rig/', import.meta.url).href; } catch { return 'assets/mascot/rig/'; } })(); // funciona no app e em qualquer página (ex.: /conheca/)
 const VIEW = { x: 400, y: -40, w: 1160, h: 1080 };         // área do desenho (espaço das peças)
 const RAIZ = 118; // raio da raiz do braço que fica "dentro" do corpo
@@ -118,10 +138,32 @@ function load() {
     const imgs = {};
     const maos = carregaMaos();
     await Promise.all(PARTS.map((p) => new Promise((res) => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = `${R}${p}.webp`; imgs[p] = i; })));
+    // Canvas sem WebGL usa a mesma silhueta, olhos e arcos do desenho novo.
+    // Os arquivos antigos ficam disponíveis como reserva offline/instalação.
+    const fontes = { corpo: 'corpo', 'olho-l': 'olho', 'olho-r': 'olho',
+      'pupila-l': 'pupila', 'pupila-r': 'pupila', 'sob-l': 'sob-l', 'sob-r': 'sob-r' };
+    const copias = {};
+    await Promise.all(Object.entries(fontes).map(async ([key, file]) => {
+      copias[file] ||= new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = COMPAT + file + '.webp'; });
+      const atual = await copias[file]; if (atual) imgs[key] = atual;
+    }));
+    const corpoNovo = imgs.corpo !== null && imgs.corpo === await copias.corpo;
+    if (corpoNovo) Object.assign(LAY, {
+      'olho-l': [743.6, 357.8, 230, 216], 'olho-r': [985.6, 357.8, 230, 216],
+      'pupila-l': [828.6, 400.8, 130, 132], 'pupila-r': [1000.6, 400.8, 130, 132],
+      'sob-l': [773.6, 272, 146, 80], 'sob-r': [1039.6, 272, 146, 80],
+    });
     await Promise.all(Object.values(imgs).map((i) => (i.decode ? i.decode().catch(() => {}) : 0)));
     await Promise.all(['corpo-liso', 'badalo'].map((p) => new Promise((res) => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = `${R}${p}.webp`; imgs[p] = i; })));
-    try { BAD = await (await fetch(R + 'badalo.json')).json(); } catch { BAD = null; }
-    LUZ = await emImagens(iluminaPecas(imgs));
+    if (corpoNovo) imgs['corpo-liso'] = imgs.corpo;
+    try {
+      BAD = await (await fetch(R + 'badalo.json')).json();
+      if (corpoNovo) BAD.boca = [384, 703, 345, 55];
+    } catch { BAD = null; }
+    const acesas = iluminaPecas(imgs);
+    if (corpoNovo) delete acesas.corpo;
+    LUZ = await emImagens(acesas);
+    if (corpoNovo) LUZ.corpo = imgs.corpo; // a luz já está desenhada no novo torso
     await maos;
     IMG = imgs;
   }).catch(() => { loading = null; });
@@ -145,7 +187,7 @@ class Spring {
 
 /* ---------- emoções (alvos de cada canal) ---------- */
 const EMO = {
-  feliz: { lid: 0, happy: 0, brow: [-4, 4, -8], mouth: 'riso', arms: ['baixo', 12, 'baixo', -12], amp: 1, breath: 3.2 },
+  feliz: { lid: 0, happy: 0, brow: [-4, 4, -8], mouth: 'fechada', arms: ['baixo', 12, 'baixo', -12], amp: 1, breath: 3.2 },
   acena: { lid: 0, happy: 0, brow: [0, 0, -6], mouth: 'aberta', arms: ['baixo', 12, 'baixo', -12], amp: 1, breath: 3.2, loop: 'tchau' },
   comemora: { lid: 0, happy: 1, brow: [-6, 6, -16], mouth: 'riso', arms: ['aberto', 24, 'aberto', -24], amp: 0.6, breath: 2.4, loop: 'pulo', enf: 'confete' },
   danca: { lid: 0, happy: 1, brow: [0, 0, -8], mouth: 'riso', arms: ['aberto', 10, 'aberto', -10], amp: 0, breath: 2.4, loop: 'danca' },
@@ -349,7 +391,7 @@ function loop(now) {
       if (viaja) { r.last = now; return; }
       // em repouso (respirando, piscando, segurando a pose) desenha a 30 quadros por segundo: o olho não nota e a bateria agradece.
       // Arrastando, falando, tonto ou no meio de um gesto: 60 (bem liso).
-      if (!r.dr && !r.talk && !r.tonto && !r.q.length && now - (r.lastDraw || 0) < 1000 / 30 - 2) return;
+      if (!r.dr && !r.talk && !r.voz && !r.tonto && !r.q.length && now - (r.lastDraw || 0) < 1000 / 30 - 2) return;
       r.lastDraw = now; r.frame(now);
     });
   }
@@ -397,7 +439,8 @@ class Rig {
   dorme() {
     this.sleeping = true; this.sleptAt = performance.now();
     const e = EMO[this.mood] || {}, prox = Math.min(this.next.idle, this.next.blink, this.next.vida ?? Infinity, e.loop ? this.loopAt : Infinity) - this.t;
-    clearTimeout(this.wakeT); this.wakeT = setTimeout(() => this.wake(), Math.max(60, prox * 1000));
+    clearTimeout(this.wakeT);
+    if (!this.calm && Number.isFinite(prox)) this.wakeT = setTimeout(() => this.wake(), Math.max(60, prox * 1000));
   }
   wake() {
     if (!this.sleeping || this.dead) return;
@@ -425,7 +468,7 @@ class Rig {
         q.psi = Math.max(-0.6, Math.min(0.6, q.psi)); continue;
       }
       const m = ac.mao[side];
-      const P = pegaDe(m), T = inclDe(P, this.t), aR = ((side === 'l' ? s.aL.v : s.aR.v) * Math.PI) / 180;
+      const P = pegaDe(m), T = inclDe(P, this.calm && ac.clima && P.guardaChuva ? 0 : this.t), aR = ((side === 'l' ? s.aL.v : s.aR.v) * Math.PI) / 180;
       let st = this.pulso[side];
       if (!st || st.livre || st.m !== m) st = this.pulso[side] = { m, a: T, v: 0, pa: aR, px: null, vx: 0, ax: 0 };
       if (this.calm || !Number.isFinite(st.a) || !Number.isFinite(st.v)) { st.a = T; st.v = 0; st.pa = aR; continue; }
@@ -491,14 +534,15 @@ class Rig {
   }
   quieto() {
     const e = EMO[this.mood] || {};
-    if (!this.calm && this.ac && this.ac.mao && (this.ac.mao.l || this.ac.mao.r)) return false; // segurando algo: o punho e o objeto seguem vivos
+    if (this.calm) return true;
+    if (this.ac && this.ac.mao && (this.ac.mao.l || this.ac.mao.r)) return false; // segurando algo: o punho e o objeto seguem vivos
     if (this.luz && this.luz.vivo) return false;                                                // neve/chuva caindo nele
     if (this.am && Object.values(this.am).some((q) => q && (Math.abs(q.va) > 0.02 || Math.abs(q.vl) > 0.5))) return false; // a mão ainda viajando até a pose
     if (this.cot && Object.values(this.cot).some((q) => q && Math.abs(q.alvo - q.s) > 0.01)) return false;               // cotovelo ainda trocando de lado
     if (this.pulso && Object.values(this.pulso).some((q) => q && (Math.abs(q.v) > 0.01 || (q.livre && Math.abs(q.psi) > 0.004)))) return false; // a mão ainda balançando
     // gestos repetidos (acenar, cochilar…) também descansam ENTRE um gesto e outro: o boneco acorda sozinho na hora
     // do próximo (dorme() agenda pelo loopAt). Antes ficavam redesenhando 60 vezes por segundo parados (bateria).
-    if (this.q.length || this.dr || this.tonto || this.talk || this.mood === 'triste' || (e.loop === 'tremer' && !this.calm)) return false;
+    if (this.q.length || this.dr || this.tonto || this.talk || this.voz || Object.values(this.toque || {}).some((t) => t.ate > this.t) || this.mood === 'triste' || (e.loop === 'tremer' && !this.calm)) return false;
     if (this.pp && Object.values(this.pp).some((o) => o && this.t - o[1] < 0.15)) return false;
     if (this.pm && this.t - this.pmT < 0.12) return false;
     for (const k in this.s) if (!this.s[k].calma()) return false;
@@ -513,7 +557,10 @@ class Rig {
     if (m === this.mood) return;
     this.mood = m; this.el.dataset.snh = m;
     const e = EMO[m], s = this.s;
-    this.clear(); this.loopAt = this.t + 0.5; this.loopN = 0;
+    this.clear(); this.toque = null; this.forma = null; this.loopAt = this.t + 0.5; this.loopN = 0;
+    // Os temporizadores do gesto antigo foram removidos: neutraliza
+    // os canais transitórios aqui para não prender uma piscadela.
+    s.wL.t = 0; s.wR.t = 0; s.hand.t = 0;
     if (this.calm) now = true; // reduzir movimento: troca a expressão na hora
     if (this.sleeping) this.wake();
     s.lid.t = e.lid; s.happy.t = e.happy; s.bL.t = e.brow[0]; s.bR.t = e.brow[1]; s.bY.t = e.brow[2]; s.bYr.t = e.brow[3] ?? e.brow[2];
@@ -521,7 +568,7 @@ class Rig {
     s.px.t = e.look ? e.look[0] : 0; s.py.t = e.look ? e.look[1] : 0;
     s.lean.t = e.lean || 0; s.bx.t = 0; s.by.t = 0; s.fL.t = 0; s.fR.t = 0;
     if (!this.dr) this.arms(e.arms);                // no ar, os braços continuam abertos
-    this.setMouth(e.mouth);
+    if (this.voz) this.antes = e.mouth; else this.setMouth(e.mouth);
     if (!now) { s.sq.vel += 1.4; s.by.vel -= 120; } // "pulinho" de reação ao mudar
     if (now) Object.values(s).forEach((x) => { x.v = x.t; x.vel = 0; });
     if (this.calm && IMG) this.draw();
@@ -530,6 +577,7 @@ class Rig {
     const s = this.s;
     const go = (side, pose, ang) => {
       const sp = side === 'l' ? s.aL : s.aR;
+      if (this.calm) { this.pose[side] = pose; sp.t = ang; sp.v = ang; sp.vel = 0; return; }
       if (this.pose[side] !== pose) {               // troca de peça no meio de um movimento rápido (o olho não percebe)
         const up = pose === 'aberto';
         sp.vel += (side === 'l' ? 1 : -1) * (up ? 500 : -500) * (this.maosNovas ? 0.35 : 1); // braço novo: só um empurrãozinho (a mão já viaja suave)
@@ -540,11 +588,27 @@ class Rig {
     go('l', pl, al); go('r', pr, ar);
   }
   /* boca falando (novidades): manda sobre os gestos enquanto houver voz */
-  fala(m) { if (m === null) { if (this.voz) { this.voz = null; this.calou = this.t; this.mouth = this.antes || 'aberta'; this.pm = null; } return; } if (!this.voz) this.antes = this.mouth; this.voz = m; if (this.imgOk('boca-' + m)) { this.mouth = m; this.pm = null; } }
-  setMouth(m) { if (m === 'canto') m = 'fechada'; // a boca torta não é da direção de arte: vira a boquinha fechada sorrindo
- if (this.voz || (this.t - this.calou < 2.5 && /^(a|e|o)$/.test(m))) return; if (m && m !== this.mouth && this.imgOk('boca-' + m)) { this.pm = this.mouth; this.pmT = this.t; this.mouth = m; this.s.mz.v = 0.9; } }
+  fala(m) {
+    if (m === null && !this.voz) return;
+    if (m !== null && (!BOCAS.includes(m) || m === this.voz)) return;
+    if (this.sleeping) this.wake();
+    const anterior = this.mouth;
+    if (m === null) { this.voz = null; this.calou = this.t; this.mouth = this.antes || 'aberta'; }
+    else { if (!this.voz) this.antes = this.mouth; this.voz = m; this.mouth = m; }
+    this.pm = anterior; this.pmT = this.t; this.pmVoz = true;
+    if (this.calm) this.draw();
+    else kick();
+  }
+  setMouth(m) {
+    if (this.voz || (this.t - this.calou < 2.5 && /^(a|e|o)$/.test(m))) return;
+    if (BOCAS.includes(m) && m !== this.mouth) {
+      this.pm = this.calm ? null : this.mouth; this.pmT = this.t; this.pmVoz = false;
+      this.mouth = m; this.s.mz.v = this.calm ? 1 : 0.94;
+    }
+  }
   imgOk(n) { return IMG && IMG[n] && IMG[n].naturalWidth; }
   blink(dbl) {
+    if (this.calm) return;
     if (this.sleeping) this.wake();
     if (this.s.lid.t >= 0.6) return;
     const base = this.s.lid.t, meio = !dbl && Math.random() < 0.12;
@@ -555,11 +619,11 @@ class Rig {
 
   /* gestos */
   act(name, opt = {}) {
-    { const g = GESTO_VIVO[name], L = this.lv; if (g && L && L[g]) L[g](); }
     const s = this.s, e = EMO[this.mood];
     if (this.sleeping) this.wake();
-    if (this.calm && ['vibra', 'soco', 'orgulho', 'alivio', 'pulo', 'tchau', 'riso', 'nao', 'balanca', 'dor', 'susto', 'coca', 'aponta', 'apontaEsq', 'boceja', 'cinico', 'maoBoca'].includes(name)) { this.blink(false); return; } // reduzir movimento: só o rosto
+    if (this.calm) return; // expressão/roupa continuam disponíveis, sem disparar um gesto animado
     if (name === 'tchau') {
+      this.tchauAprovadoT = this.t;
       const back = e.arms;
       s.lean.t = 2.2; s.bx.t = 6;                                  // inclina para o lado oposto ao aceno
       this.arms(['aberto', 20, back[2], back[3]]); this.maoGesto('l', 'tchau', 1.25);
@@ -667,7 +731,7 @@ class Rig {
       const cruz = name === 'cruza', t0 = this.t, dur = cruz ? 2.6 : 2.2, m0 = this.mouth;
       this.toque = this.toque || {};
       const P = cruz ? { l: [1075, 770], r: [885, 735] } : { l: [575, 455], r: [1385, 455] };
-      ['l', 'r'].forEach((sd, i) => { const [x, y] = P[sd]; this.toque[sd] = { ate: t0 + dur, forma: cruz ? 'relax' : 'soco', aperta: 0,
+      ['l', 'r'].forEach((sd, i) => { const [x, y] = P[sd]; this.toque[sd] = { t0, ate: t0 + dur, forma: cruz ? 'relax' : 'soco', aperta: 0, atravessa: cruz,
         pos: (t) => { const u = t - t0; return cruz ? [x, y + Math.sin(u * 2.2 + i) * 4] : [x + (sd === 'l' ? -1 : 1) * Math.sin(Math.min(1, u / 0.3) * Math.PI / 2) * 10, y - Math.abs(Math.sin(u * 5)) * 18 * Math.min(1, u / 0.4)]; } }; });
       if (cruz) { this.setMouth('fechada'); s.bY.t = (e.brow[2] || 0) + 10; s.bYr.t = (e.brow[3] ?? e.brow[2]) + 10; s.lean.t = -1; s.px.t = 14; }
       else { this.setMouth('riso'); s.bY.t = (e.brow[2] || 0) - 10; s.bYr.t = (e.brow[3] ?? e.brow[2]) - 10; s.sq.vel += 1.2; }
@@ -678,7 +742,7 @@ class Rig {
       const olho = name === 'cocaOlho', t0 = this.t, dur = olho ? 1.9 : 2.6;
       const cx = olho ? ex + ew * (sd === 'l' ? 0.42 : 0.58) : mx + mw * (sd === 'l' ? 0.12 : 0.88), cy = olho ? ey + eh * 0.42 : my + mh * 0.95;
       this.toque = this.toque || {};
-      this.toque[sd] = { ate: t0 + dur, forma: 'soco', aperta: olho ? 1 : 0.35,
+      this.toque[sd] = { t0, ate: t0 + dur, forma: 'soco', aperta: olho ? 1 : 0.35,
         pos: (t) => { const u = t - t0, k = Math.min(1, u / 0.35); return [cx + (olho ? Math.sin(u * 14) * 22 * k : 0), cy + (olho ? Math.cos(u * 14) * 10 * k : Math.sin(u * 3) * 6)]; } };
       const m0 = this.mouth, w0 = sd === 'l' ? 'wL' : 'wR';
       if (olho) { s[w0].t = 0.7; this.setMouth('canto'); if (sd === 'l') s.bY.t = (e.brow[2] || 0) - 10; else s.bYr.t = (e.brow[3] ?? e.brow[2]) - 10; s.lean.t = sd === 'l' ? -1.5 : 1.5; }
@@ -906,7 +970,7 @@ class Rig {
     for (let i = 0; i < n; i++) {
       this.t += dt / n;
       while (this.q.length) { const j = this.q.findIndex((x) => x[0] <= this.t); if (j < 0) break; const [, fn] = this.q.splice(j, 1)[0]; fn(); }
-      if (i === 0) this.idle();
+      if (i === 0 && !this.calm) this.idle();
       for (const k in this.s) this.s[k].step(dt / n);
       this.punho(dt / n);
       { const S2 = this.s, h2 = dt / n, pl = this._pl ?? S2.lean.v, px2 = this._pbx ?? S2.bx.v, py2 = this._pby ?? S2.by.v;
@@ -930,15 +994,11 @@ class Rig {
   drawVivo() {
     const s = this.s, L = this.lv || (this.lv = new Lembra());
     const dt = Math.max(0, Math.min(0.05, this.t - (this.lvT ?? this.t))); this.lvT = this.t;
-    L.humor(HUMOR_VIVO[this.mood] || (s.happy.v > 0.5 ? 'rindo' : 'feliz'));
-    L.olha(Math.max(-1, Math.min(1, s.px.v / 20)), Math.max(-1, Math.min(1, s.py.v / 13)));
-    if (this.voz) L.s.fala = Math.max(L.s.fala, 0.12);
-    if (this.calm) L.s.pisca = Math.max(L.s.pisca, 1);
-    const P = L.passo(this.calm ? 0 : dt), X = this.xf || {}, kb = kOf(X, 'body');
-    const sq = Math.max(-0.14, Math.min(0.14, (s.sq.v + s.sag.v) * (1 - kb)));
-    const v = P.vista; v.amassa = [v.amassa[0] * (1 + sq * 0.7) * (X.body ?? 1), v.amassa[1] * (1 - sq)];
-    v.gira = (v.gira || 0) + (s.lean.v * (1 - kb) * Math.PI) / 180; v.sobe = (v.sobe || 0) + Math.max(0, -s.by.v) * 0.62;
-    P.palpebra = P.palpebra.map((f) => Math.max(f, Math.min(1, s.lid.v)));
+    // Este relógio alimenta só o corpo articulado. O rosto recebe o
+    // quadro exato das molas do Rig e visemas da trilha, sem animação duplicada.
+    L.s.pisca = Infinity;
+    L.s.fala = 0;
+    const X = this.xf || {}, kb = kOf(X, 'body');
     const cv = this.cv, W = cv.width, H = cv.height;
     if (VIVO_CV.width !== W || VIVO_CV.height !== H) { VIVO_CV.width = W; VIVO_CV.height = H; }
     // o corpo novo tem as MESMAS medidas do antigo (770×776 contra 772×816): 1 unidade do vivo = 1 do desenho antigo,
@@ -947,26 +1007,125 @@ class Rig {
     { const R0 = { baixo: [12, -12], cima: [-16, 16], aberto: [6, -6] }, pl = this.pose.l || 'baixo', pr = this.pose.r || 'baixo', rad = Math.PI / 180;
       // o corpo acelera → o braço fica pra trás (inércia); sobe rápido → braço cai, desce → braço flutua
       const vy = s.by._vel || 0, vx = (s.bx._vel || 0) + (s.lean._vel || 0) * 9, lag = Math.max(-0.5, Math.min(0.5, vy * 0.0009)), lx = Math.max(-0.45, Math.min(0.45, vx * 0.0011));
-      L.s.ext = { l: { pose: pl, d: -((s.aL.v - (R0[pl] || R0.baixo)[0]) * rad) + lag - lx, d2: lag * 0.6 }, r: { pose: pr, d: (s.aR.v - (R0[pr] || R0.baixo)[1]) * rad + lag + lx, d2: lag * 0.6 } }; }
-    L.s.segura = { l: seg.l && (seg.l === 'baixo' ? 'baixo' : 'cima'), r: seg.r && (seg.r === 'baixo' ? 'baixo' : 'cima') };
+      L.s.ext = {
+        l: { pose: pl, d: -((s.aL.v - (R0[pl] || R0.baixo)[0]) * rad) + lag - lx, d2: lag * 0.6, mao: PINCA_VIVO[this.formaDe('l', pl)] },
+        r: { pose: pr, d: (s.aR.v - (R0[pr] || R0.baixo)[1]) * rad + lag + lx, d2: lag * 0.6, mao: PINCA_VIVO[this.formaDe('r', pr)] },
+      };
+    }
+    const guardaChuva = (lado) => AC?.clima && AC.mao?.[lado] ? pegaDe(AC.mao[lado]).guardaChuva : null;
+    const anterior = L.s.segura;
+    L.s.segura = Object.fromEntries(['l', 'r'].map((lado) => [lado,
+      guardaChuva(lado) ? 'chuva' : seg[lado] && (seg[lado] === 'baixo' ? 'baixo' : 'cima')]));
+    // Com movimento reduzido não há passos da mola: assenta a pose final imediatamente.
+    if (this.calm) for (const lado of ['l', 'r']) {
+      const assinatura = [this.pose[lado], this.s[lado === 'l' ? 'aL' : 'aR'].v, anterior[lado], L.s.segura[lado]].join(':');
+      this.poseCalma ||= {};
+      if (this.poseCalma[lado] !== assinatura) { delete L.s.juntas[lado]; delete L.s.troca[lado]; this.poseCalma[lado] = assinatura; }
+    }
+    // Acessórios e canvas usam as juntas deste mesmo quadro, inclusive na primeira pintura após vestir.
+    const P = L.passo(this.calm ? 0 : dt);
+    P.bracosAtor = Object.fromEntries(['l','r'].map(l=>[l,{
+      pose: this.pose[l], objeto: !!AC?.mao?.[l], toque: this.toque?.[l]?.ate>this.t,
+      aceno: !this.calm&&!this.voz ? this.t-(this.tchauAprovadoT??Infinity) : -1,
+      desvio: L.s.ext[l]?.d, pulso: this.pulso?.[l]?.psi, inercia: L.s.ext[l]?.d2,
+    }]));
+    const sq = Math.max(-0.14, Math.min(0.14, (s.sq.v + s.sag.v) * (1 - kb)));
+    const v = P.vista; v.amassa = [v.amassa[0] * (1 + sq * 0.7) * (X.body ?? 1), v.amassa[1] * (1 - sq)];
+    v.gira = (v.gira || 0) + (s.lean.v * (1 - kb) * Math.PI) / 180; v.sobe = (v.sobe || 0) + Math.max(0, -s.by.v) * 0.62;
+    const t = this.calm ? 0 : this.t;
+    Object.assign(P, olhosDoRig(s),
+      faceNatural({mood:this.mood,mouth:this.mouth,previous:this.pm,elapsed:this.t-(this.pmT??this.t),scale:s.mz.v,voice:!!this.voz,voiceTransition:!!this.pmVoz,reduced:this.calm,joy:s.happy.v,gaze:s.px.v,style:this.boca}));
+    P.rosto = inerciaDoRosto({ giroVel: s.lean._vel, yVel: s.by._vel, curvatura: s.bend.v, olhaX: s.px.v, reduzido: this.calm });
+    P.pupila = [faixa(s.px.v, -31, 31), faixa(s.py.v, -22, 22)];
+    P.pupOffset = { l: [0, 0], r: [0, 0] };
+    if (this.tonto && !this.calm) {
+      const tt = this.t - this.tonto.a, k = faixa(tt / .25, 0, 1) * faixa((this.tonto.ate - this.t) / .9, 0, 1);
+      const ph = tt * 2 * Math.PI * (1.9 - tt * .25);
+      P.pupOffset = { l: [Math.cos(ph) * 18 * k, Math.sin(ph) * 12 * k], r: [-Math.cos(ph) * 18 * k, Math.sin(ph) * 12 * k] };
+    }
+    P.blush = faixa(s.blush.v, 0, 1); P.faceFx = this.fx || ''; P.lagrima = this.lagri;
+    P.mouthFx = this.voz ? (this.mouth === 'e' ? 'dentes' : '') : this.boca || ({ canto: 'canto', beijo: 'beijo', dentes: 'dentes', cerrado: 'dentes' }[this.mouth] || '');
+    P.tempo = t; P.badalo = this.calm ? 0 : faixa(s.bad.v * Math.PI / 180, -.45, .45);
+    P.bend = this.calm ? 0 : faixa(s.bend.v, -34, 34);
+    P.semBracos = !!AC?.semBracos;
+    P.semSombra = true; // sombra fixa da cena, desenhada uma vez abaixo
+    P.cheek = [0, 0]; P.contatoBraco = [0, 0];
+    for (const [i, lado] of ['l', 'r'].entries()) {
+      const F = P.perna[lado], B = P.braco[lado], folga = i ? 'R' : 'L';
+      F.A[0] += faixa(s['fx' + folga].v, -26, 26);
+      const levantar = faixa(s['f' + folga].v, -30, 44);
+      F.A[1] -= levantar; F.pe += levantar * (i ? -.004 : .004);
+      const toca = this.toque?.[lado];
+      if (toca && toca.ate > this.t && !this.calm && !L.s.segura[lado]) {
+        const k = suave((this.t - toca.t0) / .31) * suave((toca.ate - this.t) / .24);
+        const p = toca.pos(this.t).map((v, n) => v - VIVO_OFS[n]);
+        const ang = Math.atan2(p[1] - B.S[1], p[0] - B.S[0]), alvo = [p[0] - Math.cos(ang) * 48, p[1] - Math.sin(ang) * 48];
+        const [E, W] = curva(B.S, alvo, i ? 1 : -1, [108, 85]);
+        B.E = B.E.map((v, n) => lerpN(v, E[n], k)); B.W = B.W.map((v, n) => lerpN(v, W[n], k));
+        B.ang += Math.atan2(Math.sin(ang - B.ang), Math.cos(ang - B.ang)) * k;
+        B.destino = [542 + (p[0] - 384) / 1.23, 1101 + (p[1] - 902) / 1.23];
+        P.contatoBraco[i] = toca.atravessa === false ? 0 : k;
+        P.cheek[i] = (toca.aperta || 0) * k;
+      } else if (!L.s.segura[lado] && !this.calm) {
+        B.ang += faixa(this.pulso?.[lado]?.psi || 0, -.45, .45);
+      }
+    }
+    const clima = this.luz?.k || '';
+    const ilumina = { sol: [1.025, 1.0, .98], calor: [1.03, .98, .94], chuva: [.977, .99, 1.015],
+      pancadas: [.977, .99, 1.015], tempestade: [.925, .95, 1.02], neve: [.975, 1, 1.025], frio: [.98, .99, 1.025] };
+    P.luz = this.luz?.noite ? [.89, .91, 1.015] : ilumina[clima];
+    const pegas = {};
+    for (const lado of ['l', 'r']) {
+      const tipo = guardaChuva(lado);
+      if (tipo) {
+        const Pg = pegaDe(AC.mao[lado]);
+        pegas[lado] = pegaGuardaChuva(P.braco[lado], lado, tipo, inclDe(Pg, t), this.pulso?.[lado]?.a, this.calm);
+      }
+    }
+    // A chuva aberta usa a mesma pose, haste e mão pintadas no GIF.
+    // A versão dobrada ainda se ancora no mesmo ponto de uma mão livre.
+    const original = ['l', 'r'].find((lado) => guardaChuva(lado) === 'aberto');
+    if (original) P.guardaOriginal = { angulo: this.calm ? 0 : Math.max(-.075, Math.min(.075, (pegas[original]?.angulo || 0) * .15)) };
+    if (P.guardaOriginal) {
+      const esc = this.scale, cx = (VIVO_OFS[0] + 384 - this.vista.x) * esc;
+      // Enquadra a arte inteira sem escalar nem virar apenas a sombrinha.
+      const chao = (VIVO_OFS[1] + 902 - this.vista.y) * esc;
+      const z = Math.min(1, (chao - Math.min(65 * esc, (v.sobe || 0) * esc) - 14 * esc) / (1450 * esc), W / (1620 * esc));
+      P.guardaOriginal.enquadra = z;
+      P.guardaOriginal.desloca = Math.max(0, cx + 965 * esc * z - W + W * .024);
+    }
+    const ancora = (lado) => {
+      const B = P.braco[lado], i = lado === 'l' ? 0 : 1;
+      const [x,y,z] = retargetArm(B, i ? -1 : 1, P.contatoBraco[i]).hand;
+      return [384 + 1.23 * (x - Math.sin(z) * 27 - 542),
+              902 + 1.23 * (y + Math.cos(z) * 27 - 1101)];
+    };
+    P.gripAngle = Object.fromEntries(Object.entries(pegas).map(([lado, peg]) => [lado, peg.angulo]));
     const cx = VIVO_OFS[0] + 384 + s.bx.v * (1 - kb), cy = VIVO_OFS[1] + 902;
     VIVO.desenha({ x: (cx - this.vista.x) * this.scale, y: (cy - this.vista.y) * this.scale, esc: this.scale, ...v }, P);
     const c = this.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
     if (!this.semSombra) {
       const alto = Math.max(0, v.sobe) / 160, k2 = Math.max(0.4, 1 - alto * 0.5), gx = (FEET[0] + s.bx.v * 0.3 - this.vista.x) * this.scale, gy = (FEET[1] + 10 - this.vista.y) * this.scale, rr = 300 * k2 * this.scale;
-      const g0 = c.createRadialGradient(gx, gy, 0, gx, gy, rr); g0.addColorStop(0, `rgba(60,22,4,${(0.26 - alto * 0.1).toFixed(3)})`); g0.addColorStop(1, 'rgba(60,22,4,0)');
+      const g0 = c.createRadialGradient(gx, gy, 0, gx, gy, rr); g0.addColorStop(0, `rgba(60,22,4,${Math.max(.03, .26 - alto * .1).toFixed(3)})`); g0.addColorStop(1, 'rgba(60,22,4,0)');
       c.save(); c.translate(gx, gy); c.scale(1, 0.15); c.fillStyle = g0; c.beginPath(); c.arc(0, 0, rr, 0, Math.PI * 2); c.fill(); c.restore();
     }
     // roupa: mesma transformação do corpo (chão → giro → achatado), nas medidas do desenho antigo
     const corpoT = () => { c.setTransform(this.scale, 0, 0, this.scale, -this.vista.x * this.scale, -this.vista.y * this.scale); c.translate(cx, cy - (v.sobe || 0)); c.rotate(v.gira || 0); c.scale(v.amassa[0], v.amassa[1]); c.translate(-cx, -cy); };
     if (AC && AC.atras) { c.save(); corpoT(); AC.atras(c, this.t); c.restore(); }
-    // objeto na mão: o ponto de pegar fica no centro do punho fechado. Cabo comprido (guarda-chuva, bandeira):
-    // desenhado ANTES do boneco, então a mão fica por cima do cabo, segurando de verdade
+    // No cartão do tempo, a haste sai de trás da palma existente. Sem uma segunda mão por cima.
+    for (const lado of ['l', 'r']) {
+      const peg = pegas[lado]; if (!peg || lado === original) continue;
+      const fn = AC.mao[lado], Pg = pegaDe(fn), tempo = this.calm ? 0 : Math.max(0.001, this.t - (this.maoT0 ?? this.t));
+      const [x,y] = ancora(lado);
+      c.save(); corpoT(); c.translate(x + VIVO_OFS[0], y + VIVO_OFS[1]); c.rotate(peg.angulo);
+      c.scale(1.32, 1.32); c.translate(-Pg.x, -Pg.y); fn(c, tempo); c.restore();
+    }
+    // Demais acessórios conservam suas camadas e o desenho de dedos já usado por eles.
     const objetos = (haste) => { for (const lado of ['l', 'r']) {
-      const fn = AC && AC.mao && AC.mao[lado], B = P.braco && P.braco[lado]; if (!fn || !B) continue;
+      const fn = AC && AC.mao && AC.mao[lado], B = P.braco && P.braco[lado]; if (!fn || !B || guardaChuva(lado)) continue;
       const Pg = pegaDe(fn); if ((Pg.tipo === 'haste') !== haste) continue;
-      const th = inclDe(Pg, this.t), dx = Math.cos(B.ang), dy = Math.sin(B.ang);
-      const hx = B.W[0] + dx * 52 + VIVO_OFS[0], hy = B.W[1] + dy * 52 + VIVO_OFS[1];
+      const th = inclDe(Pg, this.t), [x,y] = ancora(lado);
+      const hx = x + VIVO_OFS[0], hy = y + VIVO_OFS[1];
       const ro = lado === 'l' ? -th : th, m = lado === 'l' ? -1 : 1; // +x local = longe do corpo
       c.save(); corpoT(); c.translate(hx, hy); c.rotate(ro);
       c.save(); c.scale(1.32, 1.32); c.translate(-Pg.x, -Pg.y); fn(c, this.t); c.restore();
@@ -978,13 +1137,22 @@ class Rig {
     if (AC && AC.cab) { c.save(); corpoT(); AC.cab(c, this.t); c.restore(); }
     if (AC && AC.ros) { c.save(); corpoT(); AC.ros(c, this.t); c.restore(); }
     objetos(true); objetos(false);
+    if (this.luz?.k && ['neve', 'frio'].includes(clima) && !this.calm) {
+      // Neve ainda pousa/escorre no ator. Chuva já é desenhada no cartão e
+      // no tecido do guarda-chuva, sem partículas atravessando a cobertura.
+      c.save(); corpoT(); luzDoTempo(c, { ...this.luz, dt: Math.max(0, this.t - this.luz.t0) }, t); c.restore();
+    }
+    if (this.enf && !this.calm) { c.save(); corpoT(); enfeite(c, this.enf, t); c.restore(); }
   }
-  usaVivo() { return !!VIVO; }
+  usaVivo() { return VIVO_WEBGL; }
 
   draw() {
     if (VIVO === null) vivoPronto();
-    if (this.usaVivo()) return this.drawVivo();
+    // O encaixe no ícone de abertura usa coordenadas absolutas de partes.
+    // Não simplificar o logo institucional para a silhueta do rosto.
+    if (VIVO && !this.xf?.abs) return this.drawVivo();
     const c = this.ctx, s = this.s, L = LAY, e = EMO[this.mood];
+    if (!L || !IMG) return;
     this.maosNovas = temMao('relax');
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.cv.width, this.cv.height);
     c.setTransform(this.scale, 0, 0, this.scale, -this.vista.x * this.scale, -this.vista.y * this.scale);
@@ -1044,6 +1212,7 @@ class Rig {
           if (this.maosNovas) [wx0, wy0] = this.alvoMao(side, wx0, wy0); // a mão desliza até a pose nova, em arco (não passa por dentro do ombro)
           const fora = (Math.cos(ar) * -wy0 - Math.sin(ar) * wx0) * (side === 'l' ? -1 : 1) > 0 ? 1 : -1; // a curvinha do braço vai para fora do corpo
           const P0 = pm ? pegaDe(mao) : null, kf = pm ? formaDaPega(P0) : tq ? tq.forma : this.formaDe(side, pose);
+          const tempoChuva = this.ac?.clima && P0?.guardaChuva ? (this.calm ? 0 : Math.max(0.001, this.t - (this.maoT0 ?? this.t))) : this.t;
           if (temMao(kf)) {
             // BRAÇO COM COTOVELO (duas partes, curva macia de massinha): ombro → cotovelo → punho → mão.
             // A mão fica onde a peça desenhada tinha a palma (+ um tiquinho pra fora); o cotovelo sai pelo IK de dois ossos.
@@ -1087,7 +1256,7 @@ class Rig {
             if (haste) {
               // ordem: objeto atrás → antebraço → punho fechado por cima (o cabo entra e sai de DENTRO da mão)
               const K = 1.32, Dm = alcance(kf) * (0.86 + 0.14 * pop), Gx = Ax + Math.cos(ga) * Dm, Gy = Ay + Math.sin(ga) * Dm;
-              g.save(); g.translate(Gx, Gy); g.rotate(ga + Math.PI / 2); g.scale(K, K); g.translate(-P0.x, -P0.y); mao(g, this.t); g.restore();
+              g.save(); g.translate(Gx, Gy); g.rotate(ga + Math.PI / 2); g.scale(K, K); g.translate(-P0.x, -P0.y); mao(g, tempoChuva); g.restore();
               tubo();
               g.save(); g.translate(Ax, Ay); g.rotate(ga); this.maoX(g, side, kf, vira, pop); g.restore();
             } else if (pm) {
@@ -1104,13 +1273,13 @@ class Rig {
             }
           } else if (pm) {
             // SEGURANDO: a luva fecha em volta do cabo; o punho segura o objeto na inclinação dele (com inércia)
-            const P = pegaDe(mao), th = st ? st.a : inclDe(P, this.t), phi = th - ar, K = 1.32;
+            const P = pegaDe(mao), th = st ? st.a : inclDe(P, tempoChuva), phi = th - ar, K = 1.32;
             const [pcx, pcy] = palmaDe(P), mx = side === 'l' ? -pcx : pcx;
             const ox = wx0 - (Math.cos(phi) * mx - Math.sin(phi) * pcy) * K, oy = wy0 - (Math.sin(phi) * mx + Math.cos(phi) * pcy) * K;
             bracoTubo(g, wx0, wy0, { fora, luz });
-            const fecha = Math.min(1, Math.max(0, (this.t - (this.maoT0 || 0)) / 0.35)), fe = 1 - (1 - fecha) ** 3, ap = st ? Math.min(1, Math.abs(st.v) / 3) : 0;
+            const fecha = this.calm && this.ac?.clima && P.guardaChuva ? 1 : Math.min(1, Math.max(0, (this.t - (this.maoT0 || 0)) / 0.35)), fe = 1 - (1 - fecha) ** 3, ap = st ? Math.min(1, Math.abs(st.v) / 3) : 0;
             g.save(); g.translate(ox, oy); g.rotate(phi); g.scale(K, K);
-            g.save(); g.translate(-P.x, -P.y); mao(g, this.t); g.restore();
+            g.save(); g.translate(-P.x, -P.y); mao(g, tempoChuva); g.restore();
             maoSegura(g, P, { lado: side, fecha: fe, aperto: ap });
             g.restore();
           } else {
@@ -1318,7 +1487,7 @@ class Rig {
       for (let i = 0; i <= 24; i++) { const u = i / 24, xx = cx - ww + u * ww * 2; c.lineTo(xx, cy + Math.sin(u * Math.PI * 3 + this.t * 6) * 13 + tr * (i % 2 ? 1 : -1) * 0.4); }
       c.stroke(); c.restore();
     }
-    else { const z = s.mz.v, k = this.pm ? Math.min(1, (this.t - this.pmT) / 0.09) : 1;
+    else { const z = s.mz.v, k = this.pm ? Math.min(1, (this.t - this.pmT) / (this.pmVoz ? .032 : .09)) : 1;
       const one = (m, a) => { const n = 'boca-' + m; if (!L[n] || a <= 0) return; const [x, y, w, h] = L[n], cx = x + w / 2, cy = y + h / 2;
         c.save(); c.globalAlpha = a; c.translate(cx, cy + X.mouthDy); c.scale(z * (1 + (z - 1) * -0.6) * X.mouth, z * X.mouth); img(n, -w / 2, -h / 2, w, h); c.restore(); };
       if (this.pm && k < 1) one(this.pm, 1 - k);
@@ -1394,7 +1563,7 @@ export function veste(el, v) {
 }
 /** desenho parado e sempre igual (para a imagem que vai ser guardada ou postada) */
 export async function retrato(v, larg = 1200, t = 0.75) {
-  await load(); if (!IMG) return null;
+  await mascotePronto(); if (!IMG) return null;
   const el = document.createElement('span'); el.className = 'snh'; el.dataset.snh = (v && v.mood) || 'feliz'; el.dataset.nitido = '1'; el.style.setProperty('--s', `${larg / 2}px`); el.innerHTML = '<canvas></canvas>';
   const r = new Rig(el); r.stop(); el._rig = r; r.calm = true; r.q = [];
   r.ac = v || null;
@@ -1404,6 +1573,7 @@ export async function retrato(v, larg = 1200, t = 0.75) {
   return r.cv;
 }
 export const rigDe = (el) => (el && el._rig && !el._rig.pending ? el._rig : null);
+export const mascotePronto = () => Promise.all([load(), vivoPronto()]);
 export function alive() { watch(); load(); document.querySelectorAll('[data-snh]').forEach(mount); }
 export function setMood(el, mood) { withRig(el, (r) => r.setMood(mood)); return Promise.resolve(); }
 /** luz do tempo no Lembra: { k: 'sol'|'parcial'|'nublado'|'neblina'|'chuva'|'pancadas'|'tempestade'|'neve'|'frio'|'calor', noite } (null desliga) */

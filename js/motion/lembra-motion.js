@@ -1,9 +1,8 @@
 /* Lembra Motion 2 · transições suaves, na paleta do app, com o Lembra participando.
    Regra de desempenho: só transform e opacity, em camadas prontas (a placa de vídeo anima sozinha,
    mesmo enquanto o app monta a tela). Nada de clonar a tela nem redesenhar o mascote a cada quadro. */
-import { prepara, tem3d, toca as toca3d } from './palco3d.js';
 import { som } from './sons.js';
-import { passo, chime, pulso, abreMundo, pouso, carimbo as somCarimbo } from '../sound.js';
+import { passo, chime, carimbo as somCarimbo } from '../sound.js';
 
 const SAI = 'cubic-bezier(.4,0,.2,1)', ENTRA = 'cubic-bezier(.16,1,.3,1)', ARCO = 'cubic-bezier(.33,0,.2,1)';
 /** menos movimento: preferência do aparelho ou Ajustes → Animações */
@@ -49,7 +48,6 @@ export function aquecer() {
   const p = palco();
   ['voa', 'joia', ...new Set(Object.values(CHEGADA))].forEach((pose, i) => setTimeout(() => { const im = new Image(); im.src = figura(pose); im.decode && im.decode().catch(() => {}); guardadas.push(im); }, 120 * i));
   p.a.decode && p.a.decode().catch(() => {});
-  setTimeout(prepara, 2600);
 }
 const guardadas = [];
 
@@ -183,39 +181,12 @@ const OBJ = {
   work: '<svg viewBox="0 0 64 64"><rect x="6" y="20" width="52" height="36" rx="9" fill="#8A3B12"/><path d="M23 20v-4a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v4" fill="none" stroke="#8A3B12" stroke-width="6"/><path d="M6 34h52" stroke="#5E2407" stroke-width="5"/><rect x="26" y="29" width="12" height="11" rx="4" fill="#FFC23D"/></svg>',
   personal: '<svg viewBox="0 0 64 64"><path d="M32 57C10 42 5 31 5 22 5 13 12 7 19 7c6 0 10 3 13 8 3-5 7-8 13-8 7 0 14 6 14 15 0 9-5 20-27 35Z" fill="#FF4F6D"/><path d="M15 20c0-4 3-6 6-6" stroke="#fff" stroke-opacity=".75" stroke-width="5" stroke-linecap="round" fill="none"/></svg>',
 };
-/** a passagem entre Trabalho e Pessoal: em 3D quando o aparelho permite; senão, a versão leve */
-export function mundo(...a) { return tem3d() ? mundo3d(...a) : (prepara(), mundo2d(...a)); }
-async function mundo3d(space, from, trocaTela, cor = () => {}, barra = []) {
-  vez++; para();
-  const v = document.createElement('div'), pess = space === 'personal';
-  v.className = `spaceveil lm-m3 lm-m3--${space}`; v.setAttribute('role', 'status');
-  v.innerHTML = `<p><b>${pess ? 'Pessoal' : 'Trabalho'}</b><small>${pess ? 'Só você vê' : 'Bora resolver'}</small></p>`;
-  document.body.appendChild(v);
-  document.documentElement.classList.add('lm-viajando');
-  const [x, y] = from ? meio(from) : [innerWidth / 2, 60], comp = document.querySelector('.snhbud__fig'), r = comp && comp.getBoundingClientRect();
-  const casa = r && r.width ? [lim(r.left + r.width / 2, 48, innerWidth - 48), lim(r.top + r.height / 2, 120, innerHeight - 110)] : [innerWidth - 52, innerHeight - 130];
-  // a primeira do dia é completa; as seguintes, mais rápidas (quem troca muito não espera)
-  let n = 0; try { const k = 'lembra.m3', d = new Date().toDateString(), o = JSON.parse(localStorage.getItem(k) || '{}'); n = o.d === d ? o.n : 0; localStorage.setItem(k, JSON.stringify({ d, n: n + 1 })); } catch { /* ok */ }
-  let trocou = false;
-  const troca = () => { if (!trocou) { trocou = true; trocaTela(); } }, vib = (q) => { try { navigator.vibrate && navigator.vibrate(q); } catch { /* ok */ } }, t = v.querySelector('b'), sub = v.querySelector('small');
-  v.onclick = () => toca3d.pula && toca3d.pula();
-  try {
-    await toca3d({ mundo: space, x, y, fx: casa[0], fy: casa[1] }, n < 1 ? 1 : n < 4 ? 1.25 : 1.5, (m) => {
-      if (m === 'bate') { vib(14); pulso(); }
-      else if (m === 'cobriu') { cor(pess ? '#FFD9B8' : '#3A1608'); troca(); }
-      else if (m === 'abre') { vib([12, 40, 20]); abreMundo(space); }
-      else if (m === 'pousa') { vib(16); pouso(); anima(t, [{ transform: 'translateY(26px) scale(.8)', opacity: 0 }, { transform: 'translateY(-4px) scale(1.04)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 420 }); anima(sub, [{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 360, delay: 110 }); }
-      else if (m === 'sai') {
-        cor(...barra);
-        [t, sub].forEach((e) => anima(e, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-14px)' }], { duration: 180 }));
-        const nova = document.getElementById('view'), ab = document.querySelector('.tabbar');
-        if (nova) passageiro(nova, [{ transform: 'scale(.94)', opacity: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 560 });
-        if (ab) passageiro(ab, [{ transform: 'translate3d(0, 110px, 0)' }, { transform: 'none' }], { duration: 520, delay: 160 });
-      }
-    });
-  } finally { troca(); cor(...barra); v.remove(); document.documentElement.classList.remove('lm-viajando'); }
+/** Usa a mesma arte do mascote de cada aba; o palco legado tinha outro rosto. */
+export async function mundo(...a) {
+  if (reduzido()) { a[2](); a[3]?.(...(a[4] || [])); return; }
+  await Promise.race([gera2d(), espera(180)]);
+  return mundo2d(...a);
 }
-const lim = (x, a, b) => Math.max(a, Math.min(b, x));
 async function mundo2d(space, from, trocaTela, cor = () => {}, barra = []) {
   vez++; para(); chime(space);
   const c = document.createElement('div');
