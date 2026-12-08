@@ -1464,6 +1464,7 @@ function startApp() {
   setTimeout(() => import('./friends.js').then((f) => { f.publishCard(); f.pingOnline(); setTimeout(f.pertoAuto, 15e3); setInterval(f.pingOnline, 60e3); document.addEventListener('visibilitychange', f.pingOnline); import('./game.js').then((gm) => gm.onGame(() => { clearTimeout(window.__cardT); window.__cardT = setTimeout(f.publishCard, 8000); })); }).catch(() => {}), 5000);
   setTimeout(() => { window.__comeco?.contaAbertura(); if (window.__comeco?.faltaCheckup() && !window.__comeco.semNada()) render(); }, 2000);
   // aniversário da pessoa: festa quando a abertura terminar (o dia todo, depois volta ao normal)
+  import('./natal.js').then((m) => { m.ligaNatal(); const t0 = Date.now(), w = () => (document.documentElement.classList.contains('intro-done') || Date.now() - t0 > 9000 ? setTimeout(m.saudaNatal, 1200) : setTimeout(w, 200)); setTimeout(w, 600); }).catch(() => {});
   { const vai = () => import('./niver.js').then((m) => m.confereNiver()).catch(() => {}); const t0 = Date.now(), w = () => (document.documentElement.classList.contains('intro-done') || Date.now() - t0 > 9000 ? setTimeout(vai, 900) : setTimeout(w, 200)); setTimeout(w, 1200); }
   setTimeout(askReinstall, 2500); // aviso de instalar a versão nova (só para quem precisa)
   // preferências de aviso: lê o link de um aviso (conta a média) e pergunta do que a pessoa quer ser avisada

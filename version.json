@@ -1,15 +1,17 @@
 {
-  "version": "2.78.3",
-  "build": "zuuzshr6",
+  "version": "2.79.0",
+  "build": "tezk2gfr",
   "date": "2026-12-08",
   "min": "2.58.5",
-  "title": "Abertura nova",
+  "title": "Chegou o Natal!",
   "notes": [
-    "A abertura agora aparece inteira em qualquer celular, com o nome Lembra sempre visível",
-    "Temas de festa na agenda, no cenário e nos controles.",
-    "Abertura nova e minimalista: o Lembra pequenininho no centro com o nome embaixo (duas versões que se revezam)",
-    "Paisagens e navegação acompanham as festas.",
-    "Os dedos envolvem a garrafa pelo lado de fora, com o polegar em oposição."
+    "O Lembra entrou no clima: touca de Papai Noel, neve, guirlanda, luzinhas e cores de Natal em todo o app",
+    "De vez em quando o trenó do Papai Noel passa voando pela tela",
+    "Piadinhas e perguntas de Natal (pavê ou pacomê?)",
+    "Abertura especial de Natal",
+    "O tema sai sozinho no dia 26 e volta tudo ao normal",
+    "O mascote agora fica sempre no cantinho, em todas as telas",
+    "A abertura agora aparece inteira em qualquer celular, com o nome Lembra sempre visível"
   ],
-  "builtAt": "2026-12-08T21:13:02.512Z"
+  "builtAt": "2026-12-08T21:52:00.969Z"
 }

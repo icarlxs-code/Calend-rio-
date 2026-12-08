@@ -14,11 +14,13 @@ const ABA = 'M780 290C850 226 918 206 988 206S1126 226 1196 290'; // a curva da 
 
 /* ---------- cabeça ---------- */
 const CAB = {
-  gorro(c, t, natal = false) {
-    const m = Math.sin(t * 1.6) * 6;
+  gorro(c, t, natal = false, ph = null) {
+    // pompom: com física (ph vem do boneco: mola que reage ao giro e aos pulos); sem ela, balanço leve
+    const m = ph ? ph.dy : Math.sin(t * 1.6) * 6, mx = ph ? ph.dx : 0;
     f(c, natal ? '#ae273d' : C.roxo, 'M794 284C800 130 880 34 1010 36 1150 38 1262 96 1290 196 1296 220 1268 226 1254 208 1230 178 1204 166 1170 168 1180 206 1184 246 1182 284 1126 222 1052 206 988 206S850 226 794 284Z');
     f(c, natal ? '#d64b56' : C.lilas, 'M818 226C838 138 886 80 952 56L984 52C920 92 884 150 872 222ZM930 208C936 140 966 88 1022 48L1062 48C1010 90 984 146 980 206ZM1062 214C1062 150 1086 106 1136 82L1166 98C1128 124 1114 164 1118 232Z');
-    el(c, '#E7D8C4', 1284, 214 + m, 38); el(c, C.creme, 1278, 208 + m, 36);
+    if (mx || m) l(c, natal ? '#ae273d' : C.roxo, 26, `M1262 200Q${1270 + mx * 0.5} ${206 + m * 0.5} ${1284 + mx} ${214 + m}`);
+    el(c, '#E7D8C4', 1284 + mx, 214 + m, 38); el(c, C.creme, 1278 + mx, 208 + m, 36);
     l(c, '#E7D8C4', 62, ABA); l(c, C.creme, 54, 'M780 286C850 222 918 202 988 202S1126 222 1196 286');
   },
   festa(c) {
@@ -223,6 +225,7 @@ const PEGA = {
 for (const k in PEGA) if (MAO[k]) MAO[k].pega = PEGA[k];
 /** junta várias peças de rosto numa só (óculos escuros + suor, cachecol + vapor) */
 export const rostos = (...fs) => (c, t) => fs.forEach((fn) => { if (fn) { c.save(); fn(c, t); c.restore(); } });
+CAB.gorroNatal = (c, t, ph) => CAB.gorro(c, t, true, ph);
 export const PECA = { CAB, ROS, MAO };
 const CAPA = (c, t) => { const m = Math.sin(t * 2.2) * 16; f(c, '#A3200F', `M760 360C650 520 ${560 + m} 720 ${520 + m} 900C640 866 700 880 780 862H1196C1276 880 1336 866 ${1456 - m} 900C${1416 - m} 720 1326 520 1216 360Z`); f(c, '#C93018', `M780 360C690 520 ${620 + m} 720 ${590 + m} 872C680 850 720 860 780 850Z`); };
 /* pose de cada mão: braço usado e ângulo (o mesmo dos gestos) */
@@ -268,6 +271,8 @@ export const cachecol = ([a, b]) => (c) => {
   l(c, 'rgba(60,20,0,.3)', 12, on); f(c, a, on); l(c, b, 16, 'M738 712C826 786 1150 786 1238 712');
 };
 export const gorro = () => ({ cab: CAB.gorro });
+/* gorro de Papai Noel (tema de Natal): entra quando a roupa do momento não tem nada na cabeça */
+export const gorroNatal = (c, t, ph) => CAB.gorro(c, t, true, ph);
 /* palma de cada peça de braço (fração da imagem) */
 export const PALMA = { 'baixo-l': [0.38, 0.84], 'baixo-r': [0.62, 0.84], 'cima-l': [0.66, 0.12], 'cima-r': [0.34, 0.12], 'aberto-l': [0.2, 0.22], 'aberto-r': [0.8, 0.22] };
 export const ANG = B;

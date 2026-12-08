@@ -6,7 +6,8 @@
    - aceno: braço sobe rápido, a mão balança ±7° a ~4,5 Hz por ~1 s, corpo inclina para o lado oposto;
    - movimento secundário: o rosto chega atrasado em relação ao corpo, braços e pés passam do ponto e voltam (molas).
    Cada parte é um canal com mola (frequência + amortecimento), desenhado em canvas a cada quadro da tela (60/120 Hz). */
-import { PALMA } from './roupas.js';
+import { PALMA, gorroNatal } from './roupas.js';
+import { natalAtivo, PIADAS_NATAL, FALAS_NATAL } from './natal.js';
 import { bracoTubo, maoLivre, maoSegura, palmaDe, pegaDe, inclDe, carregaMaos, temMao, alcance, maoForma, pegaNoPunho, formaDaPega, betaDe, grossuraPunho } from './mao.js';
 import { esc } from './utils.js';
 import { Lembra, pegaGuardaChuva, curva, carregaVivo, pivoDaMao, fechamentoDaMao } from './lembra/vivo.js';
@@ -1214,7 +1215,15 @@ class Rig {
       c.strokeStyle = '#ff923c'; c.lineWidth = 16; c.stroke();
       c.restore();
     }
-    if (AC && AC.cab) { c.save(); corpoT(); AC.cab(c, this.t); c.restore(); }
+    { const cab = AC?.cab || (natalAtivo() ? gorroNatal : null);
+      if (cab) {
+        // pompom do gorro: mola amortecida que fica pra trás quando o corpo gira ou pula (movimento secundário)
+        const ph = this._pom || (this._pom = { dx: 0, dy: 0, vx: 0, vy: 0, g: v.gira || 0, s: v.sobe || 0 });
+        const dg = (v.gira || 0) - ph.g, ds = (v.sobe || 0) - ph.s; ph.g = v.gira || 0; ph.s = v.sobe || 0;
+        ph.vx += -dg * 900 - ph.dx * 0.18; ph.vy += ds * 1.2 + 0.6 - ph.dy * 0.18; ph.vx *= 0.82; ph.vy *= 0.82;
+        ph.dx = Math.max(-26, Math.min(26, ph.dx + ph.vx)); ph.dy = Math.max(-16, Math.min(22, ph.dy + ph.vy));
+        c.save(); corpoT(); cab(c, this.t, ph); c.restore();
+      } }
     if (AC && AC.ros) { c.save(); corpoT(); AC.ros(c, this.t); c.restore(); }
     if (AC?.oculosSol) {
       c.save(); corpoT();
@@ -1467,7 +1476,7 @@ class Rig {
       c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.shadowColor = 'rgba(120,38,0,.2)'; c.shadowBlur = 18 * this.scale * 4; c.shadowOffsetY = 5 * this.scale * 4;
       c.drawImage(cv2, 0, 0); c.restore();
     }
-    if (V && V.cab && kb < 0.05) { c.save(); V.cab(c, this.t); c.restore(); }
+    { const cab = V?.cab || (natalAtivo() ? gorroNatal : null); if (cab && kb < 0.05) { c.save(); cab(c, this.t); c.restore(); } }
     // rosto: chega atrasado em relação ao corpo (movimento secundário)
     const fk = 1 - Math.max(kb, kOf(X, 'eyeL'));
     const fx = (-s.lean.vel * 1.1 + s.px.v * 0.12) * fk + dobra(560), fy = -s.by.vel * 0.012 * fk;
@@ -1760,6 +1769,7 @@ export async function peek(mood, text, { ms = 3600, gesture, tries = 0, desde = 
 /* o que ele fala */
 export function greetLine({ first = '', pending = 0, late = 0, off = 0, offToday = true, hour = new Date().getHours() } = {}) {
   const n = first ? `, ${first}` : '';
+  if (natalAtivo() && !late && Math.random() < 0.5) return { mood: 'feliz', text: pick([`Ho ho ho${n}! ${pending ? `Hoje tem ${pending} ${pending === 1 ? 'coisa' : 'coisas'} antes da ceia.` : 'Agenda limpinha, igual neve nova!'}`, ...FALAS_NATAL, ...PIADAS_NATAL]) };
   if (hour >= 23 || hour < 5) return { mood: 'sono', text: pick([`Já é tarde${n}… amanhã eu te lembro de tudo.`, `Hora de descansar${n}. Eu cuido da agenda.`]) };
   if (late) return { mood: 'triste', text: late === 1 ? `Ficou 1 coisa pra trás${n}. Bora resolver?` : `Ficaram ${late} coisas pra trás${n}. Vamos juntos?` };
   if (off >= 2 && !offToday) return { mood: 'desconfiado', text: `Sua ofensiva de ${off} dias tá em risco! Conclua algo hoje.` };
@@ -1767,6 +1777,7 @@ export function greetLine({ first = '', pending = 0, late = 0, off = 0, offToday
   const tod = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
   return { mood: 'acena', text: pick([`${tod}${n}! Hoje tem ${pending} ${pending === 1 ? 'coisa' : 'coisas'} pra fazer.`, `${tod}${n}! Bora riscar ${pending === 1 ? 'aquele lembrete' : `esses ${pending} lembretes`}?`, `Oi${n}! Já separei ${pending === 1 ? 'o lembrete' : `os ${pending} lembretes`} de hoje.`]) };
 }
+const DONE_NATAL = ['Ho ho ho! Mais um riscado da lista do Noel! 🎅', 'Feito! Isso vale um pedaço de panetone 🍞', 'Mandou bem! Tá na lista dos bonzinhos ✨'];
 const DONE = ['Mandou bem!', 'Isso aí! Mais um riscado!', 'Arrasou! Continua assim!', 'Boa! Tô orgulhoso de você!', 'Uhuul! Mais um feito!'];
 const DONE_LATE = ['Antes tarde do que nunca!', 'Feito! O importante é não desistir.'];
 let doneCount = 0, lastPeek = 0;
@@ -1780,7 +1791,7 @@ export function cheerDone({ late = false, perfect = false } = {}) {
     return;
   }
   lastPeek = now;
-  peek(late ? 'feliz' : 'comemora', pick(late ? DONE_LATE : DONE));
+  peek(late ? 'feliz' : 'comemora', pick(late ? DONE_LATE : natalAtivo() && Math.random() < 0.6 ? DONE_NATAL : DONE));
 }
 
 /* mascote "vivo" dentro de uma tela: de vez em quando faz um gesto calmo (piscar, olhar, sobrancelha…),

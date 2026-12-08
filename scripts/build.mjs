@@ -53,11 +53,11 @@ writeFileSync(idxPath, readFileSync(idxPath, 'utf8')
   .replace(/<!--PRELOAD-->[\s\S]*?<!--\/PRELOAD-->/, `<!--PRELOAD-->\n  ${preload}\n  <!--/PRELOAD-->`));
 
 /* a capa da abertura em vídeo e as letras também abrem sem internet (o vídeo em si o navegador guarda) */
-const abertura = ['media/abertura/a4.jpg', 'media/abertura/a6.jpg'];
+const abertura = ['media/abertura/a4.jpg', 'media/abertura/a6.jpg', 'media/abertura/n1.jpg'];
 const fontes = readdirSync(resolve(root, 'media/fonts')).filter((f) => f.endsWith('.woff2')).map((f) => `media/fonts/${f}`);
 /* estilos menores (mesma ordem, mesmo conteúdo) */
-for (const c of ['app', 'arte', 'motion', 'marca', 'social', 'chama', 'clima']) { const r = await build({ stdin: { contents: readFileSync(resolve(root, `css/${c}.css`), 'utf8'), loader: 'css' }, minify: true, write: false, target: ['safari15'], legalComments: 'none', logLevel: 'error', bundle: false }); writeFileSync(resolve(root, `css/${c}.min.css`), r.outputFiles[0].text); }
-writeFileSync(idxPath, readFileSync(idxPath, 'utf8').replace(/href="css\/(app|arte|motion|marca|social|chama|clima)\.css"/g, 'href="css/$1.min.css"'));
+for (const c of ['app', 'arte', 'motion', 'marca', 'social', 'chama', 'clima', 'natal']) { const r = await build({ stdin: { contents: readFileSync(resolve(root, `css/${c}.css`), 'utf8'), loader: 'css' }, minify: true, write: false, target: ['safari15'], legalComments: 'none', logLevel: 'error', bundle: false }); writeFileSync(resolve(root, `css/${c}.min.css`), r.outputFiles[0].text); }
+writeFileSync(idxPath, readFileSync(idxPath, 'utf8').replace(/href="css\/(app|arte|motion|marca|social|chama|clima|natal)\.css"/g, 'href="css/$1.min.css"'));
 const swPath = resolve(root, 'sw.js');
 writeFileSync(swPath, readFileSync(swPath, 'utf8')
   .replace(/\/\*CACHE\*\/'[^']*'\/\*CACHE\*\//, `/*CACHE*/'cal-${version}'/*CACHE*/`)
