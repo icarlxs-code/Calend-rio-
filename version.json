@@ -1,14 +1,16 @@
 {
-  "version": "2.70.2",
-  "build": "hcpcol6i",
+  "version": "2.71.0",
+  "build": "xefivebj",
   "date": "2026-12-07",
   "min": "2.58.5",
-  "title": "Editar e excluir eventos juntos, sem piscar",
+  "title": "O Lembra novo chegou",
   "notes": [
+    "O mascote Lembra foi redesenhado: braços com cotovelo que fazem parte do corpo, mãos ilustradas e movimentos mais naturais",
+    "Acena, pula, aponta e comemora do jeito novo em todas as telas",
     "Eventos marcados com amigos: o botão Editar volta a abrir (quem organizou ficava travado)",
     "Excluir direto na tela do lembrete; em evento de amigo, a opção é \"Sair do evento e apagar\"",
     "A tela não pisca mais ao abrir o app: ela só é redesenhada quando algo realmente muda",
     "O app não recarrega mais sozinho no meio do uso: com versão nova aparece o botão Atualizar"
   ],
-  "builtAt": "2026-12-08T00:11:31.598Z"
+  "builtAt": "2026-12-08T00:38:16.074Z"
 }

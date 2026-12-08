@@ -9,6 +9,21 @@
 import { PALMA } from './roupas.js';
 import { bracoTubo, maoLivre, maoSegura, palmaDe, pegaDe, inclDe, carregaMaos, temMao, alcance, maoForma, pegaNoPunho, formaDaPega, betaDe, grossuraPunho } from './mao.js';
 import { esc } from './utils.js';
+import { carregaVivo, Lembra } from './lembra/vivo.js';
+
+/* O LEMBRA NOVO (js/lembra/vivo.js): o desenho é feito por código (forma do corpo + rosto vetorial + braços com
+   cotovelo e mãos ilustradas). O "cérebro" daqui continua igual (humor, gestos, olhar, arrastar, falar); só o
+   desenho troca. Um único WebGL desenha todos os bonecos da tela (o navegador limita quantos podem existir). */
+let VIVO = null, vivoP = null; const VIVO_CV = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+function vivoPronto() {
+  if (vivoP || !VIVO_CV) return vivoP;
+  let base; try { base = new URL('../assets/mascot/vivo/', import.meta.url).href; } catch { base = 'assets/mascot/vivo/'; }
+  vivoP = carregaVivo(VIVO_CV, base).then((v) => { VIVO = v; RIGS.forEach((r) => { if (r.sleeping) r.wake(); }); kick(); }).catch((e) => { console.warn('lembra vivo', e); VIVO = false; });
+  return vivoP;
+}
+const HUMOR_VIVO = { comemora: 'rindo', danca: 'rindo', amor: 'feliz', rico: 'rindo', estrelado: 'rindo', apaixonado: 'rindo', chorando: 'triste', triste: 'triste', cansado: 'triste',
+  bravo: 'bravo', surpreso: 'surpreso', sono: 'neutro', calmo: 'neutro', sonolento: 'neutro', desconfiado: 'neutro', tonto: 'neutro', zonzo: 'neutro', descolado: 'neutro' };
+const GESTO_VIVO = { tchau: 'tchau', pulo: 'pulo', vibra: 'comemora', comemora: 'comemora', biceps: 'comemora', aponta: 'aponta', apontaEsq: 'aponta', cruza: 'cruza', sim: 'joinha', joinha: 'joinha', paz: 'paz', riso: 'comemora' };
 
 const R = (() => { try { return new URL('../assets/mascot/rig/', import.meta.url).href; } catch { return 'assets/mascot/rig/'; } })(); // funciona no app e em qualquer página (ex.: /conheca/)
 const VIEW = { x: 400, y: -40, w: 1160, h: 1080 };         // área do desenho (espaço das peças)
@@ -513,6 +528,7 @@ class Rig {
 
   /* gestos */
   act(name, opt = {}) {
+    { const g = GESTO_VIVO[name], L = this.lv; if (g && L && L[g]) L[g](); }
     const s = this.s, e = EMO[this.mood];
     if (this.sleeping) this.wake();
     if (this.calm && ['vibra', 'soco', 'orgulho', 'alivio', 'pulo', 'tchau', 'riso', 'nao', 'balanca', 'dor', 'susto', 'coca', 'aponta', 'apontaEsq', 'boceja', 'cinico', 'maoBoca'].includes(name)) { this.blink(false); return; } // reduzir movimento: só o rosto
@@ -883,7 +899,36 @@ class Rig {
     if (!this.manual && this.quieto()) this.dorme();
   }
 
+  /* novo desenho: o boneco do vivo.js, guiado pelas molas daqui (inclinação, pulo, achatado, olhar, piscada, fala) */
+  drawVivo() {
+    const s = this.s, L = this.lv || (this.lv = new Lembra());
+    const dt = Math.max(0, Math.min(0.05, this.t - (this.lvT ?? this.t))); this.lvT = this.t;
+    L.humor(HUMOR_VIVO[this.mood] || (s.happy.v > 0.5 ? 'rindo' : 'feliz'));
+    L.olha(Math.max(-1, Math.min(1, s.px.v / 20)), Math.max(-1, Math.min(1, s.py.v / 13)));
+    if (this.voz) L.s.fala = Math.max(L.s.fala, 0.12);
+    if (this.calm) L.s.pisca = Math.max(L.s.pisca, 1);
+    const P = L.passo(this.calm ? 0 : dt), X = this.xf || {}, kb = kOf(X, 'body');
+    const sq = Math.max(-0.14, Math.min(0.14, (s.sq.v + s.sag.v) * (1 - kb)));
+    const v = P.vista; v.amassa = [v.amassa[0] * (1 + sq * 0.7) * (X.body ?? 1), v.amassa[1] * (1 - sq)];
+    v.gira = (v.gira || 0) + (s.lean.v * (1 - kb) * Math.PI) / 180; v.sobe = (v.sobe || 0) + Math.max(0, -s.by.v) * 0.62;
+    P.palpebra = P.palpebra.map((f) => Math.max(f, Math.min(1, s.lid.v)));
+    const cv = this.cv, W = cv.width, H = cv.height;
+    if (VIVO_CV.width !== W || VIVO_CV.height !== H) { VIVO_CV.width = W; VIVO_CV.height = H; }
+    const e = this.scale * 0.93;
+    VIVO.desenha({ x: (FEET[0] + s.bx.v * 0.3 - this.vista.x) * this.scale, y: (FEET[1] + 6 - this.vista.y) * this.scale, esc: e, ...v }, P);
+    const c = this.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
+    if (!this.semSombra) {
+      const alto = Math.max(0, v.sobe) / 160, k2 = Math.max(0.4, 1 - alto * 0.5), gx = (FEET[0] + s.bx.v * 0.3 - this.vista.x) * this.scale, gy = (FEET[1] + 10 - this.vista.y) * this.scale, rr = 300 * k2 * this.scale;
+      const g0 = c.createRadialGradient(gx, gy, 0, gx, gy, rr); g0.addColorStop(0, `rgba(60,22,4,${(0.26 - alto * 0.1).toFixed(3)})`); g0.addColorStop(1, 'rgba(60,22,4,0)');
+      c.save(); c.translate(gx, gy); c.scale(1, 0.15); c.fillStyle = g0; c.beginPath(); c.arc(0, 0, rr, 0, Math.PI * 2); c.fill(); c.restore();
+    }
+    c.drawImage(VIVO_CV, 0, 0);
+  }
+  usaVivo() { return VIVO && !(this.ac && (this.ac.mao || Object.keys(this.ac).some((k) => !['mood', 'l', 'r', 'boca', 'frente'].includes(k)))); }
+
   draw() {
+    if (VIVO === null) vivoPronto();
+    if (this.usaVivo()) return this.drawVivo();
     const c = this.ctx, s = this.s, L = LAY, e = EMO[this.mood];
     this.maosNovas = temMao('relax');
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.cv.width, this.cv.height);
