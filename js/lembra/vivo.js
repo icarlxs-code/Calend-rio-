@@ -332,6 +332,8 @@ export function ik(S, T, dobra, [L1, L2] = BRACO) {
 /* poses dos braços em ângulos [ombro, cotovelo (relativo), punho (relativo)] — espaço do braço direito */
 export const POSES = {
   segCima: [-0.62, -1.05, 0.1], segBaixo: [0.62, -1.2, 0.35],
+  // Cotovelo ligeiramente aberto, antebraço subindo e punho sem dobra brusca.
+  segChuva: [-0.68, -1.1, 0.36],
   solto: [0.7, 0.45, 0.22], paz: [-0.2, -1.25, 0.35], tchau: [-0.55, -0.95, 0.05], comemora: [-0.95, -0.5, -0.1],
   aponta: [-0.12, 0.03, 0.0], joinha: [0.42, -1.4, 0.95], pulo: [-0.45, -0.35, -0.2],
 };
@@ -346,6 +348,14 @@ export class Mola2 {
 }
 export const MAO_DESENHO = { solta: 'solta', aberta: 'aberta', tchau: 'aberta', punho: 'punho', joinha: 'joinha', aponta: 'aponta', paz: 'paz' };
 export const MAOS = { solta: [0.15, 0.35], aberta: [1, 0], tchau: [1, 0], punho: [0, 1], aponta: [0, 0.9], joinha: [0, 1] };
+
+// O ponto da haste é o centro da palma do atlas, no mesmo referencial que o shader da mão.
+export function pegaGuardaChuva(braco, lado, tipo, alvo, pulso, calma = false) {
+  const [x, y] = braco.W, a = braco.ang, sentido = lado === 'l' ? 1 : -1;
+  const inercia = !calma && Number.isFinite(pulso) ? Math.max(-0.10, Math.min(0.10, (pulso - alvo) * 0.42)) : 0;
+  const inclinacao = tipo === 'aberto' ? 0.46 + (alvo - 0.3) * 0.42 : 0.18 + (alvo + 0.22) * 0.42;
+  return { x: x + Math.cos(a) * 50, y: y + Math.sin(a) * 50, angulo: sentido * (inclinacao + inercia) };
+}
 
 export class Lembra {
   constructor() {
@@ -401,8 +411,12 @@ export class Lembra {
       if (lado === 'r') junta(this.peso('aponta', 0.3, 0.35), 'aponta', 'aponta');
       if (lado === 'r') junta(this.peso('joinha', 0.3, 0.35), 'joinha', 'joinha');
       if (lado === 'r') junta(this.peso('paz', 0.3, 0.35), 'paz', 'paz');
-      if (s.segura[lado]) junta(1, s.segura[lado] === 'cima' ? 'segCima' : 'segBaixo', 'punho');
-      if (sobe > 20) junta(Math.min(1, sobe / 80), 'pulo', 'aberta');
+      const pegaChuva = s.segura[lado] === 'chuva';
+      if (s.segura[lado]) {
+        junta(1, pegaChuva ? 'segChuva' : s.segura[lado] === 'cima' ? 'segCima' : 'segBaixo', 'punho');
+        if (pegaChuva && X) { pose[0] += (X.d || 0) * 0.23; pose[1] += (X.d2 || 0) * 0.28; }
+      }
+      if (sobe > 20 && !pegaChuva) junta(Math.min(1, sobe / 80), 'pulo', 'aberta');
       // dinâmica por junta (o cotovelo e o punho também sentem a velocidade de quem vem antes)
       const J = s.juntas[lado] || (s.juntas[lado] = [new Mola2(2.1, 0.62, -0.35, pose[0]), new Mola2(2.3, 0.5, 0, pose[1]), new Mola2(2.9, 0.42, 0, pose[2])]);
       const a1 = J[0].passo(dt, pose[0]);

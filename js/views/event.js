@@ -1,3 +1,4 @@
+import { printImportButton, bindPrintImport, fillPrintDraft } from './print-import.js';
 /* Detalhe do evento e editor (criar/editar) */
 import { avisaApagado, listaHtml } from '../lixeira.js';
 import { ajudante, ajudanteHtml } from '../ajudante.js';
@@ -220,6 +221,7 @@ function editorHtml(d, editing, rep) {
   })}
   <form class="form form--fm" data-editor onsubmit="return false">
     ${editing || (() => { try { return localStorage.getItem('lembra.ajd.ev') === '1'; } catch { return false; } })() ? '' : ajudanteHtml()}
+    ${editing ? '' : printImportButton()}
     <div class="fgroup">
       <label class="flabel" for="f-title">Título</label>
       <input id="f-title" class="input" name="title" value="${esc(d.title)}" placeholder="${esc(TYPES[d.type].placeholder)}" autocomplete="off" maxlength="120">
@@ -316,7 +318,10 @@ function mountEditor(api, d, original, rep) {
   const form = el.querySelector('[data-editor]');
   const $ = (s) => el.querySelector(s);
 
-  if (!original) ajudante(el, form);
+  if (!original) {
+    ajudante(el, form);
+    bindPrintImport(el, (draft) => { if (!api.closed) fillPrintDraft(form, draft); });
+  }
   const levarDe = ligaLevar(el, form.title, d.levar || []);
   const refreshHint = () => {
     const box = $('[data-hint]');

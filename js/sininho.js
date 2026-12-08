@@ -9,7 +9,7 @@
 import { PALMA } from './roupas.js';
 import { bracoTubo, maoLivre, maoSegura, palmaDe, pegaDe, inclDe, carregaMaos, temMao, alcance, maoForma, pegaNoPunho, formaDaPega, betaDe, grossuraPunho } from './mao.js';
 import { esc } from './utils.js';
-import { carregaVivo, Lembra } from './lembra/vivo.js';
+import { carregaVivo, Lembra, pegaGuardaChuva } from './lembra/vivo.js';
 
 /* O LEMBRA NOVO (js/lembra/vivo.js): o desenho é feito por código (forma do corpo + rosto vetorial + braços com
    cotovelo e mãos ilustradas). O "cérebro" daqui continua igual (humor, gestos, olhar, arrastar, falar); só o
@@ -425,7 +425,7 @@ class Rig {
         q.psi = Math.max(-0.6, Math.min(0.6, q.psi)); continue;
       }
       const m = ac.mao[side];
-      const P = pegaDe(m), T = inclDe(P, this.t), aR = ((side === 'l' ? s.aL.v : s.aR.v) * Math.PI) / 180;
+      const P = pegaDe(m), T = inclDe(P, this.calm && ac.clima && P.guardaChuva ? 0 : this.t), aR = ((side === 'l' ? s.aL.v : s.aR.v) * Math.PI) / 180;
       let st = this.pulso[side];
       if (!st || st.livre || st.m !== m) st = this.pulso[side] = { m, a: T, v: 0, pa: aR, px: null, vx: 0, ax: 0 };
       if (this.calm || !Number.isFinite(st.a) || !Number.isFinite(st.v)) { st.a = T; st.v = 0; st.pa = aR; continue; }
@@ -934,11 +934,7 @@ class Rig {
     L.olha(Math.max(-1, Math.min(1, s.px.v / 20)), Math.max(-1, Math.min(1, s.py.v / 13)));
     if (this.voz) L.s.fala = Math.max(L.s.fala, 0.12);
     if (this.calm) L.s.pisca = Math.max(L.s.pisca, 1);
-    const P = L.passo(this.calm ? 0 : dt), X = this.xf || {}, kb = kOf(X, 'body');
-    const sq = Math.max(-0.14, Math.min(0.14, (s.sq.v + s.sag.v) * (1 - kb)));
-    const v = P.vista; v.amassa = [v.amassa[0] * (1 + sq * 0.7) * (X.body ?? 1), v.amassa[1] * (1 - sq)];
-    v.gira = (v.gira || 0) + (s.lean.v * (1 - kb) * Math.PI) / 180; v.sobe = (v.sobe || 0) + Math.max(0, -s.by.v) * 0.62;
-    P.palpebra = P.palpebra.map((f) => Math.max(f, Math.min(1, s.lid.v)));
+    const X = this.xf || {}, kb = kOf(X, 'body');
     const cv = this.cv, W = cv.width, H = cv.height;
     if (VIVO_CV.width !== W || VIVO_CV.height !== H) { VIVO_CV.width = W; VIVO_CV.height = H; }
     // o corpo novo tem as MESMAS medidas do antigo (770×776 contra 772×816): 1 unidade do vivo = 1 do desenho antigo,
@@ -948,7 +944,22 @@ class Rig {
       // o corpo acelera → o braço fica pra trás (inércia); sobe rápido → braço cai, desce → braço flutua
       const vy = s.by._vel || 0, vx = (s.bx._vel || 0) + (s.lean._vel || 0) * 9, lag = Math.max(-0.5, Math.min(0.5, vy * 0.0009)), lx = Math.max(-0.45, Math.min(0.45, vx * 0.0011));
       L.s.ext = { l: { pose: pl, d: -((s.aL.v - (R0[pl] || R0.baixo)[0]) * rad) + lag - lx, d2: lag * 0.6 }, r: { pose: pr, d: (s.aR.v - (R0[pr] || R0.baixo)[1]) * rad + lag + lx, d2: lag * 0.6 } }; }
-    L.s.segura = { l: seg.l && (seg.l === 'baixo' ? 'baixo' : 'cima'), r: seg.r && (seg.r === 'baixo' ? 'baixo' : 'cima') };
+    const guardaChuva = (lado) => AC?.clima && AC.mao?.[lado] ? pegaDe(AC.mao[lado]).guardaChuva : null;
+    const anterior = L.s.segura;
+    L.s.segura = Object.fromEntries(['l', 'r'].map((lado) => [lado,
+      guardaChuva(lado) ? 'chuva' : seg[lado] && (seg[lado] === 'baixo' ? 'baixo' : 'cima')]));
+    // Com movimento reduzido não há passos da mola: assenta a pose final imediatamente.
+    if (this.calm) for (const lado of ['l', 'r']) {
+      if (anterior[lado] !== L.s.segura[lado] && (anterior[lado] === 'chuva' || L.s.segura[lado] === 'chuva')) {
+        delete L.s.juntas[lado]; delete L.s.troca[lado];
+      }
+    }
+    // Acessórios e canvas usam as juntas deste mesmo quadro, inclusive na primeira pintura após vestir.
+    const P = L.passo(this.calm ? 0 : dt);
+    const sq = Math.max(-0.14, Math.min(0.14, (s.sq.v + s.sag.v) * (1 - kb)));
+    const v = P.vista; v.amassa = [v.amassa[0] * (1 + sq * 0.7) * (X.body ?? 1), v.amassa[1] * (1 - sq)];
+    v.gira = (v.gira || 0) + (s.lean.v * (1 - kb) * Math.PI) / 180; v.sobe = (v.sobe || 0) + Math.max(0, -s.by.v) * 0.62;
+    P.palpebra = P.palpebra.map((f) => Math.max(f, Math.min(1, s.lid.v)));
     const cx = VIVO_OFS[0] + 384 + s.bx.v * (1 - kb), cy = VIVO_OFS[1] + 902;
     VIVO.desenha({ x: (cx - this.vista.x) * this.scale, y: (cy - this.vista.y) * this.scale, esc: this.scale, ...v }, P);
     const c = this.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
@@ -960,10 +971,17 @@ class Rig {
     // roupa: mesma transformação do corpo (chão → giro → achatado), nas medidas do desenho antigo
     const corpoT = () => { c.setTransform(this.scale, 0, 0, this.scale, -this.vista.x * this.scale, -this.vista.y * this.scale); c.translate(cx, cy - (v.sobe || 0)); c.rotate(v.gira || 0); c.scale(v.amassa[0], v.amassa[1]); c.translate(-cx, -cy); };
     if (AC && AC.atras) { c.save(); corpoT(); AC.atras(c, this.t); c.restore(); }
-    // objeto na mão: o ponto de pegar fica no centro do punho fechado. Cabo comprido (guarda-chuva, bandeira):
-    // desenhado ANTES do boneco, então a mão fica por cima do cabo, segurando de verdade
+    // No cartão do tempo, a haste sai de trás da palma existente. Sem uma segunda mão por cima.
+    for (const lado of ['l', 'r']) {
+      const tipo = guardaChuva(lado), B = P.braco[lado]; if (!tipo || !B) continue;
+      const fn = AC.mao[lado], Pg = pegaDe(fn), tempo = this.calm ? 0 : Math.max(0.001, this.t - (this.maoT0 ?? this.t));
+      const peg = pegaGuardaChuva(B, lado, tipo, inclDe(Pg, this.calm ? 0 : this.t), this.pulso?.[lado]?.a, this.calm);
+      c.save(); corpoT(); c.translate(peg.x + VIVO_OFS[0], peg.y + VIVO_OFS[1]); c.rotate(peg.angulo);
+      c.scale(1.32, 1.32); c.translate(-Pg.x, -Pg.y); fn(c, tempo); c.restore();
+    }
+    // Demais acessórios conservam suas camadas e o desenho de dedos já usado por eles.
     const objetos = (haste) => { for (const lado of ['l', 'r']) {
-      const fn = AC && AC.mao && AC.mao[lado], B = P.braco && P.braco[lado]; if (!fn || !B) continue;
+      const fn = AC && AC.mao && AC.mao[lado], B = P.braco && P.braco[lado]; if (!fn || !B || guardaChuva(lado)) continue;
       const Pg = pegaDe(fn); if ((Pg.tipo === 'haste') !== haste) continue;
       const th = inclDe(Pg, this.t), dx = Math.cos(B.ang), dy = Math.sin(B.ang);
       const hx = B.W[0] + dx * 52 + VIVO_OFS[0], hy = B.W[1] + dy * 52 + VIVO_OFS[1];
@@ -1044,6 +1062,7 @@ class Rig {
           if (this.maosNovas) [wx0, wy0] = this.alvoMao(side, wx0, wy0); // a mão desliza até a pose nova, em arco (não passa por dentro do ombro)
           const fora = (Math.cos(ar) * -wy0 - Math.sin(ar) * wx0) * (side === 'l' ? -1 : 1) > 0 ? 1 : -1; // a curvinha do braço vai para fora do corpo
           const P0 = pm ? pegaDe(mao) : null, kf = pm ? formaDaPega(P0) : tq ? tq.forma : this.formaDe(side, pose);
+          const tempoChuva = this.ac?.clima && P0?.guardaChuva ? (this.calm ? 0 : Math.max(0.001, this.t - (this.maoT0 ?? this.t))) : this.t;
           if (temMao(kf)) {
             // BRAÇO COM COTOVELO (duas partes, curva macia de massinha): ombro → cotovelo → punho → mão.
             // A mão fica onde a peça desenhada tinha a palma (+ um tiquinho pra fora); o cotovelo sai pelo IK de dois ossos.
@@ -1087,7 +1106,7 @@ class Rig {
             if (haste) {
               // ordem: objeto atrás → antebraço → punho fechado por cima (o cabo entra e sai de DENTRO da mão)
               const K = 1.32, Dm = alcance(kf) * (0.86 + 0.14 * pop), Gx = Ax + Math.cos(ga) * Dm, Gy = Ay + Math.sin(ga) * Dm;
-              g.save(); g.translate(Gx, Gy); g.rotate(ga + Math.PI / 2); g.scale(K, K); g.translate(-P0.x, -P0.y); mao(g, this.t); g.restore();
+              g.save(); g.translate(Gx, Gy); g.rotate(ga + Math.PI / 2); g.scale(K, K); g.translate(-P0.x, -P0.y); mao(g, tempoChuva); g.restore();
               tubo();
               g.save(); g.translate(Ax, Ay); g.rotate(ga); this.maoX(g, side, kf, vira, pop); g.restore();
             } else if (pm) {
@@ -1104,13 +1123,13 @@ class Rig {
             }
           } else if (pm) {
             // SEGURANDO: a luva fecha em volta do cabo; o punho segura o objeto na inclinação dele (com inércia)
-            const P = pegaDe(mao), th = st ? st.a : inclDe(P, this.t), phi = th - ar, K = 1.32;
+            const P = pegaDe(mao), th = st ? st.a : inclDe(P, tempoChuva), phi = th - ar, K = 1.32;
             const [pcx, pcy] = palmaDe(P), mx = side === 'l' ? -pcx : pcx;
             const ox = wx0 - (Math.cos(phi) * mx - Math.sin(phi) * pcy) * K, oy = wy0 - (Math.sin(phi) * mx + Math.cos(phi) * pcy) * K;
             bracoTubo(g, wx0, wy0, { fora, luz });
-            const fecha = Math.min(1, Math.max(0, (this.t - (this.maoT0 || 0)) / 0.35)), fe = 1 - (1 - fecha) ** 3, ap = st ? Math.min(1, Math.abs(st.v) / 3) : 0;
+            const fecha = this.calm && this.ac?.clima && P.guardaChuva ? 1 : Math.min(1, Math.max(0, (this.t - (this.maoT0 || 0)) / 0.35)), fe = 1 - (1 - fecha) ** 3, ap = st ? Math.min(1, Math.abs(st.v) / 3) : 0;
             g.save(); g.translate(ox, oy); g.rotate(phi); g.scale(K, K);
-            g.save(); g.translate(-P.x, -P.y); mao(g, this.t); g.restore();
+            g.save(); g.translate(-P.x, -P.y); mao(g, tempoChuva); g.restore();
             maoSegura(g, P, { lado: side, fecha: fe, aperto: ap });
             g.restore();
           } else {
