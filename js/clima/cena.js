@@ -26,33 +26,57 @@ const PARECE = { amanhecer: 'sol', 'por-do-sol': 'sol', calorao: 'sol', 'arco-ir
 const faseLua = (ms) => { const p = ((ms - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 / 29.530588) % 1; return p < 0 ? p + 1 : p; };
 
 /** qual cena desenhar: decide pelo tempo, pela hora (amanhecer/pôr do sol), vento, alerta e lua */
+/* TABELA DOS CENÁRIOS — igual para qualquer cidade do Brasil: só o tempo MEDIDO decide (nunca a região).
+   Ordem de prioridade:
+   1. alerta oficial: granizo; alagamento (alerta laranja/vermelho de chuva enquanto chove)
+   2. o que cai do céu: trovoada → tempestade · chuva < 1 mm/h → garoa · chuva ≥ 1 mm/h → chuva · neve · neblina
+   3. vento: rajada ≥ 50 km/h ou vento ≥ 35 km/h → ventania
+   4. FAIXA DE TEMPERATURA (sensação térmica), com folga de 1 °C para não ficar trocando na beirada:
+        até 5 °C  → geada (de manhã) / frio        5–12 °C → frio
+        12–18 °C  → nublado (fresco)                18–30 °C → céu do momento (sol, nublado, amanhecer, pôr do sol, arco-íris, seco)
+        30–34 °C  → sol forte                       acima de 34 °C → calorão
+      à noite: ≥ 27 °C noite quente · nublado/frio → noite nublada · poucas nuvens → noite com nuvens · lua cheia · noite limpa */
+export const FAIXAS = [5, 12, 18, 30, 34];
+/** a faixa da temperatura (0 = até 5 °C … 5 = acima de 34 °C), só mudando quando passa 1 °C da borda */
+export function faixaDe(t, antes) {
+  if (!Number.isFinite(t)) return Number.isFinite(antes) ? antes : 3;
+  let f = FAIXAS.findIndex((b) => t < b); if (f < 0) f = FAIXAS.length;
+  if (Number.isFinite(antes) && Math.abs(f - antes) === 1) { const borda = FAIXAS[Math.min(f, antes)]; if (Math.abs(t - borda) < 1) return antes; }
+  return f;
+}
 export function qualFundo(cen, x = {}) {
   if (!cen) return 'nublado';
   const k = cen.k, n = !!cen.noite, ev = String(cen.alerta?.evento || '').toLowerCase(), agora = x.agora || Date.now();
+  const chove = ['chuva', 'pancadas', 'tempestade'].includes(k), mm = Number.isFinite(x.mm) ? x.mm : null;
   if (/granizo/.test(ev)) return 'granizo';
-  if (/alag|inunda|acumulad/.test(ev) && ['laranja', 'vermelho'].includes(cen.alerta?.nivel) && ['chuva', 'pancadas', 'tempestade'].includes(k)) return 'alagamento';
+  if (/alag|inunda|acumulad/.test(ev) && ['laranja', 'vermelho'].includes(cen.alerta?.nivel) && chove) return 'alagamento';
   if (k === 'tempestade') return n ? 'tempestade-noite' : 'tempestade';
-  if (k === 'chuva' || k === 'pancadas') return cen.intens === 'fraca' ? (n ? 'garoa-noite' : 'garoa') : n ? 'chuva-noite' : 'chuva';
+  if (chove) return (mm != null ? mm < 1 : cen.intens === 'fraca') ? (n ? 'garoa-noite' : 'garoa') : n ? 'chuva-noite' : 'chuva';
   if (k === 'neve') return n ? 'neve' : 'neve-dia';
   if (k === 'neblina') return n ? 'neblina-noite' : 'neblina';
   if ((x.rajada || 0) >= 50 || (x.vento || 0) >= 35) return n ? 'vento-noite' : 'vento';
-  if (k === 'frio') return !n && cen.intens === 'forte' && new Date(agora).getHours() < 9 ? 'geada' : n ? 'nublado-noite' : 'frio';
+  const f = Number.isFinite(x.faixa) ? x.faixa : faixaDe(x.t);
+  const nublado = (x.nuvem ?? (k === 'nublado' ? 90 : k === 'parcial' ? 50 : 10)) >= 70;
   if (n) {
-    if (cen.calor) return 'noite-quente';
-    if (k === 'nublado') return 'nublado-noite';
-    if (k === 'parcial') return 'nuvens-noite';
-    const f = faseLua(agora); return f > 0.43 && f < 0.57 ? 'lua-cheia' : 'noite';
+    if (f >= 4 || (f === 3 && Number.isFinite(x.t) && x.t >= 27)) return 'noite-quente';
+    if (nublado || f <= 1) return 'nublado-noite';
+    if ((x.nuvem ?? 0) >= 30 || k === 'parcial') return 'nuvens-noite';
+    const fl = faseLua(agora); return fl > 0.43 && fl < 0.57 ? 'lua-cheia' : 'noite';
   }
+  if (f === 0) return new Date(agora).getHours() < 10 ? 'geada' : 'frio';
+  if (f === 1) return 'frio';
+  if (f === 2) return 'nublado';
+  if (f === 5) return 'calorao';
+  if (f === 4) return 'sol';
   if (x.choveuAgora) return 'arco-iris';
   if (Number.isFinite(x.umid) && x.umid < 30) return 'seco';
   if (x.sol) { if (agora - x.sol.nasce < 70 * 60e3 && agora > x.sol.nasce - 30 * 60e3) return 'amanhecer'; if (x.sol.poe - agora < 70 * 60e3 && agora < x.sol.poe + 30 * 60e3) return 'por-do-sol'; }
-  if (k === 'calor') return cen.intens === 'forte' ? 'calorao' : 'sol';
-  if (k === 'nublado' || k === 'parcial') return 'nublado';
-  return 'sol';
+  return nublado ? 'nublado' : 'sol';
 }
 /** arquivo da cena para a cidade da pessoa */
-export function arquivoFundo(key, rio) {
-  if (GERAL.has(key) || rio) return key;
+export function arquivoFundo(key) {
+  // a mesma arte para todo mundo: mesmo tempo = mesmo cenário, em qualquer cidade
+  if (key) return key;
   if (GEN.has(key)) return `g-${key}`;
   const p = PARECE[key]; return p && GEN.has(p) ? `g-${p}` : key;
 }

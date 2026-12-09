@@ -14,7 +14,7 @@ import { cenario, restoDoDia, desatualizado, velhoDemais, tipoDoSimbolo, ehNoite
 import { fraseDoTempo } from './frases.js';
 import { ehNiver, FALAS_NIVER } from '../niver.js';
 import { avalia, vestimenta, CORTE } from './contexto.js';
-import { cenaClima, iconeTempo, qualFundo, arquivoFundo } from './cena.js';
+import { cenaClima, iconeTempo, qualFundo, arquivoFundo, faixaDe, fundoHtml } from './cena.js';
 import { solDo } from './condicao.js';
 
 const hh = (ms) => { const d = new Date(ms); return d.getMinutes() ? `${d.getHours()}h${String(d.getMinutes()).padStart(2, '0')}` : `${d.getHours()}h`; };
@@ -53,14 +53,15 @@ export function estado(agora = Date.now()) {
 
 /** a cena ilustrada do momento (o Rio para quem está no Rio; cidade brasileira para o resto) */
 export function fundoDe(E, agora = Date.now()) {
-  const c = E.c, a = c.tempo.atual, l = E.lugar || {}, onde = c.onde || {};
+  const c = E.c, a = c.tempo.atual, l = E.lugar || {};
   const dia = new Date(agora - 3 * 3600e3).toISOString().slice(0, 10);
   const sol = Number.isFinite(l.lat) && Number.isFinite(l.lon) ? solDo(dia, l.lat, l.lon) : null;
   const antes = (c.tempo.horas || []).filter((h) => h.ms < agora && h.ms >= agora - 2 * 3600e3);
   const choveuAgora = !['chuva', 'pancadas', 'tempestade'].includes(E.cen.k) && antes.some((h) => (h.mm || 0) >= 0.5) && (a.nuvem ?? 100) < 85;
-  const key = qualFundo(E.cen, { agora, rajada: a.rajada, vento: a.vento, umid: a.umid, sol, choveuAgora });
-  const rio = /^rio de janeiro$/i.test(onde.cidade || l.cidade || '') || /^(niter[oó]i)$/i.test(onde.cidade || '');
-  return arquivoFundo(key, rio);
+  const tt = Number.isFinite(a.sens) ? a.sens : a.t; let faixaAntes; try { faixaAntes = JSON.parse(localStorage.getItem('lembra.clima.faixa') || 'null'); } catch { faixaAntes = null; }
+  const faixa = faixaDe(tt, faixaAntes); try { localStorage.setItem('lembra.clima.faixa', JSON.stringify(faixa)); } catch { /* sem espaço */ }
+  const key = qualFundo(E.cen, { agora, t: tt, faixa, mm: a.mm, nuvem: a.nuvem, rajada: a.rajada, vento: a.vento, umid: a.umid, sol, choveuAgora });
+  return arquivoFundo(key);
 }
 function linhaChuva(E) {
   const r = E.resto, a = E.c.tempo.atual, dia = E.c.tempo.dias?.[0];
@@ -135,15 +136,29 @@ let timer = null, ouvindo = false;
 async function vesteMascote(raiz, E) {
   const el = raiz.querySelector('[data-clima-snh] [data-snh]'); if (!el || !E?.v) return;
   const [S, R] = await Promise.all([import('../sininho.js'), import('../roupas.js')]); if (!el.isConnected) return;
-  const { PECA, rostos, cachecol } = R, v = E.v;
-  const oculosSol = v.ros.includes('escuros') ? PECA.ROS.escuros : null;
-  const ros = v.ros.filter((n) => n !== 'escuros').map((n) => (n === 'cachecol' ? cachecol(['#E2553F', '#FFD36B']) : PECA.ROS[n])).filter(Boolean);
+  const { PECA, rostos, cachecol } = R;
   S.alive();
-  S.veste(el, { clima: true, oculosSol, mood: v.mood, l: [v.l], r: [v.r], cab: v.cab ? PECA.CAB[v.cab] : null, ros: ros.length ? rostos(...ros) : null, mao: { l: v.mao.l ? PECA.MAO[v.mao.l] : null, r: v.mao.r ? PECA.MAO[v.mao.r] : null } });
-  const luzCfg = { k: E.cen.k, noite: !!E.cen.noite, suor: v.ros.includes('suor') || E.cen.k === 'calor', guarda: v.mao.l === 'guardachuva' || v.mao.l === 'guardachuvaVento' ? GUARDA : null };
-  if (S.luz) S.luz(el, luzCfg); // luz do tempo no boneco (sol, chuva batendo, neve acumulando)
-  corDaCena(raiz).then((cor) => { if (cor && S.luz && el.isConnected) S.luz(el, { ...luzCfg, cor }); });
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) atitudes(raiz, el, S, E);
+  let cor = null;
+  // veste com o estado de agora (mão, pose e humor podem mudar a cada atitude) e acerta a física da chuva
+  const vestir = (v) => {
+    const oculosSol = v.ros.includes('escuros') ? PECA.ROS.escuros : null;
+    const ros = v.ros.filter((n) => n !== 'escuros').map((n) => (n === 'cachecol' ? cachecol(['#E2553F', '#FFD36B']) : PECA.ROS[n])).filter(Boolean);
+    S.veste(el, { clima: true, oculosSol, mood: v.mood, l: [v.l], r: [v.r], cab: v.cab ? PECA.CAB[v.cab] : null, ros: ros.length ? rostos(...ros) : null, mao: { l: v.mao.l ? PECA.MAO[v.mao.l] : null, r: v.mao.r ? PECA.MAO[v.mao.r] : null } });
+    if (S.luz) S.luz(el, luzDe(E, v, cor));
+  };
+  const v = { ...E.v, mao: { ...E.v.mao }, ros: [...E.v.ros] };
+  // com chuva, o guarda-chuva aberto começa POR CIMA da cabeça (protege de verdade)
+  if (v.mao.l === 'guardachuva') v.mao.l = 'guardachuvaCobre';
+  vestir(v);
+  corDaCena(raiz).then((c) => { if (c && el.isConnected) { cor = c; if (S.luz) S.luz(el, luzDe(E, el._v || v, cor)); } });
+  el._v = v;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) atitudes(raiz, el, S, E, v, vestir);
+}
+/* física da chuva: a lona do guarda-chuva só protege onde ela está — por cima da cabeça (cobre) ou de lado (não cobre);
+   fechado, a chuva bate direto na cabeça */
+const LONA = { guardachuvaCobre: [990, -70, 380], guardachuva: [760, -120, 330], guardachuvaVento: [760, -120, 330] };
+function luzDe(E, v, cor) {
+  return { k: E.cen.k, noite: !!E.cen.noite, cor, suor: v.ros.includes('suor') || E.cen.k === 'calor', guarda: LONA[v.mao.l] || null };
 }
 function repinta() {
   const velho = document.querySelector('[data-clima]'); if (!velho) return;
@@ -159,6 +174,7 @@ export function liga(raiz = document) {
   const E = estado();
   if (E.modo === 'ok') vesteMascote(card, E);
   else if (E.modo === 'convite') import('../sininho.js').then((S) => { S.alive(); const el = card.querySelector('[data-snh]'); if (el && !matchMedia('(prefers-reduced-motion: reduce)').matches) S.vivo(el, { gestos: ['tchau', 'pisca', 'olhaLados'], cada: [4, 8] }); });
+  transicaoFundo(card);
   const vid = card.querySelector('.clc__fundo video');
   if (vid) { const on = () => vid.classList.add('is-on'); if (vid.readyState >= 3) on(); else vid.addEventListener('playing', on, { once: true }); vid.play().catch(() => {}); }
   // fora da tela, a cena para (economiza bateria); volta sozinha quando aparece
@@ -280,8 +296,6 @@ function reacao(E) {
   return '';
 }
 
-// onde fica a lona do guarda-chuva aberto (no desenho do boneco): centro x, topo y, meia largura
-const GUARDA = [760, -120, 330];
 /** a cor da luz do cenário atrás do mascote (média do lado direito da imagem, clareada): vira o reflexo na pele */
 function corDaCena(raiz) {
   const img = raiz.querySelector('.clc--img img'); if (!img) return Promise.resolve(null);
@@ -303,6 +317,28 @@ function frenteDe(E) {
 }
 /* ATITUDES: o Lembra vive dentro da cena — uma sequência de reações ao tempo que vai se alternando
    (humor + gesto + movimento do corpo + uma fala curta), sem repetir a mesma em seguida. */
+/* histórias com lógica (em ordem): o que uma pessoa de verdade faz naquele tempo */
+const CHUVA_GC = Object.assign([
+  { mood: 'bravo', l: 'cima', mao: { l: 'guardachuvaCobre' }, fala: 'Logo hoje?!', dura: 5 },
+  { mood: 'desconfiado', l: 'cima', mao: { l: 'guardachuvaCobre' }, olha: 'ceu', fala: 'Vai parar quando?', dura: 4 },
+  { mood: 'duvida', l: 'baixo', mao: { l: 'guardachuvaF' }, olha: 'ceu', fala: 'Será que parou?', dura: 3.4 },
+  { mood: 'bravo', l: 'baixo', mao: { l: 'guardachuvaF' }, corpo: 'sacode', fala: 'Ai, molhou minha cabeça!', dura: 2.6 },
+  { mood: 'nervoso', l: 'cima', mao: { l: 'guardachuvaCobre' }, fala: 'Abre, abre!', dura: 5 },
+  { mood: 'triste', l: 'cima', mao: { l: 'guardachuvaCobre' }, corpo: 'bate-pe', fala: 'Molhou meu pé…', dura: 4.5 },
+], { ordem: true });
+const TEMPORAL = Object.assign([
+  { mood: 'medo', l: 'cima', mao: { l: 'guardachuvaCobre' }, corpo: 'treme', fala: 'Que trovão!', dura: 4 },
+  { mood: 'surpreso', l: 'cima', mao: { l: 'guardachuvaVento' }, corpo: 'cambaleia', fala: 'Segura o guarda-chuva!', dura: 4 },
+  { mood: 'nervoso', l: 'cima', mao: { l: 'guardachuvaCobre' }, olha: 'ceu', fala: 'Melhor ficar em casa', dura: 4.5 },
+], { ordem: true });
+const CALOR = Object.assign([
+  { mood: 'cansado', l: 'baixo', r: 'baixo', mao: { l: '', r: '' }, corpo: 'derrete', olha: 'ceu', fala: 'Que sol, socorro…', dura: 4.5 },
+  { mood: 'feliz', r: 'cima', mao: { r: 'garrafa' }, fala: 'Uma aguinha…', dura: 3 },
+  { mood: 'calmo', r: 'cima', mao: { r: 'garrafa' }, gesto: 'sim', fala: 'Ahh, bem melhor!', dura: 3.6 },
+  { mood: 'confiante', r: 'cima', mao: { r: 'protetor' }, fala: 'Protetor, pra não queimar', dura: 3.4 },
+  { mood: 'feliz', r: 'cima', l: 'cima', mao: { r: 'protetor' }, corpo: 'esfrega', fala: 'Passando no corpo todo', dura: 3.6 },
+  { mood: 'cansado', l: 'cima', r: 'baixo', mao: { l: 'leque', r: '' }, corpo: 'abana', fala: 'Abanando aqui…', dura: 4.5 },
+], { ordem: true });
 const ATITUDES = {
   vento: [
     { mood: 'surpreso', corpo: 'cambaleia', fala: 'Eita, que ventania!' },
@@ -362,29 +398,51 @@ const ATITUDES = {
     { mood: 'sono', corpo: 'cochila' },
   ],
 };
-function atitudesDe(E) {
+function atitudesDe(E, base) {
   const k = E.cen?.k || '', a = E.c?.tempo?.atual || {};
+  if (['chuva', 'pancadas', 'tempestade'].includes(k) && base?.mao?.l?.startsWith('guardachuva')) return k === 'tempestade' ? TEMPORAL : CHUVA_GC;
+  if ((k === 'calor' || (k === 'sol' && !E.cen?.noite && (a.sens ?? a.t) >= 30))) return CALOR;
   if ((a.rajada ?? 0) >= 50 || (a.vento ?? 0) >= 35) return ATITUDES.vento;
   if (k === 'pancadas') return ATITUDES.chuva;
   if (ATITUDES[k] && !(E.cen?.noite && ['sol', 'parcial', 'nublado'].includes(k))) return ATITUDES[k];
   if (E.cen?.noite) return ATITUDES.noite;
   return k === 'parcial' ? ATITUDES.sol : ATITUDES.nublado;
 }
-function atitudes(raiz, el, S, E) {
-  const L = atitudesDe(E), box = raiz.querySelector('[data-clima-snh]'), bal = raiz.querySelector('[data-clima-bal]'); if (!L || !box) return;
-  let ult = -1, n = 0;
+function atitudes(raiz, el, S, E, base, vestir) {
+  const L = atitudesDe(E, base), box = raiz.querySelector('[data-clima-snh]'), bal = raiz.querySelector('[data-clima-bal]'); if (!L || !box) return;
+  const ordem = !!L.ordem; let ult = -1, n = 0;
   const passo = () => {
     if (!el.isConnected) return;
     if (!raiz.classList.contains('is-parado') && !document.hidden) {
-      let i; do i = Math.floor(Math.random() * L.length); while (L.length > 1 && i === ult); ult = i;
+      let i; if (ordem) i = (ult + 1) % L.length; else { do i = Math.floor(Math.random() * L.length); while (L.length > 1 && i === ult); } ult = i;
       const at = L[i];
-      if (at.mood) S.setMood(el, at.mood);
-      if (at.gesto) S.act(el, at.gesto);
+      // objeto na mão e pose mudam de verdade (abre/fecha guarda-chuva, pega garrafa, passa protetor)
+      if (at.mao || at.l || at.r || at.ros) {
+        const v = { ...base, mood: at.mood || base.mood, l: at.l || base.l, r: at.r || base.r, mao: { ...base.mao, ...(at.mao || {}) }, ros: at.ros || base.ros };
+        el._v = v; vestir(v);
+      } else if (at.mood) S.setMood(el, at.mood);
+      if (at.gesto) setTimeout(() => S.act(el, at.gesto), 500);
+      if (at.olha === 'ceu') { const r = el.getBoundingClientRect(); S.lookAt(el, r.left + r.width * 0.4, r.top - 400, 2.6); }
       box.dataset.corpo = at.corpo || '';
-      // a fala aparece de vez em quando (não toda hora), curta, acima da cabeça
-      if (bal && at.fala && n++ % 2 === 0) { bal.textContent = at.fala; bal.classList.remove('is-on'); void bal.offsetWidth; bal.classList.add('is-on'); }
+      if (bal && at.fala && (ordem || n++ % 2 === 0)) { bal.textContent = at.fala; bal.classList.remove('is-on'); void bal.offsetWidth; bal.classList.add('is-on'); }
     }
-    setTimeout(passo, 4200 + Math.random() * 2600);
+    setTimeout(passo, (L[ult]?.dura || 4.6) * 1000 + Math.random() * 1500);
   };
-  setTimeout(passo, 900);
+  setTimeout(passo, 1200);
+}
+
+/* TROCA DE CENÁRIO SEM PISCAR: quando o tempo muda de faixa, o cenário antigo fica por cima e se dissolve
+   devagar no novo (1,8 s), em vez de trocar de uma vez. Vale para a atualização e para o redesenho do Hoje. */
+let fundoVisto = '';
+function transicaoFundo(card) {
+  const novo = card.querySelector('.clc__fundo'), arq = novo?.dataset.fundo || '';
+  if (!arq) return;
+  if (fundoVisto && fundoVisto !== arq && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const t = document.createElement('div'); t.innerHTML = fundoHtml(fundoVisto); const velho = t.firstElementChild;
+    velho.classList.add('clc__fundo--sai'); novo.after(velho);
+    velho.querySelector('video')?.play?.().catch(() => {});
+    requestAnimationFrame(() => requestAnimationFrame(() => velho.classList.add('is-indo')));
+    setTimeout(() => velho.remove(), 2200);
+  }
+  fundoVisto = arq;
 }

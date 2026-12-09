@@ -243,3 +243,9 @@
 @keyframes bal { 0% { opacity: 0; translate: 0 6px; scale: .8; } 10%,82% { opacity: 1; translate: 0; scale: 1; } 100% { opacity: 0; translate: 0 -4px; } }
 .clima.is-parado .clima__frente { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .clima__frente, .clima__snh[data-corpo] .snh, .clima__bal.is-on { animation: none !important; } }
+/* o cenário antigo se dissolve por cima do novo (troca fluida) */
+.clc__fundo--sai { position: absolute; inset: 0; z-index: 1; opacity: 1; transition: opacity 1.8s ease; pointer-events: none; }
+.clc__fundo--sai.is-indo { opacity: 0; }
+.clc__fundo--sai video { opacity: 1 !important; }
+.clima__snh[data-corpo="esfrega"] .snh { animation-name: at-esfrega; animation-duration: 1.4s; animation-iteration-count: 2; }
+@keyframes at-esfrega { 0%,100% { rotate: 0deg; translate: 0; } 25% { rotate: -5deg; translate: -2px 0; } 75% { rotate: 5deg; translate: 2px 0; } }

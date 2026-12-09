@@ -1,15 +1,13 @@
 {
-  "version": "2.81.0",
-  "build": "m5e3o6by",
+  "version": "2.82.0",
+  "build": "fe5vnibe",
   "date": "2026-12-08",
   "min": "2.58.5",
-  "title": "Lembra dentro do tempo",
+  "title": "Tempo organizado e mascote com lógica",
   "notes": [
-    "Mascote dentro da cena do tempo, maior e com cores vivas",
-    "Reações ao clima: cambaleia no vento, reclama da chuva e do calor, treme no frio",
-    "Mais 10 cenários animados (vento, neve, nublado, amanhecer, pôr do sol e mais)",
-    "Topo da tela sem quebra no fundo",
-    "Anel colorido só em quem tem story"
+    "Cenário do tempo igual em qualquer cidade, por faixa de temperatura, chuva e vento",
+    "Troca de cenário suave, sem piscar",
+    "Mascote abre e fecha o guarda-chuva, olha o céu, bebe água e passa protetor"
   ],
-  "builtAt": "2026-12-09T00:17:58.879Z"
+  "builtAt": "2026-12-09T00:30:48.368Z"
 }

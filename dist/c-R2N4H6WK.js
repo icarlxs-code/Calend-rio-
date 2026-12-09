@@ -1,0 +1,1 @@
+var r=Object.defineProperty;var c=(o,e)=>{for(var a in e)r(o,a,{get:e[a],enumerable:!0})};var i=["Cen\xE1rio do tempo igual em qualquer cidade, por faixa de temperatura, chuva e vento","Troca de cen\xE1rio suave, sem piscar","Mascote abre e fecha o guarda-chuva, olha o c\xE9u, bebe \xE1gua e passa protetor"];export{c as a,i as b};
