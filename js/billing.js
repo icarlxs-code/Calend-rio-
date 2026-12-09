@@ -173,6 +173,7 @@ export function openPlans({ blocking = false } = {}) {
         : !blocking ? 'Continue com tudo liberado, sem limites.'
           : b.plan === 'blocked' ? 'O teste grátis é um por pessoa. Para usar o Lembra com esta conta, escolha um plano abaixo.'
             : 'Sua agenda, seus lembretes e o seu modo Pessoal estão guardados, esperando você. Escolha um plano e continue de onde parou.';
+  const noApp = !!window.__LEMBRA_NATIVO; // app da Google Play: compra pela Google (Pix não existe lá)
   let yearly = true, chosen = prepaid && b.tier === 'essencial' ? 'essencial_ano' : 'pro_ano', pm = prepaid ? 'pix' : 'card';
   // o que vai para o pagamento: no anual com Pix, o plano de 12 meses no Pix
   /* antes de pagar: o que é, quanto, se renova, como cancela, quem vende */
@@ -182,7 +183,7 @@ export function openPlans({ blocking = false } = {}) {
     return `<b>${esc(p.name || '')}: ${v}</b><span>${mes || ano ? `Renova sozinho no cartão em ${em.toLocaleDateString('pt-BR')}, pelo mesmo valor, até você cancelar.` : pix ? 'Vale 12 meses. O Pix não renova sozinho.' : 'Pagamento único. Profissional enquanto o Lembra existir. Intransferível.'}</span><span>Cancele quando quiser em Ajustes → Seu plano → Gerenciar.</span><span>7 dias para desistir, com devolução de tudo.${ano || pix ? ' Depois disso não há devolução proporcional: o acesso vai até o fim do período pago.' : ''}</span><span>Você recebe o recibo por e-mail. <a href="termos/" target="_blank" rel="noopener">Termos</a> e <a href="privacidade/" target="_blank" rel="noopener">Privacidade</a>.</span>${CONFIG.legalId && CONFIG.legalAddress ? `<small>Vendido por ${esc([CONFIG.legalName, CONFIG.legalId, CONFIG.legalAddress].filter(Boolean).join(" · "))}${CONFIG.supportEmail ? ` · ${esc(CONFIG.supportEmail)}` : ''}</small>` : ''}`;
   };
   const pintaLegal = () => { const n = document.querySelector('.paywall [data-legal]'); if (n) n.innerHTML = legal(); };
-  const finalPlan = () => (pm === 'pix' && /_ano$/.test(chosen) ? `${chosen}_pix` : chosen);
+  const finalPlan = () => (!noApp && pm === 'pix' && /_ano$/.test(chosen) ? `${chosen}_pix` : chosen);
   const tick = (on) => (on ? `<span class="cmp__yes">${icon('check', 15)}</span>` : '<span class="cmp__no">—</span>');
   const w = document.createElement('div');
   w.className = 'paywall';
@@ -221,7 +222,7 @@ export function openPlans({ blocking = false } = {}) {
       <small class="pw-team__how">${icon('info', 12)} É um complemento: assine seu plano agora e ative a equipe depois em Ajustes → Agenda compartilhada.${founders ? ' Pioneiros pagam menos (R$ 4,90 e R$ 19,90).' : ''}</small>
     </div>
     <p class="paywall__err" data-err hidden></p>
-    <p class="pw-fine">${icon('lock', 11)} Pagamento seguro pela Stripe. Cartão de crédito (renova sozinho até você cancelar) ou Pix no anual e no Pioneiros (vale 12 meses, sem renovação automática). Cancele quando quiser em Ajustes → Gerenciar assinatura. Reembolso integral em até 7 dias. Preços em reais, com impostos.</p>
+    <p class="pw-fine">${icon('lock', 11)} ${noApp ? 'Pagamento seguro pela Google Play. As assinaturas renovam sozinhas até você cancelar na Google Play (Assinaturas); o Pioneiros é pagamento único. Reembolsos seguem as regras da Google Play.</p><p hidden>' : ''}Pagamento seguro pela Stripe. Cartão de crédito (renova sozinho até você cancelar) ou Pix no anual e no Pioneiros (vale 12 meses, sem renovação automática). Cancele quando quiser em Ajustes → Gerenciar assinatura. Reembolso integral em até 7 dias. Preços em reais, com impostos.</p>
     <p class="pw-legal">${esc([CONFIG.legalName, CONFIG.legalId, CONFIG.legalAddress].filter(Boolean).join(' · '))}</p>
     <div class="pw-links">
       <button data-paid>${icon('refresh', 13)} Já paguei? Verificar</button>${window.Capacitor?.isNativePlatform?.() ? `<button data-restore>${icon('refresh', 13)} Restaurar compras</button>` : ''}
@@ -266,7 +267,8 @@ export function openPlans({ blocking = false } = {}) {
     w.querySelectorAll('[data-period]').forEach((x) => x.classList.toggle('is-on', (x.dataset.period === 'ano') === yearly));
     w.querySelectorAll('[data-plan]').forEach((btn) => { const on = btn.dataset.plan === chosen; btn.classList.toggle('is-on', on); btn.setAttribute('aria-checked', String(on)); });
     const pmBox = w.querySelector('[data-paymeth]');
-    pmBox.innerHTML = chosen === 'fundador'
+    pmBox.innerHTML = noApp ? `<p class="paymeth__note">${icon('info', 14)} Pagamento pela <b>Google Play</b>, com a forma de pagamento da sua conta Google. ${chosen === 'fundador' ? 'Pagamento único.' : 'Renova sozinho; cancele quando quiser na Google Play.'}</p>`
+      : chosen === 'fundador'
       ? `<p class="paymeth__note">${icon('info', 14)} No Pioneiros você escolhe <b>cartão ou Pix</b> na página de pagamento.</p>`
       : yearly ? `<span class="paymeth__k">Como prefere pagar o anual?</span>
         <button class="paymeth__b${pm === 'card' ? ' is-on' : ''}" data-pm="card" role="radio" aria-checked="${pm === 'card'}">${icon('card', 18)}<span><b>Cartão de crédito</b><small>Renova sozinho todo ano</small></span></button>
@@ -278,7 +280,7 @@ export function openPlans({ blocking = false } = {}) {
     const per = e.target.closest('[data-period]');
     if (per) { yearly = per.dataset.period === 'ano'; if (chosen !== 'fundador') chosen = chosen.replace(/_(mes|ano)$/, yearly ? '_ano' : '_mes'); paint(); return; }
     const pmb = e.target.closest('[data-pm]');
-    if (pmb) { pm = pmb.dataset.pm; paint(); if (navigator.vibrate) navigator.vibrate(6); return; }
+    if (pmb && !noApp) { pm = pmb.dataset.pm; paint(); if (navigator.vibrate) navigator.vibrate(6); return; }
     const btn = e.target.closest('[data-plan]');
     if (!btn || btn.disabled) return;
     chosen = btn.dataset.plan; err.hidden = true; paint();
@@ -294,7 +296,11 @@ export function openPlans({ blocking = false } = {}) {
       const plan = finalPlan();
       // dentro do app da App Store / Google Play: compra pela loja (regra das lojas); no site: Stripe
       const L = await import('./loja.js');
-      if (L.nativo()) { await L.comprarNaLoja(plan); location.reload(); return; }
+      if (L.nativo()) {
+        try { await L.comprarNaLoja(plan); }
+        catch (e) { if (e.cancelada) { buy.disabled = false; buy.classList.remove('is-busy'); t.textContent = label; return; } throw e; }
+        location.reload(); return;
+      }
       // app da Google Play (TWA): a regra da loja pede o Google Play Billing; até ele ser ligado, nada de Stripe aqui dentro
       if (L.twa()) throw new Error('Por enquanto, os planos não podem ser comprados pelo app da Google Play. Seu acesso continua liberado.');
       const r = await api('/billing/checkout', { plan, returnUrl: location.href });
@@ -393,6 +399,7 @@ export async function confirmPayment({ quiet = false, manual = false } = {}) {
 /* Abre o portal da Stripe (cancelar assinatura, trocar cartão) */
 export async function openPortal() {
   if (semCompras()) return;
+  if (window.__LEMBRA_NATIVO && store.billing?.loja === 'play') return (await import('./loja.js')).gerenciarNaLoja();
   const r = await api('/billing/portal', { returnUrl: location.href });
   if (r.url) location.href = r.url;
 }

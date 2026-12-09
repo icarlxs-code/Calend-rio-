@@ -96,7 +96,7 @@ export function statusOf(b, me, now = Date.now()) {
   const addon = addonOf(b, now);
   const extra = addon ? { addon } : {};
   if (b.lifetime) return { plan: 'lifetime', active: true, tier: 'pro', ...(b.founder ? { founder: true } : {}), ...(b.comp ? { comp: true } : {}), ...(b.comp && b.vip ? { vip: { no: b.vip.no, at: b.vip.at, ...(Number.isFinite(b.vip.sent) ? { sent: b.vip.sent } : {}) } } : {}), ...extra };
-  if (b.subActive && (!b.paidUntil || b.paidUntil > now - 3 * 864e5)) return { plan: 'monthly', active: true, tier: b.tier || 'pro', interval: b.interval || 'month', paidUntil: b.paidUntil || null, cancelAt: b.cancelAt || null, ...extra };
+  if (b.subActive && (!b.paidUntil || b.paidUntil > now - 3 * 864e5)) return { plan: 'monthly', active: true, tier: b.tier || 'pro', interval: b.interval || 'month', paidUntil: b.paidUntil || null, cancelAt: b.cancelAt || null, ...(b.subSource === 'play' ? { loja: 'play' } : {}), ...extra };
   // 12 meses pagos no Pix (sem renovação automática)
   if (b.prepaidUntil && b.prepaidUntil > now) return { plan: 'monthly', active: true, tier: b.prepaidTier || b.tier || 'pro', interval: 'year', paidUntil: b.prepaidUntil, prepaid: true, ...extra };
   // acesso liberado pelo dono até uma data e hora (sem pagar); depois disso, precisa assinar

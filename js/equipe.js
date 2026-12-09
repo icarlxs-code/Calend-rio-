@@ -264,6 +264,8 @@ export function openShare() {
         if (!['monthly', 'lifetime'].includes(b().plan)) return openPlans();
         x.classList.add('is-busy');
         try {
+          const L = await import('./loja.js');
+          if (L.nativo()) { try { await L.comprarNaLoja(x.dataset.addon); location.reload(); } catch (e) { if (!e.cancelada) throw e; x.classList.remove('is-busy'); } return; }
           const r = await api('/billing/checkout', { plan: x.dataset.addon, returnUrl: siteUrl() });
           if (!r.url) throw new Error(r.error || 'sem endereço');
           markBuying(x.dataset.addon);

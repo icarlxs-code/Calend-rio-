@@ -20,6 +20,7 @@ import { generateVapid, sendPush } from './webpush.js';
 import { verifyIdToken } from './auth.js';
 import { recordAct, getBoard, adminBoard, monthlyAward, eligible as rankEligible, standing as rankStanding, weekKey as rankWeek } from './rank.js';
 import { getBill, putBill, stripe as stripeApi } from './billing.js';
+import { verificaPlay, atualizaPlay, contaPlay } from './play.js';
 import { getDevices, saveDevices, removeDevices, addDevice, upgradeSubs } from './devices.js';
 import { runTick, planReminders, planPersonal, seedPerson, seedTodos, upgradeLegacy, usageMeter, garanteFila } from './tick.js';
 import { dueOf } from './kvsql.js';
@@ -451,6 +452,7 @@ async function handle(req, env) {
 
   // ---------- cobrança e teste grátis ----------
   if (url.pathname === '/billing/status') {
+    if (me.ws !== 'main') await atualizaPlay(env, me.ws).catch((e) => console.log('play status', e.message));
     await announceNewUser(env, me).catch((e) => console.log('aviso de cadastro', e.message));
     const st = { ...(await billingStatus(env, me)), foundersLeft: Math.max(0, 200 - Number(await env.CAL.get('founders-count') || 0)) };
     if (st.vip) st.vip.total = Math.max(st.vip.no, Number(await env.CAL.get('vip-count') || 0));
@@ -546,11 +548,20 @@ async function handle(req, env) {
   // compra feita dentro do app da App Store / Google Play: o servidor confere o recibo com a loja antes de liberar.
   // Fica desligada até existirem as contas de desenvolvedor e as chaves (APPLE_ISSUER_ID/APPLE_KEY_ID/APPLE_PRIVATE_KEY,
   // GOOGLE_PLAY_SERVICE_ACCOUNT) — veja app-nativo/README.md. Nunca libera plano sem recibo validado.
+  if (url.pathname === '/billing/store-conta') return reply(env, req, { conta: await contaPlay(me.ws) });
   if (url.pathname === '/billing/store-verify') {
-    const pl = clean(body.plataforma, 10);
-    const pronta = pl === 'ios' ? !!(env.APPLE_ISSUER_ID && env.APPLE_PRIVATE_KEY) : pl === 'android' ? !!env.GOOGLE_PLAY_SERVICE_ACCOUNT : false;
-    if (!pronta) return reply(env, req, { error: 'A compra pela loja ainda está sendo ativada. Tente de novo mais tarde ou fale com o suporte.' }, 503);
-    return reply(env, req, { error: 'Validação da loja ainda não configurada.' }, 501);
+    if (me.ws === 'main') return reply(env, req, { error: 'Conta de equipe não compra pela loja.' }, 400);
+    if (clean(body.plataforma, 10) !== 'android') return reply(env, req, { error: 'A compra pela loja está disponível só no app do Android.' }, 400);
+    const lista = body.restaurar ? (Array.isArray(body.compras) ? body.compras : []).slice(0, 10) : [{ produto: body.produto, token: body.recibo }];
+    let ok = 0, erro = null;
+    for (const c of lista) {
+      try { await verificaPlay(env, me.ws, { produto: clean(c.produto || c.productIdentifier, 60), token: String(c.token || c.purchaseToken || '').slice(0, 4096) }); ok++; }
+      catch (e) { erro = e; }
+    }
+    if (!ok && erro) return reply(env, req, { error: erro.message }, erro.status || 500);
+    const st = await billingStatus(env, me);
+    await registerUser(env, me, st).catch(() => {});
+    return reply(env, req, { ok: true, restaurados: ok, ...st });
   }
   if (url.pathname === '/billing/all') {
     if (!isAdmin(env, me) && !(await pode(env, me, 'receita'))) return reply(env, req, { error: 'só o dono do app' }, 403);

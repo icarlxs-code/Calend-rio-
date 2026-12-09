@@ -46,6 +46,23 @@ O `copiar-web.mjs` injeta a bandeira `window.__LEMBRA_NATIVO`, e `js/nativo.js` 
    - botão voltar;
    - nenhuma tela de planos.
 
+## Cobrança pela Google Play
+No app, os planos são comprados pela Google Play (o site continua na Stripe). O servidor confere cada compra com a Google antes de liberar.
+1. **Play Console → Monetizar → Produtos → Assinaturas:** crie as assinaturas abaixo. Em cada uma, crie um plano base com o id `padrao`, renovação automática e o preço indicado.
+   - `lembra.essencial.mensal` — mensal, R$ 12,90
+   - `lembra.essencial.anual` — anual, R$ 119,90
+   - `lembra.profissional.mensal` — mensal, R$ 19,90
+   - `lembra.profissional.anual` — anual, R$ 179,90
+   - `lembra.dupla.mensal` — mensal, R$ 7,90
+   - `lembra.equipe.mensal` — mensal, R$ 29,90
+2. **Produtos no app (compra única):** `lembra.pioneiros` — R$ 199,00.
+3. **Conta de serviço:**
+   - No Google Cloud do mesmo projeto, crie uma conta de serviço e baixe a chave em JSON.
+   - Ative a "Google Play Android Developer API".
+   - No Play Console → Usuários e permissões, convide o e-mail da conta de serviço com as permissões "Ver dados financeiros" e "Gerenciar pedidos e assinaturas".
+4. **GitHub → Settings → Secrets → Actions:** crie `GOOGLE_PLAY_SERVICE_ACCOUNT` com o conteúdo inteiro do JSON. O próximo deploy do servidor passa a conferir as compras. Sem essa chave, nada é liberado.
+5. **Teste:** em Play Console → Configuração → Teste de licença, cadastre seu e-mail. Compras de teste não cobram.
+
 ## O que ainda falta
 - **Avisos vindos do servidor** (o parceiro marcou ou concluiu, Dupla/Equipe):
   - Precisam de `@capacitor/push-notifications` (FCM) e do `google-services.json` em `android/app/`.

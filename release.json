@@ -1,12 +1,11 @@
 {
-  "version": "2.90.0",
+  "version": "2.91.0",
   "date": "2026-12-09",
   "min": "2.58.5",
-  "title": "App da Play igual ao site",
+  "title": "App da Play: planos pela Google Play",
   "notes": [
-    "No app do Android aparece tudo o que tem no site: Meu ciclo, remédios, saúde, planos e Novidades.",
-    "Áudios nas mensagens também no app (o celular pede o microfone na hora de gravar).",
-    "Política de privacidade atualizada: contatos, microfone, saúde e serviços de clima.",
-    "No site, nada muda."
+    "No app do Android, os planos são comprados pela Google Play, e o servidor confere cada compra com a Google antes de liberar.",
+    "\"Restaurar compras\" e \"Gerenciar assinatura\" usam a Google Play.",
+    "No site, nada muda: continua a Stripe."
   ]
 }
