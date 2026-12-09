@@ -256,7 +256,8 @@ void main() {
     vec2 p = pb;
     float raio = raioCorpo(p.y);
     float cenaX = clamp((p.x - 384.) / (raio * larguraProjetada()), -.999, .999);
-    p.x = 384. + raio * sin(asin(cenaX) - uVirada);
+    float longitude = asin(cenaX) - uVirada;
+    p.x = cos(longitude) >= 0. ? 384. + raio * sin(longitude) : -4000.;
     vec2 f = uFace; float fx = uExpressao.y;
     for (int s = 0; s < 2; s++) {
       float lado = s == 0 ? -1. : 1.;
@@ -406,6 +407,7 @@ void main() {
   if (uFisica.w < .5) for (int s = 0; s < 2; s++) {
     float d = s == 0 ? dL : dR; vec2 S = s == 0 ? uSL : uSR, E = s == 0 ? uEL : uER, Wr = s == 0 ? uWL : uWR; vec4 H = s == 0 ? uHL : uHR;
     if (d > 2. * uPx + 2. && length(p - Wr) > 140.) continue;
+    if (abs(uVirada) > .38 && (s == 0 ? -1. : 1.) * sin(uVirada) > .23 && dB < 0.) continue;
     float e = 1.5;
     vec2 n = normalize(vec2(bracoD(p + vec2(e, 0.), S, E, Wr) - bracoD(p - vec2(e, 0.), S, E, Wr), bracoD(p + vec2(0., e), S, E, Wr) - bracoD(p - vec2(0., e), S, E, Wr)) + 1e-5);
     vec3 c = luzMembro(p); c = volume(c, d, n, 44.);

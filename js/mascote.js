@@ -1,3 +1,4 @@
+import { movimentoDaAgenda, animaCompromisso, interrompeCena } from './motion/compromisso.js';
 import { porId } from './repertorio.js';
 /* Lembra, o companheiro (Sininho). Ele é parte da plataforma, não só uma frase na tela:
    - o balão traz BOTÕES que fazem coisas de verdade: concluir, trazer pra hoje, abrir a lista do que ficou pra trás,
@@ -590,6 +591,7 @@ function fala(line, gesto, tentativa = 0, desde = Date.now(), id = 0) {
   } else if (id !== atual.id) return;                              // outra reação já tomou o lugar
   // algo aberto por cima (ficha, janela, teclado): espera e fala depois — vale por 4 s (~3 tentativas)
   if (blocked()) { if (tentativa < 8 && Date.now() - desde < (p >= PRIO.done ? 12000 : 4000)) { if (p >= PRIO.done) atual.ate = Date.now() + 3000; setTimeout(() => fala(line, gesto, tentativa + 1, desde, id), 1200); } return; }
+  interrompeCena();
   ultima = line.t;
   if (line.k) lembrou(line.k, line.i);
   state('up');
@@ -603,7 +605,8 @@ function fala(line, gesto, tentativa = 0, desde = Date.now(), id = 0) {
   } else setMood(el(), hf || line.m || 'feliz');
   // apaixonado: os corações agora saem do próprio rig (enfeite), sem sprite por cima antes dos olhos de coração
   const g = gesto || line.gesto;
-  if (g) setTimeout(() => act(el(), g), 220);
+  if (line.movimento >= 0) animaCompromisso(el(),line.movimento);
+  else if (g) setTimeout(() => { if(B && atual.id===id) act(el(), g); }, 220);
   // roteiro: uma sequência de gestos enquanto fala (olha pros lados, desconfia, tapa a boca rindo…)
   (line.roteiro || []).forEach((r, i) => setTimeout(() => { if (B && atual.id === id && falando()) act(el(), r); }, 900 + i * 1900));
   setTimeout(() => { balao(line); window.__snhGuarda && window.__snhGuarda(); setTimeout(() => window.__snhGuarda && window.__snhGuarda(), busyUntil - Date.now() + 300); }, 260);
@@ -1145,6 +1148,7 @@ export function start() {
   ciclo(); cena();
 }
 export function stop() {
+  interrompeCena();
   if (!B) return;
   B._mo && B._mo.disconnect(); B.remove(); B = null; arr = null;
   clearTimeout(spyT); clearTimeout(hideT); clearTimeout(holdT); clearTimeout(cenaT);
@@ -1164,7 +1168,8 @@ export function react(kind, o = {}) {
     const [gesto, ...roteiro] = atuacaoDoCompromisso(filme || titulo, serio);
     const figurino = figurinoDoTitulo(filme || titulo);
     const entrada = porId.has(figurino) ? figurino : {vingadores:'biceps',aranha:'susto',corte:'sobrancelha',manicure:'pisca',tintura:'sim',barba:'pensa'}[figurino] || (serio ? gesto : 'confirmar-anotacao');
-    return fala({ t: texto, figurino, m: serio ? 'calmo' : 'feliz', roteiro: porId.has(figurino) ? [] : roteiro, p: PRIO.created }, entrada);
+    const movimento = filme ? -1 : movimentoDaAgenda(titulo,serio);
+    return fala({ t: texto, figurino, movimento, m: serio ? 'calmo' : 'feliz', roteiro: movimento >= 0 || porId.has(figurino) ? [] : roteiro, p: PRIO.created }, entrada);
   }
   if (kind === 'pedido') return fala({ t: pick([`Pedido enviado! Agora é torcer pra ${(o.nome || 'pessoa').split(' ')[0]} aceitar 🤞`, 'Mandei o convite voando! 🕊️ Já já chega no celular da pessoa.', 'Feito! Amizade a um toque de distância 🤝']), m: 'comemora', roteiro: ['balanca'] }, 'pulo');
   if (kind === 'story') return fala({ t: pick(['Postou story! Agora todo mundo vai ver que você fez 😎📸', 'XP em dobro na conta! Fotógrafo(a) profissional, hein 📸', 'Prova registrada! Ninguém pode dizer que você não fez 😏']), m: 'danca', roteiro: ['balanca'] }, 'pulo');

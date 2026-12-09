@@ -1,0 +1,1 @@
+var d=Object.defineProperty;var s=(i,a)=>{for(var e in a)d(i,e,{get:a[e],enumerable:!0})};var t=["20 movimentos de corpo inteiro ligados a atividades espec\xEDficas da agenda."];export{s as a,t as b};
