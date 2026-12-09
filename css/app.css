@@ -5686,3 +5686,52 @@ body:has(.sheet-wrap.is-open) .niver-selo, body:has(.sheet-wrap.is-open) .niver-
 /* anel colorido SÓ para quem tem story: sem story, a foto fica com um contorno neutro discreto */
 .fxava:not(.is-story):not(.is-seen) { background: var(--line-2, rgba(255,255,255,.14)) !important; }
 .sheet--fx .ststrip__ring.is-off { background: transparent !important; border: 2px dashed var(--line-2, #C7C7CC) !important; }
+
+/* ---------- Agendar pelo WhatsApp ---------- */
+.sheet--wa .wa { display: flex; flex-direction: column; gap: 18px; padding: 4px 18px 18px; }
+.wa__bloco { display: flex; flex-direction: column; gap: 8px; }
+.wa__linha { flex-direction: row; gap: 10px; flex-wrap: wrap; }
+.wa__campo { flex: 1 1 140px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.wa__opc { font-weight: 600; font-size: 12px; color: var(--text-3); }
+.wa__msg { resize: none; min-height: 58px; line-height: 1.4; }
+.wa__lido { margin: 0; font-size: 13px; font-weight: 700; color: #128C4A; }
+.wa__dias { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -18px; padding: 2px 18px 4px; scroll-snap-type: x proximity; }
+.wa__dias::-webkit-scrollbar { display: none; }
+.wa__dia { flex: 0 0 54px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 9px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); color: var(--text); scroll-snap-align: center; font: inherit; }
+.wa__dia small { font-size: 11px; font-weight: 700; color: var(--text-3); text-transform: lowercase; }
+.wa__dia b { font-size: 19px; font-weight: 800; }
+.wa__dia.is-on { background: var(--accent, #F0560A); border-color: transparent; color: #fff; }
+.wa__dia.is-on small { color: rgba(255,255,255,.85); }
+.wa__durs, .wa__status { display: flex; gap: 6px; flex-wrap: wrap; }
+.wa__chip { padding: 9px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text-2); font: inherit; font-size: 14px; font-weight: 700; }
+.wa__chip.is-on { background: var(--text); color: var(--bg, #fff); border-color: transparent; }
+.wa__status .wa__chip.is-on.st-confirmado { background: #12A150; color: #fff; }
+.wa__status .wa__chip.is-on.st-remarcacao { background: #E8A10C; color: #201008; }
+.wa__status .wa__chip.is-on.st-faltou { background: #D93025; color: #fff; }
+.wa__tit { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wa__tit .btn-text { font-weight: 600; color: var(--text-3); }
+.wa__tit .btn-text b { color: var(--text); }
+.wa__jan { display: flex; gap: 10px; }
+.wa__jan label { flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--text-3); }
+.wa__horas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.wa__hora { padding: 12px 0; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.wa__hora.is-on { background: #12A150; border-color: transparent; color: #fff; box-shadow: 0 6px 16px rgba(18,161,80,.3); }
+.wa__vazio { grid-column: 1 / -1; margin: 0; padding: 14px; border-radius: 14px; background: var(--surface); color: var(--text-3); font-size: 14px; text-align: center; }
+.wa__contato { align-self: flex-start; margin-top: -10px; }
+.wa__rodape { position: sticky; bottom: 0; padding: 10px 0 calc(env(safe-area-inset-bottom, 0px) + 6px); background: linear-gradient(transparent, var(--sheet-bg, var(--bg, #fff)) 30%); }
+.wa__go:disabled { opacity: .5; }
+.wa__resumo { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 18px; background: var(--surface); }
+.wa__resumo b { font-size: 18px; }
+.wa__resumo span { color: var(--text-3); font-weight: 600; }
+.wa__enviar { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; border-radius: 16px; background: #25D366; color: #fff !important; font-weight: 800; font-size: 16px; text-decoration: none; box-shadow: 0 8px 22px rgba(37,211,102,.32); }
+.wa__enviar.is-busy { opacity: .6; box-shadow: none; }
+.wa__dica { margin: -8px 0 0; text-align: center; }
+.wa__mais summary { cursor: pointer; font-size: 13px; color: var(--text-3); font-weight: 600; }
+.wa__mais[open] { display: flex; flex-direction: column; gap: 8px; }
+.wa__atalho { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; padding: 12px 14px; border-radius: 16px; border: 1px dashed rgba(37,211,102,.55); background: rgba(37,211,102,.08); color: var(--text-2); font: inherit; font-size: 14px; text-align: left; }
+.wa__atalho b { color: #12894A; white-space: nowrap; }
+.wa__abrir { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 4px; padding: 13px 16px; border-radius: 16px; border: 0; background: rgba(37,211,102,.12); color: var(--text); font: inherit; font-weight: 700; text-align: left; }
+.wa__abrir b { color: #12894A; white-space: nowrap; }
+.wa__abrir--confirmado { background: rgba(18,161,80,.16); }
+.wa__abrir--remarcacao { background: rgba(232,161,12,.18); }
+.wa__abrir--faltou { background: rgba(217,48,37,.12); }

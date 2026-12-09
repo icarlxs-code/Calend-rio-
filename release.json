@@ -1,10 +1,11 @@
 {
-  "version": "2.90.0",
+  "version": "2.86.0",
   "date": "2026-12-09",
   "min": "2.58.5",
-  "title": "Reserva rápida e abertura contínua",
+  "title": "Abertura rápida e WhatsApp organizado",
   "notes": [
-    "Reserva em uma etapa e confirmação pelo cliente.",
-    "A abertura acompanha o carregamento da tela inicial."
+    "A abertura toca na hora, mesmo com internet fraca, e o app só aparece quando está pronto.",
+    "Nada mais aparece por cima da abertura.",
+    "Agendar pelo WhatsApp ficou simples: cole a mensagem, toque no dia e no horário, e envie."
   ]
 }

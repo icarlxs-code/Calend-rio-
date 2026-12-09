@@ -167,7 +167,7 @@ export function renderToday() {
       <div class="foco__base">
       ${faixa}
       ${atalhos}
-      <div class="foco__acts"><button class="btn btn--primary" data-action="new-whatsapp" data-date="${esc(date)}">Agendar pelo WhatsApp</button>${F.acts}</div>
+      <div class="foco__acts">${F.acts}${WORK.clientLike ? sec(`data-action="new-whatsapp" data-date="${esc(date)}"`, "Agendar pelo WhatsApp") : ""}</div>
       ${prog}</div>
     </section>`;
 

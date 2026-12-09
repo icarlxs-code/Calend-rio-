@@ -54,6 +54,7 @@ function detailHtml(id) {
     <div class="seg seg--status"${mine || store.canComplete(e) ? '' : ' hidden'}>
       ${STATUS_ORDER.map((s) => `<button class="seg__btn${e.status === s ? ' is-on' : ''} st-${s}" data-status="${s}">${s === 'feito' ? icon('check', 14) : ''}${STATUS[s].label}</button>`).join('')}
     </div>
+    ${e.atendimento && mine ? `<button class="wa__abrir wa__abrir--${esc(e.atendimento)}" data-act="wa"><span>${({ confirmado: 'Cliente confirmou', remarcacao: 'Cliente pediu outro horário', faltou: 'Cliente faltou' })[e.atendimento] || 'Aguardando o cliente confirmar'}</span><b>WhatsApp →</b></button>` : ''}
     ${store.team.length > 1 && store.mode === 'cloud' && e.status !== 'feito' && e.status !== 'cancelado' ? (e.assignees || []).filter((m) => m && m !== store.me && store.member(m)).map((m) => `<button class="btn btn--soft btn--sm toquebtn" data-toque="${esc(m)}">👋 Lembrar ${esc((store.member(m).name || '').split(' ')[0])}</button>`).join('') : ''}
 
     ${e.status === 'feito' && (e.assignees || []).concat(e.createdBy).includes(store.me) && store.mode === 'cloud' ? `<button class="storybtn" data-act="story"><span class="storybtn__ic">${icon('camera', 20)}</span>${(() => { const P = previewStory('w', `e:${e.id}`); return P.ja ? '<span><b>Postar outro story</b><small>O bônus dessa você já ganhou ✔️ · some em 24 h</small></span></button>' : `<span><b>Postar story do que você fez</b><small>${P.got ? `+${P.total} XP agora` : 'Foto tirada agora'}${P.badges[0] ? ` · desbloqueia “${esc(P.badges[0].name())}”` : P.lv1 > P.lv0 ? ` · sobe pro nível ${P.lv1}` : ' · XP em dobro'} · some em 24 h</small></span><i class="storybtn__x2">2×</i></button>`; })()}` : ''}
@@ -81,14 +82,6 @@ function detailHtml(id) {
 }
 
 function mountDetail(api, id) {
-  const atendimento = store.event(id);
-  if (atendimento?.atendimento && store.canEdit('events', atendimento)) {
-    const botao = document.createElement('button');
-    botao.type = 'button'; botao.className = 'btn';
-    botao.textContent = 'WhatsApp e resposta do cliente';
-    botao.onclick = () => abrirAtendimento({ evento: store.event(id) });
-    api.el.append(botao);
-  }
   const el = api.el;
   const ll = el.querySelector('[data-llista]');
   if (ll) ll.onclick = async (ev) => { const b = ev.target.closest('[data-li]'); if (!b) return; const e = store.event(id); const L = (e.levar || []).map((x, i) => (i === +b.dataset.li ? { ...x, ok: !x.ok } : x)); ll.innerHTML = levarLista(L); await store.upsert('events', { ...e, levar: L }); if (L.every((x) => x.ok)) toast('Tudo na bolsa! 🎒'); };
@@ -115,6 +108,7 @@ function mountDetail(api, id) {
   act('edit', () => openEventEditor({ id }));
   act('story', () => { const e = store.event(id); postStory({ title: e.title || TYPES[e.type]?.label || '', ref: `e:${id}`, kind: 'w' }); });
 
+  act('wa', () => abrirAtendimento({ evento: store.event(id) }));
   act('dup', async () => {
     const e = store.event(id);
     const copy = { ...e, id: uid('e_'), status: 'pendente', seriesId: null, createdAt: null, createdBy: null };
@@ -208,8 +202,8 @@ export function openEventEditor({ id = null, date = null, companyId = null, type
   if (salvarDireto && atendimento && !existing) api.panel.querySelector('[data-save]')?.click();
   if (!existing && !atendimento) {
     const btn = document.createElement('button');
-    btn.type = 'button'; btn.className = 'btn';
-    btn.textContent = 'Agendar pelo WhatsApp';
+    btn.type = 'button'; btn.className = 'wa__atalho';
+    btn.innerHTML = '<span>Cliente pediu pelo WhatsApp?</span><b>Achar horário livre →</b>';
     btn.onclick = () => { api.close(); abrirAtendimento({ revisar: openEventEditor }); };
     api.el.querySelector('form')?.prepend(btn);
   }

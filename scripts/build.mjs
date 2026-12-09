@@ -47,7 +47,8 @@ const idxPath = resolve(root, 'index.html');
 const critico = new Set(), O = result.metafile.outputs, chave = (f) => Object.keys(O).find((k) => relative(root, resolve(root, k)).replace(/\\/g, '/') === f);
 const entra = (f) => { if (critico.has(f)) return; critico.add(f); for (const i of O[chave(f)]?.imports || []) if (i.kind === 'import-statement') entra(relative(root, resolve(root, i.path)).replace(/\\/g, '/')); };
 entra(entry);
-const preload = [...critico].filter((f) => f.endsWith('.js')).map((f) => `<link rel="modulepreload" href="${f}">`).join('\n  ');
+// a lista vai num script: quem pede os arquivos é a abertura, DEPOIS que o vídeo já começou (no 4G o vídeo não disputa banda com 80 arquivos)
+const preload = `<script>window.__PRE=${JSON.stringify([...critico].filter((f) => f.endsWith('.js')))};</script>`;
 writeFileSync(idxPath, readFileSync(idxPath, 'utf8')
   .replace(/\/\*APP\*\/'[^']*'\/\*APP\*\//, `/*APP*/'./${entry}'/*APP*/`)
   .replace(/<!--PRELOAD-->[\s\S]*?<!--\/PRELOAD-->/, `<!--PRELOAD-->\n  ${preload}\n  <!--/PRELOAD-->`));
