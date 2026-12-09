@@ -519,6 +519,9 @@ const actions = {
     }
   },
   ...personalActions,
+  'new-whatsapp': (b) => import('./views/atendimento.js').then(({ abrirAtendimento }) => {
+    abrirAtendimento({ revisar: openEventEditor, dataInicial: b.dataset.date });
+  }),
   'new-event': (b) => {
     if (!store.state.companies.length && isMarketing()) {
       toast('Cadastre uma empresa primeiro');

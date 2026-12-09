@@ -5,7 +5,7 @@ import { lerPedido, horariosDeAtendimento } from '../atendimento.js';
 
 const rotulos = { aguardando: 'Aguardando resposta', confirmado: 'Confirmado', remarcacao: 'Pediu outro horário', faltou: 'Faltou' };
 
-export function abrirAtendimento({ revisar, evento } = {}) {
+export function abrirAtendimento({ revisar, evento, dataInicial } = {}) {
   const hoje = todayKey();
   const doDia = store.eventsOn(evento?.date || hoje, { person: store.me || 'all' });
   const resumo = Object.entries(rotulos).map(([id, label]) =>
@@ -14,38 +14,45 @@ export function abrirAtendimento({ revisar, evento } = {}) {
     <form style="padding:1rem;display:grid;gap:1rem">
       <details><summary>Respostas no dia do atendimento</summary><ul>${resumo}</ul></details>
       <label>Status <select name="status">${Object.entries(rotulos).map(([id, titulo]) => `<option value="${id}" ${id === evento.atendimento ? 'selected' : ''}>${titulo}</option>`).join('')}</select></label>
-      <label>Seu WhatsApp com DDD <input name="telefone" type="tel" autocomplete="tel" required></label>
-      <button type="button" class="btn" data-link>Preparar link para o cliente</button>
-      <a hidden data-whatsapp target="_blank" rel="noopener noreferrer">Abrir mensagem no WhatsApp</a>
+      <label>Seu WhatsApp com DDD <input name="telefone" type="tel" autocomplete="tel"></label>
+
+      <a hidden class="btn btn--primary" data-whatsapp target="_blank" rel="noopener noreferrer">Abrir mensagem no WhatsApp</a>
       <button class="btn btn--primary">Salvar status</button>
     </form>` : `
     <form style="padding:1rem;display:grid;gap:.85rem">
       <label>Mensagem do cliente <textarea name="pedido" rows="3" placeholder="Consigo sexta depois das 15h?"></textarea></label>
-      <button type="button" class="btn" data-interpretar>Ler mensagem</button>
+
       <label>Serviço <input name="servico" required maxlength="100"></label>
-      <label>Data <input name="data" type="date" required min="${todayKey()}" value="${todayKey()}"></label>
+      <label>Data <input name="data" type="date" required min="${todayKey()}" value="${dataInicial >= hoje ? esc(dataInicial) : hoje}"></label>
       <label>Duração em minutos <input name="duracao" type="number" value="60" min="15" max="480" step="15" required></label>
-      <fieldset><legend>Janela de atendimento</legend>
+      <details><summary>Janela de atendimento</summary>
         <label>De <input name="inicio" type="time" value="09:00" required></label>
         <label>Até <input name="fim" type="time" value="18:00" required></label>
-      </fieldset>
+      </details>
       <label>Horário livre <select name="horario" required></select></label>
       <p role="status"></p>
-      <button class="btn btn--primary">Revisar na agenda</button>
+      <button type="submit" class="btn btn--primary">Revisar e salvar</button>
     </form>`), onMount: ({el, close}) => {
     const form = el.querySelector('form');
     const f = form.elements;
     if (evento) {
       const link = form.querySelector('[data-whatsapp]');
-      form.querySelector('[data-link]').onclick = () => {
+      const chave = 'lembra.whatsapp.atendimento.' + (store.user?.uid || store.me || 'local');
+      try { f.telefone.value = localStorage.getItem(chave) || ''; } catch {}
+      const preparar = () => {
+        link.hidden = true;
+        link.removeAttribute('href');
         const digitos = f.telefone.value.replace(/\D/g, '');
         const telefone = /^\d{10,11}$/.test(digitos) ? '55'+digitos : digitos;
-        if (!/^55\d{10,11}$/.test(telefone)) return toast('Informe seu WhatsApp com DDD.');
+        if (!/^55\d{10,11}$/.test(telefone)) return;
         const url = new URL('atendimento/', document.baseURI);
         url.hash = new URLSearchParams({ d:evento.date, h:evento.time, w:telefone });
         link.href = 'https://wa.me/?text=' + encodeURIComponent('Oi! Seu horário está reservado. Confirme ou peça outro horário aqui: '+url.href);
         link.hidden = false;
       };
+      f.telefone.addEventListener('input', preparar);
+      link.addEventListener('click', () => { try { localStorage.setItem(chave, f.telefone.value); } catch {} });
+      preparar();
       form.onsubmit = async (e) => {
         e.preventDefault();
         const atual = store.event(evento.id);
@@ -66,13 +73,13 @@ export function abrirAtendimento({ revisar, evento } = {}) {
       el.querySelector('[role=status]').textContent = horarios.length ? `${horarios.length} horários disponíveis. Revise a data e a duração.` : 'Nenhum horário livre nessa janela.';
       form.querySelector('[type=submit], .btn--primary').disabled = !horarios.length;
     };
-    form.querySelector('[data-interpretar]').onclick = () => {
+    f.pedido.addEventListener('input', () => {
       pedido = lerPedido(f.pedido.value);
       if (pedido.data) f.data.value = pedido.data;
       f.horario.selectedIndex = -1;
       atualizar();
       if (!pedido.data) el.querySelector('[role=status]').textContent = 'Escolha a data do atendimento.';
-    };
+    });
     form.onchange = (e) => { if (e.target !== f.horario) atualizar(); };
     form.onsubmit = e => {
       e.preventDefault();

@@ -523,6 +523,10 @@ function mountEditor(api, d, original, rep) {
       if (!(await checkBeforeSave(d, true, api, refreshAll))) return;
       await store.upsert('events', { ...d });
       api.close();
+      if (d.atendimento) {
+        abrirAtendimento({ evento: store.event(d.id) || d });
+        return;
+      }
       momento('evento', { titulo: `${EVc()} marcado!`, texto: `${d.title || TYPES[d.type]?.label || ''} · ${dayLabel(d.date)}${d.time ? ' · ' + fmtTime(d.time) : ''}. Eu te lembro na hora certa.` });
       return;
     }

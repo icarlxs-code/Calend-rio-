@@ -1,0 +1,1 @@
+var r=Object.defineProperty;var i=(o,a)=>{for(var e in a)r(o,e,{get:a[e],enumerable:!0})};var d=["Atalho na agenda, leitura autom\xE1tica da mensagem e compartilhamento logo ap\xF3s salvar.","Reprodu\xE7\xE3o da abertura restaurada nas rotas iniciais."];export{i as a,d as b};

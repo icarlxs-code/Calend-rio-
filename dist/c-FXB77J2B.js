@@ -1,1 +1,0 @@
-var t=Object.defineProperty;var o=(s,a)=>{for(var e in a)t(s,e,{get:a[e],enumerable:!0})};var i=["Sugest\xF5es de hor\xE1rio, link para resposta e status do atendimento na agenda."];export{o as a,i as b};
