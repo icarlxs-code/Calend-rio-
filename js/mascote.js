@@ -1,4 +1,4 @@
-import { movimentoDaAgenda, animaCompromisso, interrompeCena } from './motion/compromisso.js';
+import { intencaoDaAgenda, gestoDeConclusao, movimentoDaAgenda, animaCompromisso, interrompeCena } from './motion/compromisso.js';
 import { porId } from './repertorio.js';
 /* Lembra, o companheiro (Sininho). Ele é parte da plataforma, não só uma frase na tela:
    - o balão traz BOTÕES que fazem coisas de verdade: concluir, trazer pra hoje, abrir a lista do que ficou pra trás,
@@ -703,12 +703,25 @@ function volta() {
   else setTimeout(() => act(el(), pick(['tchau', 'pulo', 'pisca'])), 700);
 }
 /* o ciclo: fica no cantinho, faz um gesto ou fala quando tem algo (só volta de 'away' quando arrastado/saiu por outro motivo) */
+function avisaAtividadeProxima(c) {
+  if (!c.prox || c.prox.min > 15) return false;
+  const { e, min } = c.prox;
+  const movimento = movimentoDaAgenda(e.title, papo.serio(e.title));
+  if (movimento < 0 || e.ingresso?.filme) return false;
+  const chave = 'atividade:' + JSON.stringify([store.user?.uid || store.me, e.k, e.id, c.t, e.time]);
+  if (MEM.dia === c.t && MEM.n[chave]) return false;
+  fala({ k: chave, t: `${q(e.title)} começa em ${min} min.`, m: 'atento', movimento,
+    acoes: [{ label: 'Abrir', go: () => A.abrir(e) }, { label: 'Ok!' }] });
+  return MEM.dia === c.t && !!MEM.n[chave];
+}
+
 function ciclo() {
   clearTimeout(spyT);
   if (!B) return;
   if (B.dataset.st === 'away') { spyT = setTimeout(() => { volta(); ciclo(); }, 2500); return; }
   spyT = setTimeout(() => {
     if (!B || document.hidden || blocked() || falando() || arr) return ciclo();
+    if (avisaAtividadeProxima(ctx())) return ciclo();
     // não espia mais pelas laterais (cobria o conteúdo): só um gesto pequeno no cantinho dele, ou sai um pouco
     if (Math.random() < 0.22) { const l = puxaPapo(ctx()); if (l) fala(l, l.gesto); ciclo(); }
     else if (Math.random() < 0.5) { act(el(), pick(['sim', 'olhaLados', 'pisca'])); ciclo(); }
@@ -1157,19 +1170,24 @@ export function stop() {
 /* o app avisa o que aconteceu; ele reage */
 export function react(kind, o = {}) {
   if (kind === 'created') salvouAgora = Date.now();
-  if (!B || (blocked() && !['created', 'done', 'nivel', 'visitas', 'story', 'pedido', 'gostou', 'comentou', 'repostou', 'torcida'].includes(kind))) return;
+  if (!B || (blocked() && !['created', 'remarcado', 'done', 'nivel', 'visitas', 'story', 'pedido', 'gostou', 'comentou', 'repostou', 'torcida'].includes(kind))) return;
   if (kind === 'erro') { reactErro(el()); return fala({ t: 'Ops, não salvou. Tento de novo quando a internet voltar.', m: 'triste', p: PRIO.erro }, 'pop'); }
   if (kind === 'nivel') { reactNivel(el()); return fala({ t: o.nivel ? `Nível ${o.nivel}! Subiu de nível 🎉` : 'Subiu de nível! 🎉', m: 'comemora', p: PRIO.nivel }, null); }
-  if (kind === 'done') return fala(o.perfect ? { k: 'perfeito', t: pick(['Dia 100%! Você zerou tudo! 🏆', 'Zerou o dia! Pode comemorar 🎉']), m: 'danca', p: PRIO.perfeito } : o.late ? { t: outra(DONE_LATE), m: 'feliz', p: PRIO.done, gesto: 'alivio' } : { t: feito(o), m: 'feliz', p: PRIO.done }, comemora());
+  if (kind === 'done') return fala(o.perfect ? { k: 'perfeito', t: pick(['Dia 100%! Você zerou tudo! 🏆', 'Zerou o dia! Pode comemorar 🎉']), m: 'danca', p: PRIO.perfeito } : o.late ? { t: outra(DONE_LATE), m: 'feliz', p: PRIO.done, gesto: 'alivio' } : { t: feito(o), m: 'feliz', p: PRIO.done }, o.perfect ? comemora() : o.late ? 'alivio' : gestoDeConclusao(o.titulo, papo.serio(o.titulo || '')) || comemora());
+  if (kind === 'remarcado') return fala({ t: q(o.titulo) + ' foi remarcado para ' + o.date.split('-').reverse().join('/') + (o.time ? ' às ' + fmtTime(o.time) : '') + '.', m: 'calmo', p: PRIO.created }, 'sim');
   if (kind === 'created') {
     const titulo = o.titulo || '', filme = o.filme || '', serio = papo.serio(titulo);
+    const intencao = intencaoDaAgenda(titulo, serio);
+    const atividade = !filme && movimentoDaAgenda(titulo, serio) >= 0;
+    if (!filme && (intencao !== 'atividade' || atividade)) {
+      return fala({ t: titulo ? q(titulo) + ' entrou na agenda.' : outra(CREATED), m: 'calmo', p: PRIO.created }, 'sim');
+    }
     const texto = comentario(filme || titulo) || (filme ? 'Sessão marcada para ' + q(filme) + '!' : '') ||
       (!serio && (papo.trocadilho(titulo) || piada(titulo, 'c'))) || (titulo ? q(titulo) + ' entrou na agenda.' : outra(CREATED));
     const [gesto, ...roteiro] = atuacaoDoCompromisso(filme || titulo, serio);
     const figurino = figurinoDoTitulo(filme || titulo);
     const entrada = porId.has(figurino) ? figurino : {vingadores:'biceps',aranha:'susto',corte:'sobrancelha',manicure:'pisca',tintura:'sim',barba:'pensa'}[figurino] || (serio ? gesto : 'confirmar-anotacao');
-    const movimento = filme ? -1 : movimentoDaAgenda(titulo,serio);
-    return fala({ t: texto, figurino, movimento, m: serio ? 'calmo' : 'feliz', roteiro: movimento >= 0 || porId.has(figurino) ? [] : roteiro, p: PRIO.created }, entrada);
+    return fala({ t: texto, figurino, m: serio ? 'calmo' : 'feliz', roteiro: porId.has(figurino) ? [] : roteiro, p: PRIO.created }, entrada);
   }
   if (kind === 'pedido') return fala({ t: pick([`Pedido enviado! Agora é torcer pra ${(o.nome || 'pessoa').split(' ')[0]} aceitar 🤞`, 'Mandei o convite voando! 🕊️ Já já chega no celular da pessoa.', 'Feito! Amizade a um toque de distância 🤝']), m: 'comemora', roteiro: ['balanca'] }, 'pulo');
   if (kind === 'story') return fala({ t: pick(['Postou story! Agora todo mundo vai ver que você fez 😎📸', 'XP em dobro na conta! Fotógrafo(a) profissional, hein 📸', 'Prova registrada! Ninguém pode dizer que você não fez 😏']), m: 'danca', roteiro: ['balanca'] }, 'pulo');

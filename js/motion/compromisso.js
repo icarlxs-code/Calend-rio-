@@ -21,13 +21,27 @@ const atividades = [
   /\b(futebol|treino de penaltis|futsal)\b/,
   /\b(festa de despedida|despedida no aeroporto)\b/,
 ];
-export function movimentoDaAgenda(titulo,serio) {
-  if(serio)return -1;
-  const texto=String(titulo).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-  if(/\b(nao|cancelad[oa]|cancelar|assistir|comprar|vender|reuniao|consulta|lesao|jogo na tv|na televisao)\b/.test(texto))return -1;
-  // Prioriza descrições específicas que também contêm a palavra caminhada.
-  for(const i of [2,7,...atividades.keys()])if(atividades[i].test(texto))return i;
-  return -1;
+export function intencaoDaAgenda(titulo, serio) {
+  const texto = String(titulo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (serio || /\b(nao|cancel\w*|adiar|lesao|consulta)\b/.test(texto)) return 'discreta';
+  if (/\b(remarc\w*|reagend\w*)\b/.test(texto)) return 'remarcada';
+  if (/\b(buscar|levar|acompanhar|assistir|ver o jogo|comprar|vender|reuniao|jogo na tv|na televisao)\b/.test(texto)) return 'discreta';
+  return 'atividade';
+}
+
+export function movimentoDaAgenda(titulo, serio, etapa = 'proximo') {
+  if (intencaoDaAgenda(titulo, serio) !== 'atividade') return -1;
+  if (etapa === 'salvo') return -1;
+  const texto = String(titulo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const indice = [2, 7, ...atividades.keys()].find(i => atividades[i].test(texto)) ?? -1;
+  return etapa === 'concluido' ? -1 : indice;
+}
+
+export function gestoDeConclusao(titulo, serio) {
+  if (intencaoDaAgenda(titulo, serio) !== 'atividade') return 'sim';
+  const indice = movimentoDaAgenda(titulo, serio);
+  if ([0, 1, 2, 9, 14, 17, 18].includes(indice)) return 'alivio';
+  return indice >= 0 ? 'vibra' : '';
 }
 
 let interromper, preparar;

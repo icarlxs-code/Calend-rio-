@@ -308,6 +308,9 @@ export function onEvent(prev, item) {
     settle();
     import('./mascote.js').then((M) => M.react('created', { titulo: item.title })).catch(() => {});
   }
+  if (prev && item.date && item.status !== 'feito' && mineEv(item) && (prev.date !== item.date || prev.time !== item.time)) {
+    import('./mascote.js').then(M => M.react('remarcado', { titulo: item.title, date: item.date, time: item.time })).catch(() => {});
+  }
   if (item.status === 'feito' && prev?.status !== 'feito' && mineEv(item) && item.time) aprende(item.type, (Date.now() - dueOf(item.date, item.time)) / 60e3 - (Number(item.duration) || 0));
   if (item.status === 'feito' && prev?.status !== 'feito' && mineEv(item)) completed({ key: `e:${item.id}`, due: dueOf(item.date, item.time), createdAt: item.createdAt || 0, titulo: item.title || '', hasTime: /^\d{2}:\d{2}$/.test(item.time || '') });
 }
@@ -316,6 +319,9 @@ export function onPersonal(before, after) {
   if (!after) return;
   if (!before && after.title && !after.done && after.date >= todayKey()) {
     import('./mascote.js').then(M => M.react('created', { titulo: after.title, filme: after.ingresso?.filme })).catch(() => {});
+  }
+  if (before && after.date && !after.done && (before.date !== after.date || before.time !== after.time)) {
+    import('./mascote.js').then(M => M.react('remarcado', { titulo: after.title, date: after.date, time: after.time })).catch(() => {});
   }
   try { retro.aoPessoal(before, after); } catch { /* ok */ }
   if (!after.repeat || after.repeat === 'none') {
