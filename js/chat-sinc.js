@@ -26,6 +26,7 @@ export function estado() {
   const p = personal.prefs || {};
   return {
     tema: themePref(), nickname: primeiroNome(), name: store.profile?.name || '', teamId: store.profile?.teamId || '',
+    local: Object.fromEntries(['motion', 'sound', 'humor'].map((k) => { try { return [k, localStorage.getItem('lembra.' + k) !== '0']; } catch { return [k, true]; } })),
     freq: p.freq || 'normal', waterEvery: Number(p.waterEvery) || 180, mascote: mascoteOn(), ia: (() => { try { return iaStatus(); } catch { return null; } })(),
     avisos: {
       agua: !!p.water && catOn('agua'), fe: !!p.faith, motivacao: catOn('motivacao'), humor: p.humorAviso !== false, comida: !!p.meals,
@@ -211,6 +212,7 @@ export async function aplica(aj) {
       let grito = ''; if (aj.para) try { grito = (await import('../functions/torcidas.js')).gritoDe(aj.para, todayKey()); } catch { /* ok */ }
       return { antes, ...(grito ? { extra: grito } : {}) };
     }
+    case 'local': { const K = 'lembra.' + aj.chave; let v = null; try { v = localStorage.getItem(K); localStorage.setItem(K, aj.liga ? '1' : '0'); } catch { /* ok */ } redesenha(); return { antes: { local: v } }; }
     case 'mascote': { const antes = { mascote: mascoteOn() }; await mascote(aj.liga); return { antes }; }
     case 'ia': {
       const antes = { ia: (() => { try { return iaStatus(); } catch { return null; } })() };
@@ -250,6 +252,7 @@ export async function desfazAjuste(aj, antes) {
   if (!antes) return false;
   switch (aj.k) {
     case 'tema': clica('theme', { v: antes.tema || 'auto' }); return true;
+    case 'local': try { const K = 'lembra.' + aj.chave; if (antes.local == null) localStorage.removeItem(K); else localStorage.setItem(K, antes.local); } catch { /* ok */ } redesenha(); return true;
     case 'mascote': await mascote(antes.mascote !== false); return true;
     case 'ia': { const m = await import('./ia-consent.js'); if (antes.ia === true) await m.setIa(true); else if (antes.ia === false) await m.setIa(false); else { try { localStorage.removeItem('lembra.iaConsent'); } catch { /* ok */ } } redesenha(); return true; }
     default: {

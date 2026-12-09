@@ -1,6 +1,6 @@
 {
-  "version": "2.82.2",
-  "build": "jt4trbwc",
+  "version": "2.83.0",
+  "build": "2yg5cny2",
   "date": "2026-12-09",
   "min": "2.58.5",
   "title": "Disparo para todos corrigido",
@@ -8,5 +8,5 @@
     "Painel: disparar notificação para todos volta a funcionar, com confirmação de envio",
     "Todos os cenários do tempo animados"
   ],
-  "builtAt": "2026-12-09T03:48:52.992Z"
+  "builtAt": "2026-12-09T04:03:12.988Z"
 }

@@ -192,6 +192,15 @@ function timeDe(o, s) {
   return L.length === 1 ? { k: 'time', para: L[0].id } : { k: 'time', opcoes: L.slice(0, 4).map((t) => t.id) };
 }
 
+/* chaves locais do aparelho: animações, sons e piadas */
+export const LOCAL = { motion: ['lembra.motion', 'as animações'], sound: ['lembra.sound', 'os sons'], humor: ['lembra.humor', 'as piadas do Lembra'] };
+function localDe(s) {
+  const k = /\b(animac(ao|oes)|animad[oa]s?|movimentos?|efeitos?)\b/.test(s) ? 'motion' : /\b(som|sons|barulhos?|audio|sonzinho)\b/.test(s) ? 'sound' : /\b(piadas?|trocadilhos?|brincadeiras?|gracinhas?)\b/.test(s) ? 'humor' : '';
+  if (!k) return null;
+  if (/\b(desliga|desligue|desligar|tira|tire|tirar|sem|para|pare|parar|chega de|nao quero|desativa|desative|desativar|corta|corte|cortar|silencia|muta)\b/.test(s)) return { k: 'local', chave: k, liga: false };
+  if (/\b(liga|ligue|ligar|volta|volte|voltar|ativa|ative|ativar|quero|bota|coloca|traz)\b/.test(s)) return { k: 'local', chave: k, liga: true };
+  return null;
+}
 /* mascote, IA, tema e quantidade de mensagens */
 const MASC = /\b(mascote|mascotinho|sininho|bonequinho|bichinho|personagem|(o|do|esse|este) lembra(zinho)?(?! de))\b/;
 function mascoteDe(s) {
@@ -228,7 +237,7 @@ function freqDe(s) {
 export function entendeAjuste(q) {
   const { o, s } = prepara(q);
   if (!s || s.length > 200 || /\n/.test(String(q || '').trim())) return null;
-  return aguaIntervalo(s) || nomeDe(o, s) || timeDe(o, s) || mascoteDe(s) || iaDe(s) || temaDe(s) || freqDe(s) || avisoDe(s);
+  return aguaIntervalo(s) || nomeDe(o, s) || timeDe(o, s) || localDe(s) || mascoteDe(s) || iaDe(s) || temaDe(s) || freqDe(s) || avisoDe(s);
 }
 
 const TEMA_NOME = { dark: 'escuro', light: 'claro', auto: 'automático (segue o celular)' };
@@ -258,6 +267,11 @@ export function textoAjuste(a, e = {}) {
       if (!a.para) return e.teamId ? { titulo: 'Tirar o seu time?', detalhe: `Hoje: ${nomeTime(e.teamId)} · os avisos de jogos param`, feito: 'Pronto: sem time por aqui. Se quiser voltar, é só dizer “meu time é o …”' } : { ja: 'Você já está sem time escolhido.' };
       if (e.teamId === a.para) return { ja: `Você já torce ${pro(a.para)} ${nomeTime(a.para)} ⚽` };
       return { titulo: `Seu time agora é ${deTime(a.para)}?`, detalhe: e.teamId ? `Hoje: ${nomeTime(e.teamId)} · eu te aviso dos jogos` : 'Eu te aviso dos jogos e comemoro com você', feito: `${nomeTime(a.para)} no coração! ⚽ Te aviso dos jogos.` };
+    case 'local': {
+      const n = LOCAL[a.chave]?.[1] || 'isso', on = (e.local || {})[a.chave] !== false;
+      if (on === a.liga) return { ja: `${n[0].toUpperCase() + n.slice(1)} já estão ${a.liga ? 'ligad' : 'desligad'}${/^as/.test(n) ? 'as' : 'os'} ✓` };
+      return { titulo: `${a.liga ? 'Ligar' : 'Desligar'} ${n}?`, detalhe: 'Só neste aparelho · dá pra mudar em Ajustes', feito: `Pronto: ${n} ${a.liga ? 'ligad' : 'desligad'}${/^as/.test(n) ? 'as' : 'os'} ✓` };
+    }
     case 'mascote':
       if (!!e.mascote === a.liga) return { ja: a.liga ? 'O mascote já está na tela 👋' : 'O mascote já está escondido 😉' };
       return a.liga ? { titulo: 'Trazer o mascote de volta?', detalhe: 'Ele aparece na tela e fala com você', feito: 'O Lembra voltou! 👋' } : { titulo: 'Esconder o mascote?', detalhe: 'Ele some da tela, mas continua cuidando da sua agenda', feito: 'Mascote escondido. Pra voltar, é só pedir 😉' };

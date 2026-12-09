@@ -319,9 +319,15 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
         // cérebro local: entende pedidos (com erros de digitação, sinônimos, vários de uma vez) sem IA
         try {
           const C = await import('../cerebro.js');
-          const r = C.planeja(q, { hoje: todayKey(), agora: nowMin(), amigos: [] });
-          if (C.vale(r) && r.acoes?.length && !r.ajustes?.length) {
-            chat.push({ role: 'user', text: q }, { role: 'assistant', text: r.texto || 'Posso fazer assim:', actions: r.acoes, actStatus: 'pending' });
+          let amigos = []; try { amigos = await (await import('../juntos.js')).meusAmigos(); } catch { /* sem amigos */ }
+          const r = C.planeja(q, { hoje: todayKey(), agora: nowMin(), amigos });
+          if (C.vale(r)) {
+            chat.push({ role: 'user', text: q });
+            if (r.acoes.length) chat.push({ role: 'assistant', text: 'Posso fazer assim:', actions: r.acoes, actStatus: 'pending' });
+            if (r.ajustes.length) {
+              const S = await import('../chat-sinc.js');
+              for (const aj of r.ajustes) { const c = S.cartao(aj); if (!c) continue; if (c.ja) chat.push({ role: 'assistant', text: c.ja }); else chat.push({ role: 'assistant', text: c.opcoes ? c.titulo : 'Posso mudar?', ajuste: { aj, titulo: c.titulo, detalhe: c.detalhe || '', opcoes: c.opcoes || null, feito: c.feito || '', st: 'pendente' } }); }
+            }
             for (const w of r.avisos || []) chat.push({ role: 'assistant', text: w });
             saveChat(); redrawChat(a); return;
           }

@@ -168,7 +168,7 @@ const HORAS = [
 const CEDO = /\b(academia|treino|treinar|corrida|correr|caminhada|caminhar|pilates|crossfit|natacao|yoga|cafe da manha|missa|aula|escola|faculdade|trabalho|onibus|voo|aeroporto)\b/;
 
 /* ---------- lugar ---------- */
-const LUGAR = /\b(?:no|na|em|pro|pra|ao|ate o|ate a|lá no|la no|la na)\s+((?:(?:o|a)\s+)?(?:park ?shopping|parque shopping|shopping|parque|cinema|clinica|hospital|academia|igreja|escola|faculdade|estadio|arena|quadra|campo|bar|restaurante|padaria|mercado|supermercado|salao|barbearia|consultorio|escritorio|praia|clube|centro|rua|avenida|av|praca|lanchonete|pizzaria|churrascaria|boliche|teatro|posto|farmacia|laboratorio|upa|ubs|aeroporto|rodoviaria|sitio|chacara|casa d[oa]|casa de)\b(?:\s+(?!(?:as|a|dia|hoje|amanha|depois|na|no|com|e|pra|para|que|segunda|terca|quarta|quinta|sexta|sabado|domingo|de manha|da tarde|da noite)\b)[\wÀ-ÿ'.-]+){0,4})/;
+const LUGAR = /\b(?:no|na|em|pro|pra|ao|ate o|ate a|lá no|la no|la na)\s+((?:(?:o|a)\s+)?(?:park ?shopping|parque shopping|shopping|parque|cinema|clinica|hospital|academia|igreja|escola|faculdade|estadio|arena|quadra|campo|bar|restaurante|padaria|mercado|supermercado|salao|barbearia|consultorio|escritorio|praia|clube|centro|rua|avenida|av|praca|lanchonete|pizzaria|churrascaria|boliche|teatro|posto|farmacia|laboratorio|upa|ubs|aeroporto|rodoviaria|sitio|chacara|casa d[oa]|casa de)\b(?:\s+(?!(?:ver|assistir|as|a|dia|hoje|amanha|depois|na|no|com|e|pra|para|que|segunda|terca|quarta|quinta|sexta|sabado|domingo|de manha|da tarde|da noite)\b)[\wÀ-ÿ'.-]+){0,4})/;
 function nomeLugar(t) {
   const s = sa(t).replace(/^(o|a)\s+/, '');
   if (/^(park ?shopping|parque shopping)\b/.test(s)) return 'ParkShopping' + t.replace(/^(?:o |a )?(?:park ?shopping|parque shopping)/i, '').replace(/\b\w/g, (c) => c.toUpperCase());
@@ -262,7 +262,7 @@ function tituloDe(c, s, spans) {
 /* separa o pedido em pedaços (", ", " e ", ";", ".", "também", "depois") guardando a posição no texto */
 function divide(c) {
   const s = low(c), out = [];
-  const re = /\s*[;\n]\s*|[.!?]+\s+|\s*,\s*(?:e\s+)?(?:tambem\s+|depois\s+)?|\s+e\s+(?:tambem\s+|depois\s+|ai\s+)?|\s+(?:tambem|depois|alem disso|e ai)\s+(?=(?:marca|marque|agenda|agende|coloca|coloque|cria|crie|anota|anote|lembra|me lembra|bota|poe|adiciona|desativa|desative|ativa|ative|liga|ligue|desliga|desligue|muda|mude|troca|troque|tira|tire|quero|preciso))/g;
+  const re = /\s+(?=(?:observac(?:ao|oes)|obs)\s*[:-])|\s*[;\n]\s*|[.!?]+\s+|\s*,\s*(?:e\s+)?(?:tambem\s+|depois\s+)?|\s+e\s+(?:tambem\s+|depois\s+|ai\s+)?|\s+(?:tambem|depois|alem disso|e ai)\s+(?=(?:marca|marque|agenda|agende|coloca|coloque|cria|crie|anota|anote|lembra|me lembra|bota|poe|adiciona|desativa|desative|ativa|ative|liga|ligue|desliga|desligue|muda|mude|troca|troque|tira|tire|quero|preciso))/g;
   let i = 0, m;
   while ((m = re.exec(s))) { if (m.index > i) out.push({ c: c.slice(i, m.index), sep: m[0] }); i = m.index + m[0].length; if (!m[0].length) re.lastIndex++; }
   if (i < c.length) out.push({ c: c.slice(i), sep: '' });
