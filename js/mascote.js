@@ -1,3 +1,4 @@
+import { porId } from './repertorio.js';
 /* Lembra, o companheiro (Sininho). Ele é parte da plataforma, não só uma frase na tela:
    - o balão traz BOTÕES que fazem coisas de verdade: concluir, trazer pra hoje, abrir a lista do que ficou pra trás,
      agendar, anotar no Pessoal, ver o ranking;
@@ -562,6 +563,7 @@ async function responde(q) {
   fala({ t: 'Hmm… deixa eu pensar 🤔', m: 'calmo', p: PRIO.erro }, 'pensa');
   let texto = '', acoes = null;
   try {
+    if (el()) act(el(), 'aguardar-resposta');
     const r = await store.askAssistant(q, conversaMasc.slice(-8));
     texto = (typeof r === 'string' ? r : r && r.text) || 'Hmm, não consegui pensar agora. Tenta de novo?';
     const ac = (r && r.actions) || [];
@@ -1161,8 +1163,8 @@ export function react(kind, o = {}) {
       (!serio && (papo.trocadilho(titulo) || piada(titulo, 'c'))) || (titulo ? q(titulo) + ' entrou na agenda.' : outra(CREATED));
     const [gesto, ...roteiro] = atuacaoDoCompromisso(filme || titulo, serio);
     const figurino = figurinoDoTitulo(filme || titulo);
-    const entrada = {vingadores:'biceps',aranha:'susto',corte:'sobrancelha',manicure:'pisca',tintura:'sim',barba:'pensa'}[figurino] || gesto;
-    return fala({ t: texto, figurino, m: serio ? 'calmo' : 'feliz', roteiro, p: PRIO.created }, entrada);
+    const entrada = porId.has(figurino) ? figurino : {vingadores:'biceps',aranha:'susto',corte:'sobrancelha',manicure:'pisca',tintura:'sim',barba:'pensa'}[figurino] || (serio ? gesto : 'confirmar-anotacao');
+    return fala({ t: texto, figurino, m: serio ? 'calmo' : 'feliz', roteiro: porId.has(figurino) ? [] : roteiro, p: PRIO.created }, entrada);
   }
   if (kind === 'pedido') return fala({ t: pick([`Pedido enviado! Agora é torcer pra ${(o.nome || 'pessoa').split(' ')[0]} aceitar 🤞`, 'Mandei o convite voando! 🕊️ Já já chega no celular da pessoa.', 'Feito! Amizade a um toque de distância 🤝']), m: 'comemora', roteiro: ['balanca'] }, 'pulo');
   if (kind === 'story') return fala({ t: pick(['Postou story! Agora todo mundo vai ver que você fez 😎📸', 'XP em dobro na conta! Fotógrafo(a) profissional, hein 📸', 'Prova registrada! Ninguém pode dizer que você não fez 😏']), m: 'danca', roteiro: ['balanca'] }, 'pulo');

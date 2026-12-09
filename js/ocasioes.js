@@ -1,3 +1,4 @@
+import { cenaDoTexto } from './repertorio.js';
 const feriados = {
   '01-01': ['Ano Novo', 'Feliz Ano Novo! Que a gente encontre tempo para o que importa para você.'],
   '04-21': ['Tiradentes', 'Hoje é Tiradentes. A data lembra a Inconfidência Mineira.'],
@@ -39,7 +40,7 @@ export function comentario(titulo='') {
   if (/pintar (o )?cabelo/.test(t)) return 'Dia de mudar a cor! Tomara que fique do jeitinho que imaginou.';
   if (/fazer (as? )?unhas?/.test(t)) return 'Unhas na agenda! Já escolheu a cor da vez?';
   if (/fazer compras|ir ao mercado/.test(t)) return 'Compras marcadas! Vale conferir sua lista antes de sair.';
-  return '';
+  return cenaDoTexto(titulo)?.fala || '';
 }
 
 export function consultaFeriado(pergunta, hoje = new Date()) {
@@ -85,5 +86,5 @@ export function figurinoDoTitulo(titulo = '') {
   if (/barba|barbearia/.test(t)) return 'barba';
   if (/pintar.*cabelo|coloracao/.test(t)) return 'tintura';
   if (/fazer compras|ir ao mercado/.test(t)) return 'compras';
-  return '';
+  return cenaDoTexto(titulo)?.id || '';
 }

@@ -1,0 +1,1 @@
+var a=Object.defineProperty;var c=(s,e)=>{for(var o in e)a(s,o,{get:e[o],enumerable:!0})};var r=["66 figurinos contextuais e 68 novas sequ\xEAncias de movimento.","Cinema, trabalho, estudo e lazer com rea\xE7\xF5es espec\xEDficas ao compromisso."];export{c as a,r as b};

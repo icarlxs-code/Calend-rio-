@@ -1,3 +1,4 @@
+import { cenas } from './repertorio.js';
 /* Guarda-roupa do Lembra. As peças são desenhadas DENTRO do boneco, nas medidas do corpo dele:
    quando ele inclina, achata ou pula, a peça vai junto (nada flutua).
    Medidas: centro do sino em x = 988; cúpula em y = 227; argola de 107 a 246; testa até 290. */
@@ -342,6 +343,23 @@ export const ROUPAS = {
   forca: { mood: 'feliz', boca: 'riso', capa: true, l: ['aberto'], r: ['cima'] },
 };
 /** monta a roupa no formato que o boneco entende */
+// A roupa continua presa ao corpo e os objetos usam os pontos de pega originais.
+for (const cena of cenas) {
+  const cab = CAB[cena.peca] ? cena.peca : null;
+  ROS[cena.id] = (c,t) => {
+    ROS[cena.peca]?.(c,t);
+    const avental = ['cozinha','arte','natureza'].includes(cena.grupo);
+    const faixa = ['palco','esporte','musica'].includes(cena.grupo);
+    const tecido = avental ? 'M815 681Q985 727 1160 681L1202 846Q990 894 773 846Z'
+      : faixa ? 'M795 699L832 659L1190 804L1170 852Z'
+      : 'M780 671Q980 740 1200 671L1180 738Q981 808 795 736Z';
+    f(c,cena.cor,tecido);
+    const y = avental || faixa ? 770 : 724;
+    el(c,'#fff0d5',992,y,42);
+    texto(c,cena.emblema,992,y,48,'#34291f');
+  };
+  ROUPAS[cena.id] = { mood:'atento', cab, ros:cena.id, l:['baixo'], r:[cena.objeto?'cima':'baixo'], mao:{r:cena.objeto} };
+}
 export function roupa(nome, cores) {
   const r = ROUPAS[nome]; if (!r) return null;
   if (cores && r.mao?.r === 'bandeira') { const f0 = MAO.bandeira, fb = (c, t) => f0(c, t, cores); fb.pega = f0.pega; return { nome, mood: r.mood, semBracos: !!r.semBracos, boca: r.boca, l: r.l, r: r.r, atras: null, cab: null, ros: r.ros ? ROS[r.ros] : null, mao: { l: null, r: fb } }; }

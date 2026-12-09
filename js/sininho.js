@@ -1,3 +1,4 @@
+import { executarSequencia } from './repertorio.js';
 /* Sininho — boneco montado com as PEÇAS desenhadas (assets/mascot/rig): corpo, olhos, pupilas, sobrancelhas,
    bocas, braços (pendurado / levantado / aberto) e pés. As posições e o jeito de se mexer foram medidos quadro a
    quadro nos vídeos de referência:
@@ -573,7 +574,7 @@ class Rig {
   }
   /* agenda no relógio do boneco */
   at(sec, fn) { this.q.push([this.t + sec, fn]); if (this.sleeping) this.wake(); }
-  clear() { this.q = []; }
+  clear() { this.cancelarPartitura?.(); this.q = []; }
 
   setMood(m, now = false) {
     if (!EMO[m]) m = 'feliz';
@@ -645,6 +646,8 @@ class Rig {
     const s = this.s, e = EMO[this.mood];
     if (this.sleeping) this.wake();
     if (this.calm) return; // expressão/roupa continuam disponíveis, sem disparar um gesto animado
+    this.cancelarPartitura?.();
+    if (executarSequencia(this,name)) return;
     if (name === 'tchau') {
       this.tchauAprovadoT = this.t;
       const back = e.arms;

@@ -1,13 +1,12 @@
 {
-  "version": "2.85.0",
-  "build": "b6blt4xt",
+  "version": "2.86.0",
+  "build": "x4he7uax",
   "date": "2026-12-09",
   "min": "2.58.5",
-  "title": "O assistente entende você sem IA",
+  "title": "O Sininho acompanha sua rotina",
   "notes": [
-    "Marque vários compromissos numa frase só, mesmo com erro de digitação.",
-    "Diga “com a Ana” e ela recebe o convite; local, filme e observações vão juntos.",
-    "Ligue ou desligue animações, sons e piadas pelo chat."
+    "66 figurinos contextuais e 68 novas sequências de movimento.",
+    "Cinema, trabalho, estudo e lazer com reações específicas ao compromisso."
   ],
-  "builtAt": "2026-12-09T04:03:35.947Z"
+  "builtAt": "2026-12-09T11:13:05.263Z"
 }

@@ -1,1 +1,0 @@
-var s=Object.defineProperty;var m=(a,e)=>{for(var o in e)s(a,o,{get:e[o],enumerable:!0})};var l=["Marque v\xE1rios compromissos numa frase s\xF3, mesmo com erro de digita\xE7\xE3o.","Diga \u201Ccom a Ana\u201D e ela recebe o convite; local, filme e observa\xE7\xF5es v\xE3o juntos.","Ligue ou desligue anima\xE7\xF5es, sons e piadas pelo chat."];export{m as a,l as b};
