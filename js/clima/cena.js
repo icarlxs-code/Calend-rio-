@@ -11,6 +11,56 @@ const gotas = (n, forte) => `<div class="clc__chuva${forte ? ' is-forte' : ''}">
 const flocos = (n) => `<div class="clc__neve">${N(n, (i) => `<i style="--x:${(rnd(i) * 100).toFixed(1)}%;--d:${(4 + rnd(i, 2) * 4).toFixed(1)}s;--a:${(-rnd(i, 3) * 8).toFixed(1)}s;--z:${(3 + rnd(i, 4) * 4).toFixed(1)}px"></i>`)}</div>`;
 const estrelas = () => `<div class="clc__estrelas">${N(14, (i) => `<i style="--x:${(rnd(i) * 96).toFixed(1)}%;--y:${(rnd(i, 2) * 52).toFixed(1)}%;--a:${(-rnd(i, 3) * 4).toFixed(1)}s"></i>`)}</div>`;
 
+
+/* ---------- fundo ilustrado (vídeo em loop) ----------
+   Cada tipo de tempo tem uma cena desenhada; quem está no Rio vê o Rio, o resto do Brasil vê uma cidade brasileira.
+   O vídeo começa e termina no mesmo quadro: o loop emenda sem pulo. Sem vídeo ainda, fica a imagem + partículas. */
+const RIO = new Set(['noite', 'sol', 'chuva', 'tempestade', 'vento', 'nublado', 'amanhecer', 'por-do-sol', 'nuvens-noite', 'chuva-noite', 'tempestade-noite', 'neblina', 'calorao', 'arco-iris', 'lua-cheia', 'nublado-noite', 'vento-noite', 'noite-quente', 'frio']);
+// cenas que servem para qualquer cidade (sem ponto turístico)
+const GERAL = new Set(['alagamento', 'neve', 'neve-dia', 'garoa', 'garoa-noite', 'granizo', 'neblina-noite', 'geada', 'seco']);
+// versões "cidade brasileira" já desenhadas; as outras caem na mais parecida
+export const GEN = new Set(['noite', 'sol', 'nublado', 'chuva', 'chuva-noite', 'tempestade']);
+// cenas que já têm vídeo em loop (as outras mostram a imagem com partículas animadas por cima)
+export const VIDEO = new Set(['noite', 'chuva', 'sol', 'tempestade']);
+const PARECE = { amanhecer: 'sol', 'por-do-sol': 'sol', calorao: 'sol', 'arco-iris': 'nublado', vento: 'nublado', frio: 'nublado', neblina: 'nublado', 'nuvens-noite': 'noite', 'lua-cheia': 'noite', 'nublado-noite': 'noite', 'vento-noite': 'noite', 'noite-quente': 'noite', 'tempestade-noite': 'tempestade' };
+const faseLua = (ms) => { const p = ((ms - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 / 29.530588) % 1; return p < 0 ? p + 1 : p; };
+
+/** qual cena desenhar: decide pelo tempo, pela hora (amanhecer/pôr do sol), vento, alerta e lua */
+export function qualFundo(cen, x = {}) {
+  if (!cen) return 'nublado';
+  const k = cen.k, n = !!cen.noite, ev = String(cen.alerta?.evento || '').toLowerCase(), agora = x.agora || Date.now();
+  if (/granizo/.test(ev)) return 'granizo';
+  if (/alag|inunda|acumulad/.test(ev) && ['laranja', 'vermelho'].includes(cen.alerta?.nivel) && ['chuva', 'pancadas', 'tempestade'].includes(k)) return 'alagamento';
+  if (k === 'tempestade') return n ? 'tempestade-noite' : 'tempestade';
+  if (k === 'chuva' || k === 'pancadas') return cen.intens === 'fraca' ? (n ? 'garoa-noite' : 'garoa') : n ? 'chuva-noite' : 'chuva';
+  if (k === 'neve') return n ? 'neve' : 'neve-dia';
+  if (k === 'neblina') return n ? 'neblina-noite' : 'neblina';
+  if ((x.rajada || 0) >= 50 || (x.vento || 0) >= 35) return n ? 'vento-noite' : 'vento';
+  if (k === 'frio') return !n && cen.intens === 'forte' && new Date(agora).getHours() < 9 ? 'geada' : n ? 'nublado-noite' : 'frio';
+  if (n) {
+    if (cen.calor) return 'noite-quente';
+    if (k === 'nublado') return 'nublado-noite';
+    if (k === 'parcial') return 'nuvens-noite';
+    const f = faseLua(agora); return f > 0.43 && f < 0.57 ? 'lua-cheia' : 'noite';
+  }
+  if (x.choveuAgora) return 'arco-iris';
+  if (Number.isFinite(x.umid) && x.umid < 30) return 'seco';
+  if (x.sol) { if (agora - x.sol.nasce < 70 * 60e3 && agora > x.sol.nasce - 30 * 60e3) return 'amanhecer'; if (x.sol.poe - agora < 70 * 60e3 && agora < x.sol.poe + 30 * 60e3) return 'por-do-sol'; }
+  if (k === 'calor') return cen.intens === 'forte' ? 'calorao' : 'sol';
+  if (k === 'nublado' || k === 'parcial') return 'nublado';
+  return 'sol';
+}
+/** arquivo da cena para a cidade da pessoa */
+export function arquivoFundo(key, rio) {
+  if (GERAL.has(key) || rio) return key;
+  if (GEN.has(key)) return `g-${key}`;
+  const p = PARECE[key]; return p && GEN.has(p) ? `g-${p}` : key;
+}
+export function fundoHtml(arq) {
+  const vid = VIDEO.has(arq);
+  return `<div class="clc__fundo" data-fundo="${arq}"><img src="media/clima/${arq}.webp" alt="" decoding="async">${vid ? `<video muted loop playsinline autoplay preload="auto" poster="media/clima/${arq}.webp" src="media/clima/${arq}.mp4" disablepictureinpicture></video>` : ''}</div>`;
+}
+
 /** classe de tema do cartão (cores do céu e do texto) para o cenário */
 export function tema(cen) {
   if (!cen) return 'nublado';
@@ -21,8 +71,9 @@ export function tema(cen) {
 }
 
 /** a cena inteira para o cenário */
-export function cenaClima(cen) {
+export function cenaClima(cen, fundo = '') {
   const k = cen?.k || 'nublado', noite = !!cen?.noite;
+  if (fundo) { const vid = VIDEO.has(fundo); const extra = vid ? '' : k === 'neve' ? flocos(22) : ['chuva', 'pancadas'].includes(k) ? gotas(cen.intens === 'forte' ? 34 : 20, cen.intens === 'forte') : k === 'tempestade' ? gotas(30, true) + '<i class="clc__flash"></i>' : noite ? estrelas() : ''; return `<div class="clc clc--img clc--${tema(cen).replace(' ', ' clc--')}" aria-hidden="true">${fundoHtml(fundo)}${extra}<i class="clc__veu"></i></div>`; }
   const sol = !noite && ['sol', 'parcial', 'calor'].includes(k), lua = noite && ['sol', 'parcial', 'nublado', 'frio', 'calor'].includes(k);
   const camadas = [];
   if (noite) camadas.push(estrelas());

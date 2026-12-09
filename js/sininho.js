@@ -305,7 +305,7 @@ function luzDoTempo(c, cfg, t) {
     c.fillStyle = 'rgba(24,32,78,.34)'; c.fillRect(X0, Y0, W, H);                                                  // noite: tudo mais escuro e azulado
     grad(1400, 150, 1050, 500, [[0, 'rgba(190,210,255,.42)'], [1, 'rgba(190,210,255,0)']]);                       // contorno de luar
   } else if (k === 'sol' || k === 'calor') {
-    grad(1380, 60, 900, 640, [[0, 'rgba(255,236,170,.5)'], [0.55, 'rgba(255,200,120,.12)'], [1, 'rgba(255,200,120,0)']]); // luz quente do sol
+    grad(1380, 60, 900, 640, [[0, 'rgba(255,200,110,.3)'], [0.55, 'rgba(255,170,90,.08)'], [1, 'rgba(255,200,120,0)']]); // luz quente do sol
     grad(560, 900, 900, 600, [[0, 'rgba(150,40,0,.2)'], [1, 'rgba(150,40,0,0)']]);                                 // sombra do lado oposto, mais marcada
   } else if (k === 'parcial') {
     grad(1380, 80, 950, 600, [[0, 'rgba(255,232,170,.32)'], [1, 'rgba(255,232,170,0)']]);
@@ -313,7 +313,7 @@ function luzDoTempo(c, cfg, t) {
     c.fillStyle = k === 'neblina' ? 'rgba(220,228,236,.22)' : 'rgba(120,130,150,.14)'; c.fillRect(X0, Y0, W, H);  // luz difusa, sem sombra dura
   }
   if (chove) {
-    c.fillStyle = k === 'tempestade' ? 'rgba(40,60,110,.26)' : 'rgba(70,100,150,.17)'; c.fillRect(X0, Y0, W, H);  // luz fria da chuva
+    c.fillStyle = k === 'tempestade' ? 'rgba(30,40,90,.16)' : 'rgba(60,90,140,.1)'; c.fillRect(X0, Y0, W, H);  // luz fria da chuva
     c.strokeStyle = 'rgba(255,255,255,.42)'; c.lineCap = 'round';                                                   // pele molhada: brilhos escorrendo
     for (let i = 0; i < 9; i++) { const x = 700 + hsh(i, 1) * 560, y0 = Math.max(sinoY(x, 1) + 30, 660) + hsh(i, 2) * 200, d = ((t * 0.35 + hsh(i, 3)) % 1) * 120;
       c.lineWidth = 5 + hsh(i, 4) * 5; c.globalAlpha = 0.5 + 0.5 * Math.sin(Math.PI * ((t * 0.35 + hsh(i, 3)) % 1)); c.beginPath(); c.moveTo(x, y0 + d); c.lineTo(x + 2, y0 + d + 34 + hsh(i, 5) * 40); c.stroke(); }
@@ -322,13 +322,33 @@ function luzDoTempo(c, cfg, t) {
   if (neva) {
     grad(980, 120, 980, 900, [[0, 'rgba(225,238,255,.3)'], [1, 'rgba(150,180,235,.2)']]);                          // neve: luz fria e azulada
   }
+  if (cfg.cor) { const [R, G, B] = cfg.cor;                                                                        // a luz do cenário reflete na pele (contorno do lado de trás)
+    grad(1320, 500, 1080, 560, [[0, `rgba(${R},${G},${B},.32)`], [1, `rgba(${R},${G},${B},0)`]]);
+    grad(600, 560, 820, 600, [[0, `rgba(${R},${G},${B},.14)`], [1, `rgba(${R},${G},${B},0)`]]); }
+  if ((k === 'sol' || k === 'calor') && !noite) {                                                                  // pele esquentando: bochechas e testa vão avermelhando e voltam
+    const ciclo = (t % 14) / 14, f = (k === 'calor' ? 0.55 : 0.3) + (k === 'calor' ? 0.45 : 0.5) * Math.sin(Math.PI * Math.min(1, Math.max(0, (ciclo - 0.1) / 0.75)));
+    for (const [x, y, r] of [[780, 650, 130], [1180, 650, 130], [980, 290, 260], [980, 900, 300]]) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(230,30,20,${0.62 * f})`); g.addColorStop(1, 'rgba(235,40,30,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
+  }
   c.restore();
   // partículas que BATEM no boneco (desenhadas por cima, normal)
   c.save();
+  if (chove && cfg.guarda) {                                                                                       // a lona do guarda-chuva: a gota bate, escorre até a borda e pinga
+    const [ux, uy, ur] = cfg.guarda, lona = (x) => uy + ((x - ux) / ur) ** 2 * ur * 0.42;
+    for (let i = 0; i < 10; i++) { const ph = (t * 0.7 + hsh(i, 21)) % 1, lado = hsh(i, 22) < 0.5 ? -1 : 1, x0 = ux + (hsh(i, 23) - 0.5) * ur * 1.2;
+      c.fillStyle = 'rgba(190,225,255,.85)';
+      if (ph < 0.55) { const u = ph / 0.55, x = x0 + (lado * ur - (x0 - ux)) * u * u; c.beginPath(); c.ellipse(x, lona(x) - 6, 7, 9, 0, 0, Math.PI * 2); c.fill(); }
+      else { const u = (ph - 0.55) / 0.45, ex = ux + lado * ur * 1.02, y = lona(ux + lado * ur) + 8 + u * u * 900; c.globalAlpha = 1 - u; c.beginPath(); c.ellipse(ex, y, 7, 12 + u * 10, 0, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1; } }
+  }
+  if (cfg.suor && !chove) {                                                                                        // calor: gotas de suor nascem na testa e escorrem pelo rosto
+    c.fillStyle = 'rgba(200,235,255,.9)'; c.strokeStyle = 'rgba(80,140,200,.6)'; c.lineWidth = 3;
+    for (let i = 0; i < 4; i++) { const ph = (t * 0.28 + hsh(i, 31)) % 1, x = 720 + hsh(i, 32) * 520, y = sinoY(x, 1) + 60 + ph * ph * 520, r = 9 + ph * 5;
+      c.globalAlpha = ph < 0.1 ? ph * 10 : ph > 0.85 ? (1 - ph) / 0.15 : 1; c.beginPath(); c.moveTo(x, y - r * 1.9); c.quadraticCurveTo(x + r, y - r * 0.2, x, y + r); c.quadraticCurveTo(x - r, y - r * 0.2, x, y - r * 1.9); c.fill(); c.stroke(); }
+    c.globalAlpha = 1;
+  }
   if (chove) {
     const N = k === 'tempestade' ? 26 : 16, vel = k === 'tempestade' ? 2.2 : 1.6;
     for (let i = 0; i < N; i++) {
-      const x = 640 + hsh(i, 7) * 680, yb = sinoY(x), ph = (t * vel + hsh(i, 8)) % 1, y = -260 + ph * (yb + 260);
+      const x = 640 + hsh(i, 7) * 680; if (cfg.guarda && Math.abs(x - cfg.guarda[0]) < cfg.guarda[2]) continue; const yb = sinoY(x), ph = (t * vel + hsh(i, 8)) % 1, y = -260 + ph * (yb + 260);
       if (ph < 0.93) { c.strokeStyle = 'rgba(150,200,255,.75)'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 6, y - 46); c.lineTo(x, y); c.stroke(); }
       else { const u = (ph - 0.93) / 0.07; c.strokeStyle = `rgba(170,215,255,${0.85 * (1 - u)})`; c.lineWidth = 5;              // espirro na hora que bate
         for (const a of [-2.4, -1.9, -1.2, -0.7]) { c.beginPath(); c.moveTo(x + Math.cos(a) * 8, yb + Math.sin(a) * 8); c.lineTo(x + Math.cos(a) * (14 + u * 34), yb + Math.sin(a) * (14 + u * 30) + u * u * 20); c.stroke(); } }
@@ -1233,7 +1253,7 @@ class Rig {
       c.restore();
     }
     objetos(true); objetos(false);
-    if (this.luz?.k && ['neve', 'frio'].includes(clima) && !this.calm) {
+    if (this.luz?.k && !this.calm) {
       // Neve ainda pousa/escorre no ator. Chuva já é desenhada no cartão e
       // no tecido do guarda-chuva, sem partículas atravessando a cobertura.
       c.save(); corpoT(); luzDoTempo(c, { ...this.luz, dt: Math.max(0, this.t - this.luz.t0) }, t); c.restore();

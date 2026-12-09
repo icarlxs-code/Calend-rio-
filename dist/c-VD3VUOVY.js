@@ -1,0 +1,1 @@
+var s=Object.defineProperty;var l=(e,o)=>{for(var a in o)s(e,a,{get:o[a],enumerable:!0})};var i=["Cart\xE3o do tempo com cen\xE1rios ilustrados e animados","Mascote pisa no ch\xE3o, reflete a luz da cena, se molha na chuva, sua no calor e fica vermelho no sol"];export{l as a,i as b};

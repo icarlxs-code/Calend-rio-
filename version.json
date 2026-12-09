@@ -1,13 +1,12 @@
 {
-  "version": "2.79.6",
-  "build": "x5avb3la",
+  "version": "2.80.0",
+  "build": "h6ppcav3",
   "date": "2026-12-08",
   "min": "2.58.5",
-  "title": "Conversas voltaram a abrir",
+  "title": "Tempo com cenários animados",
   "notes": [
-    "Corrigido: a conversa não abria e não dava para mandar mensagem",
-    "Bolinha verde de online por cima da foto, sem halo",
-    "Mensagens e perfil do amigo sem degradê, fundo limpo"
+    "Cartão do tempo com cenários ilustrados e animados",
+    "Mascote pisa no chão, reflete a luz da cena, se molha na chuva, sua no calor e fica vermelho no sol"
   ],
-  "builtAt": "2026-12-08T23:53:59.696Z"
+  "builtAt": "2026-12-09T00:08:24.667Z"
 }

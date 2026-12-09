@@ -1,1 +1,0 @@
-var n=Object.defineProperty;var r=(o,a)=>{for(var e in a)n(o,e,{get:a[e],enumerable:!0})};var s=["Corrigido: a conversa n\xE3o abria e n\xE3o dava para mandar mensagem","Bolinha verde de online por cima da foto, sem halo","Mensagens e perfil do amigo sem degrad\xEA, fundo limpo"];export{r as a,s as b};

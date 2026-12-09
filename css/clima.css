@@ -172,3 +172,27 @@
 .clima__fala small { display: block; margin-top: 4px; font-size: 13px; font-weight: 700; color: #6B4A36; }
 .clima__fala button { color: #B93A08; }
 .clima__fala + .clima__frase { font-size: 14.5px; color: var(--text-2); }
+/* ---------- cena ilustrada em vídeo (2.80) ---------- */
+.clc--img { height: 236px; background: #1B2540; }
+.clc__fundo { position: absolute; inset: 0; }
+.clc__fundo img, .clc__fundo video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 50%; }
+.clc__fundo video { opacity: 0; transition: opacity .6s ease; }
+.clc__fundo video.is-on { opacity: 1; }
+/* véu só do lado do texto: deixa o número e as palavras sempre legíveis sem esconder o desenho */
+.clc__veu { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8, 12, 24, .52) 0%, rgba(8, 12, 24, .26) 46%, rgba(8, 12, 24, 0) 70%), linear-gradient(180deg, rgba(8, 12, 24, .22), rgba(8, 12, 24, 0) 40%); }
+.clima:has(.clc--img) { --cl-t: #fff; --cl-t2: rgba(255, 255, 255, .86); background: #1B2540; }
+.clima:has(.clc--img) .clima__temp, .clima:has(.clc--img) .clima__cond, .clima:has(.clc--img) .clima__mm, .clima:has(.clc--img) .clima__sens { text-shadow: 0 1px 10px rgba(0, 0, 0, .35); }
+.clima:has(.clc--img) .clima__onde, .clima:has(.clc--img) .clima__att { background: rgba(10, 14, 28, .38); color: #fff; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.clima:has(.clc--img) .clima__meio { min-height: 168px; }
+.clima.is-parado .clc__fundo video { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .clc__fundo video { display: none; } }
+/* reações do mascote ao tempo (ciclo natural e infinito) */
+.clima__snh--vento .snh { transform-origin: 50% 100%; animation: snh-vento 9s ease-in-out infinite; }
+@keyframes snh-vento { 0%,100% { transform: none; } 8% { transform: translateX(-10px) rotate(-9deg); } 16% { transform: translateX(8px) rotate(7deg); } 24% { transform: translateX(-12px) rotate(-11deg); } 34%,62% { transform: translateY(14px) scale(1.04,.86) rotate(-4deg); } 40%,56% { transform: translateY(14px) scale(1.04,.86) rotate(-7deg); } 48% { transform: translateY(14px) scale(1.04,.86) rotate(-2deg); } 74% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .clima__snh--vento .snh { animation: none; } }
+
+/* o mascote pisa no chão do cenário (calçada, rua, neve), com sombra de contato: nada flutuando */
+.clima:has(.clc--img) .clima__snh { top: 50px; height: 158px; place-items: end center; }
+.clima:has(.clc--img) .clima__snh::before { content: ''; position: absolute; left: 18px; right: 18px; bottom: 2px; height: 14px; z-index: 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.6), rgba(0,0,0,.25) 60%, transparent); }
+.clima:has(.clc--img) .clima__snh .snh { position: relative; z-index: 1; }
+.clima:has(.clc--img) .clima__poca { bottom: 0; }

@@ -1,11 +1,10 @@
 {
-  "version": "2.79.6",
+  "version": "2.80.0",
   "date": "2026-12-08",
   "min": "2.58.5",
-  "title": "Conversas voltaram a abrir",
+  "title": "Tempo com cenários animados",
   "notes": [
-    "Corrigido: a conversa não abria e não dava para mandar mensagem",
-    "Bolinha verde de online por cima da foto, sem halo",
-    "Mensagens e perfil do amigo sem degradê, fundo limpo"
+    "Cartão do tempo com cenários ilustrados e animados",
+    "Mascote pisa no chão, reflete a luz da cena, se molha na chuva, sua no calor e fica vermelho no sol"
   ]
 }

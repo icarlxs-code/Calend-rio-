@@ -14,7 +14,8 @@ import { cenario, restoDoDia, desatualizado, velhoDemais, tipoDoSimbolo, ehNoite
 import { fraseDoTempo } from './frases.js';
 import { ehNiver, FALAS_NIVER } from '../niver.js';
 import { avalia, vestimenta, CORTE } from './contexto.js';
-import { cenaClima, iconeTempo } from './cena.js';
+import { cenaClima, iconeTempo, qualFundo, arquivoFundo } from './cena.js';
+import { solDo } from './condicao.js';
 
 const hh = (ms) => { const d = new Date(ms); return d.getMinutes() ? `${d.getHours()}h${String(d.getMinutes()).padStart(2, '0')}` : `${d.getHours()}h`; };
 const grau = (x) => (Number.isFinite(x) ? `${Math.round(x)}°` : '–');
@@ -50,6 +51,17 @@ export function estado(agora = Date.now()) {
   return { modo: 'ok', c, cen, top, frase, lugar: l, resto: restoDoDia(c, agora), velho: desatualizado(c, agora), erro: D.erro(), v: vestimenta(cen, top) };
 }
 
+/** a cena ilustrada do momento (o Rio para quem está no Rio; cidade brasileira para o resto) */
+export function fundoDe(E, agora = Date.now()) {
+  const c = E.c, a = c.tempo.atual, l = E.lugar || {}, onde = c.onde || {};
+  const dia = new Date(agora - 3 * 3600e3).toISOString().slice(0, 10);
+  const sol = Number.isFinite(l.lat) && Number.isFinite(l.lon) ? solDo(dia, l.lat, l.lon) : null;
+  const antes = (c.tempo.horas || []).filter((h) => h.ms < agora && h.ms >= agora - 2 * 3600e3);
+  const choveuAgora = !['chuva', 'pancadas', 'tempestade'].includes(E.cen.k) && antes.some((h) => (h.mm || 0) >= 0.5) && (a.nuvem ?? 100) < 85;
+  const key = qualFundo(E.cen, { agora, rajada: a.rajada, vento: a.vento, umid: a.umid, sol, choveuAgora });
+  const rio = /^rio de janeiro$/i.test(onde.cidade || l.cidade || '') || /^(niter[oó]i)$/i.test(onde.cidade || '');
+  return arquivoFundo(key, rio);
+}
 function linhaChuva(E) {
   const r = E.resto, a = E.c.tempo.atual, dia = E.c.tempo.dias?.[0];
   if (['chuva', 'pancadas', 'tempestade'].includes(E.cen.k)) return { ic: 'droplet', t: `Chovendo agora${Number.isFinite(a.mm) && a.mm > 0 ? ` · ${String(a.mm).replace('.', ',')} mm/h` : ''}` };
@@ -95,7 +107,7 @@ export function cartao({ recado = '', extra = '' } = {}) {
   const lugarTxt = onde.cidade ? `${onde.cidade}${onde.uf ? `, ${onde.uf}` : ''}` : E.lugar.cidade || 'Sua região';
   const status = E.velho ? `<span class="clima__velho">Desatualizado · ${haQuanto(c.em)}</span>` : E.erro ? `<span class="clima__velho">${esc(E.erro)}</span>` : `<span>Atualizado ${haQuanto(c.em)}</span>`;
   return `<section class="clima clima--${cen.k}${cen.noite ? ' clima--noite' : ''}${al ? ` clima--al-${al.nivel}` : ''}" data-clima data-k="${cen.k}" aria-label="Tempo agora em ${esc(lugarTxt)}">
-    ${cenaClima(cen)}
+    ${cenaClima(cen, fundoDe(E))}
     <div class="clima__topo">
       <button class="clima__onde" data-clima-act="cidade" aria-label="Trocar cidade: ${esc(lugarTxt)}">${icon(E.lugar.modo === 'gps' ? 'mappin' : 'pin', 14)} <b>${esc(lugarTxt)}</b></button>
       <button class="clima__att" data-clima-act="atualiza" aria-label="Atualizar previsão">${status}${icon('refresh', 14)}</button>
@@ -106,7 +118,7 @@ export function cartao({ recado = '', extra = '' } = {}) {
         <p class="clima__mm"><span>Máx. <b>${grau(dia.max)}</b></span><span>Mín. <b>${grau(dia.min)}</b></span></p>
         ${Number.isFinite(a.sens) && Math.abs(a.sens - a.t) >= 2 ? `<p class="clima__sens">Sensação de ${grau(a.sens)}</p>` : ''}</div>
     </div>
-    <div class="clima__snh" data-clima-snh>${sininho(E.v.mood, { size: 112 })}${['chuva', 'tempestade'].includes(cen.k) ? '<i class="clima__poca"></i><i class="clima__poca clima__poca--b"></i>' : ''}</div>
+    <div class="clima__snh${reacao(E)}" data-clima-snh>${sininho(E.v.mood, { size: 112 })}${['chuva', 'tempestade'].includes(cen.k) ? '<i class="clima__poca"></i><i class="clima__poca clima__poca--b"></i>' : ''}</div>
     <div class="clima__base">
       ${recado ? `<p class="clima__fala">${recado}</p>` : ''}${extra ? `<div class="clima__extra">${extra}</div>` : ''}
       <p class="clima__frase${E.top ? ' is-recado' : ''}">${esc(E.frase?.texto || '')}${E.top ? ` <button class="clima__x" data-clima-act="dispensa" data-fen="${esc(E.top.fen)}" data-cat="${esc(E.top.cat)}" data-chave="${esc(E.top.chave)}" aria-label="Não ajudou, esconder este recado">${icon('x', 14)}</button>` : ''}</p>
@@ -127,7 +139,9 @@ async function vesteMascote(raiz, E) {
   const ros = v.ros.filter((n) => n !== 'escuros').map((n) => (n === 'cachecol' ? cachecol(['#E2553F', '#FFD36B']) : PECA.ROS[n])).filter(Boolean);
   S.alive();
   S.veste(el, { clima: true, oculosSol, mood: v.mood, l: [v.l], r: [v.r], cab: v.cab ? PECA.CAB[v.cab] : null, ros: ros.length ? rostos(...ros) : null, mao: { l: v.mao.l ? PECA.MAO[v.mao.l] : null, r: v.mao.r ? PECA.MAO[v.mao.r] : null } });
-  if (S.luz) S.luz(el, { k: E.cen.k, noite: !!E.cen.noite }); // luz do tempo no boneco (sol, chuva batendo, neve acumulando)
+  const luzCfg = { k: E.cen.k, noite: !!E.cen.noite, suor: v.ros.includes('suor') || E.cen.k === 'calor', guarda: v.mao.l === 'guardachuva' || v.mao.l === 'guardachuvaVento' ? GUARDA : null };
+  if (S.luz) S.luz(el, luzCfg); // luz do tempo no boneco (sol, chuva batendo, neve acumulando)
+  corDaCena(raiz).then((cor) => { if (cor && S.luz && el.isConnected) S.luz(el, { ...luzCfg, cor }); });
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) S.vivo(el, { gestos: v.gestos, cada: [5, 9] });
 }
 function repinta() {
@@ -144,8 +158,10 @@ export function liga(raiz = document) {
   const E = estado();
   if (E.modo === 'ok') vesteMascote(card, E);
   else if (E.modo === 'convite') import('../sininho.js').then((S) => { S.alive(); const el = card.querySelector('[data-snh]'); if (el && !matchMedia('(prefers-reduced-motion: reduce)').matches) S.vivo(el, { gestos: ['tchau', 'pisca', 'olhaLados'], cada: [4, 8] }); });
+  const vid = card.querySelector('.clc__fundo video');
+  if (vid) { const on = () => vid.classList.add('is-on'); if (vid.readyState >= 3) on(); else vid.addEventListener('playing', on, { once: true }); vid.play().catch(() => {}); }
   // fora da tela, a cena para (economiza bateria); volta sozinha quando aparece
-  if ('IntersectionObserver' in window) { const io = new IntersectionObserver(([e]) => { if (!card.isConnected) return io.disconnect(); card.classList.toggle('is-parado', !e.isIntersecting); }); io.observe(card); }
+  if ('IntersectionObserver' in window) { const io = new IntersectionObserver(([e]) => { if (!card.isConnected) return io.disconnect(); card.classList.toggle('is-parado', !e.isIntersecting); const v = card.querySelector('.clc__fundo video'); if (v) { if (e.isIntersecting && !document.hidden) v.play().catch(() => {}); else v.pause(); } }); io.observe(card); }
   card.onclick = (ev) => { const b = ev.target.closest('[data-clima-act]'); if (b) acao(b.dataset.climaAct, b); };
   card.onkeydown = (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('[data-clima-act="detalhe"]')) { ev.preventDefault(); acao('detalhe'); } };
   if (!ouvindo) {
@@ -252,4 +268,26 @@ function alertas(C) {
       ${fazer.length ? `<section class="clima-al__faz clima-al__i--${pior}"><h4>O que fazer</h4><ul>${fazer.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></section>` : ''}
       <p class="clima-al__e">Fonte: INMET (alerta oficial)${/^https:\/\//.test(L[0].link || '') ? ` · <a href="${esc(L[0].link)}" target="_blank" rel="noopener">ver no site</a>` : ''}<br>Em emergência: 199 (Defesa Civil) ou 193 (Bombeiros).</p>
     </div>` });
+}
+
+/** a reação do mascote ao tempo de agora: vento empurra, chuva encharca, sol avermelha */
+function reacao(E) {
+  const a = E.c?.tempo?.atual || {}, k = E.cen?.k || '';
+  if ((a.rajada ?? 0) >= 50 || (a.vento ?? 0) >= 35) return ' clima__snh--vento';
+  if (['chuva', 'pancadas', 'tempestade'].includes(k)) return ' clima__snh--chuva';
+  if (!E.cen?.noite && ['sol', 'calor', 'parcial'].includes(k)) return ' clima__snh--sol';
+  return '';
+}
+
+// onde fica a lona do guarda-chuva aberto (no desenho do boneco): centro x, topo y, meia largura
+const GUARDA = [760, -120, 330];
+/** a cor da luz do cenário atrás do mascote (média do lado direito da imagem, clareada): vira o reflexo na pele */
+function corDaCena(raiz) {
+  const img = raiz.querySelector('.clc--img img'); if (!img) return Promise.resolve(null);
+  const le = () => { try { const cv = document.createElement('canvas'); cv.width = cv.height = 8; const c = cv.getContext('2d', { willReadFrequently: true });
+    c.drawImage(img, img.naturalWidth * 0.55, 0, img.naturalWidth * 0.45, img.naturalHeight * 0.8, 0, 0, 8, 8);
+    const d = c.getImageData(0, 0, 8, 8).data; let r = 0, g = 0, b = 0, n = 0, br = 0;
+    for (let i = 0; i < d.length; i += 4) { const l = d[i] + d[i + 1] + d[i + 2]; const w = 1 + l / 120; r += d[i] * w; g += d[i + 1] * w; b += d[i + 2] * w; n += w; br = Math.max(br, l); }
+    const m = Math.max(r, g, b) / n || 1, k = 235 / m; return [r / n * k, g / n * k, b / n * k].map((x) => Math.round(Math.min(255, x))); } catch { return null; } };
+  return img.complete && img.naturalWidth ? Promise.resolve(le()) : new Promise((ok) => { img.addEventListener('load', () => ok(le()), { once: true }); img.addEventListener('error', () => ok(null), { once: true }); });
 }
