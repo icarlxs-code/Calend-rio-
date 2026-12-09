@@ -19,3 +19,8 @@ test('a sequência tem três gestos diferentes e respeita assuntos sérios', () 
   }
   assert.deepEqual(atuacaoDoCompromisso('Consulta',true),['sim','pisca']);
 });
+import { figurinoDoTitulo } from '../js/ocasioes.js';
+test('a ocasião seleciona o figurino correspondente', () => {
+  for(const [titulo,figurino] of [['Homem-Aranha','aranha'],['Os Vingadores','vingadores'],['Cortar o cabelo','corte'],['Manicure','manicure'],['Ir ao mercado','compras']]) assert.equal(figurinoDoTitulo(titulo),figurino);
+  assert.equal(ocasiao(new Date(2027,10,20)).tema,'consciencia');
+});

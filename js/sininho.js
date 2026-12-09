@@ -1224,7 +1224,11 @@ class Rig {
       // Na garrafa, os dedos vêm da borda externa e o polegar faz oposição por dentro.
       c.scale(lado === 'r' ? 1 : -1, 1);
       c.lineCap = 'round';
-      for (const [i, alcance] of [32, 38, 34, 25].entries()) {
+      // A borda da palma liga a base do punho aos nós dos dedos.
+      c.beginPath(); c.moveTo(13,41); c.bezierCurveTo(35,43,57,30,56,10);
+      c.lineTo(55,-16); c.quadraticCurveTo(54,-27,47,-25);
+      c.bezierCurveTo(43,-8,48,21,13,41); c.fillStyle='#ed7527'; c.fill();
+      for (const [i, alcance] of [39, 46, 41, 31].entries()) {
         const y = -21 + i * 15;
         c.beginPath(); c.moveTo(51, y - 3); c.quadraticCurveTo(46, y + 6, 51 - alcance, y + 4);
         c.strokeStyle = '#c65312'; c.lineWidth = 15; c.stroke();

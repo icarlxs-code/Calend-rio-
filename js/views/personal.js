@@ -636,7 +636,13 @@ export function openPersonalEditor(id = null, preset = {}) {
       <div class="form__spacer"></div>
     </form>`,
     onMount: (a) => {
-      { const e = a.el.querySelector('.abre__s [data-snh]'); if (e) { alive(); const rp = roupaDe(d); if (rp) veste(e, roupa(rp)); vivo(e, { gestos: ['pisca', 'olhaLados', 'sim'], cada: [3, 6] }); } }
+      const ator = a.el.querySelector('.abre__s [data-snh]');
+      let figurino = roupaDe(d);
+      if (ator) {
+        alive();
+        if (figurino) veste(ator, roupa(figurino));
+        vivo(ator, { gestos: ['pisca', 'olhaLados', 'sim'], cada: [3, 6] });
+      }
       const el = a.el, form = el.querySelector('form');
       // o ícone muda enquanto a pessoa escreve (cabelo → secador, conta de luz → lâmpada…)
       let catPicked = !!old;
@@ -674,7 +680,16 @@ export function openPersonalEditor(id = null, preset = {}) {
         if (Number(b.dataset.qtd) > 0) box.querySelectorAll('input')[n - 1]?.focus();
       }));
       form.title.addEventListener('input', () => { const ig = el.querySelector('[data-ingresso]'); if (ig && ehIngresso(form.title.value)) { ig.hidden = false; ligaF(); ligaC(); modoIng(); } });
+      const atualizaFigurino = () => {
+        if (!ator) return;
+        const proximo = roupaDe({ title: form.title.value, ingresso: { filme: form.ing_filme?.value } });
+        if (proximo === figurino) return;
+        figurino = proximo;
+        veste(ator, roupa(proximo));
+      };
+      form.ing_filme?.addEventListener('input', atualizaFigurino);
       form.title.addEventListener('input', () => {
+        atualizaFigurino();
         if (!catPicked && d.cat !== 'aniversario' && !/^cinema\b/i.test(form.title.value.trim())) { const g = guessCat(form.title.value); if (g !== d.cat && g !== 'lembrete') { d.cat = g; el.querySelectorAll('[data-cat]').forEach((x) => x.classList.toggle('is-on', x.dataset.cat === g)); mostraTipo(); } }
         prev();
       });

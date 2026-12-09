@@ -1,10 +1,11 @@
 {
-  "version": "2.83.0",
-  "date": "2026-12-08",
+  "version": "2.84.0",
+  "date": "2026-12-09",
   "min": "2.58.5",
-  "title": "Disparo para todos corrigido",
+  "title": "O Sininho entra no assunto",
   "notes": [
-    "Painel: disparar notificação para todos volta a funcionar, com confirmação de envio",
-    "Todos os cenários do tempo animados"
+    "Tesoura, esmalte e figurinos de cinema acompanham os compromissos.",
+    "Páscoa, Natal e Consciência Negra ganharam arte própria.",
+    "Nova pose de apoio para garrafa e guarda-chuva."
   ]
 }

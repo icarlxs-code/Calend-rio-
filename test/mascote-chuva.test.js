@@ -22,7 +22,7 @@ test('menos movimento elimina a inércia do guarda-chuva', () => {
   const b = { W: [4, 6], ang: Math.PI };
   const a = pegaGuardaChuva(b, 'l', 'aberto', .3, 3, true);
   assert.deepEqual(a, pegaGuardaChuva(b, 'l', 'aberto', .3, -3, true));
-  assert.equal(a.angulo, .46);
+  assert.equal(a.angulo, .21);
 });
 test('cinema com chuva prevista não troca o céu atual nem abre o guarda-chuva antes da chuva', () => {
   const sug = { cat: 'cinema', fen: 'chuva' };

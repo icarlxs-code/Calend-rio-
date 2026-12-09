@@ -146,3 +146,26 @@ body.lm-recua #view { transform: scale(.955); transform-origin: 50% var(--oy, 50
 }
 :root[data-ocasiao]:not([data-ocasiao=""]) .hdr--hoje :is(.hdr__ola,.hdr__sub,.hdr__titles h1) {color:white}
 :root[data-ocasiao]:not([data-ocasiao=""]) :is(.clima__bt:not(.clima__bt--sec),.wday.is-sel) {background:var(--ocasiao-cor);color:white}
+
+:root[data-ocasiao="consciencia"] { --ocasiao-cor:#67452c; --festa-cab:#245749; --festa-luz:#46785e; --festa-ceu:#f1dcad; --festa-horizonte:#f6e7c5; --festa-colina:#90ad86; --festa-meio:#599070; --festa-frente:#3c6955; --festa-folha:#355d4a; }
+:root[data-ocasiao="natal"] .cena::before {
+  content:"";position:absolute;z-index:2;bottom:4%;left:6%;width:70px;height:45px;pointer-events:none;
+  background:linear-gradient(90deg,transparent 42%,#f6c675 42% 57%,transparent 57%) 0 100%/38px 32px no-repeat,
+  linear-gradient(#b13844 24%,#f8cc87 25% 34%,#982c36 35%) 0 100%/38px 32px no-repeat,
+  linear-gradient(90deg,transparent 40%,#ffe3a2 40% 55%,transparent 55%) 100% 100%/28px 24px no-repeat,
+  linear-gradient(#477656 28%,#ffd893 28% 40%,#376747 40%) 100% 100%/28px 24px no-repeat;
+}
+:root[data-ocasiao="natal"] :is(.login__folha .btn--primary,.clima__bt:not(.clima__bt--sec)) {
+ background:repeating-linear-gradient(135deg,#fff1d1 0 4px,#ac2538 4px 9px) left/6px 100% no-repeat,var(--ocasiao-cor);
+}
+:root[data-ocasiao="natal"] .hdr--hoje {
+  background-image:
+    linear-gradient(90deg,transparent 39%,#f6d892 40% 55%,transparent 56%),
+    linear-gradient(#ba4354 0 25%,#f6d892 26% 35%,#a42e40 36%),
+    linear-gradient(90deg,transparent 40%,#ffdb9b 41% 58%,transparent 59%),
+    linear-gradient(#59906e 0 27%,#f4cf84 28% 40%,#41765c 41%),
+    radial-gradient(at 105% 0%,var(--festa-luz),transparent 65%)!important;
+  background-size:30px 24px,30px 24px,22px 17px,22px 17px,cover!important;
+  background-position:60% bottom,60% bottom,68% bottom,68% bottom,center!important;
+  background-repeat:no-repeat!important;
+}

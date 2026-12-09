@@ -1,0 +1,1 @@
+var r=Object.defineProperty;var i=(e,a)=>{for(var o in a)r(e,o,{get:a[o],enumerable:!0})};var p=["Tesoura, esmalte e figurinos de cinema acompanham os compromissos.","P\xE1scoa, Natal e Consci\xEAncia Negra ganharam arte pr\xF3pria.","Nova pose de apoio para garrafa e guarda-chuva."];export{i as a,p as b};

@@ -14,6 +14,14 @@ const ABA = 'M780 290C850 226 918 206 988 206S1126 226 1196 290'; // a curva da 
 
 /* ---------- cabeça ---------- */
 const CAB = {
+  orelhas(c) {
+    for(const lado of [-1,1]) {
+      el(c,'#fff2db',988+lado*100,145,46,119,lado*.24);
+      el(c,'#eaa4a5',988+lado*100,138,20,82,lado*.24);
+    }
+    l(c,'#677d59',32,ABA);
+  },
+
   gorro(c, t, natal = false, ph = null) {
     // pompom: com física (ph vem do boneco: mola que reage ao giro e aos pulos); sem ela, balanço leve
     const m = ph ? ph.dy : Math.sin(t * 1.6) * 6, mx = ph ? ph.dx : 0;
@@ -50,6 +58,20 @@ const CAB = {
 };
 /* ---------- rosto ---------- */
 const ROS = {
+  medalhaPalmares(c) {
+    l(c,'#335c48',28,'M773 656Q980 773 1202 660');el(c,'#ac793a',985,730,39);
+    el(c,'#e6be73',985,726,33);l(c,'#5f492c',6,'M985 744V716M985 733L970 721M986 727L1003 713');
+  },
+  teia(c) {
+    c.save(); c.translate(-83,64); c.scale(1.08,1.08);
+    f(c,'#b92739','M755 343Q987 249 1220 343L1190 453Q1080 405 986 430Q890 402 784 453Z');
+    for(const lado of [-1,1]){c.save();c.translate(988,0);c.scale(lado,1);
+      l(c,'#582638',5,'M0 381L198 326M0 381L201 393M52 365Q63 380 57 393M106 348Q131 377 112 400');
+      f(c,'#2b2532','M28 388Q100 347 179 348Q138 444 47 424Z');
+      f(c,'#fff6e5','M44 389Q98 365 157 360Q120 423 59 412Z');c.restore();}
+    c.restore();
+  },
+
   sogra(c, t) { // língua de sogra: enrola e desenrola soprando
     const k = 0.3 + 0.7 * Math.max(0, Math.sin(t * 2.1)) ** 0.6, w = 60 + k * 230, r = 48 * (1 - k * 0.55); c.save(); c.translate(985, 628); c.rotate(-0.2 + k * 0.05); c.scale(1.35, 1.35);
     rr(c, C.creme, -22, -17, 74, 34, 15); rr(c, C.roxo, 44, -25, w, 50, 20); for (let i = 0; i * 46 < w - 24; i++) { c.save(); c.beginPath(); c.roundRect(44, -25, w, 50, 20); c.clip(); f(c, C.sol, `M${58 + i * 46}-30h18l-14 60h-18Z`); c.restore(); }
@@ -66,6 +88,46 @@ const ROS = {
 };
 /* ---------- na mão (o ponto 0,0 é a palma) ---------- */
 const MAO = {
+  navalha(c) {
+    rr(c,'#66392c',-14,-60,28,110,12);
+    f(c,'#bed4da','M-6-56L-83-165Q-88-178-73-174L15-79Q21-60 6-49Z');
+    el(c,'#e5b85a',0,-53,8);
+  },
+  pincelTinta(c) {
+    rr(c,'#674273',-12,-88,24,138,12);rr(c,'#aa609c',-45,-109,90,43,7);
+    for(let i=0;i<9;i++)rr(c,i%2?'#803064':'#ad467a',-44+i*10,-155,9,52,3);
+  },
+  tesoura(c,t) {
+    // Os anéis ficam junto à palma enquanto as lâminas giram no mesmo eixo.
+    c.save(); c.scale(1.24,1.24); c.rotate(-.32);
+    for (const d of [-1,1]) {
+      c.save(); c.translate(0,-44); c.rotate(d*(.21+.12*Math.sin(t*3)));
+      f(c, d===1?'#c0d6dc':'#839fa9','M-10 0L-4-189Q16-154 12-10L8 15Z');
+      l(c,'#265565',12,'M0 0L0 49');
+      c.strokeStyle='#207880';c.lineWidth=12;c.beginPath();c.ellipse(0,64,16,24,0,0,Math.PI*2);c.stroke();c.restore();
+    }
+    el(c,'#f5be59',0,-44,8);c.restore();
+  },
+  esmalte(c) {
+    c.save();c.scale(1.28,1.28);rr(c,'#2b2631',-23,-155,46,73,9);rr(c,'#f5c4d6',-50,-86,100,107,17);
+    rr(c,'#a81d55',-43,-76,86,85,12);rr(c,'#ffdae5',-34,-65,8,42,4);
+    el(c,'#f9c35d',6,-36,15);c.restore();
+  },
+  escudo(c) {
+    c.save(); c.translate(0,30); c.scale(1.35,1.35);
+    for(const [r,cor] of [[90,'#92202c'],[72,'#fff4da'],[55,'#c73c41'],[37,'#285b89']])el(c,cor,0,-94,r);
+    f(c,'#fff4da','M0-124L8-105L29-104L13-91L18-70L0-82L-18-70L-13-91L-29-104L-8-105Z');c.restore();
+  },
+  ovoPintado(c) {
+    el(c,'#653b32',0,-65,60,85);el(c,'#a45e4d',-5,-70,50,72);
+    l(c,'#ffdba4',11,'M-52-64Q-24-38 0-61T52-61');el(c,'#e9a4ac',0,-92,12);
+  },
+  livroPalmares(c) {
+    rr(c,'#52302b',-72,-158,144,177,8);rr(c,'#316251',-65,-155,129,164,5);
+    l(c,'#edc87d',5,'M-44-102L0-133L44-102M-43-91L0-120L43-91');
+    texto(c,'PALMARES',0,-54,20,'#fff3d7');rr(c,'#f4dfa9',-61,1,122,7,3);
+  },
+
   celular(c, t) { c.save(); rr(c, C.tinta, -74, -190, 148, 250, 28); rr(c, C.creme, -60, -172, 120, 214, 16); const k = (t * 0.55) % 1; [0, 1, 2].forEach((i) => { const w = Math.max(0, Math.min(1, k * 3.4 - i)) * (i === 2 ? 52 : 88); if (w > 8) rr(c, i % 2 ? '#F3D9C2' : C.or, -44, -152 + i * 40, w, 22, 11); }); rr(c, '#E9D8C6', -44, -20, 88, 46, 10); const p = Math.floor(t * 7) % 6; rr(c, C.or, -38 + (p % 3) * 28, -14 + Math.floor(p / 3) * 20, 20, 14, 5); c.restore(); },
   microfone(c, t) { c.save(); rr(c, '#4A4E58', -22, -60, 44, 150, 18); rr(c, '#2B2E36', -58, -170, 116, 128, 56); c.globalAlpha = 0.5; [-132, -104, -76].forEach((y) => rr(c, '#8A90A0', -44, y, 88, 9, 4)); c.globalAlpha = 1; el(c, '#E5383B', 0, 6, 11 + Math.sin(t * 6) * 3); [0, 1].forEach((i) => { const k = (t * 1.1 + i * 0.5) % 1; c.globalAlpha = 1 - k; l(c, C.or, 13, `M${84 + k * 54} ${-150 - k * 18}Q${112 + k * 64}-106 ${84 + k * 54} ${-62 + k * 18}`); l(c, C.or, 13, `M${-84 - k * 54} ${-150 - k * 18}Q${-112 - k * 64}-106 ${-84 - k * 54} ${-62 + k * 18}`); }); c.restore(); },
   bandeira(c, t, cores) {
@@ -179,7 +241,10 @@ Object.assign(MAO, {
   guardachuva(c, t) { gc(c, t); },
   guardachuvaVento(c, t) { gc(c, t, { vento: 1 }); },
   guardachuvaF(c, t) { gcFechado(c, t); },
-  guardachuvaCobre(c, t) { gc(c, t); },
+  guardachuvaCobre(c, t) {
+    // Articula no ponto que está preso na mão e dá à copa espaço acima da argola.
+    c.save(); c.translate(0,36); c.scale(1.46,1.46); c.translate(0,-36); gc(c,t); c.restore();
+  },
   garrafa(c, t) { c.save(); rr(c, '#D9EEFC', -42, -170, 84, 220, 26); const y = -120 + Math.sin(t * 2.2) * 4; c.save(); c.beginPath(); c.roundRect(-42, -170, 84, 220, 26); c.clip(); f(c, '#5FB2F2', `M-50 ${y}Q-20 ${y - 10} 0 ${y}T50 ${y}V60H-50Z`); c.restore(); rr(c, C.or, -30, -206, 60, 42, 12); l(c, 'rgba(255,255,255,.75)', 9, 'M-24-140V-10'); c.restore(); },
   leque(c) { c.save(); rr(c, C.esc, -10, -6, 20, 52, 9); for (let i = -3; i <= 3; i++) { c.save(); c.rotate(i * 0.2); f(c, i % 2 ? '#FFD36B' : C.creme, 'M0 0L-26-200Q0-214 26-200Z'); c.restore(); } el(c, C.esc, 0, 0, 14); c.restore(); },
   protetor(c) { c.save(); rr(c, '#FFF3E0', -46, -176, 92, 214, 30); rr(c, C.sol, -46, -110, 92, 70, 0); rr(c, C.or, -26, -214, 52, 44, 10); texto(c, 'FPS', 0, -76, 34, C.tinta); texto(c, '50', 0, -134, 40, C.or); c.restore(); },
@@ -195,6 +260,13 @@ Object.assign(ROS, {
 /* ---------- como cada coisa é SEGURADA (mao.js): tipo de pegada, largura do cabo/objeto onde a mão fecha,
    centro da pegada no desenho do objeto, inclinação natural (o punho segura nela) e distância até a ponta (inércia) ---------- */
 const PEGA = {
+  navalha:{tipo:'haste',w:28,x:0,y:15,incl:.2,L:140},
+  pincelTinta:{tipo:'haste',w:24,x:0,y:14,incl:.15,L:140},
+  tesoura:{tipo:'haste',w:20,x:0,y:17,incl:.28,L:165},
+  esmalte:{tipo:'lado',w:91,x:0,y:-18,incl:0,L:110},
+  escudo:{tipo:'haste',w:24,x:0,y:-14,incl:0,L:136},
+  ovoPintado:{tipo:'lado',w:105,x:0,y:-30,incl:0,L:130},
+  livroPalmares:{tipo:'lado',w:132,x:0,y:-11,incl:-.09,L:150},
   celular: { tipo: 'lado', w: 148, x: 0, y: 22, incl: -0.1, L: 170 },
   microfone: { tipo: 'haste', w: 44, x: 0, y: 26, incl: -0.12, L: 160 },
   bandeira: { tipo: 'haste', w: 15, x: 0, y: 2, incl: 0.04, L: 230 },
@@ -234,6 +306,15 @@ const CAPA = (c, t) => { const m = Math.sin(t * 2.2) * 16; f(c, '#A3200F', `M760
 const B = { baixo: 12, cima: 4, aberto: 22 };
 /** Como o Lembra se veste em cada assunto */
 export const ROUPAS = {
+  barba:{mood:'calmo',l:['baixo'],r:['cima'],mao:{r:'navalha'}},
+  tintura:{mood:'feliz',ros:'laco',l:['aberto'],r:['cima'],mao:{r:'pincelTinta'}},
+  corte:{mood:'calmo',l:['baixo'],r:['cima'],mao:{r:'tesoura'}},
+  manicure:{mood:'feliz',l:['aberto'],r:['cima'],mao:{r:'esmalte'}},
+  vingadores:{mood:'comemora',capa:true,l:['aberto'],r:['cima'],mao:{r:'escudo'}},
+  aranha:{mood:'surpreso',ros:'teia',l:['cima'],r:['aberto']},
+  pascoa:{mood:'feliz',cab:'orelhas',l:['baixo'],r:['cima'],mao:{r:'ovoPintado'}},
+  consciencia:{mood:'calmo',ros:'medalhaPalmares',l:['baixo'],r:['cima'],mao:{r:'livroPalmares'}},
+
   aniversario: { mood: 'feliz', boca: 'o', cab: 'festa', ros: 'sogra', l: ['cima'], r: ['baixo'], mao: { l: 'presente' } },
   viagem: { mood: 'feliz', cab: 'palha', l: ['cima'], r: ['baixo', null, -34], mao: { r: 'mala' } },
   fe: { mood: 'amor', semBracos: true, ros: 'maos', l: ['baixo'], r: ['baixo'] },
@@ -278,3 +359,9 @@ export const gorroNatal = (c, t, ph) => CAB.gorro(c, t, true, ph);
 /* palma de cada peça de braço (fração da imagem) */
 export const PALMA = { 'baixo-l': [0.38, 0.84], 'baixo-r': [0.62, 0.84], 'cima-l': [0.66, 0.12], 'cima-r': [0.34, 0.12], 'aberto-l': [0.2, 0.22], 'aberto-r': [0.8, 0.22] };
 export const ANG = B;
+
+export function roupaDoDia(tema) {
+  if (tema === 'natal') return {cab:gorroNatal,ros:cachecol(['#246749','#fbebc9'])};
+  if (tema === 'virada') return {cab:CAB.festa};
+  return roupa(tema);
+}
