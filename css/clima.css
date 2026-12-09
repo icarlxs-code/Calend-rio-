@@ -186,13 +186,60 @@
 .clima:has(.clc--img) .clima__meio { min-height: 168px; }
 .clima.is-parado .clc__fundo video { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .clc__fundo video { display: none; } }
-/* reações do mascote ao tempo (ciclo natural e infinito) */
-.clima__snh--vento .snh { transform-origin: 50% 100%; animation: snh-vento 9s ease-in-out infinite; }
-@keyframes snh-vento { 0%,100% { transform: none; } 8% { transform: translateX(-10px) rotate(-9deg); } 16% { transform: translateX(8px) rotate(7deg); } 24% { transform: translateX(-12px) rotate(-11deg); } 34%,62% { transform: translateY(14px) scale(1.04,.86) rotate(-4deg); } 40%,56% { transform: translateY(14px) scale(1.04,.86) rotate(-7deg); } 48% { transform: translateY(14px) scale(1.04,.86) rotate(-2deg); } 74% { transform: translateY(-4px); } }
-@media (prefers-reduced-motion: reduce) { .clima__snh--vento .snh { animation: none; } }
-
-/* o mascote pisa no chão do cenário (calçada, rua, neve), com sombra de contato: nada flutuando */
-.clima:has(.clc--img) .clima__snh { top: 50px; height: 158px; place-items: end center; }
-.clima:has(.clc--img) .clima__snh::before { content: ''; position: absolute; left: 18px; right: 18px; bottom: 2px; height: 14px; z-index: 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.6), rgba(0,0,0,.25) 60%, transparent); }
-.clima:has(.clc--img) .clima__snh .snh { position: relative; z-index: 1; }
-.clima:has(.clc--img) .clima__poca { bottom: 0; }
+/* O MASCOTE DENTRO DA CENA: menor e mais ao fundo (perspectiva), pisando no chão do cenário, com a névoa do chão,
+   a chuva/neve/vento passando NA FRENTE dele, reflexo no chão molhado e o tom da luz da cena. */
+.clima:has(.clc--img) .clima__snh { top: 44px; right: 10px; height: 158px; place-items: end center; z-index: 3; }
+.clima:has(.clc--img) .clima__snh .snh { position: relative; z-index: 1; transform-origin: 50% 100%; scale: .9; }
+.clima:has(.clc--img) .clima__snh::before { content: ''; position: absolute; left: 30px; right: 26px; bottom: 1px; height: 10px; z-index: 0; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0,0,0,.55), rgba(0,0,0,.2) 60%, transparent); transform: skewX(-24deg) translateX(8px); }
+.clima:has(.clc--img) .clima__snh canvas { filter: saturate(1.12) contrast(1.04); }
+.clima--chuva:has(.clc--img) .clima__snh canvas, .clima--pancadas:has(.clc--img) .clima__snh canvas, .clima--tempestade:has(.clc--img) .clima__snh canvas { -webkit-box-reflect: below -12px linear-gradient(transparent 72%, rgba(255,255,255,.28)); }
+.clima:has(.clc--img) .clima__poca { bottom: 2px; }
+.clima__frente { display: none; }
+.clima:has(.clc--img) .clima__frente { display: block; position: absolute; left: 0; right: 0; top: 0; height: 236px; z-index: 4; pointer-events: none;
+  background: linear-gradient(to top, rgba(8,12,24,.38), rgba(8,12,24,.12) 9%, transparent 17%); }
+.clima__frente--chuva, .clima__frente--temp { background:
+  linear-gradient(to top, rgba(20,30,50,.42), rgba(20,30,50,.1) 10%, transparent 18%),
+  repeating-linear-gradient(104deg, transparent 0 22px, rgba(210,230,255,.28) 22px 23px, transparent 23.5px 47px) 0 0 / 100% 60px !important;
+  -webkit-mask: linear-gradient(90deg, transparent 30%, #000 55%); mask: linear-gradient(90deg, transparent 30%, #000 55%); animation: frente-chove .45s linear infinite; }
+.clima__frente--temp { animation-duration: .3s; }
+@keyframes frente-chove { to { background-position: 0 0, -14px 60px; } }
+.clima__frente--neve { background: linear-gradient(to top, rgba(240,246,255,.35), transparent 16%),
+  radial-gradient(3px 3px at 20% 30%, #fff 70%, transparent), radial-gradient(4px 4px at 70% 10%, #fff 70%, transparent), radial-gradient(3px 3px at 45% 70%, #fff 70%, transparent), radial-gradient(5px 5px at 88% 55%, #fff 70%, transparent) 0 0 / 100% 120px !important;
+  animation: frente-neva 5s linear infinite; }
+@keyframes frente-neva { to { background-position: 0 0, 0 120px, 20px 120px, -10px 120px, 14px 120px; } }
+.clima__frente--nevoa { background: linear-gradient(to top, rgba(225,232,240,.6), rgba(225,232,240,.15) 30%, transparent 50%) !important; }
+.clima__frente--vento { background: linear-gradient(to top, rgba(8,12,24,.32), transparent 16%),
+  repeating-linear-gradient(176deg, transparent 0 26px, rgba(255,255,255,.35) 26px 27px, transparent 27px 70px) 0 0 / 240px 100% !important;
+  -webkit-mask: linear-gradient(90deg, transparent 35%, #000 60%); mask: linear-gradient(90deg, transparent 35%, #000 60%); animation: frente-vento .9s linear infinite; }
+@keyframes frente-vento { to { background-position: 0 0, -240px 0; } }
+/* atitudes do corpo (vêm do script de atitudes, uma de cada vez) */
+.clima__snh[data-corpo] .snh { animation-duration: 3.6s; animation-timing-function: ease-in-out; animation-fill-mode: both; }
+.clima__snh[data-corpo="cambaleia"] .snh { animation-name: at-cambaleia; }
+@keyframes at-cambaleia { 0%,100% { translate: 0; rotate: 0deg; } 12% { translate: -12px 0; rotate: -14deg; } 22% { translate: -6px 0; rotate: 6deg; } 34% { translate: -16px 0; rotate: -18deg; } 46% { translate: -4px -6px; rotate: 4deg; } 60% { translate: -10px 0; rotate: -10deg; } 78% { translate: -2px 0; rotate: 2deg; } }
+.clima__snh[data-corpo="segura"] .snh { animation-name: at-segura; }
+@keyframes at-segura { 0%,100% { scale: .9; rotate: 0deg; } 20%,75% { scale: .97 .76; rotate: 10deg; translate: 4px 0; } 40% { rotate: 13deg; } 55% { rotate: 8deg; } }
+.clima__snh[data-corpo="contra"] .snh { animation-name: at-contra; }
+@keyframes at-contra { 0%,100% { rotate: 0deg; } 15%,85% { rotate: 16deg; translate: 3px 0; } 30%,50%,70% { rotate: 19deg; } 40%,60% { rotate: 14deg; } }
+.clima__snh[data-corpo="sacode"] .snh { animation-name: at-sacode; animation-duration: 1.6s; }
+@keyframes at-sacode { 0%,100% { rotate: 0deg; } 10%,30%,50%,70% { rotate: -9deg; } 20%,40%,60%,80% { rotate: 9deg; } }
+.clima__snh[data-corpo="bate-pe"] .snh { animation-name: at-batepe; animation-duration: 1.8s; }
+@keyframes at-batepe { 0%,100% { translate: 0; } 15%,45%,75% { translate: 0 -5px; } 30%,60%,90% { translate: 0; scale: .95 .85; } }
+.clima__snh[data-corpo="treme"] .snh { animation: at-treme .12s linear 24; }
+@keyframes at-treme { 0%,100% { translate: 0; } 25% { translate: -1.5px 0; } 75% { translate: 1.5px 0; } }
+.clima__snh[data-corpo="pulinho"] .snh { animation-name: at-pulo; animation-duration: 1.2s; }
+@keyframes at-pulo { 0%,100% { translate: 0; scale: .9; } 15% { scale: .97 .8; } 45% { translate: 0 -22px; scale: .85 .97; } 75% { translate: 0; scale: .97 .8; } }
+.clima__snh[data-corpo="derrete"] .snh { animation-name: at-derrete; animation-duration: 4.4s; }
+@keyframes at-derrete { 0%,100% { scale: .9; } 30%,75% { scale: 1.04 .74; translate: 0 2px; } }
+.clima__snh[data-corpo="abana"] .snh { animation-name: at-abana; }
+@keyframes at-abana { 0%,100% { rotate: 0deg; } 25%,75% { rotate: -4deg; } 50% { rotate: 4deg; } }
+.clima__snh[data-corpo="encolhe"] .snh { animation-name: at-encolhe; }
+@keyframes at-encolhe { 0%,100% { scale: .9; } 25%,80% { scale: .84 .8; } }
+.clima__snh[data-corpo="cochila"] .snh { animation-name: at-cochila; animation-duration: 5s; }
+@keyframes at-cochila { 0%,100% { rotate: 0deg; } 40%,70% { rotate: 7deg; translate: 2px 3px; } }
+/* falinha curta acima da cabeça */
+.clima__bal { position: absolute; right: 14px; top: 46px; z-index: 5; max-width: 118px; margin: 0; padding: 5px 9px; border-radius: 12px 12px 4px 12px; background: rgba(255,255,255,.95); color: #1b1b1b; font-size: 12px; font-weight: 700; line-height: 1.2; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,.25); opacity: 0; pointer-events: none; }
+.clima__bal.is-on { animation: bal 3.4s ease both; }
+@keyframes bal { 0% { opacity: 0; translate: 0 6px; scale: .8; } 10%,82% { opacity: 1; translate: 0; scale: 1; } 100% { opacity: 0; translate: 0 -4px; } }
+.clima.is-parado .clima__frente { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .clima__frente, .clima__snh[data-corpo] .snh, .clima__bal.is-on { animation: none !important; } }

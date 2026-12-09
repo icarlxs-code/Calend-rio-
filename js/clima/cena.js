@@ -21,7 +21,7 @@ const GERAL = new Set(['alagamento', 'neve', 'neve-dia', 'garoa', 'garoa-noite',
 // versões "cidade brasileira" já desenhadas; as outras caem na mais parecida
 export const GEN = new Set(['noite', 'sol', 'nublado', 'chuva', 'chuva-noite', 'tempestade']);
 // cenas que já têm vídeo em loop (as outras mostram a imagem com partículas animadas por cima)
-export const VIDEO = new Set(['noite', 'chuva', 'sol', 'tempestade']);
+export const VIDEO = new Set(['noite', 'chuva', 'sol', 'tempestade', 'alagamento', 'tempestade-noite', 'chuva-noite', 'neblina', 'vento', 'nuvens-noite', 'amanhecer', 'nublado', 'neve', 'por-do-sol']);
 const PARECE = { amanhecer: 'sol', 'por-do-sol': 'sol', calorao: 'sol', 'arco-iris': 'nublado', vento: 'nublado', frio: 'nublado', neblina: 'nublado', 'nuvens-noite': 'noite', 'lua-cheia': 'noite', 'nublado-noite': 'noite', 'vento-noite': 'noite', 'noite-quente': 'noite', 'tempestade-noite': 'tempestade' };
 const faseLua = (ms) => { const p = ((ms - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 / 29.530588) % 1; return p < 0 ? p + 1 : p; };
 

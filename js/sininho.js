@@ -302,8 +302,8 @@ function luzDoTempo(c, cfg, t) {
   c.save(); c.globalCompositeOperation = 'source-atop';
   const grad = (x0, y0, x1, y1, stops) => { const g = c.createLinearGradient(x0, y0, x1, y1); stops.forEach(([o, col]) => g.addColorStop(o, col)); c.fillStyle = g; c.fillRect(X0, Y0, W, H); };
   if (noite) {
-    c.fillStyle = 'rgba(24,32,78,.34)'; c.fillRect(X0, Y0, W, H);                                                  // noite: tudo mais escuro e azulado
-    grad(1400, 150, 1050, 500, [[0, 'rgba(190,210,255,.42)'], [1, 'rgba(190,210,255,0)']]);                       // contorno de luar
+    c.fillStyle = 'rgba(24,32,78,.12)'; c.fillRect(X0, Y0, W, H);                                                  // noite: tudo mais escuro e azulado
+    grad(1400, 150, 1050, 500, [[0, 'rgba(190,210,255,.22)'], [1, 'rgba(190,210,255,0)']]);                       // contorno de luar
   } else if (k === 'sol' || k === 'calor') {
     grad(1380, 60, 900, 640, [[0, 'rgba(255,200,110,.3)'], [0.55, 'rgba(255,170,90,.08)'], [1, 'rgba(255,200,120,0)']]); // luz quente do sol
     grad(560, 900, 900, 600, [[0, 'rgba(150,40,0,.2)'], [1, 'rgba(150,40,0,0)']]);                                 // sombra do lado oposto, mais marcada
@@ -323,8 +323,8 @@ function luzDoTempo(c, cfg, t) {
     grad(980, 120, 980, 900, [[0, 'rgba(225,238,255,.3)'], [1, 'rgba(150,180,235,.2)']]);                          // neve: luz fria e azulada
   }
   if (cfg.cor) { const [R, G, B] = cfg.cor;                                                                        // a luz do cenário reflete na pele (contorno do lado de trás)
-    grad(1320, 500, 1080, 560, [[0, `rgba(${R},${G},${B},.32)`], [1, `rgba(${R},${G},${B},0)`]]);
-    grad(600, 560, 820, 600, [[0, `rgba(${R},${G},${B},.14)`], [1, `rgba(${R},${G},${B},0)`]]); }
+    grad(1320, 500, 1080, 560, [[0, `rgba(${R},${G},${B},.2)`], [1, `rgba(${R},${G},${B},0)`]]);
+    grad(600, 560, 820, 600, [[0, `rgba(${R},${G},${B},.08)`], [1, `rgba(${R},${G},${B},0)`]]); }
   if ((k === 'sol' || k === 'calor') && !noite) {                                                                  // pele esquentando: bochechas e testa vão avermelhando e voltam
     const ciclo = (t % 14) / 14, f = (k === 'calor' ? 0.55 : 0.3) + (k === 'calor' ? 0.45 : 0.5) * Math.sin(Math.PI * Math.min(1, Math.max(0, (ciclo - 0.1) / 0.75)));
     for (const [x, y, r] of [[780, 650, 130], [1180, 650, 130], [980, 290, 260], [980, 900, 300]]) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(230,30,20,${0.62 * f})`); g.addColorStop(1, 'rgba(235,40,30,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }

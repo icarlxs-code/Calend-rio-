@@ -119,6 +119,7 @@ export function cartao({ recado = '', extra = '' } = {}) {
         ${Number.isFinite(a.sens) && Math.abs(a.sens - a.t) >= 2 ? `<p class="clima__sens">Sensação de ${grau(a.sens)}</p>` : ''}</div>
     </div>
     <div class="clima__snh${reacao(E)}" data-clima-snh>${sininho(E.v.mood, { size: 112 })}${['chuva', 'tempestade'].includes(cen.k) ? '<i class="clima__poca"></i><i class="clima__poca clima__poca--b"></i>' : ''}</div>
+    <div class="clima__frente clima__frente--${frenteDe(E)}" aria-hidden="true"></div><p class="clima__bal" data-clima-bal aria-hidden="true"></p>
     <div class="clima__base">
       ${recado ? `<p class="clima__fala">${recado}</p>` : ''}${extra ? `<div class="clima__extra">${extra}</div>` : ''}
       <p class="clima__frase${E.top ? ' is-recado' : ''}">${esc(E.frase?.texto || '')}${E.top ? ` <button class="clima__x" data-clima-act="dispensa" data-fen="${esc(E.top.fen)}" data-cat="${esc(E.top.cat)}" data-chave="${esc(E.top.chave)}" aria-label="Não ajudou, esconder este recado">${icon('x', 14)}</button>` : ''}</p>
@@ -142,7 +143,7 @@ async function vesteMascote(raiz, E) {
   const luzCfg = { k: E.cen.k, noite: !!E.cen.noite, suor: v.ros.includes('suor') || E.cen.k === 'calor', guarda: v.mao.l === 'guardachuva' || v.mao.l === 'guardachuvaVento' ? GUARDA : null };
   if (S.luz) S.luz(el, luzCfg); // luz do tempo no boneco (sol, chuva batendo, neve acumulando)
   corDaCena(raiz).then((cor) => { if (cor && S.luz && el.isConnected) S.luz(el, { ...luzCfg, cor }); });
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) S.vivo(el, { gestos: v.gestos, cada: [5, 9] });
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) atitudes(raiz, el, S, E);
 }
 function repinta() {
   const velho = document.querySelector('[data-clima]'); if (!velho) return;
@@ -290,4 +291,100 @@ function corDaCena(raiz) {
     for (let i = 0; i < d.length; i += 4) { const l = d[i] + d[i + 1] + d[i + 2]; const w = 1 + l / 120; r += d[i] * w; g += d[i + 1] * w; b += d[i + 2] * w; n += w; br = Math.max(br, l); }
     const m = Math.max(r, g, b) / n || 1, k = 235 / m; return [r / n * k, g / n * k, b / n * k].map((x) => Math.round(Math.min(255, x))); } catch { return null; } };
   return img.complete && img.naturalWidth ? Promise.resolve(le()) : new Promise((ok) => { img.addEventListener('load', () => ok(le()), { once: true }); img.addEventListener('error', () => ok(null), { once: true }); });
+}
+
+function frenteDe(E) {
+  const k = E.cen?.k || '', a = E.c?.tempo?.atual || {};
+  if (['chuva', 'pancadas', 'tempestade'].includes(k)) return k === 'tempestade' ? 'temp' : 'chuva';
+  if (k === 'neve') return 'neve';
+  if (k === 'neblina') return 'nevoa';
+  if ((a.rajada ?? 0) >= 50 || (a.vento ?? 0) >= 35) return 'vento';
+  return 'ar';
+}
+/* ATITUDES: o Lembra vive dentro da cena — uma sequência de reações ao tempo que vai se alternando
+   (humor + gesto + movimento do corpo + uma fala curta), sem repetir a mesma em seguida. */
+const ATITUDES = {
+  vento: [
+    { mood: 'surpreso', corpo: 'cambaleia', fala: 'Eita, que ventania!' },
+    { mood: 'nervoso', corpo: 'segura', fala: 'Segura, Lembra…' },
+    { mood: 'esforco', corpo: 'contra', fala: 'Não vou voar, não!' },
+    { mood: 'tonto', corpo: 'cambaleia', fala: 'Quase levou eu junto' },
+    { mood: 'bravo', gesto: 'nao', fala: 'Meu cabelo… ah, não tenho' },
+  ],
+  chuva: [
+    { mood: 'bravo', corpo: 'sacode', fala: 'Logo hoje?!' },
+    { mood: 'triste', fala: 'Tô ensopado…' },
+    { mood: 'nervoso', gesto: 'olhaLados', fala: 'Cadê um toldo?' },
+    { mood: 'bravo', gesto: 'nao', corpo: 'bate-pe', fala: 'Molhou meu pé!' },
+    { mood: 'desconfiado', gesto: 'pensa', fala: 'Vai parar quando?' },
+  ],
+  tempestade: [
+    { mood: 'medo', corpo: 'treme', fala: 'Que trovão!' },
+    { mood: 'surpreso', gesto: 'susto', corpo: 'pulinho', fala: 'Ai!' },
+    { mood: 'nervoso', corpo: 'segura', fala: 'Melhor ficar em casa' },
+    { mood: 'bravo', corpo: 'sacode', fala: 'Tô encharcado!' },
+  ],
+  calor: [
+    { mood: 'cansado', corpo: 'derrete', fala: 'Tô derretendo…' },
+    { mood: 'bravo', gesto: 'nao', fala: 'Sol, dá um tempo!' },
+    { mood: 'cansado', corpo: 'abana', fala: 'Que calor, socorro' },
+    { mood: 'sonolento', gesto: 'boceja', fala: 'Cadê a sombra?' },
+    { mood: 'nervoso', corpo: 'abana', fala: 'Bebe água, hein!' },
+  ],
+  sol: [
+    { mood: 'descolado', gesto: 'sim', fala: 'Dia lindo!' },
+    { mood: 'feliz', gesto: 'riso', corpo: 'pulinho' },
+    { mood: 'cansado', corpo: 'abana', fala: 'Tá esquentando…' },
+    { mood: 'confiante', gesto: 'pisca', fala: 'Protetor, viu?' },
+  ],
+  frio: [
+    { mood: 'nervoso', corpo: 'treme', fala: 'Brrr!' },
+    { mood: 'triste', corpo: 'encolhe', fala: 'Cadê meu cobertor?' },
+    { mood: 'calmo', gesto: 'balanca', corpo: 'treme', fala: 'Que friaca' },
+  ],
+  neve: [
+    { mood: 'surpreso', gesto: 'olhaLados', fala: 'Neve?! Sério?' },
+    { mood: 'feliz', corpo: 'pulinho', fala: 'Que lindo!' },
+    { mood: 'nervoso', corpo: 'treme', fala: 'Mas que frio…' },
+  ],
+  neblina: [
+    { mood: 'desconfiado', gesto: 'olhaLados', fala: 'Não vejo nada…' },
+    { mood: 'duvida', gesto: 'pensa', fala: 'Cadê o caminho?' },
+  ],
+  nublado: [
+    { mood: 'calmo', gesto: 'olhaLados', fala: 'Vai chover?' },
+    { mood: 'duvida', gesto: 'pensa' },
+    { mood: 'feliz', gesto: 'pisca', fala: 'Fresquinho' },
+  ],
+  noite: [
+    { mood: 'sonolento', gesto: 'boceja', fala: 'Hora de descansar' },
+    { mood: 'calmo', gesto: 'olhaLados', fala: 'Que noite bonita' },
+    { mood: 'sono', corpo: 'cochila' },
+  ],
+};
+function atitudesDe(E) {
+  const k = E.cen?.k || '', a = E.c?.tempo?.atual || {};
+  if ((a.rajada ?? 0) >= 50 || (a.vento ?? 0) >= 35) return ATITUDES.vento;
+  if (k === 'pancadas') return ATITUDES.chuva;
+  if (ATITUDES[k] && !(E.cen?.noite && ['sol', 'parcial', 'nublado'].includes(k))) return ATITUDES[k];
+  if (E.cen?.noite) return ATITUDES.noite;
+  return k === 'parcial' ? ATITUDES.sol : ATITUDES.nublado;
+}
+function atitudes(raiz, el, S, E) {
+  const L = atitudesDe(E), box = raiz.querySelector('[data-clima-snh]'), bal = raiz.querySelector('[data-clima-bal]'); if (!L || !box) return;
+  let ult = -1, n = 0;
+  const passo = () => {
+    if (!el.isConnected) return;
+    if (!raiz.classList.contains('is-parado') && !document.hidden) {
+      let i; do i = Math.floor(Math.random() * L.length); while (L.length > 1 && i === ult); ult = i;
+      const at = L[i];
+      if (at.mood) S.setMood(el, at.mood);
+      if (at.gesto) S.act(el, at.gesto);
+      box.dataset.corpo = at.corpo || '';
+      // a fala aparece de vez em quando (não toda hora), curta, acima da cabeça
+      if (bal && at.fala && n++ % 2 === 0) { bal.textContent = at.fala; bal.classList.remove('is-on'); void bal.offsetWidth; bal.classList.add('is-on'); }
+    }
+    setTimeout(passo, 4200 + Math.random() * 2600);
+  };
+  setTimeout(passo, 900);
 }
