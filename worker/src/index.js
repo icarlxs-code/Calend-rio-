@@ -1,3 +1,4 @@
+import { criarReserva, respostaReserva, webhookWhatsApp } from './atendimentos.js';
 /* Servidor gratuito do Calendário (Cloudflare Workers) — publicado pelo Cloudflare a partir do GitHub.
    - Notificações em tempo real para o parceiro (/notify)
    - Lembretes no horário certo: o app envia a lista (/schedule) e o servidor
@@ -321,6 +322,14 @@ async function handle(req, env) {
   const url = new URL(req.url);
   if (Number(req.headers.get('Content-Length') || 0) > MAX_BODY) return reply(env, req, { error: 'pedido grande demais' }, 413);
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors(env, req) });
+  if (url.pathname === '/whatsapp/webhook') return webhookWhatsApp(req, env);
+  if (url.pathname === '/public/atendimento' && req.method === 'POST') {
+    const raw = await req.text();
+    if (raw.length > 512) return reply(env,req,{},413);
+    const b = JSON.parse(raw);
+    const r = await respostaReserva(env,b.token,b.status);
+    return reply(env,req,r || {},r ? 200 : 404);
+  }
   if (url.pathname === '/vapid') return reply(env, req, { publicKey: (await getVapid(env)).publicKey });
   if (url.pathname === '/' || url.pathname === '/health') return reply(env, req, { ok: true, servico: 'Lembra', chat: !!(env.ANTHROPIC_API_KEY || env.AI) });
   // público (página de apresentação): quantas vagas de Pioneiros ainda existem — número real, sem dado pessoal
@@ -414,6 +423,10 @@ async function handle(req, env) {
   // SÓ no teste local (emulador): simula o fim do período grátis (1º/1/2027) para testar planos e bloqueio
   if (env.ALLOW_EMULATOR_TOKENS === '1' && body.__fimGratis === true) me.fimGratis = true;
 
+  if (url.pathname === '/atendimento/criar') {
+    const r = await criarReserva(env,me,body);
+    return reply(env,req,r || {},r ? 200 : 400);
+  }
   // ---------- agenda compartilhada (complemento pago) ----------
   if (url.pathname === '/share/sync') {
     try {

@@ -1,1 +1,0 @@
-var m=Object.defineProperty;var r=(o,e)=>{for(var a in e)m(o,a,{get:e[a],enumerable:!0})};var d=["Receba pedidos pelo menu Compartilhar e abra a conversa do cliente com a mensagem pronta."];export{r as a,d as b};

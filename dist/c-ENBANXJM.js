@@ -1,0 +1,1 @@
+var r=Object.defineProperty;var i=(o,a)=>{for(var e in a)r(o,e,{get:a[e],enumerable:!0})};var t=["Reserva em uma etapa e confirma\xE7\xE3o pelo cliente.","A abertura acompanha o carregamento da tela inicial."];export{i as a,t as b};

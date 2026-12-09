@@ -1089,6 +1089,7 @@ async function loadInviteInfo() {
   if (box && inviteInfo?.ownerName) box.textContent = inviteInfo.ownerName;
 }
 function showLogin(errMsg = '') {
+  requestAnimationFrame(() => window.PautaIntro?.ready());
   // 1ª vez na tela: quem nunca entrou neste aparelho cai em "Criar conta"; quem já entrou, em "Entrar"
   if (!showLogin.ini) {
     showLogin.ini = true;
@@ -1308,6 +1309,7 @@ function showForgot(state = 'form', msg = '') {
 
 /* ---------- Link do e-mail: criar a senha nova aqui mesmo no app ---------- */
 async function showNewPassword(code) {
+  requestAnimationFrame(() => window.PautaIntro?.ready());
   let email = '';
   loading('Conferindo o link…');
   try { email = await cloudApi.verifyReset(code); }
@@ -1369,6 +1371,7 @@ function cloudError(err) {
     <button class="btn btn--primary" data-retry>Tentar de novo</button>
     <small class="muted">Detalhe: ${esc(String(err && (err.code || err.message) || err))}</small>
   </div>`;
+  window.PautaIntro?.ready();
   root.querySelector('[data-retry]').onclick = () => location.reload();
 }
 
@@ -1449,6 +1452,24 @@ function startApp() {
   import('./rede.js').then((r) => r.repintaRede()).catch(() => {});
   window.addEventListener('lembra:recusada', () => toast('Uma alteração não foi aceita pela nuvem. Ela continua guardada neste aparelho.', { ms: 6000 }));
   startPersonal();
+  const iniciouEspera = Date.now();
+  const esperaTela = () => {
+    if (!store.ready || (ui.space === 'personal' && !personal.ready)) {
+      if (Date.now()-iniciouEspera > 25000) {
+        root.innerHTML = '';
+        return cloudError(new Error('A agenda demorou para carregar.'));
+      }
+      setTimeout(esperaTela, 120);
+      return;
+    }
+    requestAnimationFrame(() => requestAnimationFrame(() => window.PautaIntro?.ready()));
+  };
+  esperaTela();
+  import('./atendimento-resposta.js').then(({sincronizaRespostas})=>{
+    let ocupado=false;
+    const atualizar=async()=>{if(ocupado)return;ocupado=true;try{await sincronizaRespostas();}finally{ocupado=false;}};
+    atualizar(); document.addEventListener('visibilitychange',atualizar); setInterval(atualizar,120000);
+  });
   Promise.all([import('./financas.js'), import('./ciclo.js'), import('./remedios.js'), import('./meus-habitos.js')]).then(() => window.dispatchEvent(new Event('lembra:done'))).catch((e) => console.warn('financeiro', e)); // avisos de contas e "descontar do saldo?"
   import('./stories.js').then((m) => m.ligaPuxar()).catch(() => {}); // puxar da esquerda abre a câmera do story
   import('./motion/auto.js').catch((e) => console.warn('animações', e));
@@ -1855,10 +1876,10 @@ async function boot() {
     }
     // se a nuvem demorar, abre mesmo assim: os dados chegam assim que a conexão responder
     try {
-      await Promise.race([initCloud(cloudApi.backend, user), new Promise((r) => setTimeout(r, 12000))]);
+      await withTimeout(initCloud(cloudApi.backend, user), 25000);
     } catch (e) {
       console.error(e);
-      setTimeout(() => toast('Não consegui carregar os dados agora. Verifique a internet.', { ms: 6000 }), 800);
+      return cloudError(e);
     }
     startApp();
   });

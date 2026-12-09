@@ -12,4 +12,36 @@ if (/^\d{4}-\d\d-\d\d$/.test(dia||'') && /^([01]\d|2[0-3]):[0-5]\d$/.test(hora||
   document.querySelector('#remarcar').href=link('Olá! Preciso de outro horário para o atendimento de '+texto+'. Você poderia me enviar as opções?');
   document.querySelector('#acoes').hidden=false;
 }
+</script><script type="module">
+import {CONFIG} from '../config.js';
+const params = new URLSearchParams(location.hash.slice(1)), token=params.get('r');
+if (/^[a-f0-9]{32}$/.test(token || '')) {
+  const actions=document.querySelector('#acoes'), info=document.querySelector('#horario');
+  const request=async status=>{
+    const res=await fetch(CONFIG.pushServer+'/public/atendimento',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,status})});
+    if(!res.ok)throw new Error();
+    return res.json();
+  };
+  const show=r=>{
+    const texto=r.date.split('-').reverse().join('/')+' às '+r.time;
+    info.textContent=texto+(r.status==='confirmado'?' · Confirmado':r.status==='remarcacao'?' · Pedido de remarcação registrado':'');
+    actions.hidden=r.status!=='aguardando';
+  };
+  try{
+    const inicial=await request(); show(inicial);
+    actions.querySelector('p').textContent='Sua resposta aparece na agenda do profissional.';
+    for(const [id,status,label] of [['confirmar','confirmado','Confirmar horário'],['remarcar','remarcacao','Pedir outro horário']]){
+      const a=document.getElementById(id);
+      a.textContent=label;
+      a.onclick=async ev=>{ev.preventDefault(); actions.hidden=true;
+        try {show(await request(status));} catch {try{show(await request());}catch{} info.textContent='Confira sua conexão e tente novamente.';actions.hidden=false;}
+      };
+    }
+    const wa=inicial.numero;
+    if (/^\d{10,15}$/.test(wa||'')){
+      const a=document.createElement('a');a.textContent='Confirmar dentro do WhatsApp';
+      a.href='https://wa.me/'+wa+'?text='+encodeURIComponent('Confirmar '+token);actions.append(a);
+    }
+  }catch{info.textContent='Este horário está indisponível. Peça um novo link ao profissional.';}
+}
 </script></body></html>

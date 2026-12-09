@@ -1,9 +1,10 @@
 {
-  "version": "2.89.2",
+  "version": "2.90.0",
   "date": "2026-12-09",
   "min": "2.58.5",
-  "title": "Do WhatsApp para a agenda",
+  "title": "Reserva rápida e abertura contínua",
   "notes": [
-    "Receba pedidos pelo menu Compartilhar e abra a conversa do cliente com a mensagem pronta."
+    "Reserva em uma etapa e confirmação pelo cliente.",
+    "A abertura acompanha o carregamento da tela inicial."
   ]
 }

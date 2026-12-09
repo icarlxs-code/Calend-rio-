@@ -166,7 +166,7 @@ async function deleteEvent(id, api) {
 }
 
 /* ======================== EDITOR ======================== */
-export function openEventEditor({ id = null, date = null, companyId = null, type = null, time = null, assignees = null, title = '', duration = null, atendimento = '' } = {}) {
+export function openEventEditor({ id = null, date = null, companyId = null, type = null, time = null, assignees = null, title = '', duration = null, atendimento = '', salvarDireto = false } = {}) {
   const existing = id ? store.event(id) : null;
   if (existing && !store.canEdit('events', existing)) { store._denied('events', existing); return; }
   const companies = store.companiesSorted();
@@ -205,6 +205,7 @@ export function openEventEditor({ id = null, date = null, companyId = null, type
     html: editorHtml(draft, !!existing, rep),
     onMount: (a) => mountEditor(a, draft, original, rep),
   });
+  if (salvarDireto && atendimento && !existing) api.panel.querySelector('[data-save]')?.click();
   if (!existing && !atendimento) {
     const btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'btn';
@@ -522,6 +523,7 @@ function mountEditor(api, d, original, rep) {
     } else {
       if (!(await checkBeforeSave(d, true, api, refreshAll))) return;
       await store.upsert('events', { ...d });
+      if (!store.event(d.id)) return;
       api.close();
       if (d.atendimento) {
         abrirAtendimento({ evento: store.event(d.id) || d });
