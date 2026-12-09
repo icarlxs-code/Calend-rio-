@@ -1,11 +1,12 @@
 {
-  "version": "2.82.1",
-  "build": "po6bm47l",
+  "version": "2.82.2",
+  "build": "j56nhj6p",
   "date": "2026-12-08",
   "min": "2.58.5",
-  "title": "Mais cenários animados",
+  "title": "Disparo para todos corrigido",
   "notes": [
-    "Mais 10 cenários do tempo animados: garoa, calorão, granizo, arco-íris, lua cheia e mais"
+    "Painel: disparar notificação para todos volta a funcionar, com confirmação de envio",
+    "Todos os cenários do tempo animados"
   ],
-  "builtAt": "2026-12-09T00:34:08.013Z"
+  "builtAt": "2026-12-09T01:32:32.249Z"
 }

@@ -542,6 +542,7 @@ export async function openAdmin() {
         bc.onclick = async () => {
           const t = a.el.querySelector('[data-bc-t]').value.trim(), m = a.el.querySelector('[data-bc-b]').value.trim();
           if (!t || !m) { toast('Escreva o título e a mensagem.'); return; }
+          const notif = users.filter((u) => u.device?.notifications === 'granted' && u.device?.registered).length;
           const ok = await confirmDialog({ title: 'Tem certeza?', text: `Essa notificação vai chegar AGORA no celular de todos os usuários (${notif} com notificações ligadas): “${t}” — ${m} Depois de enviada não dá para desfazer.`, ok: 'Sim, disparar', cancel: 'Não' });
           if (!ok) return;
           bc.disabled = true;
@@ -552,6 +553,7 @@ export async function openAdmin() {
             const j = await anda(api);
             st.textContent = j ? `✓ Enviado: chegou em ${j.pessoas} pessoa${j.pessoas === 1 ? '' : 's'} (${j.aparelhos} aparelho${j.aparelhos === 1 ? '' : 's'}).` : '';
             toast('Notificação disparada ✓', { ms: 4000 });
+            if (j) await confirmDialog({ title: 'Enviado ✓', text: `Sua notificação “${t}” chegou em ${j.pessoas} pessoa${j.pessoas === 1 ? '' : 's'} (${j.aparelhos} aparelho${j.aparelhos === 1 ? '' : 's'}), inclusive no seu, se as notificações estiverem ligadas aqui.`, ok: 'Ok', cancel: '' });
           } catch (e) {
             if (e && /andamento/.test(e.message || '') && (await confirmDialog({ title: 'Continuar o disparo anterior?', text: 'Um disparo ficou pela metade. Quer terminar de enviar ele agora?', ok: 'Sim, continuar', cancel: 'Não' }))) {
               try { const { api } = await import('../avisos.js'); const j = await anda(api); st.textContent = j ? `✓ Disparo anterior concluído (${j.pessoas} pessoas).` : ''; } catch (e2) { toast(e2.message || 'Não consegui agora.'); }

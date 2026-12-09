@@ -1,1 +1,0 @@
-var r=Object.defineProperty;var c=(i,a)=>{for(var o in a)r(i,o,{get:a[o],enumerable:!0})};var n=["Mais 10 cen\xE1rios do tempo animados: garoa, calor\xE3o, granizo, arco-\xEDris, lua cheia e mais"];export{c as a,n as b};
