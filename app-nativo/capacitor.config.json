@@ -8,13 +8,13 @@
   },
   "android": {
     "allowMixedContent": false,
-    "backgroundColor": "#FFF6EE"
+    "backgroundColor": "#FFFFFF"
   },
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 2500,
       "launchAutoHide": true,
-      "backgroundColor": "#FFF6EE",
+      "backgroundColor": "#FFFFFF",
       "showSpinner": false,
       "androidScaleType": "CENTER_INSIDE",
       "splashFullScreen": false,
