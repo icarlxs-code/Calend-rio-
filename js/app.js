@@ -550,6 +550,7 @@ const actions = {
   'notify-enable': () => settingsActions.notifyEnable(),
   'vip-card': () => import('./vip.js').then((v) => v.openVipReveal({ cardOnly: true })),
   'notify-test': () => settingsActions.notifyTest(),
+  'permissoes': () => import('./nativo.js').then((N) => N.boasVindasPermissoes({ forcar: true })),
   'alarme-exato': () => import('./nativo.js').then(async (N) => { if ((await N.alarmeExato(false)) === 'granted') return toast('Já está liberado: os lembretes tocam no minuto certo.'); toast('Ligue "Alarmes e lembretes" para o Lembra e volte.', { ms: 6000 }); await N.alarmeExato(true); }),
   'notif-diario': () => import('./notif-diario.js').then((m) => m.abreDiario()),
   'coach-test': () => settingsActions.coachTest(),

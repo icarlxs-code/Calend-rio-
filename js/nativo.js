@@ -26,6 +26,8 @@ const mSplash = () => import('@capacitor/splash-screen');
 const mShare = () => import('@capacitor/share');
 const mFS = () => import('@capacitor/filesystem');
 const mBar = () => import('@capacitor/status-bar');
+const mCam = () => import('@capacitor/camera');
+const mCont = () => import('@capacitor-community/contacts');
 const LN = async () => ({ L: (await mLN()).LocalNotifications });
 
 /* ids de texto → inteiro de 32 bits positivo (o Android exige int) */
@@ -45,12 +47,12 @@ export async function lePermissao() {
   try { const { L } = await LN(); _perm = traduz((await L.checkPermissions()).display); } catch { /* ok */ }
   return _perm;
 }
-export async function pedePermissao() {
+export async function pedePermissao({ semAviso = false } = {}) {
   if (!ehNativo()) return 'default';
   try {
     const { L } = await LN();
     _perm = traduz((await L.requestPermissions()).display);
-    if (_perm === 'granted') { await criaCanal(); setTimeout(() => avisoAlarme({ forcar: true }).catch(() => {}), 1500); }
+    if (_perm === 'granted') { await criaCanal(); if (!semAviso) setTimeout(() => avisoAlarme({ forcar: true }).catch(() => {}), 1500); }
   } catch { /* ok */ }
   return _perm;
 }
@@ -193,6 +195,8 @@ export async function iniciar() {
   document.documentElement.classList.add('is-nativo');
   ponte();
   barraStatus();
+  try { const m = await mCont(); if (window.Capacitor?.Plugins) window.Capacitor.Plugins.Contacts = m.Contacts; } catch { /* ok */ }
+  setTimeout(() => boasVindasPermissoes().catch(() => {}), 1800);
   try { const { SplashScreen } = await mSplash(); SplashScreen.hide({ fadeOutDuration: 250 }); } catch { /* ok */ }
   await lePermissao();
   if (_perm === 'granted') { criaCanal(); setTimeout(() => avisoAlarme().catch(() => {}), 6000); }
@@ -278,4 +282,37 @@ async function barraStatus() {
     new MutationObserver(pinta).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', pinta);
   } catch { /* ok */ }
+}
+
+/* ---------- primeira abertura: pede todas as permissões de uma vez, explicando cada uma ---------- */
+const LS_PERMS = 'lembra.nativo.permissoes.v1';
+const ITENS_PERM = [
+  ['🔔', 'Notificações', 'para os lembretes tocarem na hora, mesmo com o app fechado'],
+  ['📍', 'Localização', 'para o clima do dia e o "Perto de você"'],
+  ['📷', 'Câmera e fotos', 'para sua foto de perfil, stories e anexos'],
+  ['👥', 'Contatos', 'para achar amigos que já usam o Lembra (os números são embaralhados no celular)'],
+  ['⏰', 'Alarmes e lembretes', 'para avisar no minuto exato'],
+];
+export async function pedeTudo() {
+  await pedePermissao({ semAviso: true });
+  await new Promise((ok) => { try { navigator.geolocation.getCurrentPosition(() => ok(), () => ok(), { timeout: 15000, maximumAge: 600000 }); } catch { ok(); } });
+  try { const { Camera } = await mCam(); await Camera.requestPermissions({ permissions: ['camera', 'photos'] }); } catch { /* ok */ }
+  try { const { Contacts } = await mCont(); await Contacts.requestPermissions(); } catch { /* ok */ }
+  if (_perm === 'granted' && (await alarmeExato(false)) !== 'granted') await alarmeExato(true);
+}
+export async function boasVindasPermissoes({ forcar = false } = {}) {
+  if (!ehNativo()) return;
+  try { if (!forcar && localStorage.getItem(LS_PERMS)) return; localStorage.setItem(LS_PERMS, String(Date.now())); } catch { /* ok */ }
+  const { openSheet } = await import('./components.js');
+  const sh = openSheet({
+    className: 'sheet--perms',
+    html: `<div style="padding:6px 4px 4px">
+      <h2 style="margin:4px 0 6px;font-size:21px;text-align:center">Vamos deixar tudo pronto</h2>
+      <p style="margin:0 0 14px;opacity:.8;text-align:center">Para o Lembra funcionar por completo, ele precisa destas permissões. O Android vai perguntar uma por uma.</p>
+      <div style="display:grid;gap:10px;margin-bottom:16px">${ITENS_PERM.map(([e, t, d]) => `<div style="display:flex;gap:12px;align-items:flex-start"><span style="font-size:24px;line-height:1.2">${e}</span><div><b>${t}</b><div style="opacity:.75;font-size:14px">${d}</div></div></div>`).join('')}</div>
+      <button class="btn btn--primary btn--block" data-tudo>Permitir tudo</button>
+      <button class="btn btn--ghost btn--block" data-close>Agora não</button>
+      <p style="margin:10px 0 0;opacity:.6;font-size:12.5px;text-align:center">Você pode mudar isso quando quiser nas configurações do celular.</p></div>`,
+  });
+  sh.el.querySelector('[data-tudo]')?.addEventListener('click', async () => { sh.close(); await pedeTudo(); import('./notifier.js').then((n) => n.syncSchedule?.()).catch(() => {}); });
 }

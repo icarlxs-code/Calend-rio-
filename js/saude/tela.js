@@ -706,9 +706,16 @@ function consulta() {
     html: casca({ titulo: '', corpo: `<div class="sd3-top"><small>Últimos 90 dias</small><h1 class="sd3-top__t sd3-top__t--m">Resumo para a consulta</h1></div>
       <p class="sd2__mini">Organizado em seções: resumo, pontos de atenção, cada sintoma com as datas, ciclo, remédios e perguntas para levar. Confira e salve.</p>
       <div class="sd3-doc"><style>${RELAT_CSS}</style><div class="rel">${corpo}</div></div>`,
-    rodape: window.__LEMBRA_NATIVO ? `<button class="btn btn--primary btn--block" data-sh>${icon('share', 16)} Compartilhar ou salvar</button>` : navigator.share ? `<div class="sd2__dois"><button class="btn btn--soft" data-sh>${icon('share', 16)} Compartilhar</button><button class="btn btn--primary" data-pdf>${icon('download', 16)} Salvar PDF</button></div>` : `<button class="btn btn--primary btn--block" data-pdf>${icon('download', 16)} Salvar PDF</button>` }),
+    rodape: navigator.share ? `<div class="sd2__dois"><button class="btn btn--soft" data-sh>${icon('share', 16)} Compartilhar</button><button class="btn btn--primary" data-pdf>${icon('download', 16)} Salvar PDF</button></div>` : `<button class="btn btn--primary btn--block" data-pdf>${icon('download', 16)} Salvar PDF</button>` }),
     onMount: (s) => {
-      const pdf = s.el.querySelector('[data-pdf]'); if (pdf) pdf.onclick = () => {
+      const pdf = s.el.querySelector('[data-pdf]'); if (pdf) pdf.onclick = async () => {
+        if (window.__LEMBRA_NATIVO) { // app do Android: gera o PDF no aparelho e abre "salvar/enviar"
+          pdf.disabled = true; toast('Gerando o PDF…');
+          try { const f = await (await import('../pdf.js')).htmlParaPdf(corpo, RELAT_CSS, 'Resumo para a consulta.pdf'); await navigator.share({ files: [f], title: 'Resumo para a consulta' }); }
+          catch (e) { if (e?.name !== 'AbortError') toast('Não consegui gerar o PDF. Tente de novo.'); }
+          finally { pdf.disabled = false; }
+          return;
+        }
         const w = window.open('', '_blank'); if (!w) return toast('Libere as janelas do navegador para salvar o PDF.');
         w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Resumo para a consulta</title><style>${RELAT_CSS}@page{margin:14mm}body{margin:0;padding:24px;background:#fff}.rel{max-width:760px;margin:0 auto}@media print{body{padding:0}}</style></head><body><div class="rel">${corpo}</div><script>setTimeout(()=>print(),300)<\/script></body></html>`);
         w.document.close();
