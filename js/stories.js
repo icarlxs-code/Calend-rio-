@@ -1,3 +1,4 @@
+import { mensagemAmigavel } from './erro-amigavel.js';
 import { ui } from './ui.js';
 /* Stories do Lembra (estilo WhatsApp/Instagram, mas ligados à agenda):
    - só existe story de um compromisso CONCLUÍDO, com foto tirada NA HORA pela câmera (não dá para escolher da galeria);
@@ -98,7 +99,7 @@ function tiraFotoArquivo() {
 export const selfie = (t) => /cabel|corte|barb|unha|manicure|sobrancelh|maqui|make|escova|penteado|academia|treino|corrida|caminhada|selfie|look|roupa|pele|dentista|clareamento/i.test(t || '');
 export async function postStory({ title = '', ref = '', kind = 'w', cam } = {}) {
   let photo;
-  try { photo = await tiraFoto(cam || (selfie(title) ? 'user' : 'environment')); } catch (e) { if (e.message !== 'cancelou') toast(e.message); return null; }
+  try { photo = await tiraFoto(cam || (selfie(title) ? 'user' : 'environment')); } catch (e) { if (e.message !== 'cancelou') toast(mensagemAmigavel(e, 'Não consegui agora. Tente de novo.')); return null; }
   toast('Postando seu story…');
   try {
     const r = await call('/friends/story-post', { photo, camera: true, title, ref, podeCom: pref('com', true), podeRp: !isTeen() && pref('rp', false) });
@@ -109,7 +110,7 @@ export async function postStory({ title = '', ref = '', kind = 'w', cam } = {}) 
     refreshFeed();
     import('./mascote.js').then((M) => M.react('story')).catch(() => {});
     return r.id;
-  } catch (e) { toast(e.message || 'Não consegui postar agora.'); return null; }
+  } catch (e) { toast(mensagemAmigavel(e, 'Não consegui postar agora.')); return null; }
 }
 
 /* ---------- faixa de stories (bolinhas com anel colorido) ---------- */
@@ -234,7 +235,7 @@ export async function openViewer(ownerUid, onChange, storyId = '') {
     if (d) d.onclick = async () => {
       pausado = true;
       if (!(await confirmDialog({ title: 'Apagar este story?', text: st.title ? 'A foto some na hora. O XP em dobro que ele deu sai também (você fica só com o XP normal do compromisso).' : 'A foto some na hora para todo mundo.', ok: 'Apagar', danger: true }))) { pausado = false; return; }
-      try { await call('/friends/story-delete', { id: st.id }); const G = await import('./game.js'); const v2 = G.storyXpOff(st.id); toast(v2 ? `Story apagado · −${v2} XP do bônus` : 'Story apagado'); r.stories.splice(si, 1); } catch (e) { toast(e.message || 'Não consegui apagar.'); }
+      try { await call('/friends/story-delete', { id: st.id }); const G = await import('./game.js'); const v2 = G.storyXpOff(st.id); toast(v2 ? `Story apagado · −${v2} XP do bônus` : 'Story apagado'); r.stories.splice(si, 1); } catch (e) { toast(mensagemAmigavel(e, 'Não consegui apagar.')); }
       if (!r.stories.length) return fecha();
       si = Math.min(si, r.stories.length - 1); pausado = false; mostra();
     };
@@ -242,7 +243,7 @@ export async function openViewer(ownerUid, onChange, storyId = '') {
       const foto = await fotoDe(r, st);
       if (!w.isConnected || minha !== vez) return;
       w.querySelector('.stv__img').innerHTML = st.rp ? `<div class="stv__fundo" style="background-image:url('${foto}')"></div><figure class="stv__cartao"><img src="${foto}" alt="Story de ${esc(st.rp.name)}, repostado" draggable="false"><figcaption>${icon('repeat', 15)} ${esc(st.rp.name)}</figcaption></figure>` : `<img src="${foto}" alt="Story de ${esc(r.name)}" draggable="false">`;
-    } catch (e) { if (minha === vez) w.querySelector('.stv__img').innerHTML = `<p class="stv__gone">${esc(e.message || 'Esse story já sumiu.')}</p>`; }
+    } catch (e) { if (minha === vez) w.querySelector('.stv__img').innerHTML = `<p class="stv__gone">${esc(mensagemAmigavel(e, 'Esse story já sumiu.'))}</p>`; }
     if (minha !== vez) return;
     adianta();
     // música do story: figurinha no lugar escolhido, trecho tocando e botão de som
@@ -281,7 +282,7 @@ export async function openViewer(ownerUid, onChange, storyId = '') {
     if (on === !!st.gostei) return;
     st.gostei = on; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); b.innerHTML = ICO.coracao(27, on);
     b.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.35)', offset: 0.5 }, { transform: 'scale(1)' }], { duration: 360, easing: 'cubic-bezier(.2,1.1,.3,1)' });
-    call('/friends/story-like', { owner: r.uid, id: st.id, on }).catch((e) => { st.gostei = !on; b.classList.toggle('is-on', !on); b.innerHTML = ICO.coracao(27, !on); toast(e.message || 'Não consegui curtir agora.'); });
+    call('/friends/story-like', { owner: r.uid, id: st.id, on }).catch((e) => { st.gostei = !on; b.classList.toggle('is-on', !on); b.innerHTML = ICO.coracao(27, !on); toast(mensagemAmigavel(e, 'Não consegui curtir agora.')); });
   }
   async function falas(r, st, minha) { // comentários passando sobre a foto
     const cx = w.querySelector('[data-falas]'); if (!cx || !st.podeCom || !st.ncom) return;
@@ -315,11 +316,11 @@ export async function openViewer(ownerUid, onChange, storyId = '') {
       som('msgVai'); try { navigator.vibrate && navigator.vibrate(8); } catch { /* ok */ }
       const cx = w.querySelector('[data-falas]'); if (cx) { const c = coms.at(-1), e = document.createElement('span'); e.className = 'stv__fala'; e.innerHTML = `${rosto(c, 26)}<span><b>Você</b> ${esc(t)}</span>`; cx.appendChild(e); e.animate([{ transform: 'translateY(30px) scale(.8)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,1.1,.3,1)' }); while (cx.children.length > 3) cx.firstChild.remove(); }
       return true;
-    } catch (e) { toast(e.message || 'Não consegui comentar agora.'); return false; }
+    } catch (e) { toast(mensagemAmigavel(e, 'Não consegui comentar agora.')); return false; }
   }
   async function responde(r, st, t, emo) {
     zera = true;
-    try { await call('/friends/msg-send', { com: r.uid, tipo: 'story', owner: r.uid, id: st.id, txt: t }); som('msgVai'); toast(emo ? `${t} enviado para ${r.name.split(' ')[0]}` : `Enviado só para ${r.name.split(' ')[0]} 🔒`); return true; } catch (e) { toast(e.message || 'Não consegui enviar agora.'); return false; }
+    try { await call('/friends/msg-send', { com: r.uid, tipo: 'story', owner: r.uid, id: st.id, txt: t }); som('msgVai'); toast(emo ? `${t} enviado para ${r.name.split(' ')[0]}` : `Enviado só para ${r.name.split(' ')[0]} 🔒`); return true; } catch (e) { toast(mensagemAmigavel(e, 'Não consegui enviar agora.')); return false; }
   }
   function ligaSocial(r, st, minha) {
     coms = []; publico = false; falas(r, st, minha);
@@ -408,7 +409,7 @@ export async function openVisitors() {
   const html = () => `${sheetHead('Quem visitou seu perfil', { left: '<button class="btn-text" data-close>Fechar</button>' })}<div class="page page--sheet">
     ${mascotOn() ? `<div class="atr__hero vis__hero"><div class="atr__fig">${sininho('desconfiado', { size: 84 })}</div><p class="atr__bub"><span data-vbub>Deixa eu ver quem andou xeretando… 🕵️</span></p></div>` : ''}
     <p class="fhelp">Amigos que passaram pelo seu perfil nos últimos 7 dias. Quando você visita o perfil de alguém, essa pessoa também vê 👀</p>
-    ${!lista ? '<p class="fhelp">Carregando…</p>' : lista.length ? `<div class="vis__lista">${lista.map((c, i) => `<button class="frow visrow${novos.has(c.uid) ? ' is-nova' : ''}" style="--i:${Math.min(i, 8)}" data-uid="${esc(c.uid)}"><i class="visita__anel">${face(c, 52)}</i><span class="frow__id"><b>${esc(c.name)}</b><small>passou ${desde(c.at).replace('há', 'há')}${c.n > 1 ? ` · ${c.n} vezes` : ''}</small></span>${novos.has(c.uid) ? '<em class="visrow__novo">novo</em>' : ''}${icon('right', 16)}</button>`).join('')}</div>` : '<p class="fhelp">Ninguém passou por aqui ainda. Poste um story que o povo aparece 😉</p>'}</div>`;
+    ${!lista ? '<div class="fx__load" role="status" aria-label="Carregando"><i></i><i></i><i></i></div>' : lista.length ? `<div class="vis__lista">${lista.map((c, i) => `<button class="frow visrow${novos.has(c.uid) ? ' is-nova' : ''}" style="--i:${Math.min(i, 8)}" data-uid="${esc(c.uid)}"><i class="visita__anel">${face(c, 52)}</i><span class="frow__id"><b>${esc(c.name)}</b><small>passou ${desde(c.at).replace('há', 'há')}${c.n > 1 ? ` · ${c.n} vezes` : ''}</small></span>${novos.has(c.uid) ? '<em class="visrow__novo">novo</em>' : ''}${icon('right', 16)}</button>`).join('')}</div>` : '<p class="fhelp">Ninguém passou por aqui ainda. Poste um story que o povo aparece 😉</p>'}</div>`;
   const a = openSheet({ className: 'sheet--tall sheet--fx sheet--fxl', html: html(), onMount: (x) => {
     x.el.querySelectorAll('[data-uid]').forEach((b) => (b.onclick = async () => { const c = lista.find((v) => v.uid === b.dataset.uid); if (c) (await import('./friends.js')).openFriendProfile(c); }));
   } });
@@ -588,11 +589,11 @@ export function novoStory(onChange) {
       const t = x.el.querySelector('[data-tarefa]'); if (t) t.onclick = () => { x.close(); postStory({ title: fp.title, ref: fp.ref, kind: fp.kind }).then(() => onChange && onChange()); };
       x.el.querySelectorAll('[data-livre]').forEach((inp) => (inp.onchange = async () => {
         const f = inp.files && inp.files[0]; if (!f) return; x.close();
-        try { const C = await import('./camera-story.js'); const u = URL.createObjectURL(f); const foto = await C.encaixa916(u); URL.revokeObjectURL(u); editorStory(foto, onChange); } catch (e) { toast(e.message || 'Não consegui abrir a foto.'); }
+        try { const C = await import('./camera-story.js'); const u = URL.createObjectURL(f); const foto = await C.encaixa916(u); URL.revokeObjectURL(u); editorStory(foto, onChange); } catch (e) { toast(mensagemAmigavel(e, 'Não consegui abrir a foto.')); }
       }));
       x.el.querySelector('[data-cam]').onclick = async () => {
         x.close(); const C = await import('./camera-story.js');
-        if (!C.temCamera()) { try { editorStory(await tiraFotoArquivo(), onChange); } catch (e) { if (e.message !== 'cancelou') toast(e.message); } return; }
+        if (!C.temCamera()) { try { editorStory(await tiraFotoArquivo(), onChange); } catch (e) { if (e.message !== 'cancelou') toast(mensagemAmigavel(e, 'Não consegui agora. Tente de novo.')); } return; }
         const foto = await C.abreCamera(); if (foto) editorStory(foto, onChange);
       };
     },
@@ -644,7 +645,7 @@ function editorStory(foto, onChange) {
       toast('📸 Story no ar! Seus amigos vão ver por 24 h');
       fecha(); await refreshFeed(); onChange && onChange();
       import('./mascote.js').then((M) => M.react('story')).catch(() => {});
-    } catch (e) { toast(e.message || 'Não consegui postar agora.'); b.disabled = false; b.classList.remove('is-busy'); }
+    } catch (e) { toast(mensagemAmigavel(e, 'Não consegui postar agora.')); b.disabled = false; b.classList.remove('is-busy'); }
   };
   requestAnimationFrame(() => w.classList.add('is-in'));
 }
@@ -661,7 +662,7 @@ function repostar(r, st, foto, fim, onChange) {
   w.querySelector('[data-x]').onclick = fecha;
   w.querySelector('[data-go]').onclick = async (ev) => {
     const b = ev.currentTarget; b.disabled = true; b.classList.add('is-busy');
-    try { const k = await call('/friends/story-repost', { owner: r.uid, id: st.id, caption: w.querySelector('[data-cap]').value.trim(), podeCom: pref('com', true) }); if (foto) guardaFoto(k.id, foto); som('abreMundo', 'personal'); if (window.__motion) window.__motion.chuva(26); toast('🔁 No seu story!'); fecha(); refreshFeed().then(() => onChange && onChange()); } catch (e) { toast(e.message || 'Não consegui repostar agora.'); b.disabled = false; b.classList.remove('is-busy'); }
+    try { const k = await call('/friends/story-repost', { owner: r.uid, id: st.id, caption: w.querySelector('[data-cap]').value.trim(), podeCom: pref('com', true) }); if (foto) guardaFoto(k.id, foto); som('abreMundo', 'personal'); if (window.__motion) window.__motion.chuva(26); toast('🔁 No seu story!'); fecha(); refreshFeed().then(() => onChange && onChange()); } catch (e) { toast(mensagemAmigavel(e, 'Não consegui repostar agora.')); b.disabled = false; b.classList.remove('is-busy'); }
   };
   const c = w.querySelector('.stv__cartao'); c.animate([{ transform: 'scale(1.4) rotate(0)', opacity: 0.2 }, { transform: 'scale(.94) rotate(-3deg)', opacity: 1, offset: 0.6 }, { transform: 'scale(1) rotate(-2deg)' }], { duration: 480, easing: 'cubic-bezier(.2,1.1,.3,1)', fill: 'forwards' });
   requestAnimationFrame(() => w.classList.add('is-in'));

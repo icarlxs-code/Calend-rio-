@@ -10,7 +10,7 @@ export async function openLeague() {
   const html = () => `${sheetHead('Ranking da semana', { left: '<button class="btn-text" data-close>Fechar</button>' })}
   <div class="page page--sheet rank">
     <div class="rank__hero">${icon('trophy', 34)}<div><strong>${d ? `Liga ${esc(d.leagueName)}` : 'Ligas semanais'}</strong><small>Os ${d?.move || 5} primeiros do grupo sobem de liga na segunda. No mês: 1º ganha o mês seguinte <b>grátis</b>, 2º 50% e 3º 25% de desconto. O desconto só vale para quem assina pelo Stripe.</small></div></div>
-    ${!d ? '<p class="fhelp">Carregando…</p>' : `
+    ${!d ? '<div class="fx__load" role="status" aria-label="Carregando"><i></i><i></i><i></i></div>' : `
       <div class="rank__stats">
         <div><b>${d.streak || 0}</b><small>🔥 dias seguidos</small></div>
         <div><b>${d.me && d.me.pos ? medal(d.me.pos) : '—'}</b><small>sua posição</small></div>

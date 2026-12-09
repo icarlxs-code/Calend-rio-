@@ -337,7 +337,10 @@ async function barraStatus() {
 }
 
 /* ---------- botão/gesto voltar: teclado → janela aberta → tela anterior → "toque de novo para sair" ---------- */
-const FECHAR = '[data-close], [data-fechar], [data-x], [data-voltar], .x, [aria-label="Fechar"], [aria-label="Voltar"], [aria-label="Fechar story"]';
+// ordem de preferência: "voltar um passo" (questionários em etapas) antes de "fechar"
+const FECHAR = ['[data-volta]', '[data-voltar]', '[aria-label="Voltar"]', '[data-close]', '[data-fechar]', '[data-x]', '.x', '[aria-label="Fechar"]', '[aria-label="Fechar story"]'];
+const botaoFechar = (cima) => { for (const sel of FECHAR) { const b = [...cima.querySelectorAll(sel)].filter(visivel)[0]; if (b) return b; } return null; };
+const aberta = (el) => { if (!el.isConnected) return false; const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity >= 0.05 && !/(^|\s)is-(sai|saindo|out|gone|fora)(\s|$)/.test(el.className); };
 const IGNORA = new Set(['app', 'sheets', 'toast', 'natal-palco']);
 function sobreposicoes() {
   const out = [], area = innerWidth * innerHeight;
@@ -362,18 +365,26 @@ async function voltar(A) {
   const cima = sobreposicoes().pop();
   if (cima) {
     window.__voltou = 'cobre:' + cima.className;
-    const b = [...cima.querySelectorAll(FECHAR)].filter(visivel)[0];
-    if (b) b.click();
-    else { const ev = { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true }; (cima.querySelector('[tabindex], input, textarea, button') || cima).dispatchEvent(new KeyboardEvent('keydown', ev)); document.dispatchEvent(new KeyboardEvent('keydown', ev)); window.dispatchEvent(new KeyboardEvent('keydown', ev)); }
-    return;
+    const b = botaoFechar(cima);
+    if (b) { b.click(); return; }
+    const ev = { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true }; (cima.querySelector('[tabindex], input, textarea, button') || cima).dispatchEvent(new KeyboardEvent('keydown', ev)); document.dispatchEvent(new KeyboardEvent('keydown', ev)); window.dispatchEvent(new KeyboardEvent('keydown', ev));
+    // tela obrigatória, sem botão de fechar (ex.: perguntas do primeiro passo): o voltar não pode ficar "morto";
+    // vale o mesmo do início: avisa e, no segundo toque, sai do app
+    await new Promise((ok) => setTimeout(ok, 250));
+    if (!aberta(cima)) return;
+    window.__voltou = 'obrigatoria:' + cima.className;
+    return avisoSair(A, C);
   }
   // 3) rota (#/algo) → volta para o início
   if (location.hash && !/^#\/?$/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); dispatchEvent(new HashChangeEvent('hashchange')); return; }
   // 4) aba anterior (ou o Hoje)
   if (window.__voltaAba && window.__voltaAba()) { window.__voltou = 'aba'; return; }
   // 5) no Hoje: segundo toque em até 2 s sai
-  if (Date.now() - _saidaEm < 2000) { window.__voltou = 'sair'; A.exitApp(); return; }
   window.__voltou = 'aviso-sair';
+  return avisoSair(A, C);
+}
+function avisoSair(A, C) {
+  if (Date.now() - _saidaEm < 2000) { window.__voltou = 'sair'; _saidaEm = 0; A.exitApp(); return; }
   _saidaEm = Date.now();
   vibra('leve');
   C.toast('Toque de novo para sair', { ms: 2000 });

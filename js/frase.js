@@ -1,5 +1,6 @@
 /* Frase da notificação (motivacional, bíblica, cuidado, aniversário, viagem…): tocou no aviso → abre uma página
    com o Lembra vestido do assunto e a frase em cima, pronta para o story. A arte da tela é a mesma que sai na imagem. */
+import { mensagemAmigavel } from './erro-amigavel.js';
 import { icon } from './icons.js';
 import { esc, comUtm } from './utils.js';
 import { toast, openSheet } from './components.js';
@@ -206,7 +207,7 @@ export function abreFrase(n) {
         await call('/friends/story-post', { photo: foto, caption: '', podeCom: pref('com', true), podeRp: pref('rp', false) });
         import('./stories.js').then((m) => m.refreshFeed()).then(() => window.__calRender && window.__calRender()).catch(() => {});
         toast('No seu story do Lembra! 🔔'); feliz(); b.classList.add('is-ok');
-      } catch (e) { toast(e.message || 'Não consegui postar agora.'); }
+      } catch (e) { toast(mensagemAmigavel(e, 'Não consegui postar agora.')); }
       b.disabled = false; return;
     }
     try {

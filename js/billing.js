@@ -1,6 +1,7 @@
 /* Plano da conta no app. Essencial R$ 12,90/mês ou R$ 119,90/ano; Profissional R$ 19,90/mês ou R$ 179,90/ano;
    Pioneiros R$ 199 (200 vagas); complemento Dupla R$ 7,90 e Equipe R$ 29,90 (vitalício e Pioneiros: R$ 4,90 e R$ 19,90);
    teste de 7 dias; tudo grátis até 31/12/2026. Quem verifica e libera é o servidor (Stripe). */
+import { mensagemAmigavel } from './erro-amigavel.js';
 import { CONFIG } from '../config.js';
 import { store } from './store.js';
 import { server, api } from './avisos.js';
@@ -318,7 +319,7 @@ export function openPlans({ blocking = false } = {}) {
   if (close) close.onclick = () => { w.classList.remove('is-open'); setTimeout(() => w.remove(), 250); };
   w.querySelector('[data-paid]').onclick = () => confirmPayment({ manual: true });
   const rest = w.querySelector('[data-restore]');
-  if (rest) rest.onclick = async () => { try { await (await import('./loja.js')).restaurarCompras(); location.reload(); } catch (e) { err.textContent = e.message || 'Não consegui restaurar agora.'; err.hidden = false; } };
+  if (rest) rest.onclick = async () => { try { await (await import('./loja.js')).restaurarCompras(); location.reload(); } catch (e) { err.textContent = mensagemAmigavel(e, 'Não consegui restaurar agora.'); err.hidden = false; } };
   const retry = w.querySelector('[data-retry]');
   if (retry) retry.onclick = async () => {
     retry.disabled = true;

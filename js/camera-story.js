@@ -1,6 +1,7 @@
 /* Câmera do story, como no Instagram: abre em tela cheia já no formato 9:16, com o botão de tirar foto,
    o de virar a câmera e a galeria. A foto sai EXATAMENTE como aparece na tela (mesmo corte, e a câmera da
    frente sai como no espelho, do jeito que a pessoa se viu), sempre em 9:16 (1080×1920). */
+import { mensagemAmigavel } from './erro-amigavel.js';
 import { icon } from './icons.js';
 
 const toast2 = (t) => { const e = document.createElement('div'); e.className = 'scam__aviso'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 1600); };
@@ -217,7 +218,7 @@ export function abreCamera({ soCamera = false, lado = 'environment', arrasto = n
     quadro.addEventListener('touchend', () => { pinca = null; });
     w.querySelector('[data-vira]').onclick = () => { opts.deviceId = null; nivel = 1; zDig = 1; v.style.transform = ''; frente = !frente; w.querySelector('[data-vira]').animate([{ transform: 'rotate(0)' }, { transform: 'rotate(180deg)' }], { duration: 320, easing: 'ease-out' }); liga(); };
     const gal = w.querySelector('[data-gal]');
-    if (gal) gal.onchange = async () => { const f = gal.files && gal.files[0]; if (!f) return; try { sai(await lerArquivo(f)); } catch (e) { msg.hidden = false; msg.textContent = e.message; } };
+    if (gal) gal.onchange = async () => { const f = gal.files && gal.files[0]; if (!f) return; try { sai(await lerArquivo(f)); } catch (e) { msg.hidden = false; msg.textContent = mensagemAmigavel(e, 'Não consegui abrir essa foto.'); } };
     w.querySelector('[data-foto]').onclick = () => {
       if (!v.videoWidth) return;
       // a foto é exatamente o que está na tela (tela cheia): mesma proporção do quadro, 1080 de largura

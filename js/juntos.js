@@ -5,6 +5,7 @@
      A cópia acompanha o original (dia, hora, filme) sempre que o app sincroniza.
    - A tela do lembrete mostra as fotos de quem vai; o perfil do amigo mostra o que vocês já fizeram juntos.
    - No privado dá pra mandar um evento ("a gente tem isso aqui, não esquece"). */
+import { mensagemAmigavel } from './erro-amigavel.js';
 import { call, podeSocial, rosto } from './social.js';
 import { personal, savePersonal, removePersonal } from './personal.js';
 import { store } from './store.js';
@@ -101,7 +102,7 @@ export async function convida(it, uids) {
     const novos = uids.filter((u) => !(it.junto?.pessoas || []).some((p) => p.uid === u));
     if (novos.length) toast(`Convite enviado ${novos.length === 1 ? 'pra 1 amigo' : `pra ${novos.length} amigos`} 💌`);
     return r;
-  } catch (e) { toast(e.message || 'Não consegui mandar o convite agora. Tento de novo depois.'); return null; }
+  } catch (e) { toast(mensagemAmigavel(e, 'Não consegui mandar o convite agora. Tento de novo depois.')); return null; }
 }
 /* o organizador apagou o evento: avisa quem ia */
 export function cancela(it) { if (podeSocial() && it?.junto && !ehCopia(it)) call('/friends/junto-cancelar', { id: it.id }).catch(() => {}); }
@@ -158,7 +159,7 @@ export function cartaoEvento(ev, { pessoas = [], poster = true } = {}) {
 
 export async function abreConvite(owner, id, pre = null) {
   let j = pre;
-  if (!j) try { j = await call('/friends/junto-ver', { owner, id }); } catch (e) { toast(e.message || 'Esse convite não existe mais.'); return; }
+  if (!j) try { j = await call('/friends/junto-ver', { owner, id }); } catch (e) { toast(mensagemAmigavel(e, 'Esse convite não existe mais.')); return; }
   if (j.eu === 'dono' || j.eu === 'ok') { const it = j.eu === 'dono' ? personal.item(j.id) : guardaCopia(j); if (it) import('./views/lembrete-ver.js').then((v) => v.openLembrete(it.id)); return; }
   const dono = j.pessoas.find((p) => p.st === 'dono') || {}, n1 = (dono.name || 'Um amigo').split(' ')[0];
   openSheet({
@@ -173,7 +174,7 @@ export async function abreConvite(owner, id, pre = null) {
           window.dispatchEvent(new CustomEvent('lembra:juntos', { detail: { pendentes: pendentes.length } }));
           if (ok) { const it = guardaCopia(r); toast(`Combinado! Tá na sua agenda e os avisos chegam pra vocês dois 🎉`); if (it) setTimeout(() => import('./views/lembrete-ver.js').then((v) => v.openLembrete(it.id)), 400); }
           else toast(`Tudo bem, ${n1} vai saber 💛`);
-        } catch (e) { toast(e.message || 'Não consegui responder agora.'); }
+        } catch (e) { toast(mensagemAmigavel(e, 'Não consegui responder agora.')); }
       };
       a.el.querySelector('[data-sim]')?.addEventListener('click', () => responde(true));
       a.el.querySelector('[data-nao]')?.addEventListener('click', () => responde(false));

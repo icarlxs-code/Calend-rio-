@@ -1,6 +1,7 @@
 /* Ranking mundial do Lembra: ESTE MÊS (zera todo dia 1º) e GERAL (XP desde sempre).
    Pódio com os 3 primeiros, a sua posição em destaque (ex.: 599º de 2.340) com os pontos,
    quanto falta para passar quem está logo acima e a lista de quem está no topo. */
+import { mensagemAmigavel } from '../erro-amigavel.js';
 import { rankHidden, isTeen } from '../teen.js';
 import { store, saveUserProfile } from '../store.js';
 import { openSheet, sheetHead, toast } from '../components.js';
@@ -26,7 +27,7 @@ export async function openRanking({ kind = 'month' } = {}) {
   let cur = kind, data = { month: leCache('rk.month', 864e5), all: leCache('rk.all', 864e5) }, err = '';
   const load = async (k, a) => {
     try { const { api } = await import('../avisos.js'); data[k] = await api('/lb/board', { kind: k, limit: 50 }); gravaCache(`rk.${k}`, data[k], 1200000); err = ''; }
-    catch (e) { err = e.message || 'Sem conexão agora.'; }
+    catch (e) { err = mensagemAmigavel(e, 'Sem conexão agora.'); }
     if (!a.closed) a.set(html());
   };
   const html = () => {

@@ -6,6 +6,7 @@
    Convites: cada convite é de UMA pessoa. É um código aleatório de 32 caracteres (impossível de adivinhar),
    vale 7 dias e só pode ser usado uma vez. O link não mostra nada da conta de quem convidou.
    As regras do Firebase conferem tudo de novo: código, validade, uso único, vaga e plano ativo. */
+import { mensagemAmigavel } from './erro-amigavel.js';
 import { store, saveUserProfile, soloMember } from './store.js';
 import { openSheet, sheetHead, toast, confirmDialog, avatar } from './components.js';
 import { icon } from './icons.js';
@@ -270,12 +271,12 @@ export function openShare() {
           if (!r.url) throw new Error(r.error || 'sem endereço');
           markBuying(x.dataset.addon);
           location.href = r.url;
-        } catch (e) { x.classList.remove('is-busy'); if (err) { err.textContent = e.message || 'Não consegui abrir o pagamento agora.'; err.hidden = false; } }
+        } catch (e) { x.classList.remove('is-busy'); if (err) { err.textContent = mensagemAmigavel(e, 'Não consegui abrir o pagamento agora.'); err.hidden = false; } }
       }));
       const base = el.querySelector('[data-base]');
       if (base) base.onclick = () => openPlans();
       const portal = el.querySelector('[data-portal]');
-      if (portal) portal.onclick = () => openPortal().catch((e) => toast(e.message || 'Não consegui abrir agora'));
+      if (portal) portal.onclick = () => openPortal().catch((e) => toast(mensagemAmigavel(e, 'Não consegui abrir agora')));
       const nw = el.querySelector('[data-new]');
       if (nw) nw.onclick = async () => {
         busy = true; nw.disabled = true;

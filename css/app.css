@@ -5767,3 +5767,27 @@ html.is-nativo input, html.is-nativo textarea, html.is-nativo [contenteditable="
 /* cabeçalho: com fonte grande, os botões descem para a linha de baixo em vez de cobrir o título */
 .hdr:not(.hdr--hoje) .hdr__row { flex-wrap: wrap; row-gap: 8px; }
 .hdr:not(.hdr--hoje) .hdr__row > .hdr__titles { min-width: min-content; max-width: 100%; }
+
+/* ---------- listas longas lisas (2.92.1) ----------
+   Agenda do mês, chat do assistente e finanças podem ter centenas de itens. Os primeiros itens são
+   sempre desenhados; dali para baixo o navegador só desenha o que está perto da tela
+   (content-visibility). Os itens continuam todos lá: busca, toque e leitor de tela funcionam igual.
+   "auto" no tamanho guarda a altura real depois da primeira vez, para a rolagem não pular. */
+.block > .ecard:nth-of-type(n+13), .tl-group > .ecard:nth-of-type(n+13), .sheet .ecard:nth-of-type(n+13), .plist > .prow:nth-child(n+13),
+.fz__row:nth-child(n+13), .fh__row:nth-child(n+13) {
+  content-visibility: auto; contain-intrinsic-block-size: auto 76px;
+}
+.fh__row:nth-child(n+13) { contain-intrinsic-block-size: auto 58px; }
+/* chat: as últimas mensagens (onde a pessoa está) sempre desenhadas; as antigas, só quando aparecem */
+.chat > .msg:nth-last-child(n+30) { content-visibility: auto; contain-intrinsic-block-size: auto 64px; }
+
+/* ---------- estados de tela: carregando, vazio e erro ---------- */
+.estado { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 26px 18px; color: var(--text-2, inherit); }
+.estado b { font-size: 17px; color: var(--text, inherit); }
+.estado p { margin: 0; font-size: 14px; max-width: 320px; opacity: .85; overflow-wrap: anywhere; }
+.estado--carga { padding: 18px 12px; }
+.estado--carga .fx__load { padding: 8px 0; }
+.estado__fig { display: block; margin-bottom: 4px; }
+.estado__acoes { display: flex; flex-direction: column; gap: 8px; width: min(100%, 300px); margin-top: 10px; }
+.estado-pagina { min-height: 60vh; display: flex; align-items: center; justify-content: center; }
+.estado--erro { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); margin: 18px 14px; }

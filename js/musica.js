@@ -1,6 +1,7 @@
 /* Música no story (como no Instagram): busca qualquer artista ou música no catálogo da Apple Music
    (o maior que existe, sem chave e sem login), ouve o trecho, escolhe os 15 s que quer e a figurinha.
    O que toca é o trecho de 30 s que a Apple libera para divulgação, sempre com o link da música completa. */
+import { mensagemAmigavel } from './erro-amigavel.js';
 import { openSheet, sheetHead, toast } from './components.js';
 import { esc } from './utils.js';
 
@@ -90,7 +91,7 @@ export function escolheMusica() {
         if (termo.trim().length < 2) return;
         el.querySelector('[data-lista]').innerHTML = '<div class="fx__load"><i></i><i></i><i></i></div>';
         try { const r = await buscaMusicas(termo); if (minha !== vez) return; lista = r; desenha(el); }
-        catch (e) { if (minha !== vez) return; const L = el.querySelector('[data-lista]'); L.innerHTML = `<p class="msel__vazio">${esc(e.message || 'Não consegui buscar agora.')}</p><button type="button" class="msel__de-novo" data-de-novo>Tentar de novo</button>`; L.querySelector('[data-de-novo]').onclick = busca; }
+        catch (e) { if (minha !== vez) return; const L = el.querySelector('[data-lista]'); L.innerHTML = `<p class="msel__vazio">${esc(mensagemAmigavel(e, 'Não consegui buscar agora.'))}</p><button type="button" class="msel__de-novo" data-de-novo>Tentar de novo</button>`; L.querySelector('[data-de-novo]').onclick = busca; }
       };
       q.oninput = () => { clearTimeout(t); t = setTimeout(busca, 450); };
       q.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(t); q.blur(); busca(); } };

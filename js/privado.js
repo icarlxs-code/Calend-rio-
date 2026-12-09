@@ -1,5 +1,6 @@
 /* Privado: lista de conversas e a conversa (texto, foto, áudio, resposta de story).
    Tudo some em 24 h; nada fica guardado no aparelho. */
+import { mensagemAmigavel } from './erro-amigavel.js';
 import { store } from './store.js';
 import { openSheet, openSheets, sheetHead, toast, confirmDialog } from './components.js';
 import { icon } from './icons.js';
@@ -114,7 +115,7 @@ export async function openConversa(uid, prev = {}) {
       D = { ...D, ...r, com: { ...D.com, ...r.com }, msgs: [...antigos, ...r.msgs], carregou: true };
       for (let i = fila.length - 1; i >= 0; i--) if (fila[i].ok && r.msgs.some((m) => m.id === fila[i].ok)) fila.splice(i, 1);
       pinta();
-    } catch (e) { if (!D.carregou) { D.carregou = true; pinta(true); toast(e.message || 'Sem internet agora.'); } }
+    } catch (e) { if (!D.carregou) { D.carregou = true; pinta(true); toast(mensagemAmigavel(e, 'Sem internet agora.')); } }
   }
   async function envia(o, local = {}) {
     const m = { id: 'l' + Math.random().toString(36).slice(2), at: Date.now(), meu: true, de: eu(), tipo: o.tipo || 'txt', txt: o.txt || '', reac: {}, envio: true, nova: true, resp: resp ? { ...resp } : undefined, ...local };
@@ -130,7 +131,7 @@ export async function openConversa(uid, prev = {}) {
       const semNet = /sem-rede|rede|internet|Failed to fetch|NetworkError/i.test(String(e?.code || e?.message || e)) || semRede();
       // sem internet e sendo texto: guarda no aparelho e sobe sozinha depois (nada se perde)
       if (semNet && m.tipo === 'txt') { m.espera = true; m.falhou = false; await filaMsg.guardaParaDepois(m.pacote, { com: uid, txt: m.txt, tipo: 'txt' }); pinta(true); toast(temSMS() ? 'Sem internet: sobe sozinha quando voltar — ou toque em "enviar por SMS".' : 'Sem internet: a mensagem sobe sozinha quando voltar.', { ms: 6500 }); }
-      else { m.falhou = true; pinta(true); toast(e.message || 'Não foi. Toque em “tentar”.'); }
+      else { m.falhou = true; pinta(true); toast(mensagemAmigavel(e, 'Não foi. Toque em “tentar”.')); }
     }
   }
   function mostraResp() { const r = $('[data-resp]'); if (!r) return; r.hidden = !resp; r.innerHTML = resp ? `${ICO.volta(18)}${citacao(resp)}<button type="button" class="iconbtn" data-semresp aria-label="Cancelar resposta">${icon('x', 18)}</button>` : ''; const x = r.querySelector('[data-semresp]'); if (x) x.onclick = () => { resp = null; mostraResp(); }; }
@@ -149,7 +150,7 @@ export async function openConversa(uid, prev = {}) {
         s.close(); const o = b.dataset.o;
         if (o === 'resp') { resp = m; mostraResp(); $('[data-txt]').focus(); }
         if (o === 'copia') { try { await navigator.clipboard.writeText(m.txt); toast('Copiado'); } catch { toast('Não consegui copiar.'); } }
-        if (o === 'apaga') { if (!(await confirmDialog({ title: 'Apagar para os dois?', text: 'A mensagem some na hora, inclusive do servidor.', ok: 'Apagar', danger: true }))) return; try { await call('/friends/msg-del', { com: uid, id: m.id, at: m.at }); MIDIA.delete(m.id); traz(); } catch (e) { toast(e.message); } }
+        if (o === 'apaga') { if (!(await confirmDialog({ title: 'Apagar para os dois?', text: 'A mensagem some na hora, inclusive do servidor.', ok: 'Apagar', danger: true }))) return; try { await call('/friends/msg-del', { com: uid, id: m.id, at: m.at }); MIDIA.delete(m.id); traz(); } catch (e) { toast(mensagemAmigavel(e, 'Não consegui agora. Tente de novo.')); } }
         if (o === 'denuncia') denuncia(m);
       }));
     } });
@@ -161,7 +162,7 @@ export async function openConversa(uid, prev = {}) {
       x.el.querySelector('[data-bloq]').onclick = async () => { if (!(await confirmDialog({ title: `Bloquear ${n1()}?`, text: 'A amizade acaba e a conversa é apagada para os dois, agora.', ok: 'Bloquear', danger: true }))) return; try { await call('/friends/block', { uid }); s.close(); a.close(); atualiza(true); toast(`${n1()} não fala mais com você por aqui.`); } catch { toast('Não consegui agora.'); } };
     } });
   }
-  async function reage(m, emo) { m.reac = { ...(m.reac || {}) }; if (m.reac[eu()] === emo) delete m.reac[eu()]; else { m.reac[eu()] = emo; som('curtida'); vib(10); } pinta(true); if (m.reac[eu()]) { const b = a.el.querySelector(`[data-m="${CSS.escape(m.id)}"] .bol__reac`); b && b.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.5)', offset: 0.5 }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.2,1.1,.3,1)' }); } try { await call('/friends/msg-react', { com: uid, id: m.id, at: m.at, emo }); } catch (e) { toast(e.message); traz(); } }
+  async function reage(m, emo) { m.reac = { ...(m.reac || {}) }; if (m.reac[eu()] === emo) delete m.reac[eu()]; else { m.reac[eu()] = emo; som('curtida'); vib(10); } pinta(true); if (m.reac[eu()]) { const b = a.el.querySelector(`[data-m="${CSS.escape(m.id)}"] .bol__reac`); b && b.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.5)', offset: 0.5 }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.2,1.1,.3,1)' }); } try { await call('/friends/msg-react', { com: uid, id: m.id, at: m.at, emo }); } catch (e) { toast(mensagemAmigavel(e, 'Não consegui agora. Tente de novo.')); traz(); } }
   async function tocaAudio(el, m) {
     const b = el.querySelector('.bol__play'), bar = [...el.querySelectorAll('[data-onda] i')], dur = el.querySelector('[data-dur]');
     if (el._au && tocando === el._au) { el._au.paused ? el._au.play() : el._au.pause(); return; }
@@ -198,7 +199,7 @@ export async function openConversa(uid, prev = {}) {
     $('[data-cancela]').onclick = () => fim(false); $('[data-envia]').onclick = () => fim(true);
   }
   async function mandaFoto(f, jaUnica = false) {
-    const S = await import('./stories.js'); let foto; try { foto = await S.prepara(f); } catch (e) { return toast(e.message); }
+    const S = await import('./stories.js'); let foto; try { foto = await S.prepara(f); } catch (e) { return toast(mensagemAmigavel(e, 'Não consegui usar essa foto.')); }
     const im = new Image(); im.src = foto; await im.decode().catch(() => {});
     const w = document.createElement('div'); w.className = 'stv stv--edit is-in stv--foto'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Enviar foto');
     w.innerHTML = `<header class="stv__top"><button class="stv__x" data-x aria-label="Cancelar">${icon('x', 22)}</button><span><b>Para ${esc(n1())}</b><small>some em 24 h</small></span></header><div class="stv__img"><img src="${foto}" alt="" draggable="false"></div><div class="stve"><input class="stve__cap" type="text" maxlength="200" placeholder="Escreva algo (opcional)" data-cap>${podeUnica() ? `<button type="button" class="conv__um" data-um1 aria-pressed="false" aria-label="Visualização única">1</button>` : ''}<button class="stve__go" data-go>${ICO.manda(20)}<span>Enviar</span></button></div>`;
@@ -212,7 +213,7 @@ export async function openConversa(uid, prev = {}) {
   let abrindoUm = false;
   async function abreUm(m) {
     if (abrindoUm) return; if (!(await confirmDialog({ title: m.tipo === 'audio' ? 'Ouvir uma vez?' : 'Ver uma vez?', text: 'Depois de fechar, não dá para abrir de novo.', ok: m.tipo === 'audio' ? 'Ouvir' : 'Ver' }))) return;
-    abrindoUm = true; let v; try { v = (await call('/friends/msg-media', { com: uid, id: m.id, at: m.at, abrir: true })).v; } catch (e) { toast(e.message || 'Não consegui abrir agora.'); abrindoUm = false; traz(); return; }
+    abrindoUm = true; let v; try { v = (await call('/friends/msg-media', { com: uid, id: m.id, at: m.at, abrir: true })).v; } catch (e) { toast(mensagemAmigavel(e, 'Não consegui abrir agora.')); abrindoUm = false; traz(); return; }
     abrindoUm = false; m.vista = Date.now(); pinta(true);
     const meu = store.profile?.nickname || store.member?.(store.me)?.name || store.user?.email || 'Lembra';
     const avisaPrint = (por) => { call('/friends/msg-sinal', { com: uid, id: m.id, at: m.at, sinal: por }).catch(() => {}); };
@@ -273,9 +274,9 @@ export async function openConversa(uid, prev = {}) {
     const s = openSheet({ className: 'sheet--solid', html: `${sheetHead(esc(n1()), { left: '<button class="btn-text" data-close>Fechar</button>' })}<div class="page page--sheet"><div class="agroup"><button class="frow" data-o="perfil">${icon('user', 18)}<span class="frow__id"><b>Ver perfil</b></span></button><button class="frow" data-o="mudo">${icon(D.mudo ? 'bell' : 'eyeoff', 18)}<span class="frow__id"><b>${D.mudo ? 'Voltar a avisar' : 'Silenciar'}</b><small>${D.mudo ? 'Recebe os avisos de novo' : 'Continua recebendo, sem aviso no celular'}</small></span></button>${[['fix', 'left', 'Fixar no topo', 'Soltar do topo'], ['arq', 'download', 'Arquivar', 'Tirar das arquivadas'], ['tra', 'lock', 'Trancar com PIN', 'Destrancar']].map(([k, ic, x, y]) => `<button class="frow" data-o="${k}">${icon(k === 'fix' ? 'star' : ic, 18)}<span class="frow__id"><b>${conversas().cfg[k].includes(uid) ? y : x}</b></span></button>`).join('')}<button class="frow" data-o="papel">${icon('image', 18)}<span class="frow__id"><b>Papel de parede</b></span></button><button class="frow" data-o="limpa">${icon('trash', 18)}<span class="frow__id"><b>Limpar conversa</b><small>Só para você</small></span></button><button class="frow is-danger" data-o="den">${icon('flag', 18)}<span class="frow__id"><b>Denunciar ou bloquear</b></span></button></div></div>`, onMount: (x) => x.el.querySelectorAll('[data-o]').forEach((b) => (b.onclick = async () => {
       s.close(); const o = b.dataset.o;
       if (o === 'perfil') (await import('./friends.js')).openPublicProfile(uid, D.com);
-      if (o === 'mudo') call('/friends/msg-mute', { com: uid, on: !D.mudo }).then((r) => { D.mudo = r.mudo; toast(r.mudo ? 'Conversa silenciada' : 'Avisos ligados'); atualiza(true); }).catch((e) => toast(e.message));
+      if (o === 'mudo') call('/friends/msg-mute', { com: uid, on: !D.mudo }).then((r) => { D.mudo = r.mudo; toast(r.mudo ? 'Conversa silenciada' : 'Avisos ligados'); atualiza(true); }).catch((e) => toast(mensagemAmigavel(e, 'Não consegui agora. Tente de novo.')));
       if (['fix', 'arq', 'tra'].includes(o)) muda(uid, o, !conversas().cfg[o].includes(uid), n1());
-      if (o === 'limpa') { if (!(await confirmDialog({ title: 'Limpar a conversa?', text: 'As mensagens somem só para você.', ok: 'Limpar', danger: true }))) return; try { await call('/friends/msg-clear', { com: uid }); D.msgs = []; pinta(true); atualiza(true); } catch (e) { toast(e.message); } }
+      if (o === 'limpa') { if (!(await confirmDialog({ title: 'Limpar a conversa?', text: 'As mensagens somem só para você.', ok: 'Limpar', danger: true }))) return; try { await call('/friends/msg-clear', { com: uid }); D.msgs = []; pinta(true); atualiza(true); } catch (e) { toast(mensagemAmigavel(e, 'Não consegui agora. Tente de novo.')); } }
       if (o === 'den') denuncia(null);
       if (o === 'papel') papeis();
     })) });

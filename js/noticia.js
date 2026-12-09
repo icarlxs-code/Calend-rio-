@@ -1,5 +1,6 @@
 /* A notícia do time, lida dentro do Lembra: foto, título, o resumo que o Lembra escreveu e o crédito da fonte.
    Embaixo: postar no story (cartão nas cores do time), mandar no WhatsApp ou compartilhar em qualquer app. */
+import { mensagemAmigavel } from './erro-amigavel.js';
 import { openSheet, sheetHead, toast } from './components.js';
 import { esc } from './utils.js';
 import { porTime } from '../functions/times.js';
@@ -71,6 +72,6 @@ export async function abreNoticia(id, timeId = '') {
     const r = await api('/futebol/noticia', { ws: '', id });
     m = r && r.materia;
     if (!m) erro = 'Não achei essa notícia agora. Tenta de novo daqui a pouco.';
-  } catch (e) { erro = (e && e.message) || 'Sem internet agora.'; }
+  } catch (e) { erro = mensagemAmigavel(e, 'Sem internet agora.'); }
   if (!a.closed) a.set(html());
 }

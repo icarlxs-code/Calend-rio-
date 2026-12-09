@@ -112,7 +112,7 @@ export function saudaNatal() {
     ? ['Feliz Natal', 'Feliz Natal! 🎄', 'Que a sua agenda fique leve e o coração cheio. Eu sigo aqui lembrando de tudo pra você aproveitar quem ama.', 'Obrigado, Lembra!']
     : ['O Natal tá chegando', 'O Natal tá chegando! 🎁', `Faltam ${faltam()} ${faltam() === 1 ? 'dia' : 'dias'}. Já comprou o presente de quem você ama? Anota aqui que eu te lembro de cada um.`, 'Bora preparar!'];
   const el = document.createElement('div'); el.className = 'natal-oi'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', t[0]);
-  el.innerHTML = `<div class="natal-oi__c"><img src="media/natal/lembra-natal.webp" alt="" width="180" height="180"><h2>${t[1]}</h2><p>${t[2]}</p><button type="button" class="btn btn--primary">${t[3]}</button></div>`;
+  el.innerHTML = `<div class="natal-oi__c"><img src="media/natal/lembra-natal.webp" alt="" width="180" height="180"><h2>${t[1]}</h2><p>${t[2]}</p><button type="button" class="btn btn--primary" data-close>${t[3]}</button></div>`;
   const fecha = () => { el.classList.remove('is-in'); setTimeout(() => el.remove(), 350); };
   el.querySelector('button').onclick = fecha; el.onclick = (e) => { if (e.target === el) fecha(); };
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('is-in'));

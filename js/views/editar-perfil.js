@@ -1,6 +1,7 @@
 /* Editar perfil completo: quem você é, contato, onde mora e time do coração.
    Só vão para o perfil dos amigos: nome, foto, frase, profissão/empresa e o que a pessoa ligar (cidade e idade).
    Telefone, e-mail, nascimento, bairro e time nunca aparecem para ninguém. */
+import { mensagemAmigavel } from '../erro-amigavel.js';
 import { store, saveMyProfile } from '../store.js';
 import { openSheet, sheetHead, toast, avatar } from '../components.js';
 import { icon } from '../icons.js';
@@ -111,7 +112,7 @@ export function openEditProfile(after) {
       if (era !== null && era < 18 && vai !== null && vai >= 18) return falha('birth', 'Para corrigir essa data, fale com o suporte.');
       b.disabled = true;
       try {
-        if (d.id && d.id !== d.idEra && d.idEra) { try { d.idEra = await trocaMeuId(d.id); d.id = d.idEra; } catch (e) { b.disabled = false; return falha('id', e.message || 'Esse ID não deu certo.'); } }
+        if (d.id && d.id !== d.idEra && d.idEra) { try { d.idEra = await trocaMeuId(d.id); d.id = d.idEra; } catch (e) { b.disabled = false; return falha('id', mensagemAmigavel(e, 'Esse ID não deu certo.')); } }
         const mudouTel = d.phone.replace(/\D/g, '') !== String(p.phone || '').replace(/\D/g, '');
         await saveMyProfile({ name, nickname: nick, bio: lim(d.bio, 80), birth: d.birth, pronoun: d.pronoun, phone: d.phone, ...(mudouTel && p.phoneVerified ? { phoneVerified: false } : {}), role: lim(d.role, 40), workplace: lim(d.workplace, 60), cidade: lim(d.cidade, 60), uf: d.uf, bairro: lim(d.bairro, 60), teamId: d.teamId, teamOther: lim(d.teamOther, 40), teamAvisos: !!(d.teamId && d.teamAvisos), teamCamps: d.teamId ? d.teamCamps || [] : [], mostra: { cidade: !menor() && d.vCidade, idade: !menor() && d.vIdade } });
         sincTime().catch(() => {}); import('../friends.js').then((f) => f.publishCard()).catch(() => {});

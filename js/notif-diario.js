@@ -1,5 +1,6 @@
 /* "Ver o que o servidor enviou": o diário de entrega dos últimos 3 dias (só tipo e resultado, nunca o texto).
    Mostra se os avisos estão saindo, sendo segurados (limite, tipo desligado) ou se a Apple/Google recusou. */
+import { mensagemAmigavel } from './erro-amigavel.js';
 import { api, permission, deviceRegistered, register } from './avisos.js';
 import { openSheet, sheetHead, toast } from './components.js';
 import { esc } from './utils.js';
@@ -7,7 +8,7 @@ const NOME = { morning: 'Bom dia', night: 'Boa noite', water: 'Água', lunch: 'A
 const hora = (t) => new Date(t).toLocaleString('pt-BR', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 export async function abreDiario() {
   let d;
-  try { d = await api('/notif/diario', {}); } catch (e) { return toast(e.message || 'Não consegui ver agora.'); }
+  try { d = await api('/notif/diario', {}); } catch (e) { return toast(mensagemAmigavel(e, 'Não consegui ver agora.')); }
   const L = (d.diario || []).slice().reverse(), hoje = new Date().toDateString();
   const deHoje = L.filter((x) => new Date(x.at).toDateString() === hoje), ok = deHoje.filter((x) => /^[1-9]/.test(x.r)).length;
   // o estado DESTE celular vem primeiro: sem permissão ou sem cadastro, nada chega aqui, por melhor que o servidor esteja

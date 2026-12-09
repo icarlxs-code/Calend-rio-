@@ -96,7 +96,7 @@ export function renderToday() {
             ${mo}<span class="wday__l">${WD_SHORT[d.getDay()]}</span>
             <span class="wday__n">${d.getDate()}</span>
             <span class="wday__dots">${companyDots(de, 3)}${!de.length ? '<i class="none"></i>' : ''}</span>
-            ${pending ? `<span class="sr">${pending} pendentes</span>` : ''}
+            ${pending ? `<span class="sr">${pending} ${pending === 1 ? 'pendente' : 'pendentes'}</span>` : ''}
           </button>`;
         }).join('')}
       </div>

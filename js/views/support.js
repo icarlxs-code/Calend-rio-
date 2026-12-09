@@ -1,6 +1,7 @@
 /* Suporte: chat da pessoa com o dono do app (mensagens guardadas no servidor de avisos).
    A pessoa escreve → o dono recebe notificação → resposta automática "respondemos em até 24h".
    O dono responde pelo Painel do dono → a pessoa recebe notificação e vê aqui. */
+import { mensagemAmigavel } from '../erro-amigavel.js';
 import { store } from '../store.js';
 import { openSheet, sheetHead, toast, confirmDialog } from '../components.js';
 import { icon } from '../icons.js';
@@ -73,16 +74,16 @@ export async function openSupportInbox() {
           const r = await api('/support/inbox', { id: b.dataset.open });
           cur = b.dataset.open; thread = r.thread || []; who = { name: r.name, email: r.email, closedAt: r.closedAt, guest: /^g[0-9a-f]{16}$/.test(b.dataset.open) }; x.set(html());
           const l = x.el.querySelector('[data-list]'); if (l) l.scrollTop = l.scrollHeight;
-        } catch (e) { b.disabled = false; b.classList.remove('is-loading'); toast('Não consegui abrir a conversa: ' + (e.message || 'sem internet'), { ms: 4000 }); }
+        } catch (e) { b.disabled = false; b.classList.remove('is-loading'); toast('Não consegui abrir a conversa: ' + (mensagemAmigavel(e, 'sem internet')), { ms: 4000 }); }
       }));
       const back = x.el.querySelector('[data-back]');
       if (back) back.onclick = async () => { cur = null; const r = await api('/support/inbox').catch(() => ({})); inbox = r.inbox || inbox; x.set(html()); };
       const res = x.el.querySelector('[data-resolve]'), reo = x.el.querySelector('[data-reopen]');
       if (res) res.onclick = async () => {
         if (!(await confirmDialog({ title: `Encerrar o atendimento de ${(who.name || 'cliente').split(' ')[0]}?`, text: 'Fica marcado como resolvido e a pessoa recebe um aviso. Se ela escrever de novo, o atendimento reabre sozinho.', ok: 'Marcar como resolvido' }))) return;
-        try { const r = await api('/support/close', { id: cur }); thread = r.thread || thread; who.closedAt = r.closedAt; x.set(html()); toast('Atendimento resolvido ✓'); } catch (e) { toast(e.message || 'Não consegui agora.'); }
+        try { const r = await api('/support/close', { id: cur }); thread = r.thread || thread; who.closedAt = r.closedAt; x.set(html()); toast('Atendimento resolvido ✓'); } catch (e) { toast(mensagemAmigavel(e, 'Não consegui agora.')); }
       };
-      if (reo) reo.onclick = async () => { try { const r = await api('/support/close', { id: cur, reopen: true }); who.closedAt = r.closedAt; x.set(html()); toast('Atendimento reaberto'); } catch (e) { toast(e.message || 'Não consegui agora.'); } };
+      if (reo) reo.onclick = async () => { try { const r = await api('/support/close', { id: cur, reopen: true }); who.closedAt = r.closedAt; x.set(html()); toast('Atendimento reaberto'); } catch (e) { toast(mensagemAmigavel(e, 'Não consegui agora.')); } };
       if (cur) wire(x, async (text) => { const r = await api('/support/reply', { id: cur, text }); thread = r.thread || thread; x.set(html()); toast('Resposta enviada ✓'); });
     },
   });

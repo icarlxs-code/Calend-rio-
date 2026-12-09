@@ -1,3 +1,4 @@
+import { mensagemAmigavel } from './erro-amigavel.js';
 import { intencaoDaAgenda, gestoDeConclusao, movimentoDaAgenda, animaCompromisso, interrompeCena } from './motion/compromisso.js';
 import { porId } from './repertorio.js';
 /* Lembra, o companheiro (Sininho). Ele é parte da plataforma, não só uma frase na tela:
@@ -571,7 +572,7 @@ async function responde(q) {
     if (ac.length) acoes = [{ label: 'Abrir no assistente', go: () => import('./views/assistant.js').then((m) => m.openAssistant(q)) }, { label: 'Agora não' }];
     conversaMasc = [...conversaMasc, { role: 'user', text: q }, { role: 'assistant', text: texto }].slice(-12);
   } catch (e) {
-    texto = (e && e.message) || 'Não consegui responder agora. Tenta de novo daqui a pouco?';
+    texto = mensagemAmigavel(e, 'Não consegui responder agora. Tenta de novo daqui a pouco?');
     acoes = [{ label: 'Abrir o assistente', go: () => import('./views/assistant.js').then((m) => m.openAssistant(q)) }, { label: 'Ok' }];
   }
   texto = texto.replace(/\*\*/g, '').replace(/<acoes>[\s\S]*?<\/acoes>/g, '').trim().slice(0, 420);

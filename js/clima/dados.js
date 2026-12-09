@@ -2,6 +2,7 @@
    - Tudo fica NO APARELHO e separado por conta (a chave leva o id da pessoa): duas contas no mesmo celular não se misturam.
    - A localização é arredondada (~1 km) antes de guardar e de enviar; o servidor não guarda nada.
    - Sem permissão, nada trava: dá para escolher a cidade ou deixar o cartão de lado. */
+import { mensagemAmigavel } from '../erro-amigavel.js';
 import { store } from '../store.js';
 import { api } from '../avisos.js';
 
@@ -66,7 +67,7 @@ export async function atualiza({ forca = false } = {}) {
       const novo = { ...r, em: Date.now(), lugar: { lat: l.lat, lon: l.lon } };
       grava('dados', novo); ultimoErro = null; avisa();
       return novo;
-    } catch (e) { ultimoErro = e.code === 'sem-rede' ? 'Sem internet: mostrando a última previsão.' : e.message || 'A previsão não respondeu agora.'; avisa(); return c || null; } finally { voo = null; }
+    } catch (e) { ultimoErro = e.code === 'sem-rede' ? 'Sem internet: mostrando a última previsão.' : mensagemAmigavel(e, 'A previsão não respondeu agora.'); avisa(); return c || null; } finally { voo = null; }
   })();
   return voo;
 }

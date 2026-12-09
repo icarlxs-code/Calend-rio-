@@ -1,6 +1,7 @@
 /* Amizades: convite por link → a pessoa recebe o PEDIDO na conta dela e aceita (ou recusa).
    Amigos veem o perfil uns dos outros: foto, nível, XP e emblemas. Quem é Vitalício aparece com a
    moldura lendária. Dá para remover a amizade a qualquer momento. */
+import { mensagemAmigavel } from './erro-amigavel.js';
 import { store } from './store.js';
 import { api, server } from './avisos.js';
 import { openSheet, sheetHead, toast, confirmDialog } from './components.js';
@@ -100,7 +101,7 @@ function requestSheet(c, onDone, premio = 0) {
     onMount: (a) => {
       const go = async (ok) => {
         try { await call('/friends/answer', { from: c.uid, ok }); a.close(); toast(ok ? `Agora você e ${c.name.split(' ')[0]} são amigos 🤝` : 'Pedido recusado'); onDone && onDone(); }
-        catch (e) { toast(e.message || 'Não consegui agora.'); }
+        catch (e) { toast(mensagemAmigavel(e, 'Não consegui agora.')); }
       };
       a.el.querySelector('[data-yes]').onclick = () => go(true);
       a.el.querySelector('[data-no]').onclick = () => go(false);
@@ -123,7 +124,7 @@ export async function processFriendLink(tries = 0) {
     if (r.self) return toast('Esse é o seu próprio convite: mande para um amigo 😉', { ms: 4000 });
     if (r.already) return toast(`Você e ${r.from.name.split(' ')[0]} já são amigos`);
     requestSheet(r.from, null, r.premio);
-  } catch (e) { toast(e.message || 'Não consegui abrir o convite de amizade.', { ms: 5000 }); }
+  } catch (e) { toast(mensagemAmigavel(e, 'Não consegui abrir o convite de amizade.'), { ms: 5000 }); }
 }
 
 /* ---------- perfil de um amigo ---------- */
@@ -240,9 +241,9 @@ export function openFriends() {
     x.el.querySelectorAll('[data-aba]').forEach((b) => (b.onclick = () => { aba = b.dataset.aba; x.set(html()); if (aba === 'descobrir') carregaSug(x); }));
     x.el.querySelectorAll('[data-wa]').forEach((b) => (b.onclick = async () => {
       const w = window.open('', '_blank'); // abre já no toque (o navegador bloqueia janela aberta depois de esperar)
-      try { const url = await conviteLink(); const t = encodeURIComponent(`${textoConvite()} ${url}`); if (w) w.location = `https://wa.me/?text=${t}`; else location.href = `https://wa.me/?text=${t}`; } catch (e) { if (w) w.close(); toast(e.message || 'Não consegui criar o convite.'); }
+      try { const url = await conviteLink(); const t = encodeURIComponent(`${textoConvite()} ${url}`); if (w) w.location = `https://wa.me/?text=${t}`; else location.href = `https://wa.me/?text=${t}`; } catch (e) { if (w) w.close(); toast(mensagemAmigavel(e, 'Não consegui criar o convite.')); }
     }));
-    x.el.querySelectorAll('[data-copy]').forEach((b) => (b.onclick = async () => { try { const url = await conviteLink(); await navigator.clipboard.writeText(`${textoConvite()} ${url}`); toast('Link copiado! Cole no WhatsApp ou no direct 📋'); } catch (e) { toast(e.message || 'Não consegui copiar.'); } }));
+    x.el.querySelectorAll('[data-copy]').forEach((b) => (b.onclick = async () => { try { const url = await conviteLink(); await navigator.clipboard.writeText(`${textoConvite()} ${url}`); toast('Link copiado! Cole no WhatsApp ou no direct 📋'); } catch (e) { toast(mensagemAmigavel(e, 'Não consegui copiar.')); } }));
     const bu = x.el.querySelector('[data-busca]'); if (bu) bu.oninput = () => { busca = bu.value; const q = busca.trim().toLowerCase(); x.el.querySelectorAll('.fxrow[data-fr]').forEach((r) => { r.hidden = !!q && !r.textContent.toLowerCase().includes(q); }); };
     const vi = x.el.querySelector('[data-visitas]'); if (vi) vi.onclick = () => St.openVisitors();
     if (St) St.bindStrip(x.el, () => { if (!x.closed) x.set(html()); });
@@ -264,7 +265,7 @@ export function openFriends() {
     x.el.querySelectorAll('[data-add]').forEach((b) => (b.onclick = async () => {
       const u = b.dataset.add; b.disabled = true;
       try { const r = await call('/friends/request', { uid: u }); for (const L of [sug, perto || []]) { const c = L.find((y) => y.uid === u); if (c) c.rel = r.rel; } toast(r.rel === 'amigo' ? 'Agora vocês são amigos! 🤝' : 'Pedido enviado 👋'); if (r.rel === 'amigo') load(x); else x.set(html()); }
-      catch (e) { toast(e.message || 'Não consegui agora.'); b.disabled = false; }
+      catch (e) { toast(mensagemAmigavel(e, 'Não consegui agora.')); b.disabled = false; }
     }));
     x.el.querySelectorAll('[data-dis]').forEach((b) => (b.onclick = () => { const u = b.dataset.dis; sug = sug.filter((y) => y.uid !== u); if (perto) perto = perto.filter((y) => y.uid !== u); gravaCache('fsug', sug); x.set(html()); call('/friends/dismiss', { uid: u }).catch(() => {}); }));
     // tocar no rostinho com anel abre o story na hora (como no Instagram); no resto da linha, o perfil
@@ -289,10 +290,10 @@ export function openFriends() {
       prefGrava('lembra.perto.at', String(Date.now()));
       perto = r.rows || []; pertoErr = ''; if (pediu) aba = 'descobrir'; if (!x.closed) x.set(html());
       if (pediu) toast(perto.length ? `${perto.length} ${perto.length === 1 ? 'pessoa' : 'pessoas'} perto de você 📍` : 'Pronto! Quem estiver perto aparece aqui 📍');
-    } catch (e) { perto = []; pertoErr = e.message || 'Não consegui ver quem está perto agora.'; if (!x.closed) x.set(html()); if (pediu) toast(pertoErr); }
+    } catch (e) { perto = []; pertoErr = mensagemAmigavel(e, 'Não consegui ver quem está perto agora.'); if (!x.closed) x.set(html()); if (pediu) toast(pertoErr); }
   };
   const load = async (a) => {
-    try { data = await call('/friends/list'); gravaCache('friends', data); err = ''; } catch (e) { err = e.message || 'Não consegui carregar agora.'; }
+    try { data = await call('/friends/list'); gravaCache('friends', data); err = ''; } catch (e) { err = mensagemAmigavel(e, 'Não consegui carregar agora.'); }
     if (data?.premios?.length) { const Gm = G || (await import('./game.js')); G = Gm; const got = Gm.socialXp(data.premios); if (got) import('./mascote.js').then((M) => M.react('pedido', { nome: '' })).catch(() => {}); }
     if (!a.closed) a.set(html());
   };
@@ -343,7 +344,7 @@ export function openShareChoice() {
       x.el.querySelector('[data-amigo]').onclick = async (ev) => {
         ev.currentTarget.disabled = true;
         try { const { token } = await call('/friends/link'); a.close(); await send('Convite de amizade · Lembra', `${me.name || 'Eu'} quer ser seu amigo no Lembra 🤝 Toque para aceitar:`, comUtm(`${site()}#/amigo/${token}`, 'convite')); }
-        catch (e) { toast(e.message || 'Não consegui criar o convite.'); ev.currentTarget.disabled = false; }
+        catch (e) { toast(mensagemAmigavel(e, 'Não consegui criar o convite.')); ev.currentTarget.disabled = false; }
       };
       x.el.querySelector('[data-app]').onclick = async () => { a.close(); await send('Lembra', 'Conhece o Lembra? A agenda que lembra de tudo por você 🔔', comUtm(`${site()}conheca/`, 'convite')); };
     },
@@ -429,17 +430,17 @@ export async function openPublicProfile(uid, prev = {}, onRemoved) {
         <button class="frow" data-bq>${icon('flag', 18)}<span class="frow__id"><b>Denunciar ou bloquear</b></span></button></div></div>`,
         onMount: (y) => {
           const px = y.el.querySelector('[data-proximo]');
-          if (px) px.onclick = async () => { try { const r = await call('/friends/close', { uid, on: !d.close }); d.close = r.close; toast(r.close ? `⭐ ${c.name.split(' ')[0]} está nos seus amigos próximos` : 'Tirado dos amigos próximos'); y.close(); if (!a.closed) a.set(html()); onRemoved && onRemoved(); } catch (e) { toast(e.message || 'Não consegui agora.'); } };
+          if (px) px.onclick = async () => { try { const r = await call('/friends/close', { uid, on: !d.close }); d.close = r.close; toast(r.close ? `⭐ ${c.name.split(' ')[0]} está nos seus amigos próximos` : 'Tirado dos amigos próximos'); y.close(); if (!a.closed) a.set(html()); onRemoved && onRemoved(); } catch (e) { toast(mensagemAmigavel(e, 'Não consegui agora.')); } };
           const rm = y.el.querySelector('[data-rm]');
-          if (rm) rm.onclick = async () => { if (!(await confirmDialog({ title: `Remover ${c.name.split(' ')[0]} dos amigos?`, text: 'Vocês deixam de ver o perfil e os stories um do outro.', ok: 'Remover', danger: true }))) return; try { await call('/friends/remove', { uid }); toast('Amizade removida'); y.close(); a.close(); onRemoved && onRemoved(); } catch (e) { toast(e.message || 'Não consegui agora.'); } };
+          if (rm) rm.onclick = async () => { if (!(await confirmDialog({ title: `Remover ${c.name.split(' ')[0]} dos amigos?`, text: 'Vocês deixam de ver o perfil e os stories um do outro.', ok: 'Remover', danger: true }))) return; try { await call('/friends/remove', { uid }); toast('Amizade removida'); y.close(); a.close(); onRemoved && onRemoved(); } catch (e) { toast(mensagemAmigavel(e, 'Não consegui agora.')); } };
           y.el.querySelector('[data-bq]').onclick = () => { y.close(); import('./stories.js').then((S) => S.denunciaOuBloqueia({ uid, name: c.name }, null, () => { a.close(); onRemoved && onRemoved(); })); };
         } });
       return m;
     };
     const pe = x.el.querySelector('[data-pedir]');
-    if (pe) pe.onclick = async () => { busy = true; x.set(html()); try { const r = await call('/friends/request', { uid }); d.rel = r.rel; toast(r.rel === 'amigo' ? 'Agora vocês são amigos! 🤝' : 'Pedido de amizade enviado 👋'); import('./mascote.js').then((M) => M.react('pedido', { nome: d.card.name })).catch(() => {}); } catch (e) { err = e.message || 'Não consegui enviar agora.'; } busy = false; if (!x.closed) x.set(html()); };
+    if (pe) pe.onclick = async () => { busy = true; x.set(html()); try { const r = await call('/friends/request', { uid }); d.rel = r.rel; toast(r.rel === 'amigo' ? 'Agora vocês são amigos! 🤝' : 'Pedido de amizade enviado 👋'); import('./mascote.js').then((M) => M.react('pedido', { nome: d.card.name })).catch(() => {}); } catch (e) { err = mensagemAmigavel(e, 'Não consegui enviar agora.'); } busy = false; if (!x.closed) x.set(html()); };
     const ac = x.el.querySelector('[data-aceitar]');
-    if (ac) ac.onclick = async () => { busy = true; x.set(html()); try { await call('/friends/answer', { from: uid, ok: true }); d.rel = 'amigo'; toast('Agora vocês são amigos! 🤝'); } catch (e) { err = e.message || 'Não consegui agora.'; } busy = false; if (!x.closed) x.set(html()); };
+    if (ac) ac.onclick = async () => { busy = true; x.set(html()); try { await call('/friends/answer', { from: uid, ok: true }); d.rel = 'amigo'; toast('Agora vocês são amigos! 🤝'); } catch (e) { err = mensagemAmigavel(e, 'Não consegui agora.'); } busy = false; if (!x.closed) x.set(html()); };
   } });
   try {
     d = await call('/friends/public', { uid });
@@ -448,7 +449,7 @@ export async function openPublicProfile(uid, prev = {}, onRemoved) {
       // o que vocês já fizeram e têm marcado juntos (cinema, aniversário, jogo…)
       import('./juntos.js').then(async (J) => { const r = await J.juntosCom(uid); juntos = J.blocoJuntos(r, (d.card?.name || prev.name || 'ele').split(' ')[0]); if (!a.closed) a.set(html()); }).catch(() => {});
     }
-  } catch (e) { err = e.message || 'Não consegui abrir o perfil.'; }
+  } catch (e) { err = mensagemAmigavel(e, 'Não consegui abrir o perfil.'); }
   if (!a.closed) a.set(html());
   return a;
 }

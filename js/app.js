@@ -1,3 +1,4 @@
+import { mensagemAmigavel } from './erro-amigavel.js';
 import { ocasiao } from './ocasioes.js';
 function atualizaTemaDoDia() {
   document.documentElement.dataset.ocasiao = ocasiao().tema;
@@ -19,6 +20,8 @@ import { personal, startPersonal, occurrences } from './personal.js';
 import { CONFIG } from '../config.js';
 import { store, initLocal, initCloud, saveMyProfile, LS_DATA } from './store.js';
 import { renderPreso, presoAte } from './ui-trava.js';
+import * as rola from './rolagem.js';
+import { telaComErro } from './estado.js';
 import * as cofre from './cofre.js';
 import { CHAVE_LOCAL as LS_PESSOAL } from './personal.js';
 import { ui, saveUi } from './ui.js';
@@ -158,7 +161,10 @@ function syncWork() {
   applySpaceMeta(ui.space === 'personal');
   return true;
 }
-const htmlDaAba = (personalMode) => (personalMode ? renderPersonalSpace() : ui.tab === 'mes' ? renderMonth() : ui.tab === 'empresas' ? renderCompanies() : ui.tab === 'ajustes' ? renderSettings() : renderToday());
+const htmlDaAba = (personalMode) => {
+  // uma tela que quebrou nunca vira tela branca: aparece o aviso com "Tentar de novo" (o erro vai para o registro)
+  try { return personalMode ? renderPersonalSpace() : ui.tab === 'mes' ? renderMonth() : ui.tab === 'empresas' ? renderCompanies() : ui.tab === 'ajustes' ? renderSettings() : renderToday(); } catch (e) { return telaComErro(e); }
+};
 function poeComeco(view, personalMode) {
   if (!(personalMode ? (ui.ptab || 'p-hoje') === 'p-hoje' : ui.tab === 'hoje') || !window.__comeco) return;
   const C = window.__comeco, h = C.cartaoPrimeiro() || window.__retro?.cartaoRetro() || C.cartaoCheckup() || C.cartaoEnquete(); if (!h) return;
@@ -346,10 +352,12 @@ function rerenderAll() {
 const rolagem = {};
 const chaveRolagem = () => (ui.space === 'personal' ? `p:${ui.ptab || 'p-hoje'}` : `w:${ui.tab}`);
 export function trocaAba(muda, voltando = false) {
-  const de = chaveRolagem(); rolagem[de] = window.scrollY;
+  // guarda o pixel E o item que estava no topo (a volta recoloca o item no lugar, mesmo se a tela crescer ao carregar)
+  const de = chaveRolagem(); rolagem[de] = rola.guarda();
   muda();
-  const para = chaveRolagem(), y = para === de || voltando === 'topo' ? 0 : rolagem[para] || 0;
-  window.scrollTo(0, y); if (y) requestAnimationFrame(() => window.scrollTo(0, y));
+  const para = chaveRolagem();
+  if (para === de || voltando === 'topo') { rola.cancela(); window.scrollTo(0, 0); return; }
+  rola.restaura(rolagem[para] || { y: 0 });
 }
 /* botão voltar do Android (padrão das abas de baixo): de qualquer aba volta ao Hoje; no Hoje devolve false (sair) */
 export function voltaAba() {
@@ -368,6 +376,9 @@ function setTab(tab, from) {
 
 /* ---------- ações (delegação de cliques) ---------- */
 const actions = {
+  // tela que não abriu direito (estado de erro): redesenha ou volta para o início
+  'tela-de-novo': () => { const v = document.getElementById('view'); if (v) v.__sig = ''; render(); },
+  'tela-hoje': () => { if (ui.space === 'personal') ui.ptab = 'p-hoje'; else ui.tab = 'hoje'; saveUi(); const v = document.getElementById('view'); if (v) v.__sig = ''; render(); window.scrollTo(0, 0); },
   retro: () => window.__retro?.abreRetro(),
   'retro-nao': () => window.__retro?.naoQuero(),
   prim: (b) => window.__comeco?.criaPrimeiro(b.dataset.id),
@@ -419,7 +430,7 @@ const actions = {
       <button class="btn btn--primary btn--block" data-ok>Entendi</button>
       <button class="btn btn--ghost btn--block" data-esconde>Não mostrar mais a faixa</button></div>`,
     onMount: (x) => { x.el.querySelector('[data-ok]').onclick = () => x.close(); x.el.querySelector('[data-esconde]').onclick = () => { try { localStorage.setItem('lembra.gratisbar', '1'); } catch { /* ok */ } x.close(); render(); }; } }),
-  'billing-portal': () => openPortal().catch((e) => toast(e.message || 'Não consegui abrir agora')),
+  'billing-portal': () => openPortal().catch((e) => toast(mensagemAmigavel(e, 'Não consegui abrir agora'))),
   guide: async () => (await import('./views/guide.js')).openGuide(),
   ficha: async () => (await import('./views/ficha.js')).editFicha(),
   share: () => openShare(),
@@ -1405,8 +1416,8 @@ function cloudError(err) {
     <h2>Não consegui conectar</h2>
     <p>Verifique a internet e tente de novo.</p>
     <button class="btn btn--primary" data-retry>Tentar de novo</button>
-    <small class="muted">Detalhe: ${esc(String(err && (err.code || err.message) || err))}</small>
   </div>`;
+  try { console.error('conexão', err); } catch { /* ok */ } // o detalhe técnico vai só para o registro, nunca para a tela
   window.PautaIntro?.ready();
   root.querySelector('[data-retry]').onclick = () => location.reload();
 }

@@ -5,6 +5,7 @@
    Cada mensagem fica só nos dois aparelhos. */
 import { icon } from './icons.js';
 import { openSheet, toast } from './components.js';
+import { mensagemAmigavel } from './erro-amigavel.js';
 import { sininho, alive, setMood, act } from './sininho.js';
 import * as elo from './elo.js';
 import * as som from './freesignal-som.js';
@@ -75,7 +76,7 @@ export function abrePerto() {
       await elo.fecha(pc, som.detexto(r.bytes));
       await elo.esperaAbrir(canal, 15000);
       conectado();
-    } catch (e) { passo(''); toast(`Não deu: ${e.message}`, { ms: 6000 }); }
+    } catch (e) { passo(''); toast(mensagemAmigavel(e, 'Não deu para conectar agora. Tente de novo.'), { ms: 6000 }); }
   }
   /* quem escuta: ouve o convite, responde pelo som e espera o canal abrir */
   async function ouvir() {
@@ -91,7 +92,7 @@ export function abrePerto() {
       canal = await Promise.race([o.canal, new Promise((_, no) => setTimeout(() => no(new Error('não veio')), 20000))]);
       await elo.esperaAbrir(canal, 15000);
       conectado();
-    } catch (e) { passo(''); toast(`Não deu: ${e.message}`, { ms: 6000 }); }
+    } catch (e) { passo(''); toast(mensagemAmigavel(e, 'Não deu para conectar agora. Tente de novo.'), { ms: 6000 }); }
   }
   function liga() {
     alive();

@@ -13,6 +13,7 @@ import { TYPES, BEST_TIMES_TABLE, isMarketing, WORK, crew } from '../constants.j
 import { esc, todayKey, addDays, isStandalone } from '../utils.js';
 import { icon } from '../icons.js';
 import { avatar, toast, confirmDialog, chooseDialog } from '../components.js';
+import { mensagemAmigavel } from '../erro-amigavel.js';
 import { downloadICS } from '../ics.js';
 import { routine } from '../planner.js';
 import { THEMES, themePref } from '../theme.js';
@@ -310,7 +311,7 @@ export const settingsActions = {
     try {
       r = await push.sendTest();
     } catch (e) {
-      return toast(`Falhou: ${e.message}`, { ms: 8000 });
+      return toast(mensagemAmigavel(e, 'O aviso de teste não saiu. Tente de novo em instantes.'), { ms: 8000 });
     }
     if (r.kind === 'not-registered') return toast('Este celular ainda não está cadastrado. Toque em "Ativar" acima.', { ms: 7000 });
     if (r.kind === 'local') return toast(window.__LEMBRA_NATIVO ? 'Toca em 3 segundos com o sininho. Bloqueie a tela para ver.' : 'Notificação local mostrada (servidor não configurado)', { ms: 6000 });

@@ -3,6 +3,7 @@
    - Primeira vez: convite com explicação (localização aproximada, só no aparelho) — ou escolher a cidade.
    - Negou: nada trava; dá para escolher a cidade. "Agora não" some por 7 dias.
    - Atualiza ao abrir, ao voltar para o app e a cada 30 min com a tela aberta; "atualizar" manual. */
+import { mensagemAmigavel } from '../erro-amigavel.js';
 import { esc, todayKey, addDays } from '../utils.js';
 import { icon } from '../icons.js';
 import { store } from '../store.js';
@@ -212,7 +213,7 @@ export async function pedeGps(C) {
   const ok = st === 'granted' || await C.confirmDialog({ title: 'Usar sua localização?', text: 'O Lembra usa só a sua cidade, para mostrar o tempo e avisar de chuva antes dos compromissos. A posição é arredondada (cerca de 1 km), fica neste aparelho e não aparece para ninguém. Você pode desligar quando quiser.', ok: 'Continuar', cancel: 'Escolher cidade' });
   if (!ok) return escolheCidade(C);
   C.toast('Procurando sua cidade…', { ms: 2000 });
-  try { await D.usaGps(); } catch (e) { C.toast(e.message || 'Não consegui a localização agora.', { ms: 4200 }); if (e.code === 'negado' || e.code === 'sem-gps') escolheCidade(C); }
+  try { await D.usaGps(); } catch (e) { C.toast(mensagemAmigavel(e, 'Não consegui a localização agora.'), { ms: 4200 }); if (e.code === 'negado' || e.code === 'sem-gps') escolheCidade(C); }
 }
 export async function escolheCidade(C) {
   C = C || await import('../components.js');

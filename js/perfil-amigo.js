@@ -3,6 +3,7 @@
    - "Faz 12 dias que vocês não conversam…" + um toque para mandar "Oi", "Bom dia"…;
    - Emoções: um carinho que só a pessoa recebe (nunca é público). Quem desligou aparece como desligado.
    O servidor confere tudo (amizade, bloqueio, desligado, repetição); aqui só mostramos e mandamos. */
+import { mensagemAmigavel } from './erro-amigavel.js';
 import { esc } from './utils.js';
 import { icon } from './icons.js';
 import { store } from './store.js';
@@ -71,7 +72,7 @@ export function ligaPerfil(raiz, uid, c, d, repinta) {
       d.fala = Date.now(); d.enviouAgora = true; repinta();
       const C = await import('./components.js');
       C.toast(`Enviado para ${nome} ✓`, { action: 'Abrir conversa', onAction: () => import('./privado.js').then((m) => m.openConversa(uid, c)), ms: 4200 });
-    } catch (e) { b.disabled = false; (await import('./components.js')).toast(e.message || 'Não consegui enviar agora.'); }
+    } catch (e) { b.disabled = false; (await import('./components.js')).toast(mensagemAmigavel(e, 'Não consegui enviar agora.')); }
   }));
   raiz.querySelectorAll('[data-emo]').forEach((b) => (b.onclick = async () => {
     const k = b.dataset.emo, E = EMOCOES[k], C = await import('./components.js');
@@ -87,8 +88,8 @@ export function ligaPerfil(raiz, uid, c, d, repinta) {
       setTimeout(repinta, 650);
     } catch (e) {
       b.classList.remove('is-indo');
-      if (e.off || /não está recebendo/.test(e.message || '')) { d.emocoes = false; repinta(); }
-      C.toast(e.message || 'Não consegui mandar agora.');
+      if (e.off || /não está recebendo/.test(mensagemAmigavel(e, ''))) { d.emocoes = false; repinta(); }
+      C.toast(mensagemAmigavel(e, 'Não consegui mandar agora.'));
     }
   }));
   const ir = raiz.querySelector('[data-ir-emo]');
@@ -111,7 +112,7 @@ export async function abreEmocoes() {
     x.el.querySelectorAll('[data-resp]').forEach((b) => (b.onclick = () => { const q = r.lista.find((y) => y.quem.uid === b.dataset.resp)?.quem; import('./privado.js').then((m) => m.openConversa(b.dataset.resp, q)); }));
     const sw = x.el.querySelector('[data-emo-on]'); if (sw) sw.onchange = () => configEmocoes(sw.checked).then((on) => { r.on = on; x.set(html()); }).catch(() => { sw.checked = !sw.checked; C.toast('Sem internet agora.'); });
   } });
-  try { r = await call('/friends/emocoes', { marcar: true }); } catch (e) { erro = e.message || 'Não consegui abrir agora.'; }
+  try { r = await call('/friends/emocoes', { marcar: true }); } catch (e) { erro = mensagemAmigavel(e, 'Não consegui abrir agora.'); }
   if (!s.closed) s.set(html());
   return s;
 }

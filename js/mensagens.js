@@ -1,6 +1,7 @@
 /* Lista de conversas: arrastar para os lados (fixar, silenciar, arquivar, trancar), segurar abre o menu,
    e a busca acha conversa, amigo ou qualquer pessoa por nome, telefone, e-mail ou ID.
    A busca nunca é redesenhada enquanto a pessoa digita (no iPhone isso fechava o teclado). */
+import { mensagemAmigavel } from './erro-amigavel.js';
 import { store } from './store.js';
 import { openSheet, sheetHead, toast, confirmDialog } from './components.js';
 import { icon } from './icons.js';
@@ -21,7 +22,7 @@ const ARQ = (t) => `<svg class="ic" width="${t}" height="${t}" viewBox="0 0 24 2
 export async function muda(uid, campo, on, nome = '') {
   const T = { fix: ['Conversa fixada', 'Conversa solta'], arq: ['Conversa arquivada', 'Conversa de volta à lista'], tra: ['Conversa trancada', 'Conversa destrancada'], mudo: ['Conversa silenciada', 'Avisos ligados'] }[campo];
   if (campo === 'tra' && !(await tranca(on ? 'Trancar conversa' : 'Destrancar conversa'))) return false;
-  try { await organiza(uid, campo, on); vib(10); toast(`${nome ? `${nome}: ` : ''}${T[on ? 0 : 1].toLowerCase()}`.replace(/^./, (x) => x.toUpperCase())); return true; } catch (e) { toast(e.message || 'Não consegui agora.'); return false; }
+  try { await organiza(uid, campo, on); vib(10); toast(`${nome ? `${nome}: ` : ''}${T[on ? 0 : 1].toLowerCase()}`.replace(/^./, (x) => x.toUpperCase())); return true; } catch (e) { toast(mensagemAmigavel(e, 'Não consegui agora.')); return false; }
 }
 
 export async function openMensagens({ modo = '' } = {}) {
@@ -82,7 +83,7 @@ export async function openMensagens({ modo = '' } = {}) {
     onMount: (x) => x.el.querySelectorAll('[data-o]').forEach((b) => (b.onclick = async () => {
       s.close(); const o = b.dataset.o;
       if (o === 'perfil') return (await import('./friends.js')).openPublicProfile(uid, c);
-      if (o === 'limpa') { if (!(await confirmDialog({ title: 'Limpar a conversa?', text: 'As mensagens somem só para você.', ok: 'Limpar', danger: true }))) return; try { await call('/friends/msg-clear', { com: uid }); await atualiza(true); } catch (e) { toast(e.message); } return refaz(); }
+      if (o === 'limpa') { if (!(await confirmDialog({ title: 'Limpar a conversa?', text: 'As mensagens somem só para você.', ok: 'Limpar', danger: true }))) return; try { await call('/friends/msg-clear', { com: uid }); await atualiza(true); } catch (e) { toast(mensagemAmigavel(e, 'Não consegui agora. Tente de novo.')); } return refaz(); }
       faz(uid, o);
     })) });
   };

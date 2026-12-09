@@ -1,15 +1,15 @@
 {
-  "version": "2.92.0",
-  "build": "grar2wlg",
+  "version": "2.92.1",
+  "build": "kufnij5h",
   "date": "2026-12-09",
   "min": "2.58.5",
-  "title": "App do Android com cara (e velocidade) de app",
+  "title": "App do Android mais liso e sem tela em branco",
   "notes": [
-    "O app do Android abre direto na tela Hoje, sem vídeo e sem tela de carregamento: a sua agenda aparece na hora e a nuvem sincroniza por trás.",
-    "Tela de ponta a ponta, modo escuro seguindo o celular desde a abertura e ícone temático do Android 13 ou mais novo.",
-    "Botão voltar como em qualquer app: fecha o que está aberto, volta para o Hoje e pede um segundo toque para sair.",
-    "Sites abrem numa aba por cima do app; WhatsApp, telefone, e-mail e mapas abrem o app certo.",
-    "Puxar para atualizar, abas que lembram onde você parou e tamanho de letra do celular respeitado sem quebrar a tela."
+    "Voltar para uma aba agora te leva exatamente para onde você parou, mesmo quando a tela ainda está carregando (antes podia voltar um pouco fora do lugar).",
+    "Listas compridas (agenda, chat do assistente e finanças) rolam mais lisas: o celular só desenha o que está perto da tela.",
+    "Se alguma tela não abrir direito, aparece um aviso com \"Tentar de novo\" em vez de uma tela em branco.",
+    "Mensagens de erro sempre em português simples, sem termos técnicos.",
+    "Botão voltar do Android: fecha o cartão de Natal, volta um passo nas perguntas e nunca fica sem resposta."
   ],
-  "builtAt": "2026-12-09T23:09:47.278Z"
+  "builtAt": "2026-12-09T23:45:04.187Z"
 }

@@ -399,7 +399,9 @@ if (typeof document !== 'undefined') document.addEventListener('pointerdown', (e
 
 /* ---------- um laço de animação só, para todos os bonecos (máx. 60 fps) ----------
    Para sozinho quando nenhum boneco precisa de quadro (todos parados, fora da tela ou app em segundo plano). */
-let rafId = 0, lastLoop = 0;
+let rafId = 0, lastLoop = 0, rolandoAte = 0;
+// enquanto a pessoa rola a tela, os bonecos em repouso esperam: o quadro inteiro fica para a rolagem (60 fps lisos)
+if (typeof addEventListener !== 'undefined') addEventListener('scroll', () => { rolandoAte = performance.now() + 160; }, { passive: true, capture: true });
 const precisa = (r) => !r.dead && !r.manual && !r.sleeping && r.visible;
 function loop(now) {
   rafId = 0;
@@ -412,6 +414,7 @@ function loop(now) {
       if (!r.el.isConnected) return r.stop();
       if (!precisa(r)) return;
       if (viaja) { r.last = now; return; }
+      if (now < rolandoAte && !r.dr && !r.talk && !r.voz && !r.q.length) { r.last = now; return; }
       // em repouso (respirando, piscando, segurando a pose) desenha a 30 quadros por segundo: o olho não nota e a bateria agradece.
       // Arrastando, falando, tonto ou no meio de um gesto: 60 (bem liso).
       if (!r.dr && !r.talk && !r.voz && !r.tonto && !r.q.length && now - (r.lastDraw || 0) < 1000 / 30 - 2) return;
