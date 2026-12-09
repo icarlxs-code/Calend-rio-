@@ -550,6 +550,7 @@ const actions = {
   'notify-enable': () => settingsActions.notifyEnable(),
   'vip-card': () => import('./vip.js').then((v) => v.openVipReveal({ cardOnly: true })),
   'notify-test': () => settingsActions.notifyTest(),
+  'alarme-exato': () => import('./nativo.js').then(async (N) => { if ((await N.alarmeExato(false)) === 'granted') return toast('Já está liberado: os lembretes tocam no minuto certo.'); toast('Ligue "Alarmes e lembretes" para o Lembra e volte.', { ms: 6000 }); await N.alarmeExato(true); }),
   'notif-diario': () => import('./notif-diario.js').then((m) => m.abreDiario()),
   'coach-test': () => settingsActions.coachTest(),
   'onboarding-again': () => settingsActions.onboardingAgain(),
@@ -1903,7 +1904,8 @@ window.addEventListener('hashchange', () => {
   if (/^#\/(c|v)\//.test(location.hash)) location.reload();
 });
 
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+import('./nativo.js').then((N) => N.iniciar()).catch(() => {});
+if ('serviceWorker' in navigator && location.protocol !== 'file:' && !window.__LEMBRA_NATIVO) {
   // updateViaCache 'none': o celular sempre busca o service worker novo (nunca fica preso num antigo)
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update().catch(() => {})).catch(() => {});
 }

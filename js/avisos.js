@@ -3,6 +3,7 @@
 import { store } from './store.js';
 import { isStandalone } from './utils.js';
 import { CONFIG } from '../config.js';
+import * as N from './nativo.js';
 // teste local (emulador) do fim do período grátis: o servidor de teste trata como 1º/1/2027
 const fimTeste = () => { try { return localStorage.getItem('cal.emulator') === '1' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && localStorage.getItem('lembra.teste.fimGratis') === '1'; } catch { return false; } };
 
@@ -17,10 +18,10 @@ export const server = () => {
   return (CONFIG.pushServer || '').replace(/\/+$/, '');
 };
 export const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-export const permission = () => ('Notification' in window ? Notification.permission : 'unsupported');
+export const pushSupported = () => N.ehNativo() || 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+export const permission = () => (N.ehNativo() ? N.permissao() : 'Notification' in window ? Notification.permission : 'unsupported');
 /* No iPhone, o Safari comum não pode pedir notificações: só o app instalado */
-export const needsInstall = () => isIOS() && !isStandalone();
+export const needsInstall = () => !N.ehNativo() && isIOS() && !isStandalone();
 
 export const getPrefs = () => {
   try {
@@ -79,6 +80,7 @@ export function beacon(path, body = {}) {
 
 /* Estado para a tela */
 export async function status() {
+  if (N.ehNativo()) { const p = await N.lePermissao(); return { state: p === 'granted' ? 'on' : p === 'denied' ? 'denied' : 'ask' }; }
   if (needsInstall()) return { state: 'install' };
   if (!pushSupported()) return { state: 'unsupported' };
   const perm = permission();
@@ -90,6 +92,12 @@ export async function status() {
 
 /* Pede a permissão (precisa vir de um toque do usuário) e cadastra o aparelho */
 export async function enable() {
+  if (N.ehNativo()) {
+    const p = await N.pedePermissao();
+    if (p !== 'granted') return { ok: false, reason: 'denied' };
+    (await import('./notifier.js')).syncSchedule();
+    return { ok: true, local: true };
+  }
   if (needsInstall()) return { ok: false, reason: 'install' };
   if (!pushSupported()) return { ok: false, reason: 'unsupported' };
   const perm = await Notification.requestPermission();
@@ -100,6 +108,7 @@ export async function enable() {
 
 /* Cadastra (ou atualiza) este aparelho no servidor */
 export async function register() {
+  if (N.ehNativo()) return { ok: N.permissao() === 'granted', local: true }; // no app os avisos são agendados no próprio celular
   if (store.mode !== 'cloud' || !server() || permission() !== 'granted' || !store.me) return { ok: false, reason: 'not-ready' };
   let key;
   try {
@@ -129,6 +138,7 @@ export async function register() {
 
 /* Saiu da conta: este celular para de receber os avisos dela (no servidor e no próprio aparelho) */
 export async function unregisterDevice() {
+  if (N.ehNativo()) { await N.cancelaTodos(); try { localStorage.removeItem(LS_DEVICE); } catch { /* ok */ } return; }
   try {
     const reg = await navigator.serviceWorker?.ready;
     const sub = reg && (await reg.pushManager.getSubscription());
@@ -145,6 +155,7 @@ export async function setPrefs(prefs) {
 
 /* Pede ao servidor uma notificação de teste para este aparelho */
 export async function sendTest({ primeiro = false } = {}) {
+  if (N.ehNativo()) return N.testeAgora();
   if (store.mode === 'cloud' && server()) {
     if (!localStorage.getItem(LS_DEVICE)) return { kind: 'not-registered' };
     const r = await api('/test', { primeiro });
@@ -163,7 +174,7 @@ export async function teamDevices() {
   return r && r.counts ? r.counts : null;
 }
 
-export const deviceRegistered = () => !!localStorage.getItem(LS_DEVICE);
+export const deviceRegistered = () => (N.ehNativo() ? N.permissao() === 'granted' : !!localStorage.getItem(LS_DEVICE));
 
 /* Número no ícone do app = tarefas pendentes de hoje */
 export function updateBadge(count) {

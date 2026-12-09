@@ -2,11 +2,28 @@
   "appId": "br.com.meulembra.app",
   "appName": "Lembra",
   "webDir": "www",
-  "bundledWebRuntime": false,
-  "ios": { "contentInset": "always", "limitsNavigationsToAppBoundDomains": true },
-  "android": { "allowMixedContent": false },
+  "server": {
+    "androidScheme": "https",
+    "hostname": "app.meulembra.com.br"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#FFF6EE"
+  },
   "plugins": {
-    "SplashScreen": { "launchShowDuration": 0, "backgroundColor": "#FFFFFF" },
-    "PushNotifications": { "presentationOptions": ["badge", "sound", "alert"] }
+    "SplashScreen": {
+      "launchShowDuration": 2500,
+      "launchAutoHide": true,
+      "backgroundColor": "#FFF6EE",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_INSIDE",
+      "splashFullScreen": false,
+      "splashImmersive": false
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_lembra",
+      "iconColor": "#FF6A1A",
+      "sound": "sininho.ogg"
+    }
   }
 }

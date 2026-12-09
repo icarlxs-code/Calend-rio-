@@ -15,9 +15,11 @@ import { perguntas, conselhoEvolucao, lerTexto, INCOMODA } from './ciclo-convers
 import { estado as estadoSaude } from './saude/dados.js';
 import { quadro } from './saude/quadro.js';
 import { momento } from './momento.js';
+import { semCiclo } from './nativo.js';
 
 const LS = 'lembra.ciclo.on';
 export function cicloLigado() {
+  if (semCiclo()) return false; // app da Play: o Meu ciclo só volta com a declaração de app de saúde
   try { const v = localStorage.getItem(`${LS}.${store.user?.uid || 'x'}`); if (v !== null) return v === '1'; } catch { /* ok */ }
   // o dono da plataforma vê o ciclo na própria conta, para acompanhar como está funcionando
   if (CONFIG.adminEmail && (store.user?.email || '').toLowerCase() === CONFIG.adminEmail.toLowerCase()) return true;
@@ -190,6 +192,7 @@ const SINT_IC = { colica: 'bolt', humor: 'brain', cabeca: 'pulse', seios: 'heart
 const FASES = { 'menstruação': ['#E91E63', 'droplet'], folicular: ['#F18D53', 'sprout'], 'período fértil': ['#1E88E5', 'sparkle'], 'ovulação (pico fértil)': ['#1565C0', 'star'], 'lútea': ['#F57C00', 'moon'] };
 
 export function openCiclo() {
+  if (semCiclo()) return;
   try { const pa = previsao(); if (pa.atraso >= 3) setTimeout(() => momento('ciclo-atrasada', { umaVezPorDia: true, titulo: `Sua menstruação está ${pa.atraso} dias atrasada` }), 700); } catch { /* sem dados */ }
   let mes = todayKey().slice(0, 7);
   const html = () => {
@@ -397,6 +400,7 @@ const MT_ROT = {
 };
 const MT_GRUPO = { 'Sem hormônio': ['leaf', '#12A150'], 'Anticoncepcional': ['shield', '#7A5AF8'], 'Pílula': ['pill', '#F08C00'], 'Injeção': ['syringe', '#0E8C8A'], 'Longa duração': ['clock', '#7A5AF8'], 'Outros': ['repeat', '#1E88E5'], 'Definitivo': ['lock', '#636366'], 'Fases da vida': ['heart', '#D6336C'] };
 export function abreMetodo(depois) {
+  if (semCiclo()) return;
   const cfg = metodoCfg(), grupos = [...new Set(METODOS.map((m) => m.grupo))];
   let sel = cfg.id;
   const campos = () => {

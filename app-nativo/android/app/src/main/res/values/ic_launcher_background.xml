@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- fundo creme do ícone (nunca laranja) -->
+    <color name="ic_launcher_background">#FFF6EE</color>
+    <color name="lembra_creme">#FFF6EE</color>
+    <color name="lembra_laranja">#FF6A1A</color>
+</resources>

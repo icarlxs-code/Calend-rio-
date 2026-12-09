@@ -17,6 +17,7 @@ const release = JSON.parse(readFileSync(resolve(root, 'release.json'), 'utf8'));
 if (!/^\d+\.\d+\.\d+$/.test(release.version || '')) throw new Error('release.json: "version" precisa ser no formato 2.0.0');
 
 const result = await build({
+  absWorkingDir: root, // caminhos do metafile sempre relativos à raiz (o build pode rodar de app-nativo/)
   entryPoints: [resolve(root, 'js/app.js')],
   bundle: true,
   splitting: true,

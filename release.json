@@ -1,11 +1,10 @@
 {
-  "version": "2.86.0",
+  "version": "2.87.0",
   "date": "2026-12-09",
   "min": "2.58.5",
-  "title": "Abertura rápida e WhatsApp organizado",
+  "title": "Pronto para virar app de verdade na Play",
   "notes": [
-    "A abertura toca na hora, mesmo com internet fraca, e o app só aparece quando está pronto.",
-    "Nada mais aparece por cima da abertura.",
-    "Agendar pelo WhatsApp ficou simples: cole a mensagem, toque no dia e no horário, e envie."
+    "O Lembra agora pode ser instalado como app de verdade: abre sem internet e os lembretes tocam com o sininho, mesmo com o app fechado.",
+    "No site, nada muda."
   ]
 }

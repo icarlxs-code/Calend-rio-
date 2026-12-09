@@ -183,7 +183,12 @@ function notifySection() {
   const device = !!localStorage.getItem('pauta.device');
   const prefs = push.getPrefs();
   let state, text, btn = '';
-  if (install) {
+  const nativo = !!window.__LEMBRA_NATIVO;
+  if (nativo && perm === 'granted') {
+    state = 'ok'; text = 'Ativadas. Os lembretes ficam guardados neste celular e tocam com o app fechado, mesmo sem internet.';
+  } else if (nativo && perm === 'denied') {
+    state = 'warn'; text = 'Bloqueadas. Para ligar: segure o ícone do Lembra → Informações do app → Notificações.';
+  } else if (install) {
     state = 'warn'; text = 'No iPhone, as notificações só funcionam com o app instalado na Tela de Início.'; btn = `<button class="btn btn--primary btn--sm" data-action="install-guide">Como instalar</button>`;
   } else if (perm === 'unsupported') {
     state = 'warn'; text = 'Este navegador não aceita notificações.';
@@ -212,7 +217,7 @@ function notifySection() {
       <label class="list__row"><span><b>Resumo do dia</b><small>às 8h (hoje) e às 20h (amanhã)</small></span><input type="checkbox" class="switch" name="daily" ${prefs.daily ? 'checked' : ''}></label>
     </form>
     ${cloud ? `<div class="list" data-devices><div class="list__row"><span><small>Conferindo celulares cadastrados…</small></span></div></div>` : ''}
-    ${perm === 'granted' ? `<button class="btn btn--soft btn--block" data-action="notify-test">${icon('bell', 16)} Enviar notificação de teste</button>` : ''}<button class="btn btn--ghost btn--block" data-action="notif-diario">${icon('list', 16)} Ver o que o servidor enviou</button>
+    ${perm === 'granted' ? `<button class="btn btn--soft btn--block" data-action="notify-test">${icon('bell', 16)} Enviar notificação de teste</button>` : ''}${nativo && perm === 'granted' ? `<button class="btn btn--ghost btn--block" data-action="alarme-exato">${icon('clock', 16)} Tocar no minuto exato</button>` : ''}${nativo ? '' : `<button class="btn btn--ghost btn--block" data-action="notif-diario">${icon('list', 16)} Ver o que o servidor enviou</button>`}
     ${usagePlaceholder() ? `<h3 class="block__sub">Uso de hoje (grátis)</h3>${usagePlaceholder()}` : ''}
     ${perm === 'granted' && cloud ? `<button class="btn btn--soft btn--block" data-action="coach-test">✨ Receber uma dica agora</button>` : ''}
     ${!isStandalone() ? `<button class="btn btn--soft btn--block" data-action="install-guide">${icon('phone', 16)} Instalar na tela inicial</button>` : ''}
@@ -289,7 +294,7 @@ export const settingsActions = {
     const r = await push.enable().catch((e) => ({ ok: false, reason: 'error', message: e.message }));
     if (r.ok) toast(r.local ? 'Ativado (com o app aberto)' : 'Notificações ativadas');
     else if (r.reason === 'install') toast('Instale o app na Tela de Início primeiro');
-    else if (r.reason === 'denied') toast('Bloqueado: libere em Ajustes do iPhone → Notificações');
+    else if (r.reason === 'denied') toast(window.__LEMBRA_NATIVO ? 'Bloqueado: segure o ícone → Informações do app → Notificações' : 'Bloqueado: libere em Ajustes do iPhone → Notificações');
     else if (r.reason === 'server') toast('Servidor de notificações ainda não publicado');
     else toast(`Não foi possível ativar${r.message ? ': ' + r.message : ''}`, { ms: 8000 });
     store.emit();
@@ -308,7 +313,8 @@ export const settingsActions = {
       return toast(`Falhou: ${e.message}`, { ms: 8000 });
     }
     if (r.kind === 'not-registered') return toast('Este celular ainda não está cadastrado. Toque em "Ativar" acima.', { ms: 7000 });
-    if (r.kind === 'local') return toast('Notificação local mostrada (servidor não configurado)');
+    if (r.kind === 'local') return toast(window.__LEMBRA_NATIVO ? 'Toca em 3 segundos com o sininho. Bloqueie a tela para ver.' : 'Notificação local mostrada (servidor não configurado)', { ms: 6000 });
+    if (r.kind === 'denied') return toast('Notificações bloqueadas neste celular.');
     if (r.sent > 0) return toast('Enviada! Deve chegar em alguns segundos. Bloqueie a tela para ver.', { ms: 7000 });
     if (!r.devices) return toast('O servidor não tem este celular cadastrado. Toque em "Ativar" de novo.', { ms: 7000 });
     toast(`A Apple não aceitou o envio (${(r.statuses || []).join(', ') || 'sem resposta'}). Toque em "Ativar" de novo.`, { ms: 9000 });

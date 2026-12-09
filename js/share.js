@@ -1,4 +1,5 @@
 /* Link do cliente: cada empresa vê SOMENTE o próprio cronograma */
+import { CONFIG } from '../config.js';
 import { todayKey, addDays, comUtm } from './utils.js';
 
 const PAST_DAYS = 30;
@@ -102,6 +103,7 @@ export async function decodeSnapshot(str) {
   };
 }
 
-export const appBaseUrl = () => location.href.split('#')[0].split('?')[0];
+// no app nativo a origem é interna (app.meulembra.com.br): o link para outras pessoas sai sempre do site oficial
+export const appBaseUrl = () => (window.__LEMBRA_NATIVO && CONFIG.siteUrl ? CONFIG.siteUrl.replace(/\/?$/, '/') : location.href.split('#')[0].split('?')[0]);
 export const liveLink = (token) => comUtm(`${appBaseUrl()}#/c/${token}`, 'convite');
 export const snapshotLink = (encoded) => comUtm(`${appBaseUrl()}#/v/${encoded}`, 'convite');

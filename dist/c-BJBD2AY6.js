@@ -1,1 +1,0 @@
-var r=Object.defineProperty;var p=(o,a)=>{for(var e in a)r(o,e,{get:a[e],enumerable:!0})};var i=["A abertura toca na hora, mesmo com internet fraca, e o app s\xF3 aparece quando est\xE1 pronto.","Nada mais aparece por cima da abertura.","Agendar pelo WhatsApp ficou simples: cole a mensagem, toque no dia e no hor\xE1rio, e envie."];export{p as a,i as b};

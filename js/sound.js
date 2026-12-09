@@ -33,6 +33,7 @@ export function chime(space) {
 }
 /* concluiu algo: um "tic" curto e alegre */
 export function pop(big = false) {
+  if (window.__LEMBRA_NATIVO) import('./nativo.js').then((N) => N.vibra(big ? 'sucesso' : 'leve')).catch(() => {});
   const a = audio();
   if (!a) return;
   const t = a.currentTime + 0.01;

@@ -9,6 +9,7 @@ import { brand } from './brand.js';
 import { esc } from './utils.js';
 import { vipBanner } from './vip.js';
 import { fundadoresAbertos } from './limite.js';
+import { semCompras } from './nativo.js';
 
 const LS_DEV = 'lembra.device', LS_LAST = 'lembra.plan';
 export function deviceId() {
@@ -36,6 +37,7 @@ export const fimGratisTeste = () => { try { return localStorage.getItem('cal.emu
 export const emLancamento = (now = Date.now()) => now < FREE_UNTIL && !fimGratisTeste();
 export const limitado = () => !!(store.solo && store.mode === 'cloud' && !emLancamento() && store.billing?.livre && !store.billing?.active);
 export function hasAccess() {
+  if (semCompras()) return true; // app da Play: tudo liberado no lançamento, sem tela de pagamento
   if (!store.solo || store.mode !== 'cloud') return true;
   if (emLancamento()) return true;
   const b = store.billing;
@@ -83,6 +85,7 @@ export const fmtLeft = (ms) => {
 
 /* Faixa do teste grátis (vai no topo das telas) */
 export function trialBanner() {
+  if (semCompras()) return '';
   const b = store.billing;
   if (b && b.plan === 'lifetime' && b.vip) return vipBanner();
   // anual pago no Pix: faltando 10 dias ou menos, lembra de renovar (o Pix não renova sozinho)
@@ -149,6 +152,7 @@ const COMPARE = [
 /* plano com tudo (Profissional): teste, vitalício, cortesia, equipe e quem assina o Profissional */
 export const hasPro = () => { const b = store.billing || {}; return !store.solo || emLancamento() || ['team', 'trial', 'lifetime', 'comp', 'shared'].includes(b.plan) || (b.plan === 'monthly' && b.tier !== 'essencial'); };
 export function openPlans({ blocking = false } = {}) {
+  if (semCompras()) { import('./components.js').then((c) => c.toast('Durante o lançamento está tudo liberado no app')); return; }
   document.querySelector('.paywall')?.remove();
   const b = store.billing || {};
   const canTrial = b.plan === 'none';
@@ -388,6 +392,7 @@ export async function confirmPayment({ quiet = false, manual = false } = {}) {
 
 /* Abre o portal da Stripe (cancelar assinatura, trocar cartão) */
 export async function openPortal() {
+  if (semCompras()) return;
   const r = await api('/billing/portal', { returnUrl: location.href });
   if (r.url) location.href = r.url;
 }

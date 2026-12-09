@@ -153,7 +153,7 @@ export function resizeImage(file, size = 160) {
 }
 
 export const isStandalone = () =>
-  window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  !!window.__LEMBRA_NATIVO || window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
 /* links de convite/compartilhamento com a origem marcada (o app lê utm_* no 1º acesso e o painel mostra de onde vieram os cadastros).
    Os parâmetros vão ANTES do # (as rotas do app ficam no #). medium: 'convite' ou 'story'. */

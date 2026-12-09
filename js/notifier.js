@@ -6,6 +6,7 @@ import { semNome, avisoRemedio, tituloSeguro } from '../functions/remedio.js';
 import { piadaFixa } from './humor.js';
 import { folga } from './habito.js';
 import { store } from './store.js';
+import * as N from './nativo.js';
 import { semAvisoEv } from './limite.js';
 import { cobrancaParceiro, metaConjunta, avisoMeta, podeTocar, msgToque } from './dupla.js';
 import { teamScores } from './views/teamboard.js';
@@ -120,9 +121,9 @@ export function onActivity(a) {
 export const personaOf = (member) => store.state.settings.find((x) => x.id === `persona-${member}`) || null;
 
 /* ---------- lista de lembretes para o servidor ---------- */
-export function buildSchedule(now = Date.now()) {
+export function buildSchedule(now = Date.now(), dias = 4) {
   const items = [];
-  const from = addDays(todayKey(), -1), to = addDays(todayKey(), 4);
+  const from = addDays(todayKey(), -1), to = addDays(todayKey(), dias);
   const mudosEv = semAvisoEv(store.state.events, todayKey(), !!limitado()); // plano grátis 2027: o que passa do limite não avisa
   const evs = store.eventsBetween(from, to).filter((e) => e.time && e.status !== 'feito' && !mudosEv.has(e.id)).map(semNome);
   const pendingOn = (member, date) => store.eventsOn(date, { person: member }).filter((e) => e.status !== 'feito').length;
@@ -134,7 +135,7 @@ export function buildSchedule(now = Date.now()) {
     allOffsets.forEach((offset) => {
       if (offset < 0 && ev.status !== 'pendente') return;
       const at = at0 - offset * 60e3;
-      if (at < now - 10 * 60e3 || at > now + 4 * 86400e3) return;
+      if (at < now - 10 * 60e3 || at > now + dias * 86400e3) return;
       const rem = ev.title === 'Seu remédio', msg = rem ? avisoRemedio(offset > 0 ? (offset >= 60 ? 'm60' : offset >= 30 ? 'm30' : 'm20') : 'm0') : reminderMessage(ev, offset, coName(ev.companyId));
       if (rem && offset > 0 && ![20, 30, 60].includes(offset)) msg.title = '💊 Remédio mais tarde';
       // com 60 minutos ou menos, o texto ganha a voz do Lembra (o título continua dizendo o essencial)
@@ -154,7 +155,7 @@ export function buildSchedule(now = Date.now()) {
         // a primeira cobrança é sempre leve; o tom escolhido na ficha vale das próximas em diante
         if (ev.title === 'Seu remédio') Object.assign(r, avisoRemedio('after'));
         else if (k === 0) { const p = piadaFixa(ev.title, 't', `${ev.id}|${ev.date}`); if (p) r.body = `${ev.title ? ev.title + '. ' : ''}${p}`; }
-        if (r.at < now - 10 * 60e3 || r.at > now + 4 * 86400e3) return;
+        if (r.at < now - 10 * 60e3 || r.at > now + dias * 86400e3) return;
         items.push({
           id: `l_${ev.id}_${r.late}_${ev.date}${ev.time.replace(':', '')}_${member}`,
           at: r.at, member, title: r.title, body: r.body, tag: `late-${ev.id}`, url: `./#/e/${ev.id}`, kind: 'reminders', badge: pendingOn(member, ev.date),
@@ -223,6 +224,8 @@ export function esperto(items) {
 
 let lastSent = '';
 export const syncSchedule = debounce(async () => {
+  // no app: agenda no próprio celular (funciona sem conta na nuvem e sem internet); janela maior, porque não há servidor reenviando
+  if (N.ehNativo()) N.agendaLocais(buildSchedule(Date.now(), 14).filter((i) => !store.me || !i.member || i.member === store.me)).catch((e) => console.warn('lembretes no celular', e?.message));
   if (!active()) return;
   const items = buildSchedule();
   const sig = JSON.stringify(items.map((i) => [i.id, i.at, i.title, i.body]));
