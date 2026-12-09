@@ -1,13 +1,11 @@
 {
-  "version": "2.82.0",
-  "build": "fe5vnibe",
+  "version": "2.82.1",
+  "build": "po6bm47l",
   "date": "2026-12-08",
   "min": "2.58.5",
-  "title": "Tempo organizado e mascote com lógica",
+  "title": "Mais cenários animados",
   "notes": [
-    "Cenário do tempo igual em qualquer cidade, por faixa de temperatura, chuva e vento",
-    "Troca de cenário suave, sem piscar",
-    "Mascote abre e fecha o guarda-chuva, olha o céu, bebe água e passa protetor"
+    "Mais 10 cenários do tempo animados: garoa, calorão, granizo, arco-íris, lua cheia e mais"
   ],
-  "builtAt": "2026-12-09T00:30:48.368Z"
+  "builtAt": "2026-12-09T00:34:08.013Z"
 }
