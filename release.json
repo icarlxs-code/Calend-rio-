@@ -1,10 +1,12 @@
 {
-  "version": "2.87.1",
+  "version": "2.88.0",
   "date": "2026-12-09",
   "min": "2.58.5",
-  "title": "App da Play: lembretes no minuto certo",
+  "title": "App da Play com jeito de app",
   "notes": [
-    "No app do Android, os lembretes tocam no minuto exato. Se o celular segurar os alarmes, o app mostra como liberar.",
+    "No app do Android: botões \"Feito\" e \"Adiar 10 min\" direto na notificação.",
+    "Compartilhar, salvar arquivos e abrir o WhatsApp usam as telas do próprio celular.",
+    "Barra de status na cor do tema, vibração leve nos toques e aviso certo quando estiver sem internet.",
     "No site, nada muda."
   ]
 }

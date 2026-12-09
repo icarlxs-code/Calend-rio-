@@ -23,6 +23,9 @@ const mH = () => import('@capacitor/haptics');
 const mP = () => import('@capacitor/preferences');
 const mApp = () => import('@capacitor/app');
 const mSplash = () => import('@capacitor/splash-screen');
+const mShare = () => import('@capacitor/share');
+const mFS = () => import('@capacitor/filesystem');
+const mBar = () => import('@capacitor/status-bar');
 const LN = async () => ({ L: (await mLN()).LocalNotifications });
 
 /* ids de texto → inteiro de 32 bits positivo (o Android exige int) */
@@ -62,6 +65,34 @@ const lerAgendados = () => { try { return JSON.parse(localStorage.getItem(LS_AGE
 const gravaAgendados = (l) => { try { localStorage.setItem(LS_AGENDADOS, JSON.stringify(l)); } catch { /* ok */ } };
 let _ultima = '';
 
+const ACOES = 'lembra-lembrete';
+const evDe = (i) => i.ev || (String(i.url || '').match(/#\/e\/([^/?#]+)/) || [])[1] || '';
+async function registraAcoes() {
+  try { const { L } = await LN(); await L.registerActionTypes({ types: [{ id: ACOES, actions: [{ id: 'feito', title: 'Feito ✓' }, { id: 'adiar', title: 'Adiar 10 min' }] }] }); } catch { /* ok */ }
+}
+/* espera a agenda carregar (o app pode ter sido aberto agora pelo botão da notificação) */
+async function achaEvento(id) {
+  const { store } = await import('./store.js');
+  for (let k = 0; k < 40; k++) { const ev = store.event?.(id); if (ev) return { store, ev }; await new Promise((r) => setTimeout(r, 500)); }
+  return { store, ev: null };
+}
+async function acaoNotificacao(a) {
+  const n = a?.notification || {}, ex = n.extra || {}, acao = a?.actionId;
+  if (acao === 'adiar') {
+    const { L } = await LN();
+    await L.schedule({ notifications: [{ id: idNum(`adiado_${n.id}_${Date.now()}`), title: n.title, body: n.body, schedule: { at: new Date(Date.now() + 10 * 60e3), allowWhileIdle: true }, channelId: CANAL, sound: 'sininho.ogg', smallIcon: 'ic_stat_lembra', iconColor: '#FF6A1A', extra: ex, ...(ex.ev ? { actionTypeId: ACOES } : {}) }] });
+    import('./components.js').then((c) => c.toast?.('Combinado: te lembro de novo em 10 minutos.')).catch(() => {});
+    return;
+  }
+  if (acao === 'feito' && ex.ev) {
+    const { store, ev } = await achaEvento(ex.ev);
+    if (ev && ev.status !== 'feito') { await store.upsert('events', { ...ev, status: 'feito' }); vibra('sucesso'); }
+    import('./components.js').then((c) => c.toast?.(ev ? 'Marcado como feito ✓' : 'Não achei esse compromisso.')).catch(() => {});
+    return;
+  }
+  if (ex.url) location.hash = ex.url.replace(/^\.?\/?/, '');
+}
+
 /** itens no formato do buildSchedule(): { id, at, title, body, url? } */
 export async function agendaLocais(itens) {
   if (!ehNativo()) return;
@@ -81,7 +112,8 @@ export async function agendaLocais(itens) {
         id: idNum(i.id), title: i.title || 'Lembra', body: i.body || '',
         schedule: { at: new Date(i.at), allowWhileIdle: true },
         channelId: CANAL, sound: 'sininho.ogg', smallIcon: 'ic_stat_lembra', iconColor: '#FF6A1A',
-        extra: { url: i.url || (i.ev ? `#/e/${i.ev}` : '') },
+        extra: { url: i.url || (i.ev ? `#/e/${i.ev}` : ''), ev: evDe(i) },
+        ...(evDe(i) ? { actionTypeId: ACOES } : {}),
       })),
     });
   }
@@ -159,15 +191,15 @@ export async function iniciar() {
   if (!ehNativo() || _iniciado) return;
   _iniciado = true;
   document.documentElement.classList.add('is-nativo');
+  ponte();
+  barraStatus();
   try { const { SplashScreen } = await mSplash(); SplashScreen.hide({ fadeOutDuration: 250 }); } catch { /* ok */ }
   await lePermissao();
   if (_perm === 'granted') { criaCanal(); setTimeout(() => avisoAlarme().catch(() => {}), 6000); }
   try {
     const { L } = await LN();
-    L.addListener('localNotificationActionPerformed', (a) => {
-      const url = a?.notification?.extra?.url;
-      if (url) location.hash = url.replace(/^\.?\/?/, '');
-    });
+    await registraAcoes();
+    L.addListener('localNotificationActionPerformed', (a) => { acaoNotificacao(a).catch(() => {}); });
   } catch { /* ok */ }
   try {
     const { App: A } = await mApp();
@@ -185,5 +217,65 @@ export async function iniciar() {
       // voltou da tela de alarmes: se liberou, reagenda já como exato
       if ((await alarmeExato(false)) === 'granted') { _ultima = ''; import('./notifier.js').then((n) => n.syncSchedule?.()).catch(() => {}); }
     });
+  } catch { /* ok */ }
+}
+
+/* ---------- o que o navegador faz e o WebView do Android não faz ---------- */
+const base64 = (blob) => new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = erro; r.readAsDataURL(blob); });
+const nomeSeguro = (n, i) => String(n || `arquivo-${i + 1}`).replace(/[^\w.\-() ]+/g, '_').slice(0, 80);
+async function paraCache(arquivos) {
+  const { Filesystem, Directory } = await mFS();
+  const uris = [];
+  for (const [i, f] of arquivos.entries()) {
+    const r = await Filesystem.writeFile({ path: `compartilhar/${Date.now()}-${nomeSeguro(f.name, i)}`, data: await base64(f), directory: Directory.Cache, recursive: true });
+    uris.push(r.uri);
+  }
+  return uris;
+}
+/** compartilha pela tela nativa do Android; cancelar vira AbortError, como no navegador */
+export async function compartilhar(d = {}) {
+  const { Share } = await mShare();
+  try {
+    const files = d.files?.length ? await paraCache([...d.files]) : undefined;
+    await Share.share({ title: d.title, text: d.text, url: d.url, files, dialogTitle: d.title || 'Compartilhar' });
+  } catch (e) {
+    if (/cancel/i.test(String(e?.message || e))) throw new DOMException('Cancelado', 'AbortError');
+    throw e;
+  }
+}
+async function baixar(href, nome) {
+  try { const blob = await (await fetch(href)).blob(); await compartilhar({ files: [new File([blob], nome || 'arquivo', { type: blob.type })], title: nome }); }
+  catch (e) { if (e?.name !== 'AbortError') import('./components.js').then((c) => c.toast?.('Não consegui salvar o arquivo.')).catch(() => {}); }
+}
+const externo = (u) => { try { const x = new URL(u, location.href); return !/^https?:$/.test(x.protocol) || x.host !== location.host; } catch { return false; } };
+function ponte() {
+  try {
+    Object.defineProperty(navigator, 'share', { configurable: true, value: compartilhar });
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
+  } catch { /* ok */ }
+  // <a download> com blob/data: o WebView ignora; vira "salvar/compartilhar" pela tela do Android
+  const clique = HTMLAnchorElement.prototype.click;
+  const trata = (a) => { const h = a.getAttribute('href') || ''; if (a.hasAttribute('download') && /^(blob|data):/.test(h)) { baixar(h, a.getAttribute('download')); return true; } return false; };
+  HTMLAnchorElement.prototype.click = function () { if (!trata(this)) clique.call(this); };
+  document.addEventListener('click', (e) => { const a = e.target?.closest?.('a[download]'); if (a && trata(a)) e.preventDefault(); }, true);
+  // links de fora (WhatsApp, Instagram, música...) abrem no app certo ou no navegador do celular
+  const abre = window.open;
+  window.open = function (u, ...r) { if (u && externo(u)) { location.href = new URL(u, location.href).href; return null; } return abre.call(window, u, ...r); };
+  // toque com vibração leve nos botões principais
+  let ult = 0;
+  document.addEventListener('click', (e) => { const b = e.target?.closest?.('.btn, .tabbar__btn, [role="tab"], .fab, [data-done], .chk'); if (b && Date.now() - ult > 80) { ult = Date.now(); vibra('leve'); } }, true);
+}
+/* barra de status do Android com a cor do tema (claro/escuro) */
+async function barraStatus() {
+  try {
+    const { StatusBar, Style } = await mBar();
+    const pinta = () => {
+      const t = document.documentElement.dataset.theme;
+      const escuro = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+      StatusBar.setStyle({ style: escuro ? Style.Dark : Style.Light }).catch(() => {});
+    };
+    pinta();
+    new MutationObserver(pinta).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', pinta);
   } catch { /* ok */ }
 }

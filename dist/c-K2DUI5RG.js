@@ -1,0 +1,1 @@
+import{a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q}from"./c-JQZ7QF66.js";import"./c-QM7IXKRJ.js";export{h as agendaLocais,k as alarmeExato,l as avisoAlarme,i as cancelaTodos,q as compartilhar,a as ehNativo,n as guarda,d as idNum,p as iniciar,o as le,f as lePermissao,g as pedePermissao,e as permissao,c as semCiclo,b as semCompras,j as testeAgora,m as vibra};

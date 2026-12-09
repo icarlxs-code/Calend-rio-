@@ -1,1 +1,0 @@
-import{a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p}from"./c-IVYZBDQF.js";import"./c-IV6RDSAT.js";export{h as agendaLocais,k as alarmeExato,l as avisoAlarme,i as cancelaTodos,a as ehNativo,n as guarda,d as idNum,p as iniciar,o as le,f as lePermissao,g as pedePermissao,e as permissao,c as semCiclo,b as semCompras,j as testeAgora,m as vibra};

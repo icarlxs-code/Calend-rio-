@@ -38,6 +38,9 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- "Perto de você" e clima: localização só com o app aberto -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- Alarmes exatos: app de agenda e lembretes. No Android 13+ (API 33) o USE_EXACT_ALARM já vem liberado;
          o SCHEDULE_EXACT_ALARM (do plugin de notificações) fica só para o Android 12 e anteriores, como pede a Play -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />

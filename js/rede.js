@@ -15,7 +15,9 @@ export function confere() {
   return (conferindo ||= (async () => {
     if (navigator.onLine === false) { muda(true); return false; }
     const c = new AbortController(), x = setTimeout(() => c.abort(), 5000);
-    try { const r = await fetch(`version.json?ping=${Date.now()}`, { cache: 'no-store', signal: c.signal }); muda(!r.ok); return r.ok; } catch { muda(true); return false; } finally { clearTimeout(x); }
+    try { // no app nativo o version.json vem de dentro do aparelho: confere a internet no site de verdade
+      if (window.__LEMBRA_NATIVO) { await fetch(`https://meulembra.com.br/version.json?ping=${Date.now()}`, { cache: 'no-store', mode: 'no-cors', signal: c.signal }); muda(false); return true; }
+      const r = await fetch(`version.json?ping=${Date.now()}`, { cache: 'no-store', signal: c.signal }); muda(!r.ok); return r.ok; } catch { muda(true); return false; } finally { clearTimeout(x); }
   })().finally(() => { conferindo = null; }));
 }
 export function ligaRede() {
