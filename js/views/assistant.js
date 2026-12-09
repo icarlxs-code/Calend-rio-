@@ -316,6 +316,16 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
           chat.push({ role: 'assistant', text: u ? (u.ajuste || u.feitoOk ? 'Desfeito: voltou como estava ✓' : u.actResult || 'Desfeito. Nada ficou guardado.') : 'Não tem nada pra desfazer agora.' }); saveChat(); redrawChat(a); return;
         }
         if (x0 && x0.intencao === 'qual') { chat.push({ role: 'user', text: q }, { role: 'assistant', text: `O que você quer ${/^desmarc/.test(x0.verbo) ? 'desmarcar' : /^cancel/.test(x0.verbo) ? 'cancelar' : 'tirar'}?` }); saveChat(); redrawChat(a); return; }
+        // cérebro local: entende pedidos (com erros de digitação, sinônimos, vários de uma vez) sem IA
+        try {
+          const C = await import('../cerebro.js');
+          const r = C.planeja(q, { hoje: todayKey(), agora: nowMin(), amigos: [] });
+          if (C.vale(r) && r.acoes?.length && !r.ajustes?.length) {
+            chat.push({ role: 'user', text: q }, { role: 'assistant', text: r.texto || 'Posso fazer assim:', actions: r.acoes, actStatus: 'pending' });
+            for (const w of r.avisos || []) chat.push({ role: 'assistant', text: w });
+            saveChat(); redrawChat(a); return;
+          }
+        } catch (e) { /* segue o fluxo normal */ }
         // o chat sincronizado com a conta: ajustes ("tema escuro", "me chama de Ju", "desliga a água"…), humor
         // ("tô triste") e perguntas sobre a agenda, os remédios, o cinema e os ritmos — tudo no aparelho, sem IA
         try {
