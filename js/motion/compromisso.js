@@ -24,7 +24,7 @@ const atividades = [
 export function intencaoDaAgenda(titulo, serio) {
   const texto = String(titulo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   if (serio || /\b(nao|cancel\w*|adiar|lesao|consulta)\b/.test(texto)) return 'discreta';
-  if (/\b(remarc\w*|reagend\w*)\b/.test(texto)) return 'remarcada';
+  if (/\b(remar[cq]\w*|reagend\w*)\b/.test(texto)) return 'remarcada';
   if (/\b(buscar|levar|acompanhar|assistir|ver o jogo|comprar|vender|reuniao|jogo na tv|na televisao)\b/.test(texto)) return 'discreta';
   return 'atividade';
 }
