@@ -47,7 +47,7 @@ export async function pedePermissao() {
   try {
     const { L } = await LN();
     _perm = traduz((await L.requestPermissions()).display);
-    if (_perm === 'granted') await criaCanal();
+    if (_perm === 'granted') { await criaCanal(); setTimeout(() => avisoAlarme({ forcar: true }).catch(() => {}), 1500); }
   } catch { /* ok */ }
   return _perm;
 }
@@ -115,6 +115,30 @@ export async function alarmeExato(abrir = false) {
   } catch { return 'granted'; }
 }
 
+/* Reserva: se o Android negou os alarmes exatos, os lembretes podem atrasar alguns minutos.
+   Mostra um aviso (no máximo 1 vez a cada 3 dias) com um botão que abre a tela "Alarmes e lembretes". */
+const LS_AVISO_ALARME = 'lembra.nativo.avisoAlarme';
+let _avisoAberto = false;
+export async function avisoAlarme({ forcar = false } = {}) {
+  if (!ehNativo() || _avisoAberto) return;
+  if ((await lePermissao()) !== 'granted') return;
+  if ((await alarmeExato(false)) === 'granted') return;
+  try { if (!forcar && Date.now() - Number(localStorage.getItem(LS_AVISO_ALARME) || 0) < 3 * 86400e3) return; localStorage.setItem(LS_AVISO_ALARME, String(Date.now())); } catch { /* ok */ }
+  const { openSheet } = await import('./components.js');
+  _avisoAberto = true;
+  const sh = openSheet({
+    className: 'sheet--alarme',
+    onClose: () => { _avisoAberto = false; },
+    html: `<div style="padding:8px 4px 4px;text-align:center">
+      <div style="font-size:40px;line-height:1">⏰</div>
+      <h2 style="margin:10px 0 6px;font-size:20px">Lembretes no minuto certo</h2>
+      <p style="margin:0 0 16px;opacity:.8">O Android está segurando os alarmes do Lembra, e os avisos podem chegar alguns minutos atrasados. Libere em <b>Alarmes e lembretes</b> e volte para o app.</p>
+      <button class="btn btn--primary btn--block" data-liberar>Liberar agora</button>
+      <button class="btn btn--ghost btn--block" data-close>Agora não</button></div>`,
+  });
+  sh.el.querySelector('[data-liberar]')?.addEventListener('click', async () => { sh.close(); await alarmeExato(true); });
+}
+
 /* ---------- vibração ---------- */
 export async function vibra(tipo = 'leve') {
   if (!ehNativo()) return;
@@ -137,7 +161,7 @@ export async function iniciar() {
   document.documentElement.classList.add('is-nativo');
   try { const { SplashScreen } = await mSplash(); SplashScreen.hide({ fadeOutDuration: 250 }); } catch { /* ok */ }
   await lePermissao();
-  if (_perm === 'granted') criaCanal();
+  if (_perm === 'granted') { criaCanal(); setTimeout(() => avisoAlarme().catch(() => {}), 6000); }
   try {
     const { L } = await LN();
     L.addListener('localNotificationActionPerformed', (a) => {
@@ -156,6 +180,10 @@ export async function iniciar() {
       A.minimizeApp();
     });
     // voltou para o app: refaz a lista de lembretes (o dia pode ter virado)
-    A.addListener('resume', () => { import('./notifier.js').then((n) => n.syncSchedule?.()).catch(() => {}); });
+    A.addListener('resume', async () => {
+      import('./notifier.js').then((n) => n.syncSchedule?.()).catch(() => {});
+      // voltou da tela de alarmes: se liberou, reagenda já como exato
+      if ((await alarmeExato(false)) === 'granted') { _ultima = ''; import('./notifier.js').then((n) => n.syncSchedule?.()).catch(() => {}); }
+    });
   } catch { /* ok */ }
 }

@@ -1,12 +1,12 @@
 {
-  "version": "2.87.0",
-  "build": "wcrzmfpa",
+  "version": "2.87.1",
+  "build": "kl3kqtfq",
   "date": "2026-12-09",
   "min": "2.58.5",
-  "title": "Pronto para virar app de verdade na Play",
+  "title": "App da Play: lembretes no minuto certo",
   "notes": [
-    "O Lembra agora pode ser instalado como app de verdade: abre sem internet e os lembretes tocam com o sininho, mesmo com o app fechado.",
+    "No app do Android, os lembretes tocam no minuto exato. Se o celular segurar os alarmes, o app mostra como liberar.",
     "No site, nada muda."
   ],
-  "builtAt": "2026-12-09T20:49:00.543Z"
+  "builtAt": "2026-12-09T21:31:05.030Z"
 }

@@ -91,5 +91,14 @@ writeFileSync(resolve(root, 'version.json'), JSON.stringify({
   title: release.title || '', notes: Array.isArray(release.notes) ? release.notes.slice(0, 12) : [], builtAt: new Date().toISOString(),
 }, null, 2) + '\n');
 
+/* app nativo: a versão do app-nativo/package.json acompanha a do version.json (o versionName do Android também vem de lá) */
+{
+  const pn = resolve(root, 'app-nativo/package.json');
+  try {
+    const pkg = JSON.parse(readFileSync(pn, 'utf8'));
+    if (pkg.version !== release.version) { pkg.version = release.version; writeFileSync(pn, JSON.stringify(pkg, null, 2) + '\n'); }
+  } catch { /* sem a pasta do app nativo: nada a fazer */ }
+}
+
 const kb = (f) => Math.round(readFileSync(resolve(root, f)).length / 1024);
 console.log(`Versão ${release.version} (build ${version}):`, files.map((f) => `${f} (${kb(f)} KB)`).join(', '));

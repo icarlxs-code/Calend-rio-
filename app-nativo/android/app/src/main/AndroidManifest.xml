@@ -38,4 +38,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Alarmes exatos: app de agenda e lembretes. No Android 13+ (API 33) o USE_EXACT_ALARM já vem liberado;
+         o SCHEDULE_EXACT_ALARM (do plugin de notificações) fica só para o Android 12 e anteriores, como pede a Play -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
 </manifest>

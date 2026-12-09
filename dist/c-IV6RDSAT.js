@@ -1,0 +1,1 @@
+var r=Object.defineProperty;var s=(e,o)=>{for(var a in o)r(e,a,{get:o[a],enumerable:!0})};var l=["No app do Android, os lembretes tocam no minuto exato. Se o celular segurar os alarmes, o app mostra como liberar.","No site, nada muda."];export{s as a,l as b};

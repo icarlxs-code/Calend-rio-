@@ -1,1 +1,0 @@
-var m=Object.defineProperty;var s=(a,e)=>{for(var o in e)m(a,o,{get:e[o],enumerable:!0})};var t=["O Lembra agora pode ser instalado como app de verdade: abre sem internet e os lembretes tocam com o sininho, mesmo com o app fechado.","No site, nada muda."];export{s as a,t as b};
