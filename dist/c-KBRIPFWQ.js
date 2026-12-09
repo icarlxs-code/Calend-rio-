@@ -1,1 +1,0 @@
-var s=Object.defineProperty;var c=(a,r)=>{for(var e in r)s(a,e,{get:r[e],enumerable:!0})};var p=["Rea\xE7\xF5es diferentes ao salvar, remarcar, se preparar e concluir um compromisso."];export{c as a,p as b};

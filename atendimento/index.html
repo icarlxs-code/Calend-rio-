@@ -1,0 +1,15 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Seu atendimento · Lembra</title>
+<style>body{margin:0;background:#fff5e8;color:#351d12;font:1.1rem system-ui;padding:2rem 1rem}main{margin:auto;max-width:32rem;background:white;padding:1.6rem;border-radius:1.25rem}a{display:block;padding:.85rem 1rem;border:1px solid #b14417;border-radius:.7rem;margin-top:.85rem;color:#7b2b0f;font-weight:650}a:first-child{background:#9b3411;color:#fff} [hidden]{display:none}</style></head>
+<body><main><h1>Seu atendimento</h1><p id="horario" role="status">Este link está incompleto.</p><div id="acoes" hidden><p>Sua resposta será enviada pelo WhatsApp.</p><a id="confirmar" href="#">Confirmar pelo WhatsApp</a><a id="remarcar" href="#">Pedir outro horário</a></div></main>
+<script>
+const p=new URLSearchParams(location.hash.slice(1)), dia=p.get('d'), hora=p.get('h'), telefone=p.get('w');
+if (/^\d{4}-\d\d-\d\d$/.test(dia||'') && /^([01]\d|2[0-3]):[0-5]\d$/.test(hora||'') && /^55\d{10,11}$/.test(telefone||'')) {
+  const data=dia.split('-').reverse().join('/');
+  const texto=data+' às '+hora;
+  document.querySelector('#horario').textContent=texto;
+  const link=msg=>'https://wa.me/'+telefone+'?text='+encodeURIComponent(msg);
+  document.querySelector('#confirmar').href=link('Olá! Confirmo meu atendimento em '+texto+'.');
+  document.querySelector('#remarcar').href=link('Olá! Preciso de outro horário para o atendimento de '+texto+'. Você poderia me enviar as opções?');
+  document.querySelector('#acoes').hidden=false;
+}
+</script></body></html>

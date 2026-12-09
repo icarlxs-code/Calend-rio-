@@ -1,3 +1,4 @@
+import { abrirAtendimento } from './atendimento.js';
 /* Detalhe do evento e editor (criar/editar) */
 import { avisaApagado, listaHtml } from '../lixeira.js';
 import { ajudante, ajudanteHtml } from '../ajudante.js';
@@ -80,6 +81,14 @@ function detailHtml(id) {
 }
 
 function mountDetail(api, id) {
+  const atendimento = store.event(id);
+  if (atendimento?.atendimento && store.canEdit('events', atendimento)) {
+    const botao = document.createElement('button');
+    botao.type = 'button'; botao.className = 'btn';
+    botao.textContent = 'WhatsApp e resposta do cliente';
+    botao.onclick = () => abrirAtendimento({ evento: store.event(id) });
+    api.el.append(botao);
+  }
   const el = api.el;
   const ll = el.querySelector('[data-llista]');
   if (ll) ll.onclick = async (ev) => { const b = ev.target.closest('[data-li]'); if (!b) return; const e = store.event(id); const L = (e.levar || []).map((x, i) => (i === +b.dataset.li ? { ...x, ok: !x.ok } : x)); ll.innerHTML = levarLista(L); await store.upsert('events', { ...e, levar: L }); if (L.every((x) => x.ok)) toast('Tudo na bolsa! 🎒'); };
@@ -157,7 +166,7 @@ async function deleteEvent(id, api) {
 }
 
 /* ======================== EDITOR ======================== */
-export function openEventEditor({ id = null, date = null, companyId = null, type = null, time = null, assignees = null, title = '' } = {}) {
+export function openEventEditor({ id = null, date = null, companyId = null, type = null, time = null, assignees = null, title = '', duration = null, atendimento = '' } = {}) {
   const existing = id ? store.event(id) : null;
   if (existing && !store.canEdit('events', existing)) { store._denied('events', existing); return; }
   const companies = store.companiesSorted();
@@ -172,7 +181,8 @@ export function openEventEditor({ id = null, date = null, companyId = null, type
         title: title || '',
         date: date || (ui.tab === 'mes' ? ui.monthSel : ui.date) || todayKey(),
         time: time || TYPES[defType].best[0] || '12:00',
-        duration: ['shoot', 'meeting', 'work', 'other'].includes(TYPES[defType].kind) ? TYPES[defType].dur : null,
+        duration: duration || (['shoot', 'meeting', 'work', 'other'].includes(TYPES[defType].kind) ? TYPES[defType].dur : null),
+        ...(atendimento ? { atendimento } : {}),
         assignees: assignees || (ui.person !== 'all' ? [ui.person] : store.me ? [store.me] : []),
         location: '',
         description: '',
@@ -195,6 +205,13 @@ export function openEventEditor({ id = null, date = null, companyId = null, type
     html: editorHtml(draft, !!existing, rep),
     onMount: (a) => mountEditor(a, draft, original, rep),
   });
+  if (!existing && !atendimento) {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'btn';
+    btn.textContent = 'Agendar pelo WhatsApp';
+    btn.onclick = () => { api.close(); abrirAtendimento({ revisar: openEventEditor }); };
+    api.el.querySelector('form')?.prepend(btn);
+  }
   return api;
 }
 

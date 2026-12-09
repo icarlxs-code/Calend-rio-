@@ -1,9 +1,9 @@
 {
-  "version": "2.88.0",
+  "version": "2.89.0",
   "date": "2026-12-09",
   "min": "2.58.5",
-  "title": "O Sininho reage na hora certa",
+  "title": "Atendimentos pelo WhatsApp",
   "notes": [
-    "Reações diferentes ao salvar, remarcar, se preparar e concluir um compromisso."
+    "Sugestões de horário, link para resposta e status do atendimento na agenda."
   ]
 }
