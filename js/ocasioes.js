@@ -19,7 +19,7 @@ function pascoa(ano) {
 }
 export function ocasiao(d = new Date()) {
   const dia=md(d), natal=dia >= '12-18' && dia <= '12-25';
-  const tema = natal ? 'natal' : ['12-31','01-01'].includes(dia) ? 'virada' : dia===pascoa(d.getFullYear()) ? 'pascoa' : '';
+  const tema = dia === '11-20' ? 'consciencia' : natal ? 'natal' : ['12-31','01-01'].includes(dia) ? 'virada' : dia===pascoa(d.getFullYear()) ? 'pascoa' : '';
   const depois=new Date(d); depois.setDate(d.getDate()+2);
   const proximo=feriados[md(depois)];
   const sextaSanta = data => {
@@ -74,4 +74,16 @@ export function atuacaoDoCompromisso(titulo, serio, sortear = Math.random) {
     passos.push(opcoes[Math.floor(sortear() * opcoes.length)]);
   }
   return passos;
+}
+
+export function figurinoDoTitulo(titulo = '') {
+  const t = titulo.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  if (/homem[ -]aranha/.test(t)) return 'aranha';
+  if (/vingadores/.test(t)) return 'vingadores';
+  if (/cort(?:e|ar).*cabelo|cabeleireir/.test(t)) return 'corte';
+  if (/manicure|esmalte|fazer (?:as? )?unhas?/.test(t)) return 'manicure';
+  if (/barba|barbearia/.test(t)) return 'barba';
+  if (/pintar.*cabelo|coloracao/.test(t)) return 'tintura';
+  if (/fazer compras|ir ao mercado/.test(t)) return 'compras';
+  return '';
 }

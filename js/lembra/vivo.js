@@ -547,9 +547,9 @@ export function ik(S, T, dobra, [L1, L2] = BRACO) {
 /* formas de mão: abre (dedos afastados), fecha (dobrados) */
 /* poses dos braços em ângulos [ombro, cotovelo (relativo), punho (relativo)] — espaço do braço direito */
 export const POSES = {
-  segCima: [-0.62, -1.05, 0.1], segBaixo: [0.62, -1.2, 0.35],
+  segCima: [0.32, -1.49, -0.04], segBaixo: [0.62, -1.2, 0.35],
   // Cotovelo ligeiramente aberto, antebraço subindo e punho sem dobra brusca.
-  segChuva: [-0.68, -1.1, 0.36],
+  segChuva: [0.22, -1.58, -0.04],
   solto: [0.7, 0.45, 0.22], paz: [-0.2, -1.25, 0.35], tchau: [-0.55, -0.95, 0.05], comemora: [-0.95, -0.5, -0.1],
   aponta: [-0.12, 0.03, 0.0], joinha: [0.42, -1.4, 0.95], pulo: [-0.45, -0.35, -0.2],
 };
@@ -580,7 +580,7 @@ export function fechamentoDaMao(tempo, reduzido = false) {
 export function pegaGuardaChuva(braco, lado, tipo, alvo, pulso, calma = false) {
   const sentido = lado === 'l' ? 1 : -1;
   const inercia = !calma && Number.isFinite(pulso) ? Math.max(-0.10, Math.min(0.10, (pulso - alvo) * 0.42)) : 0;
-  const inclinacao = tipo === 'aberto' ? 0.46 + (alvo - 0.3) * 0.42 : 0.18 + (alvo + 0.22) * 0.42;
+  const inclinacao = tipo === 'aberto' ? 0.21 + (alvo - 0.3) * 0.42 : 0.18 + (alvo + 0.22) * 0.42;
   return { ...pivoDaMao(braco), angulo: sentido * (inclinacao + inercia) };
 }
 

@@ -188,6 +188,7 @@ class Spring {
 
 /* ---------- emoções (alvos de cada canal) ---------- */
 const EMO = {
+  atento: { lid: 0.12, happy: 0, brow: [6,-4,1], mouth: 'fechada', arms: ['baixo',5,'cima',12], amp: 0.55, breath: 3.6, look: [22,-5] },
   feliz: { lid: 0, happy: 0, brow: [-4, 4, -8], mouth: 'fechada', arms: ['baixo', 12, 'baixo', -12], amp: 1, breath: 3.2 },
   acena: { lid: 0, happy: 0, brow: [0, 0, -6], mouth: 'aberta', arms: ['baixo', 12, 'baixo', -12], amp: 1, breath: 3.2, loop: 'tchau' },
   comemora: { lid: 0, happy: 1, brow: [-6, 6, -16], mouth: 'riso', arms: ['aberto', 24, 'aberto', -24], amp: 0.6, breath: 2.4, loop: 'pulo', enf: 'confete' },
@@ -1224,7 +1225,11 @@ class Rig {
       // Na garrafa, os dedos vêm da borda externa e o polegar faz oposição por dentro.
       c.scale(lado === 'r' ? 1 : -1, 1);
       c.lineCap = 'round';
-      for (const [i, alcance] of [32, 38, 34, 25].entries()) {
+      // A borda da palma liga a base do punho aos nós dos dedos.
+      c.beginPath(); c.moveTo(13,41); c.bezierCurveTo(35,43,57,30,56,10);
+      c.lineTo(55,-16); c.quadraticCurveTo(54,-27,47,-25);
+      c.bezierCurveTo(43,-8,48,21,13,41); c.fillStyle='#ed7527'; c.fill();
+      for (const [i, alcance] of [39, 46, 41, 31].entries()) {
         const y = -21 + i * 15;
         c.beginPath(); c.moveTo(51, y - 3); c.quadraticCurveTo(46, y + 6, 51 - alcance, y + 4);
         c.strokeStyle = '#c65312'; c.lineWidth = 15; c.stroke();

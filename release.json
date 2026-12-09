@@ -1,10 +1,11 @@
 {
-  "version": "2.84.0",
-  "date": "2026-12-08",
+  "version": "2.85.0",
+  "date": "2026-12-09",
   "min": "2.58.5",
-  "title": "Disparo para todos corrigido",
+  "title": "O assistente entende você sem IA",
   "notes": [
-    "Painel: disparar notificação para todos volta a funcionar, com confirmação de envio",
-    "Todos os cenários do tempo animados"
+    "Marque vários compromissos numa frase só, mesmo com erro de digitação.",
+    "Diga “com a Ana” e ela recebe o convite; local, filme e observações vão juntos.",
+    "Ligue ou desligue animações, sons e piadas pelo chat."
   ]
 }

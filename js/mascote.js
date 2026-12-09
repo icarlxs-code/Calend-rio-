@@ -9,7 +9,8 @@
    - nunca fica parado: entre uma fala e outra ele pisca, olha pros lados, pensa, boceja, fica tímido, dá risada…;
    - aparece, fala e sai andando; volta sozinho em 15 s a 1 min;
    - por enquanto SÓ para o dono (CONFIG.adminEmail); para todo mundo: CONFIG.mascotPublic = true. */
-import { ocasiao, comentario, atuacaoDoCompromisso } from './ocasioes.js';
+import { roupa, roupaDoDia } from './roupas.js';
+import { figurinoDoTitulo, ocasiao, comentario, atuacaoDoCompromisso } from './ocasioes.js';
 import { piada, humorOn } from './humor.js';
 import { toca, aquece as aqueceSprites } from './sprite.js';
 import { humorDaFala } from './humor-fala.js';
@@ -592,7 +593,12 @@ function fala(line, gesto, tentativa = 0, desde = Date.now(), id = 0) {
   state('up');
   // a cara combina com o que ele fala (amor = coração nos olhos, dinheiro = cifrão, gol = estrelas, tristeza = lágrimas)
   const hf = !line.m || line.m === 'feliz' || line.m === 'acena' ? humorDaFala(line.t) : '';
-  setMood(el(), hf || line.m || 'feliz');
+  if (line.figurino || B.dataset.figurino || ocasiao().tema) {
+    const figurino = line.figurino ? roupa(line.figurino) : roupaDoDia(ocasiao().tema);
+    veste(el(), figurino);
+    B.dataset.figurino = line.figurino || '';
+    setMood(el(), figurino?.mood || hf || line.m || 'feliz');
+  } else setMood(el(), hf || line.m || 'feliz');
   // apaixonado: os corações agora saem do próprio rig (enfeite), sem sprite por cima antes dos olhos de coração
   const g = gesto || line.gesto;
   if (g) setTimeout(() => act(el(), g), 220);
@@ -1154,7 +1160,9 @@ export function react(kind, o = {}) {
     const texto = comentario(filme || titulo) || (filme ? 'Sessão marcada para ' + q(filme) + '!' : '') ||
       (!serio && (papo.trocadilho(titulo) || piada(titulo, 'c'))) || (titulo ? q(titulo) + ' entrou na agenda.' : outra(CREATED));
     const [gesto, ...roteiro] = atuacaoDoCompromisso(filme || titulo, serio);
-    return fala({ t: texto, m: serio ? 'calmo' : 'feliz', roteiro, p: PRIO.created }, gesto);
+    const figurino = figurinoDoTitulo(filme || titulo);
+    const entrada = {vingadores:'biceps',aranha:'susto',corte:'sobrancelha',manicure:'pisca',tintura:'sim',barba:'pensa'}[figurino] || gesto;
+    return fala({ t: texto, figurino, m: serio ? 'calmo' : 'feliz', roteiro, p: PRIO.created }, entrada);
   }
   if (kind === 'pedido') return fala({ t: pick([`Pedido enviado! Agora é torcer pra ${(o.nome || 'pessoa').split(' ')[0]} aceitar 🤞`, 'Mandei o convite voando! 🕊️ Já já chega no celular da pessoa.', 'Feito! Amizade a um toque de distância 🤝']), m: 'comemora', roteiro: ['balanca'] }, 'pulo');
   if (kind === 'story') return fala({ t: pick(['Postou story! Agora todo mundo vai ver que você fez 😎📸', 'XP em dobro na conta! Fotógrafo(a) profissional, hein 📸', 'Prova registrada! Ninguém pode dizer que você não fez 😏']), m: 'danca', roteiro: ['balanca'] }, 'pulo');
