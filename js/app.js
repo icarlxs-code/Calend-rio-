@@ -938,7 +938,14 @@ function openDeepLink(hash = location.hash, tries = 0) {
     const q = new URLSearchParams(location.search), txt = [q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join('\n');
     history.replaceState(null, '', location.pathname + (location.hash || ''));
     window.PautaIntro && window.PautaIntro.finish();
-    import('./fin-auto.js').then((m) => m.abreAuto(null, { texto: txt })).catch(() => {});
+    const simples = txt.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const financeiro = /pix|comprovante|transferencia|pagamento|r\$/.test(simples);
+    const horario = /\b(agendar|marcar|horario|atendimento|amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo)\b/.test(simples);
+    if (horario && !financeiro) {
+      import('./views/atendimento.js').then(m => m.abrirAtendimento({ revisar: openEventEditor, mensagem: txt })).catch(() => {});
+    } else {
+      import('./fin-auto.js').then(m => m.abreAuto(null, { texto: txt })).catch(() => {});
+    }
     return true;
   }
   // veio do aviso "Você recebeu algo raro.": confere o plano de novo e mostra a revelação (uma vez)

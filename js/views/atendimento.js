@@ -5,7 +5,7 @@ import { lerPedido, horariosDeAtendimento } from '../atendimento.js';
 
 const rotulos = { aguardando: 'Aguardando resposta', confirmado: 'Confirmado', remarcacao: 'Pediu outro horário', faltou: 'Faltou' };
 
-export function abrirAtendimento({ revisar, evento, dataInicial } = {}) {
+export function abrirAtendimento({ revisar, evento, dataInicial, mensagem } = {}) {
   const hoje = todayKey();
   const doDia = store.eventsOn(evento?.date || hoje, { person: store.me || 'all' });
   const resumo = Object.entries(rotulos).map(([id, label]) =>
@@ -14,6 +14,8 @@ export function abrirAtendimento({ revisar, evento, dataInicial } = {}) {
     <form style="padding:1rem;display:grid;gap:1rem">
       <details><summary>Respostas no dia do atendimento</summary><ul>${resumo}</ul></details>
       <label>Status <select name="status">${Object.entries(rotulos).map(([id, titulo]) => `<option value="${id}" ${id === evento.atendimento ? 'selected' : ''}>${titulo}</option>`).join('')}</select></label>
+      <label>WhatsApp do cliente (opcional) <input name="cliente" type="tel"></label>
+      <button type="button" class="btn" data-contato hidden>Escolher dos contatos</button>
       <label>Seu WhatsApp com DDD <input name="telefone" type="tel" autocomplete="tel"></label>
 
       <a hidden class="btn btn--primary" data-whatsapp target="_blank" rel="noopener noreferrer">Abrir mensagem no WhatsApp</a>
@@ -47,10 +49,25 @@ export function abrirAtendimento({ revisar, evento, dataInicial } = {}) {
         if (!/^55\d{10,11}$/.test(telefone)) return;
         const url = new URL('atendimento/', document.baseURI);
         url.hash = new URLSearchParams({ d:evento.date, h:evento.time, w:telefone });
-        link.href = 'https://wa.me/?text=' + encodeURIComponent('Oi! Seu horário está reservado. Confirme ou peça outro horário aqui: '+url.href);
+        const cliente = f.cliente.value.replace(/\D/g, '');
+        const destino = /^\d{10,11}$/.test(cliente) ? '55' + cliente : cliente;
+        if (cliente && !/^55\d{10,11}$/.test(destino)) return;
+        link.textContent = destino ? 'Abrir conversa com o cliente' : 'Escolher conversa no WhatsApp';
+        link.href = 'https://wa.me/' + destino + '?text=' + encodeURIComponent('Oi! Seu horário está reservado. Confirme ou peça outro horário aqui: '+url.href);
         link.hidden = false;
       };
       f.telefone.addEventListener('input', preparar);
+      f.cliente.addEventListener('input', preparar);
+      const contatos = form.querySelector('[data-contato]');
+      if (navigator.contacts?.select) {
+        contatos.hidden = false;
+        contatos.onclick = async () => {
+          try {
+            const [contato] = await navigator.contacts.select(['tel'], { multiple: false });
+            if (contato?.tel?.[0]) { f.cliente.value = contato.tel[0]; preparar(); }
+          } catch { /* Pode preencher o número manualmente. */ }
+        };
+      }
       link.addEventListener('click', () => { try { localStorage.setItem(chave, f.telefone.value); } catch {} });
       preparar();
       form.onsubmit = async (e) => {
@@ -88,7 +105,10 @@ export function abrirAtendimento({ revisar, evento, dataInicial } = {}) {
       close();
       revisar(opcoes);
     };
-    atualizar();
+    if (mensagem) {
+      f.pedido.value = mensagem;
+      f.pedido.dispatchEvent(new Event('input'));
+    } else atualizar();
   } });
   return api;
 }

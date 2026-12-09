@@ -1,10 +1,9 @@
 {
-  "version": "2.89.1",
+  "version": "2.89.2",
   "date": "2026-12-09",
   "min": "2.58.5",
-  "title": "Agendamento pelo WhatsApp mais direto",
+  "title": "Do WhatsApp para a agenda",
   "notes": [
-    "Atalho na agenda, leitura automática da mensagem e compartilhamento logo após salvar.",
-    "Reprodução da abertura restaurada nas rotas iniciais."
+    "Receba pedidos pelo menu Compartilhar e abra a conversa do cliente com a mensagem pronta."
   ]
 }
