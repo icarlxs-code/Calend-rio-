@@ -306,14 +306,14 @@ const CAPA = (c, t) => { const m = Math.sin(t * 2.2) * 16; f(c, '#A3200F', `M760
 const B = { baixo: 12, cima: 4, aberto: 22 };
 /** Como o Lembra se veste em cada assunto */
 export const ROUPAS = {
-  barba:{mood:'calmo',l:['baixo'],r:['cima'],mao:{r:'navalha'}},
+  barba:{mood:'atento',l:['baixo'],r:['cima'],mao:{r:'navalha'}},
   tintura:{mood:'feliz',ros:'laco',l:['aberto'],r:['cima'],mao:{r:'pincelTinta'}},
-  corte:{mood:'calmo',l:['baixo'],r:['cima'],mao:{r:'tesoura'}},
+  corte:{mood:'atento',l:['baixo'],r:['cima'],mao:{r:'tesoura'}},
   manicure:{mood:'feliz',l:['aberto'],r:['cima'],mao:{r:'esmalte'}},
   vingadores:{mood:'comemora',capa:true,l:['aberto'],r:['cima'],mao:{r:'escudo'}},
   aranha:{mood:'surpreso',ros:'teia',l:['cima'],r:['aberto']},
   pascoa:{mood:'feliz',cab:'orelhas',l:['baixo'],r:['cima'],mao:{r:'ovoPintado'}},
-  consciencia:{mood:'calmo',ros:'medalhaPalmares',l:['baixo'],r:['cima'],mao:{r:'livroPalmares'}},
+  consciencia:{mood:'atento',ros:'medalhaPalmares',l:['baixo'],r:['cima'],mao:{r:'livroPalmares'}},
 
   aniversario: { mood: 'feliz', boca: 'o', cab: 'festa', ros: 'sogra', l: ['cima'], r: ['baixo'], mao: { l: 'presente' } },
   viagem: { mood: 'feliz', cab: 'palha', l: ['cima'], r: ['baixo', null, -34], mao: { r: 'mala' } },

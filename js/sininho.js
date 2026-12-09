@@ -188,6 +188,7 @@ class Spring {
 
 /* ---------- emoções (alvos de cada canal) ---------- */
 const EMO = {
+  atento: { lid: 0.12, happy: 0, brow: [6,-4,1], mouth: 'fechada', arms: ['baixo',5,'cima',12], amp: 0.55, breath: 3.6, look: [22,-5] },
   feliz: { lid: 0, happy: 0, brow: [-4, 4, -8], mouth: 'fechada', arms: ['baixo', 12, 'baixo', -12], amp: 1, breath: 3.2 },
   acena: { lid: 0, happy: 0, brow: [0, 0, -6], mouth: 'aberta', arms: ['baixo', 12, 'baixo', -12], amp: 1, breath: 3.2, loop: 'tchau' },
   comemora: { lid: 0, happy: 1, brow: [-6, 6, -16], mouth: 'riso', arms: ['aberto', 24, 'aberto', -24], amp: 0.6, breath: 2.4, loop: 'pulo', enf: 'confete' },
