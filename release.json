@@ -1,11 +1,13 @@
 {
-  "version": "2.91.0",
+  "version": "2.92.0",
   "date": "2026-12-09",
   "min": "2.58.5",
-  "title": "App da Play: planos pela Google Play",
+  "title": "App do Android com cara (e velocidade) de app",
   "notes": [
-    "No app do Android, os planos são comprados pela Google Play, e o servidor confere cada compra com a Google antes de liberar.",
-    "\"Restaurar compras\" e \"Gerenciar assinatura\" usam a Google Play.",
-    "No site, nada muda: continua a Stripe."
+    "O app do Android abre direto na tela Hoje, sem vídeo e sem tela de carregamento: a sua agenda aparece na hora e a nuvem sincroniza por trás.",
+    "Tela de ponta a ponta, modo escuro seguindo o celular desde a abertura e ícone temático do Android 13 ou mais novo.",
+    "Botão voltar como em qualquer app: fecha o que está aberto, volta para o Hoje e pede um segundo toque para sair.",
+    "Sites abrem numa aba por cima do app; WhatsApp, telefone, e-mail e mapas abrem o app certo.",
+    "Puxar para atualizar, abas que lembram onde você parou e tamanho de letra do celular respeitado sem quebrar a tela."
   ]
 }

@@ -5735,3 +5735,35 @@ body:has(.sheet-wrap.is-open) .niver-selo, body:has(.sheet-wrap.is-open) .niver-
 .wa__abrir--confirmado { background: rgba(18,161,80,.16); }
 .wa__abrir--remarcacao { background: rgba(232,161,12,.18); }
 .wa__abrir--faltou { background: rgba(217,48,37,.12); }
+
+/* ===================== App da Google Play: cara de app, não de site ===================== */
+/* foto da tela Hoje na abertura: parada, sem animação de entrada (a tela real entra no lugar sem pular) */
+#app.is-foto *, #app.is-foto *::before, #app.is-foto *::after { animation: none !important; transition: none !important; }
+#app.is-foto { pointer-events: none; }
+html.is-nativo { overscroll-behavior: none; touch-action: pan-x pan-y; scrollbar-width: none; }
+html.is-nativo body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+html.is-nativo ::-webkit-scrollbar { display: none; width: 0; height: 0; }
+html.is-nativo * { scrollbar-width: none; -webkit-tap-highlight-color: transparent; }
+html.is-nativo img, html.is-nativo svg, html.is-nativo a, html.is-nativo video { -webkit-user-drag: none; -webkit-touch-callout: none; }
+html.is-nativo input, html.is-nativo textarea, html.is-nativo [contenteditable="true"], html.is-nativo [contenteditable=""] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+/* página do próprio app (termos, privacidade, suporte) por cima, com voltar */
+.pgv { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; background: var(--bg, #fff); animation: pgvEntra .26s cubic-bezier(.2, .8, .2, 1) both; }
+.pgv.is-saindo { animation: pgvSai .22s ease-in both; }
+.pgv__bar { display: flex; align-items: center; gap: 6px; padding: calc(var(--safe-t) + 6px) 12px 6px 6px; background: var(--surface, #fff); border-bottom: 1px solid var(--line, rgba(0,0,0,.08)); }
+.pgv__x { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--text, #111); border-radius: 50%; }
+.pgv__x:active { background: rgba(127,127,127,.15); }
+.pgv__t { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text, #111); }
+.pgv__f { flex: 1; width: 100%; border: 0; background: #fff; padding-bottom: var(--safe-b); }
+@keyframes pgvEntra { from { transform: translate3d(100%, 0, 0); } to { transform: none; } }
+@keyframes pgvSai { to { transform: translate3d(100%, 0, 0); } }
+@media (prefers-reduced-motion: reduce) { .pgv, .pgv.is-saindo { animation-duration: .01s; } }
+/* puxar para atualizar (app nativo) */
+.ptr { position: fixed; left: 50%; top: calc(var(--safe-t) + 6px); z-index: 60; width: 40px; height: 40px; margin-top: -46px; display: grid; place-items: center; border-radius: 50%; background: var(--surface, #fff); color: var(--accent, #F0560A); box-shadow: 0 4px 14px rgba(0,0,0,.16); opacity: 0; transform: translate3d(-50%, 0, 0); transition: transform .25s cubic-bezier(.2,.8,.2,1), opacity .2s; pointer-events: none; will-change: transform; }
+.ptr.is-pronto { color: var(--ok, #1E9E5A); }
+.ptr.is-girando svg { animation: ptrGira .7s linear infinite; }
+@keyframes ptrGira { to { transform: rotate(360deg); } }
+.ptr.is-arrastando { transition: none; }
+.tabbar.tabbar--icones .tabbar__btn > span { display: none !important; }
+/* cabeçalho: com fonte grande, os botões descem para a linha de baixo em vez de cobrir o título */
+.hdr:not(.hdr--hoje) .hdr__row { flex-wrap: wrap; row-gap: 8px; }
+.hdr:not(.hdr--hoje) .hdr__row > .hdr__titles { min-width: min-content; max-width: 100%; }

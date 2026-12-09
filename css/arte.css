@@ -110,6 +110,7 @@
 @media (prefers-reduced-motion: reduce) { .acc.is-open > :not(.block__title) { animation: none; } .dobra > .ic, .acc > .block__title > .ic:last-child { transition: none; } }
 /* acertos de alinhamento */
 .hdr h1 { white-space: nowrap; } .hdr h1 .hdr__date { display: inline; }
+.hdr h1.hdr__ola { white-space: normal; flex-wrap: wrap; column-gap: 0; } /* fonte grande do celular: a saudação quebra a linha, nunca corta o nome */
 .phdr h1 { font-size: 26px; }
 .acc > .block__title { justify-content: flex-start; text-align: left; }
 .acc > .block__title > .ptitle { margin: 0; }

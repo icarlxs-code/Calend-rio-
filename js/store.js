@@ -400,7 +400,7 @@ export async function initCloud(cloud, user) {
   const KP = `lembra.perfil.${user.uid}`, guardado = (() => { try { return JSON.parse(localStorage.getItem(KP) || 'null'); } catch { return null; } })();
   const busca = cloud.getProfile(user.uid);
   // já tem perfil neste aparelho: abre na hora com ele e atualiza quando a nuvem responder
-  try { prof = await Promise.race([busca, new Promise((r) => setTimeout(() => r(undefined), guardado ? 1200 : 6000))]); profOk = prof !== undefined; } catch { prof = undefined; }
+  try { prof = await Promise.race([busca, new Promise((r) => setTimeout(() => r(undefined), guardado ? 200 : 6000))]); profOk = prof !== undefined; } catch { prof = undefined; }
   if (!profOk) { busca.then((p) => { if (p && store.user?.uid === user.uid) { store.profile = { ...store.profile, ...p }; guardaPerfil(); refreshMe(); store.emit(); } }).catch(() => {}); }
   store.profile = (profOk ? prof : guardado) || {};
   guardaPerfil();
@@ -428,7 +428,8 @@ export async function initCloud(cloud, user) {
     try { choice = localStorage.getItem(`lembra.ws.${user.uid}`); } catch { choice = null; }
     if (choice && choice !== user.uid && cloud.getTeam) {
       let t = null;
-      try { t = await Promise.race([cloud.getTeam(choice), new Promise((r) => setTimeout(() => r(undefined), 6000))]); } catch { t = undefined; }
+      const tGuardada = (() => { try { return localStorage.getItem(`lembra.equipe.${choice}`); } catch { return null; } })();
+      try { t = await Promise.race([cloud.getTeam(choice), new Promise((r) => setTimeout(() => r(undefined), tGuardada ? 400 : 6000))]); } catch { t = undefined; }
       if (t === undefined) { try { t = JSON.parse(localStorage.getItem(`lembra.equipe.${choice}`) || 'null') || undefined; } catch { t = undefined; } } // sem rede: a equipe guardada
       else if (t) try { localStorage.setItem(`lembra.equipe.${choice}`, JSON.stringify(t)); } catch { /* ok */ }
       if (t && t.active && (t.members || []).includes(user.uid)) {

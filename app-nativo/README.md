@@ -15,7 +15,7 @@ LEMBRA_VERSION_CODE=3 LEMBRA_KEYSTORE=/caminho/upload.keystore LEMBRA_KEYSTORE_P
 - O `versionName` vem do `version.json` da raiz.
 - O alias da chave é `lembra` (mude com `LEMBRA_KEY_ALIAS`).
 - Nenhuma senha fica no repositório.
-- `LEMBRA_CICLO=1` traz de volta o Meu ciclo. `LEMBRA_COMPRAS=1` traz de volta as compras. Os dois só valem depois de liberados na Play.
+- O app tem **todas as funções do site**: Meu ciclo, remédios, saúde, finanças, amigos, stories e planos. Nada é escondido. (As antigas variáveis `LEMBRA_CICLO` e `LEMBRA_COMPRAS` não existem mais.)
 
 ## O que muda dentro do app (o site continua igual)
 O `copiar-web.mjs` injeta a bandeira `window.__LEMBRA_NATIVO`, e `js/nativo.js` faz o resto:
@@ -26,9 +26,35 @@ O `copiar-web.mjs` injeta a bandeira `window.__LEMBRA_NATIVO`, e `js/nativo.js` 
   - Usam o canal `lembra-sininho`, com o som `res/raw/sininho.ogg` e o ícone `ic_stat_lembra`.
   - A lista é refeita ao abrir o app, ao voltar para ele e a cada mudança na agenda.
 - **Sem service worker e sem Web Push.**
-- **Sem compras nem Stripe** (`semCompras`). Tudo fica liberado no lançamento.
-- **Sem Meu ciclo** (`semCiclo`). Também saem o cartão, o deep link e os quadros das Novidades.
-- **Botão voltar** do Android: fecha a folha aberta. Na tela inicial, minimiza o app.
+- **Planos pela Google Play Billing** (veja abaixo). O site continua na Stripe.
+- **Abertura instantânea:** ao sair do app, a tela Hoje fica guardada como uma "foto". Na próxima abertura, a foto aparece no lugar da splash enquanto o app carrega por trás e depois é trocada pela tela de verdade, sem pular nada. Vale só para a mesma conta e o mesmo dia. A sincronização com a nuvem roda em segundo plano, sem tela de carregamento.
+- **Tela de ponta a ponta:**
+  - barras de status e de navegação transparentes;
+  - a cor dos ícones das barras acompanha cada tela;
+  - as áreas seguras são respeitadas.
+  - No Android 15 ou mais novo, o próprio sistema faz isso. Nos anteriores, só vale com WebView 140 ou mais novo; senão fica o layout clássico (`MainActivity.java`).
+- **Cara de app, não de site:**
+  - sem zoom de pinça, sem "puxar além do fim" e sem barras de rolagem;
+  - sem destaque azul ao tocar;
+  - sem menu de copiar ao segurar botões e imagens (texto selecionável só nos campos);
+  - sem arrastar imagens.
+  - O tamanho de fonte do celular é respeitado, entre 85% e 140%.
+- **Modo escuro** segue o celular desde a splash: `values-night/colors.xml`, sem clarão branco.
+- **Ícone temático** (Android 13 ou mais novo): `ic_launcher_monochrome` é o sininho com rosto, sem fundo e sem alça.
+- **Botão e gesto voltar** (com o voltar preditivo do Android 14 ou mais novo), nesta ordem:
+  1. fecha o teclado;
+  2. fecha a janela ou tela aberta por cima;
+  3. volta à aba anterior;
+  4. vai para o Hoje;
+  5. no Hoje, mostra "Toque de novo para sair".
+- **Links:**
+  - sites abrem numa aba do navegador por cima do app (Custom Tabs, `@capacitor/browser`);
+  - WhatsApp, telefone, e-mail e mapas abrem o app certo;
+  - termos, privacidade e suporte abrem dentro do app, sem internet;
+  - um link para uma tela que não existe mostra uma tela amigável com o mascote.
+- **Teclado:**
+  - o campo sobe acima do teclado;
+  - o Enter vira "Próximo" ou "Concluir" conforme o campo.
 - **Concluir uma tarefa vibra.**
 - **Links de convite e compartilhamento** saem sempre com `https://meulembra.com.br/`.
 - **Origem interna:** `https://app.meulembra.com.br` (`server.hostname`). **Não troque depois de publicar**, porque os dados locais das pessoas ficam presos a essa origem.
@@ -44,7 +70,7 @@ O `copiar-web.mjs` injeta a bandeira `window.__LEMBRA_NATIVO`, e `js/nativo.js` 
    - lembrete com o app fechado;
    - reiniciar o celular;
    - botão voltar;
-   - nenhuma tela de planos.
+   - compra de teste dos planos pela Play.
 
 ## Cobrança pela Google Play
 No app, os planos são comprados pela Google Play (o site continua na Stripe). O servidor confere cada compra com a Google antes de liberar.

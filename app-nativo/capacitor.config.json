@@ -7,23 +7,27 @@
     "hostname": "app.meulembra.com.br"
   },
   "android": {
-    "allowMixedContent": false,
-    "backgroundColor": "#FFFFFF"
+    "allowMixedContent": false
   },
   "plugins": {
     "SplashScreen": {
-      "launchShowDuration": 2500,
-      "launchAutoHide": true,
+      "launchShowDuration": 0,
+      "launchAutoHide": false,
       "backgroundColor": "#FFFFFF",
       "showSpinner": false,
       "androidScaleType": "CENTER_INSIDE",
       "splashFullScreen": false,
-      "splashImmersive": false
+      "splashImmersive": false,
+      "launchFadeOutDuration": 180
     },
     "LocalNotifications": {
       "smallIcon": "ic_stat_lembra",
       "iconColor": "#FF6A1A",
       "sound": "sininho.ogg"
+    },
+    "SystemBars": {
+      "insetsHandling": "css",
+      "style": "DEFAULT"
     }
   }
 }

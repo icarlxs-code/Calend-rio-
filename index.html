@@ -115,6 +115,8 @@
   var deCliente = /^#\/(c|v|e|d)\//.test(location.hash);
   var inicio = /^#\/(?:[pw]\/)?(?:hoje|agenda)?\/?$/.test(location.hash);
   var deTela = (!inicio && /^#\/./.test(location.hash)) || /[?&]src=notif/.test(location.search);
+  // app da Google Play: a splash nativa cobre a abertura e some direto na tela Hoje (sem vídeo)
+  if (window.__LEMBRA_NATIVO) deTela = true;
   if (deCliente || deTela) { intro.classList.add('is-gone'); root.classList.add('intro-done'); libera(); } else play();
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) hiddenAt = Date.now();
@@ -135,13 +137,36 @@
   <link rel="stylesheet" href="css/clima.min.css">
   <link rel="stylesheet" href="css/natal.min.css">
   <!--PRELOAD-->
-  <script>window.__PRE=["dist/a-A4R3373X.js","dist/c-RGGTD6QJ.js","dist/c-FSCM3OUU.js","dist/c-SHTAIZHH.js","dist/c-MLALUX52.js","dist/c-XBZNR4W4.js","dist/c-MDPB4AG4.js","dist/c-P4KSE2EZ.js","dist/c-OUJT5IDJ.js","dist/c-MIABISWN.js","dist/c-3XLFIJ5P.js","dist/c-CJKBK7NH.js","dist/c-RYGMDSXI.js","dist/c-XKZCOJWZ.js","dist/c-VI3IB4AX.js","dist/c-K2BHYKQN.js","dist/c-C3QGYHFQ.js","dist/c-QQ454RZ6.js","dist/c-IF67NZM4.js","dist/c-HEG2D3NQ.js","dist/c-J4S5XDQB.js","dist/c-LFVTRRJ6.js","dist/c-LDC3BZO5.js","dist/c-QDWM3ZNW.js","dist/c-JBUPHOSX.js","dist/c-74ETQWYQ.js","dist/c-LVEBP3OK.js","dist/c-ZDNYYU6S.js","dist/c-G7XGFJTF.js","dist/c-XEOZ3RAM.js","dist/c-3BKRCYZ7.js","dist/c-RTFHBVZQ.js","dist/c-ZD5RLEW6.js","dist/c-5LO6SBJY.js","dist/c-UWMSPBEX.js","dist/c-L5JL4AUY.js","dist/c-MPCWQW64.js","dist/c-7LMDNGHN.js","dist/c-6BJ2LEXS.js","dist/c-3SB5TUJA.js","dist/c-6GCIA5ZM.js","dist/c-27DPAYMO.js","dist/c-WCHAIYNI.js","dist/c-KKDC3IKZ.js","dist/c-UKIVZET3.js","dist/c-QYAYH5PA.js","dist/c-AWOUO2JE.js","dist/c-RET63K37.js","dist/c-6XD4HGEE.js","dist/c-UU5ZDSOL.js","dist/c-QFFUU2VD.js","dist/c-J26CCKKV.js","dist/c-5P6LJD4I.js","dist/c-XMKBI2E3.js","dist/c-NWLCWH6O.js","dist/c-4ZI4OFJB.js","dist/c-DDWS2UHL.js","dist/c-25QTLIY2.js","dist/c-Y2OG7QIU.js","dist/c-TGVW4OEJ.js","dist/c-3RRSMAR7.js","dist/c-WDP2PXA6.js","dist/c-R5ADXVLR.js","dist/c-FQFFGGWL.js","dist/c-YJJJ2G7M.js","dist/c-FQOZM7HK.js","dist/c-K6XGD6RP.js","dist/c-A7VMSHU4.js","dist/c-3MQJPAU3.js","dist/c-MBIRY5TQ.js","dist/c-5PI5633X.js","dist/c-UZQVBOYU.js","dist/c-53NEHMRB.js","dist/c-F2WH3NB3.js","dist/c-VMVLH55U.js","dist/c-6IAECKX5.js","dist/c-BSRG2STV.js","dist/c-2ZQQLZF7.js","dist/c-UBNXORQ7.js","dist/c-A4PEL52Y.js","dist/c-SBGEV3FA.js","dist/c-JGB2UYUY.js","dist/c-LB7TTFB7.js","dist/c-4UQVOHOQ.js","dist/c-DLPSIFOK.js"];</script>
+  <script>window.__PRE=["dist/a-GRAR2WLG.js","dist/c-GS5HYKW4.js","dist/c-ZQPXDD3P.js","dist/c-T6BHKCCD.js","dist/c-MP5PICY3.js","dist/c-ZSPEYPPW.js","dist/c-YUSPQDB7.js","dist/c-76INFA4G.js","dist/c-6CY45YST.js","dist/c-YYQNIDRG.js","dist/c-JMEXKTV3.js","dist/c-U523DFQD.js","dist/c-7YWHF3CM.js","dist/c-HYK5DXNX.js","dist/c-665R4KGL.js","dist/c-WOVVKFA3.js","dist/c-5PNIXUK6.js","dist/c-4EGXLHIM.js","dist/c-YKQXCZIO.js","dist/c-2IJD5KHE.js","dist/c-P2I7QO4O.js","dist/c-CK5QE5GP.js","dist/c-5RVRIKO6.js","dist/c-4I24YRUX.js","dist/c-UPDKLJKM.js","dist/c-ZKXEEWUN.js","dist/c-IP5Q5GZK.js","dist/c-HLI2D6PQ.js","dist/c-JM6GDYHC.js","dist/c-SDUKQX4A.js","dist/c-EG2T4WYE.js","dist/c-TOGEX55R.js","dist/c-GAK7BZAX.js","dist/c-Q3ILZ3TB.js","dist/c-RAWSLJTP.js","dist/c-JEOOQGXG.js","dist/c-KHKPHBLR.js","dist/c-5PBSTPAN.js","dist/c-F3KY3ARF.js","dist/c-N62MZMH6.js","dist/c-PK7WWHZ3.js","dist/c-XYAQY4QT.js","dist/c-CGW23GEF.js","dist/c-H5M7SOEE.js","dist/c-CF6F7CR4.js","dist/c-7HOKJMSA.js","dist/c-AMTFLYBZ.js","dist/c-R7D632SR.js","dist/c-OIOPXYCA.js","dist/c-AGJP3ULZ.js","dist/c-SVLW2SKR.js","dist/c-YPAMU3QR.js","dist/c-XTFMTXRD.js","dist/c-PTOCIWXP.js","dist/c-BXMLEZX2.js","dist/c-3FO4GQVF.js","dist/c-KOOAIBCP.js","dist/c-7GDHVJFF.js","dist/c-JMEGUM63.js","dist/c-SJA2RGAD.js","dist/c-SP5V5OBA.js","dist/c-TH24ILGS.js","dist/c-6WFYYS5B.js","dist/c-6C5S64QB.js","dist/c-S2RBC2XK.js","dist/c-OF62PNA6.js","dist/c-VVMWXTQW.js","dist/c-6UHCWK3N.js","dist/c-7XERNZPC.js","dist/c-QNKFVDQ4.js","dist/c-WDMP7S7W.js","dist/c-2TH6LFGH.js","dist/c-AX6JRPBN.js","dist/c-YXDA6OOB.js","dist/c-H5JGE7LR.js","dist/c-ANFXYHBY.js","dist/c-VMBK2A5E.js","dist/c-73CFFNTV.js","dist/c-VMW22U5U.js","dist/c-GRRYPFPC.js","dist/c-GVVB2L3A.js","dist/c-JQ4FZM4V.js","dist/c-Z72JYH2Z.js","dist/c-FMTZMHH4.js","dist/c-QYSXC5ND.js"];</script>
   <!--/PRELOAD-->
 </head>
 <body>
   <div id="app">
     <div class="splash"><img src="icons/icon-192.png" alt="" width="72" height="72"><p>Carregando…</p></div>
   </div>
+  <script>
+    /* app nativo: desenha na hora a última tela Hoje (guardada ao sair), enquanto o app carrega por trás.
+       Só vale para a mesma conta e o mesmo dia; o app troca pela tela de verdade assim que fica pronto. */
+    (function () {
+      if (!window.__LEMBRA_NATIVO) return;
+      // rede de segurança: a splash nativa nunca fica presa (o app normalmente a tira antes)
+      document.documentElement.classList.add('is-nativo');
+      setTimeout(function () { try { window.Capacitor.Plugins.SplashScreen.hide({ fadeOutDuration: 200 }); } catch (e) {} }, 5000);
+      try {
+        var f = JSON.parse(localStorage.getItem('lembra.foto') || 'null'), d = new Date(), hoje = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+        if (!f || f.dia !== hoje || f.uid !== localStorage.getItem('lembra.uid') || !f.html || /^#\/./.test(location.hash)) return;
+        var de = document.documentElement;
+        (f.attrs || []).forEach(function (a) { de.setAttribute(a[0], a[1]); });
+        if (f.cls) f.cls.split(' ').forEach(function (c) { if (c && c !== 'is-locked') de.classList.add(c); });
+        var app = document.getElementById('app');
+        app.innerHTML = f.html; app.classList.add('is-foto');
+        app.querySelectorAll('[data-sx]').forEach(function (e) { e.scrollLeft = +e.getAttribute('data-sx'); });
+        if (de.classList.contains('natal') && !document.querySelector('.natal-guirlanda')) { var g = document.createElement('div'); g.className = 'natal-guirlanda'; g.setAttribute('aria-hidden', 'true'); document.body.appendChild(g); }
+        window.__foto = true;
+        requestAnimationFrame(function () { window.__snapAt = performance.now(); try { window.Capacitor && window.Capacitor.Plugins.SplashScreen.hide({ fadeOutDuration: 150 }); } catch (e) {} });
+      } catch (e) {}
+    })();
+  </script>
   <div id="sheets"></div>
   <div id="toast" role="status" aria-live="polite"></div>
   <noscript><h1>Lembra: agenda e lembretes</h1><p>Uma agenda que avisa na hora certa. Ative o JavaScript para usar, ou <a href="conheca/">conheça o Lembra</a>.</p></noscript>
@@ -174,7 +199,7 @@
         lastErr = t && t !== window && (t.src || t.href) ? 'não carregou ' + String(t.src || t.href).split('/').slice(-2).join('/') : (e.message || '') + ' ' + String(e.filename || '').split('/').pop();
       }, true);
       window.addEventListener('unhandledrejection', function (e) { lastErr = String(e.reason && (e.reason.message || e.reason)); });
-      var APP = /*APP*/'./dist/a-A4R3373X.js'/*APP*/;
+      var APP = /*APP*/'./dist/a-GRAR2WLG.js'/*APP*/;
       window.__appEntry = APP;
       // quem já usava o app antes de existir o número de versão vê as "Novidades" da 2.0.0 (quem acabou de instalar, não)
       try { window.__firstRun = !localStorage.getItem('pauta.ui') && !localStorage.getItem('lembra.ver'); } catch (e) { window.__firstRun = true; }

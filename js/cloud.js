@@ -190,7 +190,7 @@ function syncCollection(path, onList, onErr) {
       if (c && c.docs && typeof c.docs === 'object') {
         for (const [id, d] of Object.entries(c.docs)) docs.set(id, d);
         since = c.since || 0; fullAt = c.fullAt || 0;
-        if (docs.size) { emit(); firstDone = true; resolve(); } // abre na hora com o que está no celular
+        emit(); firstDone = true; resolve(); // abre na hora com o que está no celular (mesmo vazio: já sincronizou antes)
       }
       start(!c || Date.now() - fullAt > FULL_EVERY);
     }).catch(() => start(true));

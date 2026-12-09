@@ -64,6 +64,7 @@ let cloudApi = null;
 
 /* ---------- casca do app ---------- */
 function shell() {
+  window.__foto = false; root.classList.remove('is-foto');
   const personalMode = ui.space === 'personal';
   document.documentElement.dataset.space = personalMode ? 'personal' : 'work';
   applySpaceMeta(personalMode);
@@ -341,8 +342,27 @@ function rerenderAll() {
   openSheets().forEach((s) => s.refresh && s.refresh());
 }
 
+/* cada aba lembra até onde estava rolada (tocar de novo na aba em que já está volta ao topo) */
+const rolagem = {};
+const chaveRolagem = () => (ui.space === 'personal' ? `p:${ui.ptab || 'p-hoje'}` : `w:${ui.tab}`);
+export function trocaAba(muda, voltando = false) {
+  const de = chaveRolagem(); rolagem[de] = window.scrollY;
+  muda();
+  const para = chaveRolagem(), y = para === de || voltando === 'topo' ? 0 : rolagem[para] || 0;
+  window.scrollTo(0, y); if (y) requestAnimationFrame(() => window.scrollTo(0, y));
+}
+/* botão voltar do Android (padrão das abas de baixo): de qualquer aba volta ao Hoje; no Hoje devolve false (sair) */
+export function voltaAba() {
+  const esp = ui.space === 'personal';
+  const inicio = esp ? 'p-hoje' : 'hoje';
+  if ((esp ? ui.ptab || 'p-hoje' : ui.tab) === inicio) return false;
+  const ir = () => trocaAba(() => { if (esp) ui.ptab = inicio; else ui.tab = inicio; saveUi(); render(); });
+  if (window.__motion && !esp && document.getElementById('view')) window.__motion.trocar(inicio, ir, document.querySelector(`.tabbar__btn[data-tab="${inicio}"]`), false); else ir();
+  return true;
+}
+if (typeof window !== 'undefined') { window.__trocaAba = trocaAba; window.__voltaAba = voltaAba; }
 function setTab(tab, from) {
-  const go = () => { ui.tab = tab; saveUi(); render(); window.scrollTo(0, 0); };
+  const go = () => trocaAba(() => { ui.tab = tab; saveUi(); render(); });
   if (window.__motion && document.getElementById('view')) window.__motion.trocar(tab, go, from, ui.tab === tab); else go();
 }
 
@@ -933,6 +953,19 @@ function askReinstall() {
   return s;
 }
 
+/* Link para uma tela que não existe (#/qualquer-coisa): tela amigável com o mascote, nunca uma tela vazia */
+const ROTAS_DE_FORA = /^#\/(convite\/|cadastro|planos|pago|atualizar|c\/|v\/|amigo\/)/;
+function rotaPerdida(hash) {
+  if (!/^#\/./.test(hash || '') || ROTAS_DE_FORA.test(hash)) return false;
+  history.replaceState(null, '', location.pathname + location.search);
+  window.PautaIntro && window.PautaIntro.finish();
+  import('./components.js').then(({ emptyState }) => {
+    const sh = openSheet({ className: 'sheet--perdida', html: `<div style="padding:8px 4px 6px;text-align:center">${emptyState('Essa tela não existe', 'O link pode estar errado ou ter saído do ar. Mas relaxa: o seu dia continua aqui.', '<button class="btn btn--primary btn--block" data-hoje style="margin-top:14px">Ir para o Hoje</button>', 'duvida')}</div>` });
+    sh?.el?.querySelector?.('[data-hoje]')?.addEventListener('click', () => { sh.close(); if (ui.space === 'personal') { ui.ptab = 'p-hoje'; } else ui.tab = 'hoje'; saveUi(); render(); window.scrollTo(0, 0); });
+  }).catch(() => {});
+  return true;
+}
+
 /* Abre o lugar certo quando a pessoa toca numa notificação (#/e/ID ou #/d/DATA) */
 function openDeepLink(hash = location.hash, tries = 0) {
   // compartilhou um comprovante/notificação com o Lembra (menu Compartilhar do Android): vira lançamento no Financeiro
@@ -993,7 +1026,7 @@ function openDeepLink(hash = location.hash, tries = 0) {
     vai(); return true;
   }
   const m = /^#\/(e|d|p)\/([\w-]+)(?:\/(\d{4}-\d{2}-\d{2}))?/.exec(hash || '');
-  if (!m) return false;
+  if (!m) return rotaPerdida(hash);
   window.PautaIntro && window.PautaIntro.finish(); // veio de uma notificação: vai direto ao ponto
   window.__deepAt = Date.now();
   // app abrindo do zero: espera os dados chegarem (até ~10 s) antes de procurar o evento
@@ -1070,6 +1103,7 @@ function limpaContaAnterior() {
 /* chegou por um link de amizade (guardado até entrar): o mais comum é ainda não ter conta */
 const conviteAmigo = () => { if (/^#\/amigo\//.test(location.hash || '')) return true; try { const p = JSON.parse(localStorage.getItem('lembra.amigo') || 'null'); return !!p && Date.now() - p.at < 14 * 864e5; } catch { return false; } };
 function purgeAuth() {
+  try { localStorage.removeItem('lembra.foto'); } catch { /* ok */ }
   try { Object.keys(localStorage).filter((k) => /^firebase:authUser:/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch { /* ok */ }
   try { indexedDB.deleteDatabase('firebaseLocalStorageDb'); } catch { /* ok */ }
 }
@@ -1378,6 +1412,7 @@ function cloudError(err) {
 }
 
 function loading(msg = 'Carregando…') {
+  if (window.__foto && root.classList.contains('is-foto')) return; // app nativo: a última tela Hoje fica na frente enquanto carrega
   root.innerHTML = `<div class="splash"><div class="brandwrap">${brand('simbolo', { h: 64 })}</div><p>${esc(msg)}</p></div>`;
 }
 
@@ -1430,7 +1465,50 @@ async function startBilling() {
   }, 60000);
 }
 
+/* app nativo: tudo está dentro do aparelho, então as telas mais usadas são carregadas aos poucos logo depois de abrir
+   (no tempo livre do processador) para a primeira abertura de cada uma não engasgar */
+function aqueceTelas() {
+  const fila = [() => import('./views/profile.js'), () => import('./friends.js'), () => import('./privado.js'), () => import('./views/lembrete-ver.js'), () => import('./views/atrasados.js'),
+    () => import('./ciclo.js'), () => import('./remedios.js'), () => import('./saude/tela.js'), () => import('./views/vida.js'), () => import('./views/support.js'), () => import('./views/ranking.js'),
+    () => import('./stories.js'), () => import('./game.js'), () => import('./sfx.js'), () => import('./social.js'), () => import('./frase.js'), () => import('./meus-habitos.js'), () => import('./financas.js')];
+  const ocioso = window.requestIdleCallback || ((f) => setTimeout(() => f({ timeRemaining: () => 8 }), 60));
+  const passo = () => { const f = fila.shift(); if (!f) return; f().catch(() => {}).finally(() => ocioso(passo, { timeout: 1500 })); };
+  setTimeout(() => ocioso(passo, { timeout: 1500 }), 1500);
+}
+/* app nativo: guarda uma "foto" da tela Hoje ao sair do app; na próxima abertura ela aparece na hora
+   (antes de o app terminar de carregar) e é trocada pela tela de verdade, igual. Só a mesma conta e o mesmo dia. */
+function guardaFoto() {
+  if (!window.__LEMBRA_NATIVO || !store.user) return;
+  try {
+    const inicio = ui.space === 'personal' ? (ui.ptab || 'p-hoje') === 'p-hoje' : ui.tab === 'hoje';
+    const view = document.getElementById('view');
+    if (!inicio || !view || !view.firstElementChild || openSheets().length || document.querySelector('.paywall, .ficha, .ob')) return;
+    const c = root.cloneNode(true);
+    // mesma ordem nos dois: rolagem horizontal (faixa da semana) e desenhos em canvas (mascote) viram parte da foto
+    const orig = root.querySelectorAll('*'), copia = c.querySelectorAll('*');
+    for (let i = 0; i < orig.length; i++) {
+      const o = orig[i], k = copia[i];
+      if (!k) break;
+      if (o.scrollLeft > 0) k.setAttribute('data-sx', String(Math.round(o.scrollLeft)));
+      if (o.tagName === 'CANVAS' && o.width && o.width * o.height < 1.2e6) {
+        try { const r = o.getBoundingClientRect(); if (!r.width) continue; const im = document.createElement('img'); im.src = o.toDataURL('image/webp', 0.85); im.className = o.className; im.setAttribute('style', (o.getAttribute('style') || '') + `;width:${r.width}px;height:${r.height}px`); im.alt = ''; k.replaceWith(im); } catch { /* canvas de outra origem: fica de fora */ }
+      }
+    }
+    c.querySelectorAll('script, video, audio, iframe, canvas, .toast, [data-nofoto]').forEach((x) => x.remove());
+    c.querySelectorAll('input, textarea').forEach((x) => x.removeAttribute('autofocus'));
+    const html = c.innerHTML;
+    if (html.length > 900e3) return;
+    const de = document.documentElement, attrs = [...de.attributes].filter((a) => a.name.startsWith('data-') || a.name === 'style').map((a) => [a.name, a.value]);
+    localStorage.setItem('lembra.foto', JSON.stringify({ uid: store.user.uid, dia: todayKey(), html, attrs, cls: de.className }));
+  } catch { /* sem espaço: só não guarda */ }
+}
+if (typeof window !== 'undefined' && window.__LEMBRA_NATIVO) {
+  document.addEventListener('visibilitychange', () => { if (document.hidden) guardaFoto(); });
+  addEventListener('pagehide', guardaFoto);
+}
+
 function startApp() {
+  if (window.__LEMBRA_NATIVO) { setTimeout(guardaFoto, 4000); aqueceTelas(); }
   // pessoa escolhida no filtro precisa existir neste espaço (ex.: celular usado por outra conta antes)
   if (ui.person !== 'all' && !store.member(ui.person)) ui.person = 'all';
   // conta própria: até o servidor confirmar o plano, nada fica liberado (a não ser o último plano válido deste aparelho)
@@ -1902,7 +1980,8 @@ window.addEventListener('hashchange', () => {
   // abriu um convite com o app já aberto
   if (/^#\/convite\//.test(location.hash)) { captureInvite(); return maybeAcceptInvite(); }
   if (/^#\/((e|d|p)\/|suporte|ranking|vitalicio|amigos|amigo\/|stories|visitas|emocoes$|privado|frase|frases|retro\/|vitoria\/|noticia\/|ritmo|humor$|ciclo$|habitos$|remedios|saude$|junto\/)/.test(location.hash)) return openDeepLink();
-  if (/^#\/(c|v)\//.test(location.hash)) location.reload();
+  if (/^#\/(c|v)\//.test(location.hash)) return location.reload();
+  if (store.user) rotaPerdida(location.hash);
 });
 
 import('./nativo.js').then((N) => N.iniciar()).catch(() => {});

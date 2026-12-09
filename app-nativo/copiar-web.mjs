@@ -1,6 +1,6 @@
 /* Copia o site já compilado para app-nativo/www: é o que vai DENTRO do app (abre sem internet;
    a internet serve só para sincronizar). Deixa de fora o que é só do site (vídeos de anúncio, loja, LP).
-   Variáveis: LEMBRA_CICLO=1 volta o Meu ciclo; LEMBRA_COMPRAS=1 volta as compras. */
+   O app tem todas as funções do site (Meu ciclo, compras pela Google Play etc.): as bandeiras semCiclo/semCompras ficam desligadas. */
 import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { relative, sep } from 'node:path';
 

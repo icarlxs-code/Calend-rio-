@@ -4,5 +4,6 @@
     <color name="ic_launcher_background">#FFF6EE</color>
     <color name="lembra_creme">#FFF6EE</color>
     <color name="lembra_branco">#FFFFFF</color>
+    <color name="lembra_fundo">#FFFFFF</color>
     <color name="lembra_laranja">#FF6A1A</color>
 </resources>

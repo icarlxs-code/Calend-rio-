@@ -11,12 +11,13 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <item name="android:windowBackground">@color/lembra_fundo</item>
     </style>
 
     <!-- splash: branco (igual ao fundo da abertura em vídeo, sem troca de cor) com o mascote (Android 12+ usa o ícone animado; os antigos, o splash.png) -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
-        <item name="windowSplashScreenBackground">@color/lembra_branco</item>
+        <item name="windowSplashScreenBackground">@color/lembra_fundo</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>

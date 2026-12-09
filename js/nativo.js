@@ -28,6 +28,8 @@ const mFS = () => import('@capacitor/filesystem');
 const mBar = () => import('@capacitor/status-bar');
 const mCam = () => import('@capacitor/camera');
 const mCont = () => import('@capacitor-community/contacts');
+const mBrowser = () => import('@capacitor/browser');
+const mCore = () => import('@capacitor/core');
 const LN = async () => ({ L: (await mLN()).LocalNotifications });
 
 /* ids de texto → inteiro de 32 bits positivo (o Android exige int) */
@@ -197,7 +199,7 @@ export async function iniciar() {
   barraStatus();
   try { const m = await mCont(); if (window.Capacitor?.Plugins) window.Capacitor.Plugins.Contacts = m.Contacts; } catch { /* ok */ }
   setTimeout(() => boasVindasPermissoes().catch(() => {}), 1800);
-  try { const { SplashScreen } = await mSplash(); SplashScreen.hide({ fadeOutDuration: 250 }); } catch { /* ok */ }
+  tiraSplashQuandoPintar();
   await lePermissao();
   if (_perm === 'granted') { criaCanal(); setTimeout(() => avisoAlarme().catch(() => {}), 6000); }
   try {
@@ -207,14 +209,8 @@ export async function iniciar() {
   } catch { /* ok */ }
   try {
     const { App: A } = await mApp();
-    A.addListener('backButton', async () => {
-      // fecha a folha aberta; na tela inicial, minimiza (não fecha) o app
-      try { const top = (await import('./components.js')).topSheet(); if (top) { top.close(); return; } } catch { /* ok */ }
-      const sobre = [...document.querySelectorAll('.paywall [data-close], .nv [data-close], [role="dialog"] [data-close]')].pop();
-      if (sobre) { sobre.click(); return; }
-      if (location.hash && !/^#\/?$/.test(location.hash)) { location.hash = ''; return; }
-      A.minimizeApp();
-    });
+    A.addListener('backButton', () => { voltar(A).catch(() => {}); });
+    window.__voltarNativo = () => voltar(A); // usado pelos testes automáticos
     // voltou para o app: refaz a lista de lembretes (o dia pode ter virado)
     A.addListener('resume', async () => {
       import('./notifier.js').then((n) => n.syncSchedule?.()).catch(() => {});
@@ -263,25 +259,243 @@ function ponte() {
   HTMLAnchorElement.prototype.click = function () { if (!trata(this)) clique.call(this); };
   document.addEventListener('click', (e) => { const a = e.target?.closest?.('a[download]'); if (a && trata(a)) e.preventDefault(); }, true);
   // links de fora (WhatsApp, Instagram, música...) abrem no app certo ou no navegador do celular
-  const abre = window.open;
-  window.open = function (u, ...r) { if (u && externo(u)) { location.href = new URL(u, location.href).href; return null; } return abre.call(window, u, ...r); };
+  const abre = window.open; _abreOriginal = abre;
+  window.open = function (u, ...r) {
+    if (!u) return abre.call(window, u, ...r);
+    if (externo(u)) { abreFora(u); return null; }
+    const x = new URL(u, location.href);
+    if (x.pathname !== location.pathname) { abrePagina(x.href); return null; }
+    return abre.call(window, u, ...r);
+  };
+  // <a href> para fora do app: nunca troca a tela do app por um site
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button) return;
+    const a = e.target?.closest?.('a[href]');
+    if (!a || a.hasAttribute('download')) return;
+    const h = a.getAttribute('href') || '';
+    if (!h || h[0] === '#' || /^javascript:/i.test(h)) return;
+    if (externo(h)) { e.preventDefault(); abreFora(h); return; }
+    const x = new URL(h, location.href);
+    if (x.pathname !== location.pathname) { e.preventDefault(); abrePagina(x.href); }
+  });
+  teclado();
+  videosSoVisiveis();
+  puxaAtualiza();
   // toque com vibração leve nos botões principais
   let ult = 0;
   document.addEventListener('click', (e) => { const b = e.target?.closest?.('.btn, .tabbar__btn, [role="tab"], .fab, [data-done], .chk'); if (b && Date.now() - ult > 80) { ult = Date.now(); vibra('leve'); } }, true);
 }
-/* barra de status do Android com a cor do tema (claro/escuro) */
+/* ---------- tela de ponta a ponta: ícones das barras do sistema acompanham a cor de cada tela ---------- */
+const luz = (el) => {
+  for (; el && el.nodeType === 1; el = el.parentElement) {
+    const m = /rgba?\(([^)]+)\)/.exec(getComputedStyle(el).backgroundColor || '');
+    if (!m) continue;
+    const [r, g, b, a = 1] = m[1].split(',').map(Number);
+    if (a > 0.55) return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  return null;
+};
+function temaEscuro() {
+  const t = document.documentElement.dataset.theme;
+  return t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+}
 async function barraStatus() {
-  try {
-    const { StatusBar, Style } = await mBar();
-    const pinta = () => {
-      const t = document.documentElement.dataset.theme;
-      const escuro = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-      StatusBar.setStyle({ style: escuro ? Style.Dark : Style.Light }).catch(() => {});
-    };
-    pinta();
-    new MutationObserver(pinta).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', pinta);
-  } catch { /* ok */ }
+  let SB, Estilo, ult = '';
+  try { const c = await mCore(); SB = c.SystemBars; Estilo = c.SystemBarsStyle; } catch { /* ok */ }
+  let SBar = null, SStyle = null;
+  try { const m = await mBar(); SBar = m.StatusBar; SStyle = m.Style; } catch { /* ok */ }
+  const escuroEm = (y) => { const l = luz(document.elementFromPoint(innerWidth / 2, y)); return l == null ? temaEscuro() : l < 128; };
+  const pinta = () => {
+    if (document.hidden) return;
+    const cima = escuroEm(6), baixo = escuroEm(innerHeight - 4), k = `${cima}${baixo}`;
+    if (k === ult) return;
+    ult = k;
+    const est = (e) => (e ? Estilo?.Dark || 'DARK' : Estilo?.Light || 'LIGHT');
+    try { SB?.setStyle({ style: est(cima), bar: 'StatusBar' }).catch(() => {}); SB?.setStyle({ style: est(baixo), bar: 'NavigationBar' }).catch(() => {}); } catch { /* ok */ }
+    try { SBar?.setStyle({ style: cima ? SStyle.Dark : SStyle.Light }).catch(() => {}); } catch { /* ok */ }
+  };
+  let pedido = 0;
+  // fonte grande do celular em tela estreita: se o nome da aba não cabe na pílula, a barra fica só com ícones
+  const cabeAbas = () => {
+    const bar = document.querySelector('.tabbar'), b = bar?.querySelector('.tabbar__btn.is-on'), t = b?.querySelector('span');
+    if (!bar || !t) return;
+    bar.classList.remove('tabbar--icones');
+    const rb = b.getBoundingClientRect(), rt = t.getBoundingClientRect();
+    if (rt.width && (rt.right > rb.right + 1 || rt.left < rb.left - 1)) bar.classList.add('tabbar--icones');
+  };
+  const logo = () => { if (!pedido) pedido = requestAnimationFrame(() => { pedido = 0; pinta(); cabeAbas(); }); };
+  addEventListener('resize', logo);
+  pinta();
+  new MutationObserver(logo).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'data-space'] });
+  new MutationObserver(logo).observe(document.body, { childList: true });
+  const sh = document.getElementById('sheets'); if (sh) new MutationObserver(logo).observe(sh, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', logo);
+  addEventListener('hashchange', logo);
+  document.addEventListener('click', () => { setTimeout(logo, 60); setTimeout(logo, 450); }, true);
+  addEventListener('scroll', () => { clearTimeout(barraStatus._t); barraStatus._t = setTimeout(logo, 120); }, { passive: true });
+  document.addEventListener('visibilitychange', () => { ult = ''; logo(); });
+}
+
+/* ---------- botão/gesto voltar: teclado → janela aberta → tela anterior → "toque de novo para sair" ---------- */
+const FECHAR = '[data-close], [data-fechar], [data-x], [data-voltar], .x, [aria-label="Fechar"], [aria-label="Voltar"], [aria-label="Fechar story"]';
+const IGNORA = new Set(['app', 'sheets', 'toast', 'natal-palco']);
+function sobreposicoes() {
+  const out = [], area = innerWidth * innerHeight;
+  for (const el of [...document.body.children, ...document.documentElement.children]) {
+    if (el === document.body || el === document.head || IGNORA.has(el.id) || /^(SCRIPT|STYLE|LINK|NOSCRIPT)$/.test(el.tagName) || el.classList.contains('natal-guirlanda') || el.classList.contains('intro')) continue;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || cs.pointerEvents === 'none' || +cs.opacity < 0.05 || (cs.position !== 'fixed' && cs.position !== 'absolute')) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width * r.height >= area * 0.5) out.push(el);
+  }
+  return out;
+}
+const visivel = (b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+let _saidaEm = 0;
+async function voltar(A) {
+  const C = await import('./components.js');
+  // 1) janela (folha) aberta por cima
+  try { const top = C.topSheet(); if (top) { window.__voltou = 'folha'; top.close(); return; } } catch { /* ok */ }
+  // 2) telas cheias (planos, stories, mensagens, celebrações...)
+  const sobre = [...document.querySelectorAll('.paywall [data-close], .nv [data-close], [role="dialog"] [data-close]')].filter(visivel).pop();
+  if (sobre) { window.__voltou = 'tela:' + (sobre.closest('.paywall, .nv, [role="dialog"]')?.className || ''); sobre.click(); return; }
+  const cima = sobreposicoes().pop();
+  if (cima) {
+    window.__voltou = 'cobre:' + cima.className;
+    const b = [...cima.querySelectorAll(FECHAR)].filter(visivel)[0];
+    if (b) b.click();
+    else { const ev = { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true }; (cima.querySelector('[tabindex], input, textarea, button') || cima).dispatchEvent(new KeyboardEvent('keydown', ev)); document.dispatchEvent(new KeyboardEvent('keydown', ev)); window.dispatchEvent(new KeyboardEvent('keydown', ev)); }
+    return;
+  }
+  // 3) rota (#/algo) → volta para o início
+  if (location.hash && !/^#\/?$/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); dispatchEvent(new HashChangeEvent('hashchange')); return; }
+  // 4) aba anterior (ou o Hoje)
+  if (window.__voltaAba && window.__voltaAba()) { window.__voltou = 'aba'; return; }
+  // 5) no Hoje: segundo toque em até 2 s sai
+  if (Date.now() - _saidaEm < 2000) { window.__voltou = 'sair'; A.exitApp(); return; }
+  window.__voltou = 'aviso-sair';
+  _saidaEm = Date.now();
+  vibra('leve');
+  C.toast('Toque de novo para sair', { ms: 2000 });
+}
+
+/* ---------- links: site → aba do navegador por cima do app (Custom Tabs); WhatsApp/telefone/e-mail/mapas → o app certo ---------- */
+const APPS = /(^|\.)(wa\.me|whatsapp\.com|waze\.com|instagram\.com|youtube\.com|youtu\.be|spotify\.com|t\.me|telegram\.me|play\.google\.com|facebook\.com|tiktok\.com|maps\.app\.goo\.gl)$/i;
+let _abreOriginal = null;
+const nativoDeVerdade = () => { try { return !!window.Capacitor?.isNativePlatform?.(); } catch { return false; } };
+const NOSSO_SITE = /^(www\.)?meulembra\.com\.br$/i;
+const LOCAIS = /^\/(privacidade|termos|suporte|excluir-conta)\/?(index\.html)?$/;
+/** para onde vai um link de fora: 'pagina' (dentro do app), 'aba' (Custom Tabs) ou 'app' (WhatsApp, telefone, mapas...) */
+export function destinoLink(u) {
+  let x; try { x = new URL(u, location.href); } catch { return null; }
+  if (NOSSO_SITE.test(x.hostname) && LOCAIS.test(x.pathname)) return { tipo: 'pagina', url: new URL(x.pathname.replace(/^\//, '').replace(/index\.html$/, ''), location.href).href + x.hash };
+  const mapa = /(^|\.)google\.[a-z.]+$/i.test(x.hostname) && /^\/maps/.test(x.pathname);
+  if (/^https?:$/.test(x.protocol) && !APPS.test(x.hostname) && !mapa) return { tipo: 'aba', url: x.href };
+  return { tipo: 'app', url: x.href };
+}
+if (typeof window !== 'undefined') window.__destinoLink = destinoLink;
+function abreFora(u) {
+  const d = destinoLink(u);
+  if (!d) return;
+  if (d.tipo === 'pagina') { abrePagina(d.url); return; } // páginas do nosso site que já vêm dentro do app: sem internet
+  if (d.tipo === 'aba') {
+    if (!nativoDeVerdade()) { (_abreOriginal || window.open).call(window, d.url, '_blank', 'noopener'); return; } // teste no navegador comum
+    const cor = temaEscuro() ? '#121212' : '#FFFFFF';
+    mBrowser().then((m) => m.Browser.open({ url: d.url, toolbarColor: cor })).catch(() => { location.href = d.url; });
+    return;
+  }
+  location.href = d.url; // tel:, mailto:, whatsapp:, geo:, wa.me, mapas → o Android escolhe o app
+}
+/* página do próprio app (termos, privacidade, suporte) numa tela por cima, com voltar */
+function abrePagina(url) {
+  document.querySelector('.pgv')?.remove();
+  const w = document.createElement('div');
+  w.className = 'pgv'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
+  w.innerHTML = `<div class="pgv__bar"><button type="button" class="pgv__x" data-close aria-label="Voltar"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b class="pgv__t">Carregando…</b></div><iframe class="pgv__f" title="Página"></iframe>`;
+  const f = w.querySelector('iframe');
+  f.addEventListener('load', () => {
+    try {
+      const d = f.contentDocument; w.querySelector('.pgv__t').textContent = (d.title || '').split(/[|·—-]/)[0].trim() || 'Lembra';
+      // links dentro da página: os de fora vão para o navegador, os do app ficam aqui
+      d.addEventListener('click', (e) => { const a = e.target.closest?.('a[href]'); if (!a) return; const h = a.getAttribute('href'); if (!h || h[0] === '#') return; e.preventDefault(); if (externo(new URL(h, f.contentWindow.location.href).href)) abreFora(new URL(h, f.contentWindow.location.href).href); else f.src = new URL(h, f.contentWindow.location.href).href; });
+    } catch { /* ok */ }
+  });
+  f.src = url;
+  w.querySelector('[data-close]').addEventListener('click', () => { w.classList.add('is-saindo'); setTimeout(() => w.remove(), 220); });
+  document.body.appendChild(w);
+}
+
+/* ---------- vídeos (clima, celebrações) só tocam quando aparecem na tela ---------- */
+function videosSoVisiveis() {
+  if (!('IntersectionObserver' in window)) return;
+  const vistos = new WeakSet();
+  const io = new IntersectionObserver((es) => { for (const e of es) { const v = e.target; if (e.isIntersecting && !document.hidden) v.play?.().catch(() => {}); else v.pause?.(); } }, { threshold: 0.15 });
+  const pega = (raiz) => { (raiz.matches?.('video[autoplay], video[loop]') ? [raiz] : [...(raiz.querySelectorAll?.('video[autoplay], video[loop]') || [])]).forEach((v) => { if (!vistos.has(v)) { vistos.add(v); io.observe(v); } }); };
+  pega(document.body);
+  new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) pega(n); }).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) document.querySelectorAll('video').forEach((v) => v.pause?.()); });
+}
+
+/* ---------- puxar para atualizar (no topo das abas) ---------- */
+function puxaAtualiza() {
+  const ind = document.createElement('div');
+  ind.className = 'ptr'; ind.setAttribute('aria-hidden', 'true');
+  ind.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  document.body.appendChild(ind);
+  const LIM = 72;
+  let y0 = 0, x0 = 0, d = 0, ativo = false, girando = false;
+  const pode = (t) => !girando && window.scrollY <= 0 && t.closest?.('#view') && !document.querySelector('.sheet-wrap.is-open, .pgv, .paywall, .ficha, .ob') && !t.closest('[data-swipe], .daystrip, input, textarea, canvas, .snh');
+  addEventListener('touchstart', (e) => { const t = e.touches[0]; ativo = e.touches.length === 1 && pode(e.target); if (ativo) { y0 = t.clientY; x0 = t.clientX; d = 0; } }, { passive: true });
+  addEventListener('touchmove', (e) => {
+    if (!ativo) return;
+    const t = e.touches[0], dy = t.clientY - y0, dx = Math.abs(t.clientX - x0);
+    if (dy <= 0 || dx > dy || window.scrollY > 0) { if (d) solta(false); ativo = dy > -4; return; }
+    d = Math.min(LIM * 1.6, dy * 0.5); ind.classList.add('is-arrastando');
+    ind.style.transform = `translate3d(-50%, ${d}px, 0) rotate(${d * 4}deg)`; ind.style.opacity = String(Math.min(1, d / LIM));
+    if (d >= LIM && !ind.classList.contains('is-pronto')) { ind.classList.add('is-pronto'); vibra('leve'); }
+    if (d < LIM) ind.classList.remove('is-pronto');
+  }, { passive: true });
+  const solta = (vai) => {
+    ativo = false; ind.classList.remove('is-pronto', 'is-arrastando');
+    if (!vai) { d = 0; ind.style.transform = ''; ind.style.opacity = '0'; return; }
+    girando = true; ind.classList.add('is-girando'); ind.style.transform = `translate3d(-50%, ${LIM * 0.8}px, 0)`;
+    Promise.allSettled([
+      import('./notifier.js').then((n) => n.syncSchedule?.()),
+      new Promise((ok) => setTimeout(ok, 650)),
+    ]).then(() => {
+      try { window.__calRender && window.__calRender(); } catch { /* ok */ }
+      window.dispatchEvent(new CustomEvent('lembra:atualizar'));
+      girando = false; d = 0; ind.classList.remove('is-girando'); ind.style.transform = ''; ind.style.opacity = '0';
+    });
+  };
+  addEventListener('touchend', () => { if (ativo || d) solta(d >= LIM); }, { passive: true });
+  addEventListener('touchcancel', () => solta(false), { passive: true });
+}
+
+/* ---------- teclado: campo sobe acima do teclado e Enter vira "Próximo" / "Concluir" ---------- */
+const CAMPOS = 'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([disabled]), textarea:not([disabled]), select:not([disabled])';
+function proximoCampo(el) {
+  const caixa = el.closest('form, .sheet, .sheet-wrap, [role="dialog"], .ficha, #view') || document.body;
+  const lista = [...caixa.querySelectorAll(CAMPOS)].filter(visivel);
+  return lista[lista.indexOf(el) + 1] || null;
+}
+function teclado() {
+  document.addEventListener('focusin', (e) => {
+    const el = e.target;
+    if (!el?.matches?.('input, textarea, [contenteditable="true"]')) return;
+    if (el.tagName === 'INPUT' && !el.hasAttribute('enterkeyhint')) {
+      const t = el.type;
+      el.setAttribute('enterkeyhint', t === 'search' ? 'search' : el.closest('[data-chat], .chat, .privado, .msgbar') ? 'send' : proximoCampo(el) ? 'next' : 'done');
+    }
+    // espera o teclado abrir (a tela encolhe) e traz o campo para o meio
+    setTimeout(() => { if (document.activeElement === el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 320);
+  });
+  document.addEventListener('keydown', (e) => {
+    const el = e.target;
+    if (e.key !== 'Enter' || el?.tagName !== 'INPUT' || el.getAttribute('enterkeyhint') !== 'next' || e.defaultPrevented) return;
+    const nx = proximoCampo(el);
+    if (nx) { e.preventDefault(); nx.focus(); }
+  });
 }
 
 /* ---------- primeira abertura: pede todas as permissões de uma vez, explicando cada uma ---------- */
@@ -316,4 +530,22 @@ export async function boasVindasPermissoes({ forcar = false } = {}) {
       <p style="margin:10px 0 0;opacity:.6;font-size:12.5px;text-align:center">Você pode mudar isso quando quiser nas configurações do celular.</p></div>`,
   });
   sh.el.querySelector('[data-tudo]')?.addEventListener('click', async () => { sh.close(); await pedeTudo(); import('./notifier.js').then((n) => n.syncSchedule?.()).catch(() => {}); });
+}
+
+/* a splash nativa só sai quando há uma tela de verdade desenhada (Hoje, entrar, ficha, planos ou erro):
+   nunca aparece tela branca nem "Carregando…" no meio */
+function tiraSplashQuandoPintar() {
+  let feito = false;
+  const tira = async () => { if (feito) return; feito = true; obs.disconnect(); try { const { SplashScreen } = await mSplash(); await SplashScreen.hide({ fadeOutDuration: 180 }); } catch { /* ok */ } };
+  const pronto = () => {
+    if (window.__foto) return true; // a foto da última Hoje já está na tela (index.html tirou a splash)
+    const v = document.getElementById('view');
+    if (v && v.firstElementChild && v.textContent.trim().length > 10) return true;
+    return !!document.querySelector('#app [data-login], .ficha, .paywall, #fix-btn, [data-retry], .ob');
+  };
+  const confere = () => { if (pronto()) requestAnimationFrame(() => requestAnimationFrame(tira)); };
+  const obs = new MutationObserver(confere);
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+  confere();
+  setTimeout(tira, 4000);
 }

@@ -432,7 +432,7 @@ export function bindPersonal(view) {
 export const personalActions = {
   'p-rotina': () => { ui.rotinaTudo = true; window.__calRender && window.__calRender(); },
   ptab: (b) => {
-    const tab = b.dataset.tab, go = () => { ui.ptab = tab; saveUi(); window.__calRender && window.__calRender(); window.scrollTo(0, 0); };
+    const tab = b.dataset.tab, go = () => { const m = () => { ui.ptab = tab; saveUi(); window.__calRender && window.__calRender(); }; if (window.__trocaAba) window.__trocaAba(m); else { m(); window.scrollTo(0, 0); } };
     if (window.__motion) window.__motion.trocar(tab, go, b, (ui.ptab || 'p-hoje') === tab); else go();
   },
   pview: (b) => { ui.pView = b.dataset.v; window.__calRender && window.__calRender(); },
