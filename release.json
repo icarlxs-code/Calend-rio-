@@ -1,12 +1,12 @@
 {
-  "version": "2.89.0",
+  "version": "2.90.0",
   "date": "2026-12-09",
   "min": "2.58.5",
-  "title": "App da Play: PDF e permissões na primeira abertura",
+  "title": "App da Play igual ao site",
   "notes": [
-    "No app do Android, o \"Salvar PDF\" gera um PDF de verdade, pronto para salvar ou enviar.",
-    "Na primeira abertura, o app pede de uma vez notificações, localização, câmera e fotos, contatos e alarmes, explicando cada uma.",
-    "Em Ajustes, o botão \"Permissões do app\" pede tudo de novo.",
+    "No app do Android aparece tudo o que tem no site: Meu ciclo, remédios, saúde, planos e Novidades.",
+    "Áudios nas mensagens também no app (o celular pede o microfone na hora de gravar).",
+    "Política de privacidade atualizada: contatos, microfone, saúde e serviços de clima.",
     "No site, nada muda."
   ]
 }

@@ -479,7 +479,7 @@ export async function buscarTels(tels) {
   return r.rows || [];
 }
 export async function buscarPelosContatos() {
-  if (!(await confirmDialog({ title: 'Procurar amigos nos seus contatos?', text: 'Você escolhe quais contatos compartilhar. Os números são embaralhados no seu celular antes de sair dele: o Lembra só descobre quem dos escolhidos já usa o app. Nada fica guardado.', ok: 'Escolher contatos' }))) return null;
+  if (!(await confirmDialog({ title: 'Procurar amigos nos seus contatos?', text: (window.__LEMBRA_NATIVO ? 'O app lê a sua agenda aqui no celular.' : 'Você escolhe quais contatos compartilhar.') + ' Os números são embaralhados no seu celular antes de sair dele: o Lembra só descobre quem dos escolhidos já usa o app. Nada fica guardado.', ok: 'Escolher contatos' }))) return null;
   let tels = [];
   try {
     if (navigator.contacts?.select) { const cs = await navigator.contacts.select(['tel'], { multiple: true }); tels = cs.flatMap((c) => c.tel || []); }

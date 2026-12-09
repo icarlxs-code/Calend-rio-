@@ -19,7 +19,7 @@ import { semCiclo } from './nativo.js';
 
 const LS = 'lembra.ciclo.on';
 export function cicloLigado() {
-  if (semCiclo()) return false; // app da Play: o Meu ciclo só volta com a declaração de app de saúde
+  if (semCiclo()) return false;
   try { const v = localStorage.getItem(`${LS}.${store.user?.uid || 'x'}`); if (v !== null) return v === '1'; } catch { /* ok */ }
   // o dono da plataforma vê o ciclo na própria conta, para acompanhar como está funcionando
   if (CONFIG.adminEmail && (store.user?.email || '').toLowerCase() === CONFIG.adminEmail.toLowerCase()) return true;

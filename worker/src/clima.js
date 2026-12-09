@@ -101,7 +101,7 @@ export function cidadeDoNominatim(j) {
 async function cidadeDe(lat, lon, f) {
   const la = arred(lat, 0.05).toFixed(2), lo = arred(lon, 0.05).toFixed(2), k = `geo:${la},${lo}`, C = cacheDe();
   const c = await C.get(k); if (c) return c;
-  const r = await pega(f, `${NOM}/reverse?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&format=jsonv2&zoom=10&addressdetails=1&accept-language=pt-BR`, 6000).catch(() => null);
+  const r = await pega(f, `${NOM}/reverse?lat=${arred(lat, 0.02).toFixed(2)}&lon=${arred(lon, 0.02).toFixed(2)}&format=jsonv2&zoom=10&addressdetails=1&accept-language=pt-BR`, 6000).catch(() => null);
   const v = r && r.ok ? cidadeDoNominatim(await r.json().catch(() => null)) : null;
   if (v) await C.put(k, v, 30 * 86400);
   return v;

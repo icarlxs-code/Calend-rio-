@@ -8,8 +8,8 @@ export const ehNativo = () => {
   if (B()) return true;
   try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch { return false; }
 };
-export const semCompras = () => !!(ehNativo() && (B()?.semCompras ?? true));
-export const semCiclo = () => !!(ehNativo() && (B()?.semCiclo ?? true));
+export const semCompras = () => !!(ehNativo() && B()?.semCompras === true);
+export const semCiclo = () => !!(ehNativo() && B()?.semCiclo === true);
 
 const CANAL = 'lembra-sininho';
 const MAX = 60; // o Android aguenta ~500 alarmes por app; ficamos bem abaixo
@@ -289,8 +289,9 @@ const LS_PERMS = 'lembra.nativo.permissoes.v1';
 const ITENS_PERM = [
   ['🔔', 'Notificações', 'para os lembretes tocarem na hora, mesmo com o app fechado'],
   ['📍', 'Localização', 'para o clima do dia e o "Perto de você"'],
+  ['🎙️', 'Microfone', 'para mandar áudios nas mensagens (o Android pergunta na hora de gravar)'],
   ['📷', 'Câmera e fotos', 'para sua foto de perfil, stories e anexos'],
-  ['👥', 'Contatos', 'para achar amigos que já usam o Lembra (os números são embaralhados no celular)'],
+  ['👥', 'Contatos', 'para achar amigos que já usam o Lembra (só quando você pedir; os números são embaralhados no celular antes de sair dele)'],
   ['⏰', 'Alarmes e lembretes', 'para avisar no minuto exato'],
 ];
 export async function pedeTudo() {

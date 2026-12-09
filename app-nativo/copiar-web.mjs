@@ -14,7 +14,7 @@ for (const p of ITENS) if (existsSync(raiz + p)) cpSync(raiz + p, www + p, { rec
 
 // bandeira de build: o app sabe que é nativo antes de qualquer script
 const versao = JSON.parse(readFileSync(raiz + 'version.json', 'utf8')).version || '';
-const flag = { plataforma: 'android', semCompras: process.env.LEMBRA_COMPRAS !== '1', semCiclo: process.env.LEMBRA_CICLO !== '1', versao };
+const flag = { plataforma: 'android', semCompras: false, semCiclo: false, versao };
 const idx = readFileSync(www + 'index.html', 'utf8');
 if (!/<head>/i.test(idx)) throw new Error('index.html sem <head>');
 writeFileSync(www + 'index.html', idx.replace(/<head>/i, `<head><script>window.__LEMBRA_NATIVO=${JSON.stringify(flag)}</script>`));
