@@ -6,7 +6,7 @@ import { APP_VERSION } from './version.js';
 
 const ver = (() => { try { return (import.meta.url.match(/([a-z]-[A-Z0-9]{6,})\.js/) || [])[1] || 'dev'; } catch { return 'dev'; } })();
 // falhas de rede, permissão e cancelamentos não são bugs do app
-const IGNORE = /ResizeObserver|Failed to fetch|NetworkError|Load failed|network|permission|PERMISSION|quota|AbortError|The operation was aborted|cancel/i;
+const IGNORE = /Not implemented on web|ResizeObserver|Failed to fetch|NetworkError|Load failed|network|permission|PERMISSION|quota|AbortError|The operation was aborted|cancel/i;
 let sent = 0;
 const seen = new Set();
 function report(msg, where) {
@@ -22,6 +22,8 @@ function report(msg, where) {
   const steps = lastSteps();
   api('/log', { msg, where: String(where || '').slice(0, 160), ver: `${APP_VERSION} · ${ver}`, dev: dev + app, space: document.documentElement.dataset.space || '', steps: `${location.hash || '#'}${steps ? ' · ' + steps : ''}`.slice(0, 160) }).catch(() => {});
 }
+/** travamento do próprio Android (Java), guardado no celular e enviado na abertura seguinte */
+export function reportaNativo(msg) { report(`Travamento do app: ${msg}`, 'android'); }
 export function startErrorLog() {
   window.addEventListener('error', (e) => report(e.message, `${(e.filename || '').split('/').pop()}:${e.lineno || ''}`));
   window.addEventListener('unhandledrejection', (e) => {

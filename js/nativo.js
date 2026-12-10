@@ -254,7 +254,7 @@ export async function iniciar() {
     A.addListener('pause', () => { try { window.dispatchEvent(new Event('lembra-pausa')); } catch { /* ok */ } });
     A.addListener('resume', async () => {
       try { window.dispatchEvent(new Event('lembra-volta')); } catch { /* ok */ }
-      pegaAcoes(); escreveWidget(true); confereAtualizacao();
+      pegaAcoes(); escreveWidget(true); confereAtualizacao(); setTimeout(() => reportaTravamento().catch(() => {}), 9000);
       import('./notifier.js').then((n) => n.syncSchedule?.()).catch(() => {});
       // voltou da tela de alarmes: se liberou, reagenda já como exato
       if ((await alarmeExato(false)) === 'granted') { _ultima = ''; import('./notifier.js').then((n) => n.syncSchedule?.()).catch(() => {}); }
@@ -605,6 +605,12 @@ function tiraSplashQuandoPintar() {
 
 
 /* ======================= Fase 2: integração com o Android ======================= */
+
+/* travamento do Android na vez anterior: vai para o painel do dono (sem dados da agenda) */
+async function reportaTravamento() {
+  const r = await nativa('pegaTravamento');
+  if (r?.msg) (await import('./errlog.js')).reportaNativo(r.msg);
+}
 
 /* ---------- ações que chegam de fora (atalhos, widget, Compartilhar, botões do alarme) ---------- */
 let _pegando = false;

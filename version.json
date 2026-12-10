@@ -1,13 +1,12 @@
 {
-  "version": "2.94.0",
-  "build": "z5cs2lek",
+  "version": "2.95.0",
+  "build": "wfictn42",
   "date": "2026-12-09",
   "min": "2.58.5",
-  "title": "Foto compartilhada no lembrete e avisos pela nuvem no Android",
+  "title": "Mais estabilidade no app do Android",
   "notes": [
-    "Compartilhou uma foto com o Lembra? Agora ela fica guardada no lembrete, no atendimento ou no lançamento que você criar. Toque para ver grande; dá para remover quando quiser.",
-    "App do Android: avisos do parceiro, dos amigos e do Lembra chegam mesmo com o app fechado.",
-    "Os lembretes que o celular já toca sozinho não chegam repetidos."
+    "Se o app do Android fechar de repente, o Lembra avisa a equipe na próxima abertura para corrigir mais rápido (sem enviar nada da sua agenda).",
+    "Revisamos todas as telas e botões do app: nenhum abre vazio ou com texto estranho."
   ],
-  "builtAt": "2026-12-10T00:32:29.290Z"
+  "builtAt": "2026-12-10T01:16:56.550Z"
 }

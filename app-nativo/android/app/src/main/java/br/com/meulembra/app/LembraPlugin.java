@@ -77,6 +77,15 @@ public class LembraPlugin extends Plugin {
         call.resolve(r);
     }
 
+    /** travamento do app na última vez (ou vazio): o JS manda para o painel do dono */
+    @PluginMethod
+    public void pegaTravamento(PluginCall call) {
+        JSObject r = new JSObject();
+        String m = Travamento.tira(getContext());
+        r.put("msg", m == null ? "" : m);
+        call.resolve(r);
+    }
+
     /* ---------- widget ---------- */
     @PluginMethod
     public void gravaWidget(PluginCall call) {
