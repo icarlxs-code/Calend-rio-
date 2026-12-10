@@ -17,14 +17,14 @@ import { humorDe, humorInfo, balaoComHumor, pesado } from '../humor-dia.js';
 import { devePerguntar, perguntaHtml, respostaHtml, registraHumor, pulaHoje, respondeTrabalho, ondeHoje, falaFolga } from '../humor-ui.js';
 import { botaoMensagens } from '../social.js';
 import { ajudante, ajudanteHtml } from '../ajudante.js';
-import { cena, boneco3d, momento } from '../cena.js';
+import { boneco3d, momento } from '../cena.js';
 import { postStory } from '../stories.js';
 import { itemLook, roupaDe } from '../itemicons.js';
 import { roupa } from '../roupas.js';
 import { okFx } from '../okfx.js';
 import {
   personal, CATS, REPEATS, LIST_PRESETS, occurrences, overdue, savePersonal, removePersonal, toggleDone, parseQuick,
-  doneOn, birthdays, phraseOfDay, quoteOfDay, addMemo, guessCat, newList, addEntry, toggleEntry, removeEntry, clearDone, savePrefs, LIST_ICONS, listIcon,
+  doneOn, birthdays, phraseOfDay, addMemo, guessCat, newList, addEntry, toggleEntry, removeEntry, clearDone, savePrefs, LIST_ICONS, listIcon,
   meusRitmos,
 } from '../personal.js';
 import { modoSwitch, openSheet, sheetHead, toast, confirmDialog, avatar, meRing } from '../components.js';
@@ -37,7 +37,7 @@ import { usagePlaceholder, fillUsage } from '../usage.js';
 import { onDone, streak } from '../reward.js';
 import { suggestions, addSuggestion, hideSuggestion, forYouLead } from '../foryou.js';
 import { agruparInicio } from '../inicio-pessoal.js';
-import { cartao as cartaoClima, climaPronto } from '../clima/cartao.js';
+import { cartao as cartaoClima, estado as estadoClima, resumoClima } from '../clima/cartao.js';
 import { sininho, greetLine, interactive, say, alive, vivo, veste } from '../sininho.js';
 import { offensive, levelInfo } from '../game.js';
 import { perfilHero } from './aj2.js';
@@ -143,14 +143,13 @@ function balaoHoje(t, late, pending, today) {
   if (devePerguntar(t)) return perguntaHtml(t);
   const so = (bal) => ({ bal, extra: '' });
   const leve = balaoComHumor(humorDe(personal.prefs, t), { atrasados: late.length, pendentes: pending });
-  const frase = (() => { const q = quoteOfDay(t); return q.t.length < 90 ? `<small>“${esc(q.t)}”</small>` : ''; })();
-  if (leve) return so(`${esc(leve)}${frase}`);
-  if (late.length) return so(`${late.length === 1 ? 'Ficou 1 coisa pra trás. Bora juntos?' : `Ficaram ${late.length} pra trás. Bora juntos?`}${frase}`);
-  if (!pending && today.length) return so(`Tudo feito hoje. Que orgulho!${frase}`);
-  if (pending) return so(`${pending === 1 ? 'Uma coisa' : `${pending} coisas`} pra hoje. Eu te lembro na hora.${frase}`);
+  if (leve) return so(esc(leve));
+  if (late.length) return so(`${late.length === 1 ? 'Ficou 1 coisa pra trás. Bora juntos?' : `Ficaram ${late.length} pra trás. Bora juntos?`}`);
+  if (!pending && today.length) return so(`Tudo feito hoje. Que orgulho!`);
+  if (pending) return so(`${pending === 1 ? 'Uma coisa' : `${pending} coisas`} pra hoje. Eu te lembro na hora.`);
   // o Lembra aprende o ritmo: se esqueceu de marcar algo que sempre marca, ele pergunta
-  try { const h = meusRitmos(t).find((x) => x.situacao === 'atrasado' || x.situacao === 'chegando'); const f = h && fraseHabito(h, '', t); if (f) return so(`${esc(f.texto)} <button type="button" class="pcena__ir" data-action="ritmo" data-k="${esc(h.chave)}">Responder ›</button>${frase}`); } catch { /* ok */ }
-  return so(`${fraseDaHora()}${frase}`);
+  try { const h = meusRitmos(t).find((x) => x.situacao === 'atrasado' || x.situacao === 'chegando'); const f = h && fraseHabito(h, '', t); if (f) return so(`${esc(f.texto)} <button type="button" class="pcena__ir" data-action="ritmo" data-k="${esc(h.chave)}">Responder ›</button>`); } catch { /* ok */ }
+  return so(esc(fraseDaHora()));
 }
 /* ---------- Hoje ---------- */
 function renderHome() {
@@ -160,13 +159,26 @@ function renderHome() {
   const today = [...G.rotina.map((r) => ({ item: r.item, date: t, done: r.feitoHoje })), ...G.hoje];
   const bdays = birthdays().filter((b) => diffDays(t, b.next) <= 45).slice(0, 8);
   const pending = today.filter((o) => !o.done).length;
-  const lists = personal.lists;
+  const agora = new Date().toTimeString().slice(0, 5);
+  const abertas = today.filter(o => !o.done);
+  const proximo = abertas.filter(o => o.item.time && o.item.time >= agora)
+    .sort((a, b) => a.item.time.localeCompare(b.item.time))[0] || abertas.find(o => !o.item.time) || abertas[0];
+  const b = balaoHoje(t, late, pending, today);
+  const base = baseDoMascote(t, late, pending, today), d = disposicao(base);
     return `
   ${header(`${icon('lock', 11)} Só você vê`, `${esc(greeting())}${firstName() ? ', ' + esc(firstName()) : ''}`, `${botaoMensagens()}<button class="iconbtn iconbtn--ai" data-action="assistant" aria-label="Assistente">${icon('sparkle', 19)}</button><button class="iconbtn iconbtn--me" data-action="profile" aria-label="Seu perfil e conquistas">${store.me ? meRing(store.me, 32) : icon('user', 20)}</button>`, true)}
-  <div class="page ppage">
-    ${personal.error === 'rules' ? `<div class="palert">${tile('alert', ['#FF8A7A', '#E5341F'], 36)}<div><strong>O Pessoal ainda não está liberado na nuvem</strong><small>O que você anota não fica salvo. No Firebase: Firestore → Regras → cole as regras novas → Publicar. Depois feche e abra o app.</small></div></div>` : personal.error === 'net' ? `<div class="palert">${tile('alert', ['#FFB547', '#FF7A1A'], 36)}<div><strong>Sem conexão com a nuvem</strong><small>Confira a internet. O que você anotar aparece quando a conexão voltar.</small></div></div>` : ''}
+  <div class="page ppage ppage--inicio">
+    ${personal.error === 'rules' ? `<div class="palert">${tile('alert', ['#FF8A7A', '#E5341F'], 36)}<div><strong>O Pessoal ainda não está liberado na nuvem</strong><small>Não foi possível sincronizar suas anotações. Tente abrir o app novamente.</small></div></div>` : personal.error === 'net' ? `<div class="palert">${tile('alert', ['#FFB547', '#FF7A1A'], 36)}<div><strong>Sem conexão com a nuvem</strong><small>Confira a internet. O que você anotar aparece quando a conexão voltar.</small></div></div>` : ''}
     ${faixaConvites()}
-    ${(() => { const b = balaoHoje(t, late, pending, today), base = baseDoMascote(t, late, pending, today), d = disposicao(base); if (climaPronto()) { try { const c = cartaoClima({ recado: b.bal, extra: b.extra }); if (c) return c; } catch (e) { console.warn('clima', e); } } return `<div class="pcena">${cena()}<span class="pcena__fig pcena__fig--snh" data-hr-fig data-base="${base}">${sininho(d.mood, { size: 128 })}${acessorios(d)}</span><p class="pcena__bal">${b.bal}</p></div>${b.extra ? `<div class="pcena__mais">${b.extra}</div>` : ''}`; })()}
+    <section class="inicio-dia" aria-labelledby="inicio-dia-titulo">
+      <h2 id="inicio-dia-titulo">Hoje</h2>
+      ${proximo ? `<button class="inicio-dia__item" data-action="p-open" data-id="${esc(proximo.item.id)}" data-date="${t}">
+        <small>${proximo.item.time && proximo.item.time >= agora ? 'Próximo compromisso' : 'Pendente hoje'}${proximo.item.time ? ' · ' + esc(fmtTime(proximo.item.time)) : ''}</small>
+        <strong>${esc(proximo.item.title || 'Lembrete')}</strong>
+      </button>` : `<p>${!personal.ready ? 'Carregando sua agenda…' : today.length ? 'Tudo feito por hoje.' : 'Nenhum compromisso hoje.'}</p>`}
+      <button class="btn btn--primary" data-action="p-new" data-date="${t}">${icon('plus', 18)} Criar lembrete</button>
+    </section>
+    <div data-stories-inicio></div>
     <form class="pquick" data-form="pquick" onsubmit="return false">
       ${icon('sparkle', 18)}
       <input name="q" placeholder="Marque, anote ou pergunte…" aria-label="Falar com o assistente" autocomplete="off" enterkeyhint="send" maxlength="400">
@@ -189,7 +201,16 @@ function renderHome() {
       </button>`;
     }).join('')}</div>`) : ''}
 
-    ${(() => { try { if (climaPronto()) return ''; const c = cartaoClima(); return c ? `<h2 class="psecao">Tempo agora</h2>${c}` : ''; } catch (e) { console.warn('clima', e); return ''; } })()}
+    ${(() => {
+      try {
+        const E = estadoClima(), c = cartaoClima({ E });
+        return c ? `<details class="inicio-clima"><summary data-clima-resumo>${resumoClima(E)}</summary>${c}</details>` : '';
+      } catch (e) { console.warn('clima', e); return ''; }
+    })()}
+    <section class="inicio-recado" aria-label="Recado do Sininho">
+      <span data-hr-fig data-base="${base}">${sininho(d.mood, { size: 64 })}${acessorios(d)}</span>
+      <div><p>${b.bal}</p>${b.extra || ''}</div>
+    </section>
     <section class="pmaisw"><h2 class="psecao">Pra você</h2><div class="pmais"></div></section>
     <div style="height:28px"></div>
   </div>`;

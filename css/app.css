@@ -5809,3 +5809,29 @@ html.is-nativo input, html.is-nativo textarea, html.is-nativo [contenteditable="
 .anexo__ver { padding: 0; border: 0; background: none; border-radius: 14px; overflow: hidden; max-width: 100%; cursor: zoom-in; }
 .anexo__ver img { display: block; max-width: 100%; max-height: 260px; object-fit: cover; border-radius: 14px; }
 .anexo__tira { color: var(--text-2); }
+
+/* Início pessoal: agenda primeiro e espaço para rolar acima das abas. */
+.ppage--inicio { padding-bottom: calc(120px + var(--safe-b, 0px)); }
+.inicio-dia, .inicio-clima, .inicio-recado {
+  padding: 16px;
+  border: 1px solid var(--line, #8884);
+  border-radius: 18px;
+  margin-block: 12px;
+}
+.inicio-dia { display: grid; gap: 10px; justify-items: start; }
+.inicio-dia h2, .inicio-dia p, .inicio-recado p { margin: 0; }
+.inicio-dia__item { display: grid; gap: 4px; text-align: left; color: inherit; background: none; border: 0; padding: 4px 0; min-height: 44px; overflow-wrap: anywhere; }
+.inicio-dia__item strong { font-size: 1.1rem; }
+.inicio-clima summary { cursor: pointer; font-weight: 750; padding-block: 6px; }
+.inicio-clima summary small { display: block; margin-top: 4px; }
+.inicio-clima[open] > .clima { margin-top: 10px; }
+.inicio-recado { display: flex; align-items: flex-start; gap: 10px; }
+.inicio-recado > div { min-width: 0; flex: 1; }
+.inicio-recado > span { flex: none; }
+.phdr:has(+ .ppage--inicio) .phdr__row > div:first-child { min-width: 0; }
+.phdr:has(+ .ppage--inicio) h1 {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  font-size: clamp(22px, 5.5vw, 30px);
+}

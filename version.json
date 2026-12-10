@@ -1,11 +1,12 @@
 {
-  "version": "2.95.2",
-  "build": "auheteih",
+  "version": "2.95.3",
+  "build": "s2wy26tl",
   "date": "2026-12-10",
   "min": "2.58.5",
-  "title": "Sininho sem fundo laranja",
+  "title": "Seu dia em primeiro lugar",
   "notes": [
-    "Corrigimos o fundo do mascote nos stories, na agenda e no cartão do tempo."
+    "O Início mostra o compromisso de hoje e o botão Criar lembrete antes dos stories.",
+    "Previsão resumida e recados do Sininho mais abaixo."
   ],
-  "builtAt": "2026-12-10T11:06:55.993Z"
+  "builtAt": "2026-12-10T12:15:36.609Z"
 }
