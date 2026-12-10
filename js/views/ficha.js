@@ -48,9 +48,16 @@ export function openFicha({ initial = {}, onDone, onClose, required = true } = {
   let step = initial.onboardedAt ? 1 : 0, q = '', err = '', sub = 0, calcDone = false;
   // rascunho: se o app fechar ou recarregar no meio da ficha, ela continua de onde parou (fica só neste aparelho, até terminar)
   const DRAFT = `lembra.ficha.${store.user?.uid || 'x'}`;
-  try { const d = JSON.parse(sessionStorage.getItem(DRAFT) || 'null'); if (d && d.f) { Object.assign(f, d.f); step = Math.min(d.step || 0, STEPS.length - 1); } } catch { /* ok */ }
-  const saveDraft = () => { try { sessionStorage.setItem(DRAFT, JSON.stringify({ f, step })); } catch { /* ok */ } };
-  const dropDraft = () => { try { sessionStorage.removeItem(DRAFT); } catch { /* ok */ } };
+  // (fica no aparelho, e não só na sessão: no celular o sistema fecha o app em segundo plano e a ficha voltava ao começo)
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT) || sessionStorage.getItem(DRAFT) || 'null');
+    if (d && d.f && (!d.at || Date.now() - d.at < 14 * 864e5)) { Object.assign(f, d.f); step = Math.min(d.step || 0, STEPS.length - 1); }
+  } catch { /* ok */ }
+  const saveDraft = () => { try { localStorage.setItem(DRAFT, JSON.stringify({ f, step, at: Date.now() })); } catch { /* ok */ } };
+  const dropDraft = () => { try { localStorage.removeItem(DRAFT); sessionStorage.removeItem(DRAFT); } catch { /* ok */ } };
+  const salvaSaindo = () => { if (document.hidden !== false || !wrap.isConnected) saveDraft(); };
+  document.addEventListener('visibilitychange', salvaSaindo);
+  addEventListener('pagehide', saveDraft);
   const wrap = document.createElement('div');
   wrap.className = 'ficha';
   document.body.appendChild(wrap);
@@ -372,6 +379,7 @@ export function openFicha({ initial = {}, onDone, onClose, required = true } = {
       else if (k === 'forget') { f.forget = +el.value; wrap.querySelector('.ficha__rangev b').textContent = FORGET[f.forget]; }
       else if (k === 'perDay') { f.perDay = +el.value; wrap.querySelector('[data-perday]').textContent = `${f.perDay} por dia`; }
       else f[k] = el.value;
+      saveDraft();
     }));
     const qi = wrap.querySelector('[data-q]');
     const listEl = wrap.querySelector('[data-list]');
@@ -442,7 +450,7 @@ export function openFicha({ initial = {}, onDone, onClose, required = true } = {
       catch (e) { btn.disabled = false; btn.textContent = 'Começar a usar'; err = 'Não consegui salvar agora. Verifique a internet e tente de novo.'; showErr(); }
     };
   };
-  const close = (done = false) => { trilhaPara(); wrap.classList.remove('is-open'); setTimeout(() => wrap.remove(), 250); if (!done && onClose) onClose(); };
+  const close = (done = false) => { document.removeEventListener('visibilitychange', salvaSaindo); removeEventListener('pagehide', saveDraft); trilhaPara(); wrap.classList.remove('is-open'); setTimeout(() => wrap.remove(), 250); if (!done && onClose) onClose(); };
   render();
   return { close };
 }
