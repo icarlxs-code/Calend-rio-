@@ -96,7 +96,7 @@ async function dueList(env, { itemsKey, sentKey, dueKey, member, send, now, pref
     sent[it.id] = now;
     await env.CAL.put(sentKey, JSON.stringify(sent));
     const seguro = barra(it, nomes);
-    await send(env, member || it.member, { title: seguro.title, body: seguro.body, tag: it.tag, url: it.url, ...(it.icon ? { icon: it.icon } : {}), ...(it.badge !== undefined ? { badge: it.badge } : {}) }, pref ? (it.kind || pref) : undefined);
+    await send(env, member || it.member, { title: seguro.title, body: seguro.body, tag: it.tag, url: it.url, ...(it.icon ? { icon: it.icon } : {}), ...(it.badge !== undefined ? { badge: it.badge } : {}), _local: 1 }, pref ? (it.kind || pref) : undefined);
   }
   // relê do banco: se a pessoa mandou uma lista nova enquanto os avisos saíam, vale a nova
   const D = dueOf(env);

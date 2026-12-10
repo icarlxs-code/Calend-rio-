@@ -11,6 +11,7 @@ import { lerArquivo, lerAvisos, ehInterno, chave } from './fin-ler.js';
 import { simula } from './fin-cerebro.js';
 import { entradaCerebro, inferCat, saldoInfo, registraMov, brl, corCat, CAT_OUT, CAT_IN } from './financas.js';
 import { numeroBR } from './frase-conta.js';
+import { comFoto } from './anexo-foto.js';
 
 const MES3 = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const dm = (k) => `${Number(k.slice(8))} ${MES3[Number(k.slice(5, 7)) - 1]}`;
@@ -30,7 +31,7 @@ export function nomeBonito(d) {
 }
 const catDe = (x) => (x.tipo === 'in' ? (x.pix ? 'pix' : /salario|pagamento|folha/i.test(x.desc) ? 'salario' : /rendimento|juros/i.test(x.desc) ? 'rendimento' : /estorno|reembolso|devolu/i.test(x.desc) ? 'reembolso' : 'outro') : inferCat(x.desc));
 
-export function abreAuto(depois, { texto = '' } = {}) {
+export function abreAuto(depois, { texto = '', foto = null } = {}) {
   openSheet({
     className: 'sheet--tall',
     html: `${sheetHead('Trazer do banco', { left: '<button class="btn-text" data-close>Fechar</button>' })}
@@ -56,14 +57,14 @@ export function abreAuto(depois, { texto = '' } = {}) {
       $('[data-ler]').onclick = () => {
         const L = lerAvisos($('[data-txt]').value, todayKey());
         if (!L.length) return toast('Não achei valor em R$ nesse texto.');
-        revisa(L, () => { s.close(); depois && depois(); });
+        revisa(L, () => { s.close(); depois && depois(); }, foto);
       };
       if (texto) setTimeout(() => $('[data-ler]').click(), 350);
     },
   });
 }
 
-function revisa(L0, fim) {
+function revisa(L0, fim, foto = null) {
   const ja = importados(), si = saldoInfo();
   const existentes = personal.items.filter((x) => Number(x.valor) > 0 && !x.kind && (x.fin || x.cat === 'pagar' || x.cat === 'receber'));
   const igual = (x) => existentes.some((e) => e.date === x.date && Math.abs(Number(e.valor) - x.valor) < 0.01 && (e.fin || (e.cat === 'receber' ? 'in' : 'out')) === x.tipo);
@@ -88,7 +89,8 @@ function revisa(L0, fim) {
         const S = L.filter((x) => x.on); if (!S.length) return toast('Marque pelo menos uma.');
         let mov = 0;
         for (const x of S) {
-          const it = savePersonal({ title: x.nome, date: x.date, time: null, repeat: 'none', cat: x.tipo === 'in' ? 'receber' : 'pagar', fin: x.tipo, finCat: x.cat, valor: x.valor, remind: 'none', done: true, origem: 'banco' });
+          // comprovante compartilhado como foto: a foto fica anexada ao lançamento (só quando é um só, para não repetir a imagem)
+          const it = savePersonal(comFoto({ title: x.nome, date: x.date, time: null, repeat: 'none', cat: x.tipo === 'in' ? 'receber' : 'pagar', fin: x.tipo, finCat: x.cat, valor: x.valor, remind: 'none', done: true, origem: 'banco' }, S.length === 1 ? foto : null));
           if (it && si && x.date > si.date && !x.cartao) { registraMov(`${it.id}|${x.date}`, x.tipo, x.valor, x.nome); mov++; }
         }
         const ks = [...importados(), ...L.filter((x) => x.on || x.rep).map((x) => x.k)];

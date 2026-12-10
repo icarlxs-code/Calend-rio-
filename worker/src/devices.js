@@ -28,6 +28,7 @@ export async function removeDevices(env, member, ids) {
     if (!d) continue;
     delete devs[id]; n++;
     if ((await env.CAL.get(`devid:${id}`)) === member) await env.CAL.delete(`devid:${id}`);
+    if (d.fcm && (await env.CAL.get(`devfcm:${await epHash(d.fcm)}`, 'json'))?.member === member) await env.CAL.delete(`devfcm:${await epHash(d.fcm)}`);
     if (d.subscription?.endpoint) {
       const h = await epHash(d.subscription.endpoint);
       const o = await env.CAL.get(`devep:${h}`, 'json');
@@ -58,6 +59,26 @@ export async function addDevice(env, me, { id, subscription, prefs, origin, ua, 
   await env.CAL.put(`devep:${h}`, JSON.stringify({ member: me.id, id }));
   // a antiga dupla virou conta própria: os aparelhos guardados com o id antigo saem
   if (founder) { const old = await env.CAL.get(devKey(founder), 'json'); if (old) await removeDevices(env, founder, Object.keys(old)); }
+  return id;
+}
+
+/* app Android: o aparelho entra na mesma lista da pessoa, com o token do FCM no lugar da inscrição do navegador.
+   O mesmo token nunca fica em duas contas (trocou de conta no celular: sai da antiga). */
+export async function addFcmDevice(env, me, { id, token, prefs }) {
+  await upgradeSubs(env);
+  const owner = await env.CAL.get(`devid:${id}`);
+  if (owner && owner !== me.id) id = `${me.id}:${id}`.slice(0, 120);
+  const h = await epHash(token);
+  const prev = await env.CAL.get(`devfcm:${h}`, 'json');
+  if (prev && prev.member !== me.id) await removeDevices(env, prev.member, [prev.id]);
+  const devs = await getDevices(env, me.id);
+  if (prev && prev.member === me.id && prev.id !== id && devs[prev.id]) delete devs[prev.id];
+  // o mesmo celular com token novo (o Google troca de vez em quando): o antigo sai
+  for (const [k, d] of Object.entries(devs)) if (k !== id && d.fcm && d.app === id) delete devs[k];
+  devs[id] = { member: me.id, fcm: token, app: id, prefs, updatedAt: Date.now() };
+  await saveDevices(env, me.id, devs);
+  await env.CAL.put(`devid:${id}`, me.id);
+  await env.CAL.put(`devfcm:${h}`, JSON.stringify({ member: me.id, id }));
   return id;
 }
 

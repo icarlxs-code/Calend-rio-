@@ -138,7 +138,7 @@ export async function register() {
 
 /* Saiu da conta: este celular para de receber os avisos dela (no servidor e no próprio aparelho) */
 export async function unregisterDevice() {
-  if (N.ehNativo()) { await N.cancelaTodos(); try { localStorage.removeItem(LS_DEVICE); } catch { /* ok */ } return; }
+  if (N.ehNativo()) { await N.tiraPushNuvem?.().catch(() => {}); await N.cancelaTodos(); try { localStorage.removeItem(LS_DEVICE); } catch { /* ok */ } return; }
   try {
     const reg = await navigator.serviceWorker?.ready;
     const sub = reg && (await reg.pushManager.getSubscription());

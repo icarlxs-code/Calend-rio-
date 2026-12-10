@@ -21,7 +21,8 @@ import { verifyIdToken } from './auth.js';
 import { recordAct, getBoard, adminBoard, monthlyAward, eligible as rankEligible, standing as rankStanding, weekKey as rankWeek } from './rank.js';
 import { getBill, putBill, stripe as stripeApi } from './billing.js';
 import { verificaPlay, atualizaPlay, contaPlay } from './play.js';
-import { getDevices, saveDevices, removeDevices, addDevice, upgradeSubs } from './devices.js';
+import { getDevices, saveDevices, removeDevices, addDevice, addFcmDevice, epHash, upgradeSubs } from './devices.js';
+import { envia as enviaFcm, ligado as fcmLigado, tokenOk as fcmTokenOk } from './fcm.js';
 import { runTick, planReminders, planPersonal, seedPerson, seedTodos, upgradeLegacy, usageMeter, garanteFila } from './tick.js';
 import { dueOf } from './kvsql.js';
 import { rodaFutebol, guardaTime, tiraTime, proximos } from './futebol.js';
@@ -74,10 +75,12 @@ export async function anotaEntrega(env, member, k, r) {
 }
 async function sendToMember(env, member, msg, pref, statuses = [], meter = null, excluir = []) {
   const tipo = (msg && (msg.kind || msg.tag)) || '?';
+  // _local: lembrete da agenda que o app Android já toca sozinho (agendado no próprio celular): pelo FCM não vai de novo
+  const local = !!(msg && msg._local); if (msg && '_local' in msg) { const { _local, ...rest } = msg; msg = rest; }
   // última barreira: nome de remédio nunca sai em título ou texto de aviso (mesmo de uma versão antiga do app)
   if (msg && (msg.title || msg.body)) { const title = escondeNome(msg.title), body = escondeNome(msg.body); if (title !== msg.title || body !== msg.body) msg = { ...msg, title, body }; }
   const devs = await getDevices(env, member);
-  const list = Object.entries(devs).filter(([id, d]) => !excluir.includes(id) && !(pref && d.prefs && d.prefs[pref] === false));
+  const list = Object.entries(devs).filter(([id, d]) => !excluir.includes(id) && !(pref && d.prefs && d.prefs[pref] === false) && !(d.fcm && (local || !fcmLigado(env))));
   if (!list.length) { await anotaEntrega(env, member, tipo, Object.keys(devs).length ? `desligado no aparelho (${pref})` : 'nenhum aparelho com aviso ativo'); return 0; }
   // equilíbrio: mensagens de conversa (stories, amigos, visitas, dicas, ranking) se revezam e têm limite diário
   // e respeita o que a própria pessoa escolheu (tipos ligados/desligados e quanto quer receber)
@@ -99,10 +102,11 @@ async function sendToMember(env, member, msg, pref, statuses = [], meter = null,
     if (meter) meter.pushes = (meter.pushes || 0) + 1;
     try {
       let status;
-      try { status = await sendPush(d.subscription, msg, vapid, { subject: SUBJECT }); }
-      catch (e) { await new Promise((r) => setTimeout(r, 400)); status = await sendPush(d.subscription, msg, vapid, { subject: SUBJECT }); } // falha de rede: mais uma tentativa
+      const manda = () => (d.fcm ? enviaFcm(env, d.fcm, msg) : sendPush(d.subscription, msg, vapid, { subject: SUBJECT })); // app Android: pelo FCM
+      try { status = await manda(); }
+      catch (e) { await new Promise((r) => setTimeout(r, 400)); status = await manda(); } // falha de rede: mais uma tentativa
       // serviço de push ocupado ou fora do ar por um instante: tenta mais uma vez
-      if (status === 429 || status >= 500) status = await sendPush(d.subscription, msg, vapid, { subject: SUBJECT });
+      if (status === 429 || status >= 500) status = await manda();
       if (status >= 300) console.log(`envio para ${member}: ${status}`); // só os problemas (cada log custa processamento)
       statuses.push(status);
       if (status === 404 || status === 410) dead.push(id);
@@ -605,11 +609,19 @@ async function handle(req, env) {
     return reply(env, req, { ok: true, id });
   }
 
+  // app Android: guarda o token do FCM do aparelho (fica guardado mesmo sem o segredo; só envia quando ele existir)
+  if (url.pathname === '/fcm/registra') {
+    if (!fcmTokenOk(body.token)) return reply(env, req, { error: 'aparelho inválido' }, 400);
+    const id = await addFcmDevice(env, me, { id: clean(body.id, 80) || `app-${(await epHash(body.token)).slice(0, 16)}`, token: body.token, prefs: { reminders: body.prefs?.reminders !== false, partner: body.prefs?.partner !== false, daily: body.prefs?.daily !== false, coach: body.prefs?.coach !== false } });
+    await registerUser(env, me);
+    return reply(env, req, { ok: true, id, envia: fcmLigado(env) });
+  }
+
   // saiu da conta neste celular: o aparelho para de receber os avisos dela
   if (url.pathname === '/unsubscribe') {
-    const endpoint = clean(body.endpoint, 1000), id = clean(body.id, 120);
+    const endpoint = clean(body.endpoint, 1000), id = clean(body.id, 120), fcm = fcmTokenOk(body.fcm) ? body.fcm : '';
     const devs = await getDevices(env, me.id);
-    const ids = Object.entries(devs).filter(([k, d]) => k === id || (endpoint && d.subscription?.endpoint === endpoint)).map(([k]) => k);
+    const ids = Object.entries(devs).filter(([k, d]) => k === id || (endpoint && d.subscription?.endpoint === endpoint) || (fcm && d.fcm === fcm)).map(([k]) => k);
     const n = await removeDevices(env, me.id, ids);
     return reply(env, req, { ok: true, removed: n });
   }

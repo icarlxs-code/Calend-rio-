@@ -3,6 +3,7 @@
    detalhes e os próximos lembretes, cada um com a sua cor. Editar fica num botão. */
 import { personal, CATS, REPEATS, occurrences, doneOn, toggleDone, savePersonal } from '../personal.js';
 import { itensSair } from '../levar.js';
+import { fotoHtml, ligaFoto, semFoto } from '../anexo-foto.js';
 import { openSheet, sheetHead, toast } from '../components.js';
 import { icon } from '../icons.js';
 import { store } from '../store.js';
@@ -76,6 +77,7 @@ export function openLembrete(id, dataPedida = '') {
         ${it.ingresso.codigo ? `<div class="lv-ing__c"><small>Código</small><b>${esc(it.ingresso.codigo)}</b></div>` : ''}</section>` : ''}
       ${(() => { const R = resumoFicha(it), tp = it.ficha?.tipo ? tipoDe(it.ficha.tipo) : null; return R.length ? `<section class="lv-fx" style="--fx1:${tp.g[0]};--fx2:${tp.g[1]}"><div class="lv-fx__h"><span class="lv-fx__ic">${icon(tp.ic, 16)}</span><b>${esc(tp.nome)}</b></div>${R.map(([l, v]) => `<div class="lv-fx__r"><small>${esc(l)}</small><b>${esc(v)}</b></div>`).join('')}</section>` : ''; })()}
       ${LV.length ? `<section class="lv-levar"><div class="lv-levar__h">${icon('shoppingbag', 16)}<b>Pra levar</b><small>${LV.filter((x) => x.ok).length} de ${LV.length}</small></div><div class="lv-levar__l">${LV.map((x, i) => `<button type="button" class="lv-levar__i${x.ok ? ' is-ok' : ''}" data-lv="${i}" aria-pressed="${x.ok}"><span>${x.ok ? icon('check', 13) : ''}</span>${esc(x.t)}</button>`).join('')}</div></section>` : ''}
+      ${fotoHtml(it.foto)}
       ${det.length ? `<section class="lv-det">${det.map(([ic, tx]) => `<div>${icon(ic, 17)}<span>${esc(tx)}</span></div>`).join('')}</section>` : ''}
       <button class="btn ${feito ? 'btn--soft' : 'btn--primary'} btn--block lv-ok" data-feito>${icon('check', 18)} ${feito ? 'Desmarcar' : 'Marcar como feito'}</button>
       <button class="btn btn--block btn--danger-soft lv-del" data-apagar>${icon('trash', 16)} ${it.junto?.owner && it.junto.owner !== store.user?.uid ? 'Sair do evento e apagar' : 'Excluir'}</button>
@@ -95,6 +97,11 @@ export function openLembrete(id, dataPedida = '') {
     el.querySelector('[data-editar]')?.addEventListener('click', () => { s.close(); setTimeout(() => openPersonalEditor(it.id), 260); });
     el.querySelector('[data-apagar]')?.addEventListener('click', async () => { if (await apagaItem(personal.item(it.id) || it)) s.close(); });
     el.querySelector('[data-feito]')?.addEventListener('click', () => { toggleDone(it, date); s.set(html()); });
+    ligaFoto(el, it.foto, () => {
+      const atual = personal.item(it.id) || it, foto = atual.foto;
+      savePersonal(semFoto(atual)); s.set(html());
+      toast('Foto removida', { action: 'Desfazer', onAction: () => { const agora = personal.item(it.id); if (agora) { savePersonal({ ...agora, foto }); if (!s.closed) s.set(html()); } } });
+    });
     el.querySelectorAll('[data-lv]').forEach((b) => b.addEventListener('click', () => {
       const atual = personal.item(it.id) || it, i = +b.dataset.lv;
       const L = itensSair(atual).map((x, j) => (j === i ? { ...x, ok: !x.ok } : x));

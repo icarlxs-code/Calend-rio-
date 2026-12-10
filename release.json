@@ -1,14 +1,11 @@
 {
-  "version": "2.93.0",
+  "version": "2.94.0",
   "date": "2026-12-09",
   "min": "2.58.5",
-  "title": "App do Android: widget, alarme e atalhos",
+  "title": "Foto compartilhada no lembrete e avisos pela nuvem no Android",
   "notes": [
-    "Widget novo na tela inicial com os compromissos de hoje: toque num compromisso para abrir, ou no topo para ver o Hoje. Funciona no modo escuro e em vários tamanhos.",
-    "Avisos separados em Lembretes, Agenda, Social e Novidades, com os botões Concluir, Adiar 10 min e Abrir direto na notificação.",
-    "Alarme em tela cheia na hora do compromisso (opcional, nos Ajustes).",
-    "Atalhos ao segurar o ícone: Novo lembrete, Agenda de hoje e Falar com o assistente. Compartilhe um texto ou uma foto com o Lembra para virar lembrete.",
-    "Cadeado opcional para Meu ciclo, saúde e remédios, com a digital, o rosto ou a senha do celular.",
-    "O app pede a permissão de avisos só quando precisa, explicando antes, e avisa quando tem versão nova para instalar."
+    "Compartilhou uma foto com o Lembra? Agora ela fica guardada no lembrete, no atendimento ou no lançamento que você criar. Toque para ver grande; dá para remover quando quiser.",
+    "App do Android: avisos do parceiro, dos amigos e do Lembra chegam mesmo com o app fechado.",
+    "Os lembretes que o celular já toca sozinho não chegam repetidos."
   ]
 }

@@ -782,14 +782,47 @@ export async function confereAtualizacao() {
 }
 
 /* ---------- avisos pela nuvem (FCM): só liga se o google-services.json estiver no app ---------- */
+/* Avisos pela nuvem (FCM): só liga se o app tiver o google-services.json e a pessoa deixou os avisos.
+   O token do aparelho vai para o servidor (o mesmo dos avisos do navegador), na conta que está aberta. */
+const LS_FCM = 'lembra.fcm.token', LS_FCM_ENV = 'lembra.fcm.enviado';
+async function mandaToken(t) {
+  if (!t) return;
+  try {
+    const [{ store }, A] = await Promise.all([import('./store.js'), import('./avisos.js')]);
+    for (let k = 0; k < 120 && !(store.ready && store.user); k++) await new Promise((r) => setTimeout(r, 1000));
+    if (store.mode !== 'cloud' || !store.user || !A.server()) return;
+    const marca = `${store.user.uid}|${t}`;
+    if (localStorage.getItem(LS_FCM_ENV) === marca) return;
+    await A.api('/fcm/registra', { id: `app-${idNum(t).toString(36)}`, token: t, prefs: A.getPrefs() });
+    localStorage.setItem(LS_FCM_ENV, marca);
+  } catch (e) { console.warn('fcm registro', e?.message); }
+}
+/* saiu da conta: o celular para de receber os avisos dela pela nuvem */
+export async function tiraPushNuvem() {
+  let t = ''; try { t = localStorage.getItem(LS_FCM) || ''; } catch { /* ok */ }
+  try { localStorage.removeItem(LS_FCM_ENV); } catch { /* ok */ }
+  if (!t) return;
+  try { const A = await import('./avisos.js'); if (A.server()) await A.api('/unsubscribe', { fcm: t }); } catch { /* sem conta ou sem internet: o servidor tira quando o Google avisar */ }
+}
 async function ligaPushNuvem() {
   const fb = await nativa('temFirebase');
   if (!fb?.ok || permissao() !== 'granted') return;
   try {
     const { PushNotifications: PN } = await import('@capacitor/push-notifications');
-    PN.addListener('registration', (t) => { try { localStorage.setItem('lembra.fcm.token', t.value); } catch { /* ok */ } });
+    PN.addListener('registration', (t) => { try { localStorage.setItem(LS_FCM, t.value); } catch { /* ok */ } mandaToken(t.value); });
+    PN.addListener('registrationError', (e) => console.warn('fcm', e?.error));
     PN.addListener('pushNotificationActionPerformed', (a) => { const u = a?.notification?.data?.url; if (u) window.__lembraAcao?.({ tipo: 'abrir', url: u }); });
+    // com o app aberto o Android não mostra sozinho: mostra como os outros avisos do Lembra
+    PN.addListener('pushNotificationReceived', async (n) => {
+      try {
+        const d = n?.data || {}, { L } = await LN(), canal = canalDe({ tag: d.tag });
+        await L.schedule({ notifications: [{ id: idNum(`fcm_${d.tag || ''}_${Date.now()}`), title: n.title || 'Lembra', body: n.body || '', channelId: canal, sound: canal === 'lembra-novidades' ? undefined : 'sininho.ogg', smallIcon: 'ic_stat_lembra', iconColor: '#FF6A1A', extra: { url: d.url || '' } }] });
+      } catch { /* ok */ }
+    });
     await PN.register();
+    // a conta pode ter mudado desde o último registro: confere de novo quando a conta estiver pronta
+    let t = ''; try { t = localStorage.getItem(LS_FCM) || ''; } catch { /* ok */ }
+    if (t) mandaToken(t);
   } catch (e) { console.warn('fcm', e?.message); }
 }
 

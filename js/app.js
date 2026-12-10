@@ -1993,10 +1993,10 @@ navigator.serviceWorker?.addEventListener('message', (ev) => {
 function recebeCompartilhado(d) {
   return import('./compartilhado.js').then((C) => C.recebe(d, {
     espaco: ui.space,
-    lembreteTrabalho: (p) => openEventEditor({ title: p.title, date: p.date || null, time: p.time || null }),
+    lembreteTrabalho: (p) => openEventEditor({ title: p.title, date: p.date || null, time: p.time || null, foto: p.foto || '' }),
     lembretePessoal: (p) => { if (ui.space !== 'personal') { ui.space = 'personal'; saveUi(); shell(); render(); } openPersonalEditor(null, p); },
-    financeiro: (texto) => import('./fin-auto.js').then((m) => m.abreAuto(null, { texto })),
-    atendimento: (mensagem) => import('./views/atendimento.js').then((m) => m.abrirAtendimento({ revisar: openEventEditor, mensagem })),
+    financeiro: (texto, foto) => import('./fin-auto.js').then((m) => m.abreAuto(null, { texto, foto })),
+    atendimento: (mensagem, foto) => import('./views/atendimento.js').then((m) => m.abrirAtendimento({ revisar: foto ? (o) => openEventEditor({ ...o, foto }) : openEventEditor, mensagem })),
   })).catch((e) => { console.warn('compartilhar', e); toast('Não consegui abrir o que chegou.'); });
 }
 /* ações que chegam do Android: atalhos do ícone, toque no widget, "Compartilhar" e os botões do alarme */

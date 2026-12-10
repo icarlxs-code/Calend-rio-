@@ -1,6 +1,7 @@
 /* Modo Pessoal: um "outro app" dentro do Calendário. Visual, telas e menu próprios,
    mesmo login. Só o dono vê o que está aqui (nem o parceiro, nem o trabalho). */
 import { levarHtml, ligaLevar, levarLista } from '../levar.js';
+import { fotoOk, fotoHtml, ligaFoto } from '../anexo-foto.js';
 import { fichaHtml, ligaFicha } from '../fichas-ui.js';
 import { juntosHtml, ligaJuntos, convida, cancela, saiDa, faixaConvites, abreConvites, sincroniza } from '../juntos.js';
 import { avisaApagado, listaHtml } from '../lixeira.js';
@@ -606,7 +607,7 @@ export async function apagaItem(it) {
 export function openPersonalEditor(id = null, preset = {}) {
   const old = id ? personal.item(id) : null;
   if (old && old.kind === 'list') return openList(id);
-  const d = old ? { ...old } : { title: preset.title || '', date: preset.date || todayKey(), time: preset.time || '', cat: preset.cat || 'lembrete', repeat: preset.cat === 'aniversario' ? 'yearly' : 'none', note: '', remind: 'auto' };
+  const d = old ? { ...old } : { title: preset.title || '', date: preset.date || todayKey(), time: preset.time || '', cat: preset.cat || 'lembrete', repeat: preset.cat === 'aniversario' ? 'yearly' : 'none', note: '', remind: 'auto', ...(fotoOk(preset.foto) ? { foto: preset.foto } : {}) };
   const api = openSheet({
     className: 'sheet--tall psheet',
     html: `${sheetHead(old ? 'Editar' : 'Anotar', { left: '<button class="btn-text" data-close>Cancelar</button>', right: '<button class="btn btn--primary btn--sm" data-save>Salvar</button>' })}
@@ -630,6 +631,7 @@ export function openPersonalEditor(id = null, preset = {}) {
       ${ingressoHtml(d.ingresso, !!d.ingresso || ehIngresso(d.title))}
       ${juntosHtml(d)}
       ${levarHtml()}
+      ${fotoHtml(d.foto)}
       <div class="fgroup"><label class="flabel" for="p-note">Observação</label><textarea id="p-note" class="input" name="note" rows="3" placeholder="Endereço, telefone, o que levar, ideia de presente…" maxlength="500">${esc(d.note || '')}</textarea></div>
       <label class="list__row premind"><span><b>Me lembrar no celular</b><small>Aviso antes e na hora. Sem horário, entra no resumo das 8h.</small></span><input type="checkbox" class="switch" name="remind" ${d.remind !== 'none' ? 'checked' : ''}></label>
       ${old ? `<button type="button" class="btn btn--block btn--danger-soft" data-del>${icon('trash', 16)} Apagar</button>` : ''}
@@ -724,6 +726,7 @@ export function openPersonalEditor(id = null, preset = {}) {
       };
       const del = el.querySelector('[data-del]');
       if (del) del.onclick = async () => { if (await apagaItem(old)) a.close(); };
+      ligaFoto(el, d.foto, () => { delete d.foto; el.querySelector('[data-anexo]')?.remove(); toast('A foto sai quando você salvar'); });
       if (!old) setTimeout(() => form.title.focus(), 300);
     },
   });

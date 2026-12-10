@@ -1,5 +1,5 @@
 /* "Compartilhar" de outros apps para o Lembra (Android e o site instalado):
-   texto vira lembrete (a imagem aparece para a pessoa conferir e dar nome ao lembrete). Comprovante/Pix vai para o financeiro; pedido de horário pode virar atendimento.
+   texto vira lembrete; a foto que veio junto fica anexada ao que for criado (lembrete, atendimento ou lançamento). Comprovante/Pix vai para o financeiro; pedido de horário pode virar atendimento.
    A pessoa escolhe; a opção mais provável vem primeiro. */
 import { openSheet, toast } from './components.js';
 import { esc } from './utils.js';
@@ -42,7 +42,7 @@ export async function encolhe(src, lado = 900, maxBytes = 90000) {
 export async function recebe({ texto = '', assunto = '', imagens = [] } = {}, ctx) {
   const txt = [assunto, texto].filter(Boolean).join('\n').trim();
   let imagem = null;
-  if (imagens.length) { try { imagem = await encolhe(imagens[0]); } catch { imagem = null; } }
+  if (imagens.length) { try { imagem = await (ctx.encolhe || encolhe)(imagens[0]); } catch { imagem = null; } }
   if (!txt && !imagem) { toast(imagens.length ? 'Não consegui abrir essa imagem.' : 'Não chegou nada para guardar.'); return; }
   const tipo = classifica(txt);
   let preset = { title: tituloDe(txt) || (imagem ? 'Ver a imagem' : 'Lembrete'), note: txt.length > 70 || txt.includes('\n') ? txt.slice(0, 500) : '' };
@@ -67,9 +67,11 @@ export async function recebe({ texto = '', assunto = '', imagens = [] } = {}, ct
   s.el.querySelectorAll('[data-op]').forEach((b) => b.addEventListener('click', () => {
     s.close();
     const op = b.dataset.op;
-    if (op === 'fin') return ctx.financeiro(txt);
-    if (op === 'at') return ctx.atendimento(txt);
-    if (ctx.espaco === 'work') return ctx.lembreteTrabalho(preset);
-    return ctx.lembretePessoal(preset);
+    const foto = imagem || null; // vai anexada ao que a pessoa criar
+    if (op === 'fin') return ctx.financeiro(txt, foto);
+    if (op === 'at') return ctx.atendimento(txt, foto);
+    const p = foto ? { ...preset, foto } : preset;
+    if (ctx.espaco === 'work') return ctx.lembreteTrabalho(p);
+    return ctx.lembretePessoal(p);
   }));
 }

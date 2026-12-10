@@ -60,6 +60,7 @@ jobs:
           API_FUTEBOL_KEY: ${{ secrets.API_FUTEBOL_KEY }}
           API_FUTEBOL_LIMITE: ${{ secrets.API_FUTEBOL_LIMITE }}
           GOOGLE_PLAY_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
           WRANGLER_SEND_METRICS: 'false'
           TEAM: ${{ steps.prep.outputs.team }}
           PROJECT: ${{ steps.prep.outputs.project }}
@@ -72,6 +73,8 @@ jobs:
           if [ -n "$API_FUTEBOL_LIMITE" ]; then printf '%s' "$API_FUTEBOL_LIMITE" | npx wrangler secret put API_FUTEBOL_LIMITE; fi
           # Google Play Billing: JSON da conta de serviço que confere as compras (nunca no código)
           if [ -n "$GOOGLE_PLAY_SERVICE_ACCOUNT" ]; then printf '%s' "$GOOGLE_PLAY_SERVICE_ACCOUNT" | npx wrangler secret put GOOGLE_PLAY_SERVICE_ACCOUNT; fi
+          # avisos no app Android (FCM HTTP v1): JSON da conta de serviço do Firebase (nunca no código)
+          if [ -n "$FCM_SERVICE_ACCOUNT" ]; then printf '%s' "$FCM_SERVICE_ACCOUNT" | npx wrangler secret put FCM_SERVICE_ACCOUNT; fi
           URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.txt | head -1)
           echo "::notice title=Endereço do servidor::$URL"
           echo "SERVIDOR_URL=$URL"

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1066297054489",
+    "project_id": "calendario-48fdb",
+    "storage_bucket": "calendario-48fdb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1066297054489:android:07e4b6ed9d8beda6942188",
+        "android_client_info": {
+          "package_name": "br.com.meulembra.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC2QjAuV8MXdQwDbWV9fnjo1YN4dhFwCrk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

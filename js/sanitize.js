@@ -49,6 +49,7 @@ export function sanitizeItem(col, x) {
       visibleToClient: x.visibleToClient !== false,
       notifyPartner: x.notifyPartner !== false,
       platform: typeof x.platform === 'string' && /^[a-z]{1,12}$/.test(x.platform) ? x.platform : null,
+      ...('foto' in x ? { foto: safeLogo(x.foto) } : {}), // foto anexada (veio do Compartilhar): só imagem de verdade
     };
   }
   if (col === 'companies') {

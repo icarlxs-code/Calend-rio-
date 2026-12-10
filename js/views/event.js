@@ -22,6 +22,7 @@ import { platformIcons } from '../platforms.js';
 import { openCompanyEditor } from './companies.js';
 import { levarHtml, ligaLevar, levarLista } from '../levar.js';
 import { momento } from '../momento.js';
+import { fotoOk, fotoHtml, ligaFoto, semFoto } from '../anexo-foto.js';
 
 /* ======================== DETALHE ======================== */
 export function openEventDetail(id) {
@@ -68,6 +69,7 @@ function detailHtml(id) {
     </ul>
 
     ${e.description ? `<div class="textbox"><h4>${esc(WORK.form.desc[0])}</h4><p>${esc(e.description)}</p></div>` : ''}
+    ${fotoHtml(e.foto, { remover: mine })}
     ${e.levar?.length ? `<div data-llista>${levarLista(e.levar)}</div>` : ''}
     ${e.internalNote ? `<div class="textbox textbox--note"><h4>${icon('eyeoff', 13)} ${esc(WORK.form.note[0])} (${noteTag()})</h4><p>${esc(e.internalNote)}</p></div>` : ''}
 
@@ -106,6 +108,11 @@ function mountDetail(api, id) {
     if (!r.ok) b.disabled = false;
   }));
   act('edit', () => openEventEditor({ id }));
+  ligaFoto(el, store.event(id)?.foto, async () => {
+    const e = store.event(id); if (!e) return; const foto = e.foto;
+    await store.upsert('events', semFoto(e)); api.refresh?.();
+    toast('Foto removida', { action: 'Desfazer', onAction: () => { const x = store.event(id); if (x) store.upsert('events', { ...x, foto }); } });
+  });
   act('story', () => { const e = store.event(id); postStory({ title: e.title || TYPES[e.type]?.label || '', ref: `e:${id}`, kind: 'w' }); });
 
   act('wa', () => abrirAtendimento({ evento: store.event(id) }));
@@ -160,7 +167,7 @@ async function deleteEvent(id, api) {
 }
 
 /* ======================== EDITOR ======================== */
-export function openEventEditor({ id = null, date = null, companyId = null, type = null, time = null, assignees = null, title = '', duration = null, atendimento = '', salvarDireto = false } = {}) {
+export function openEventEditor({ id = null, date = null, companyId = null, type = null, time = null, assignees = null, title = '', duration = null, atendimento = '', salvarDireto = false, foto = '' } = {}) {
   const existing = id ? store.event(id) : null;
   if (existing && !store.canEdit('events', existing)) { store._denied('events', existing); return; }
   const companies = store.companiesSorted();
@@ -177,6 +184,7 @@ export function openEventEditor({ id = null, date = null, companyId = null, type
         time: time || TYPES[defType].best[0] || '12:00',
         duration: duration || (['shoot', 'meeting', 'work', 'other'].includes(TYPES[defType].kind) ? TYPES[defType].dur : null),
         ...(atendimento ? { atendimento } : {}),
+        ...(fotoOk(foto) ? { foto } : {}),
         assignees: assignees || (ui.person !== 'all' ? [ui.person] : store.me ? [store.me] : []),
         location: '',
         description: '',
@@ -289,6 +297,7 @@ function editorHtml(d, editing, rep) {
       <label class="flabel" for="f-desc">${esc(WORK.form.desc[0])}${WORK.clientLike ? ` <em class="tag">${icon('eye', 12)} o cliente vê este texto no link dele</em>` : ''}</label>
       <textarea id="f-desc" class="input" name="description" rows="3" placeholder="${esc(WORK.form.desc[1])}">${esc(d.description || '')}</textarea>
     </div>
+    ${fotoHtml(d.foto)}
     ${levarHtml()}
     <div class="fgroup">
       <label class="flabel" for="f-note">${esc(WORK.form.note[0])} <em class="tag tag--note">${icon('eyeoff', 12)} ${noteTag()}</em></label>
@@ -329,6 +338,7 @@ function mountEditor(api, d, original, rep) {
   const $ = (s) => el.querySelector(s);
 
   if (!original) ajudante(el, form);
+  ligaFoto(el, d.foto, () => { delete d.foto; el.querySelector('[data-anexo]')?.remove(); toast('A foto sai quando você salvar'); });
   const levarDe = ligaLevar(el, form.title, d.levar || []);
   const refreshHint = () => {
     const box = $('[data-hint]');
