@@ -1,11 +1,11 @@
 {
-  "version": "2.95.1",
-  "build": "ajuiervp",
-  "date": "2026-12-09",
+  "version": "2.95.2",
+  "build": "auheteih",
+  "date": "2026-12-10",
   "min": "2.58.5",
-  "title": "Sua ficha não volta mais ao começo",
+  "title": "Sininho sem fundo laranja",
   "notes": [
-    "Ao preencher a ficha do cadastro, o que você já digitou fica guardado. Se o app fechar ou recarregar no meio, ele continua de onde você parou."
+    "Corrigimos o fundo do mascote nos stories, na agenda e no cartão do tempo."
   ],
-  "builtAt": "2026-12-10T02:15:33.415Z"
+  "builtAt": "2026-12-10T11:06:55.993Z"
 }

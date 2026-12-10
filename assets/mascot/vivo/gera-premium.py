@@ -53,6 +53,9 @@ def make_field():
     d = (distance_transform_edt(~mask) - distance_transform_edt(mask))[::2, ::2]
     v = np.rint(np.clip((d + 256.) / 512., 0, 1) * 65535).astype(np.uint16)
     rgb = np.stack((v >> 8, v & 255, np.zeros(v.shape), np.full(v.shape, 255)), axis=-1).astype(np.uint8)
+    canais = rgb[:, :, :2].copy()
+    canais[canais[:, :, 0] == 0, 1] = np.maximum(canais[canais[:, :, 0] == 0, 1], 1)
+    Path(__file__).with_name('corpo-refinado-sdf.bin').write_bytes(canais.tobytes())
     Image.fromarray(rgb).save(Path(__file__).with_name('corpo-refinado-sdf.png'), optimize=True)
 
 
