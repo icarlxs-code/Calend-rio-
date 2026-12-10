@@ -225,7 +225,14 @@ export function esperto(items) {
 let lastSent = '';
 export const syncSchedule = debounce(async () => {
   // no app: agenda no próprio celular (funciona sem conta na nuvem e sem internet); janela maior, porque não há servidor reenviando
-  if (N.ehNativo()) N.agendaLocais(buildSchedule(Date.now(), 14).filter((i) => !store.me || !i.member || i.member === store.me)).catch((e) => console.warn('lembretes no celular', e?.message));
+  if (N.ehNativo()) {
+    // no app também vão os avisos do Pessoal (antes só iam pelo servidor, que o app não usa)
+    let pess = []; try { pess = (typeof window !== 'undefined' && window.__lembraAvisos?.()) || []; } catch (e) { console.warn('avisos pessoais', e); }
+    const itens = [...buildSchedule(Date.now(), 14).filter((i) => !store.me || !i.member || i.member === store.me), ...pess.filter((i) => i.at > Date.now())];
+    N.agendaLocais(itens).catch((e) => console.warn('lembretes no celular', e?.message));
+    // permissão na hora certa: tem lembrete para tocar e o Android ainda não deixou → explica e pede (no máx. a cada 3 dias)
+    if (itens.length && N.permissao() !== 'granted') setTimeout(() => N.pedeNaHora().catch(() => {}), 1500);
+  }
   if (!active()) return;
   const items = buildSchedule();
   const sig = JSON.stringify(items.map((i) => [i.id, i.at, i.title, i.body]));

@@ -56,6 +56,11 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    // widget (atualização de hora em hora), cadeado e Play (avaliação e atualização dentro do app)
+    implementation "androidx.work:work-runtime:2.10.5"
+    implementation "androidx.biometric:biometric:1.1.0"
+    implementation "com.google.android.play:review:2.0.2"
+    implementation "com.google.android.play:app-update:2.1.0"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

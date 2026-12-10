@@ -5791,3 +5791,16 @@ html.is-nativo input, html.is-nativo textarea, html.is-nativo [contenteditable="
 .estado__acoes { display: flex; flex-direction: column; gap: 8px; width: min(100%, 300px); margin-top: 10px; }
 .estado-pagina { min-height: 60vh; display: flex; align-items: center; justify-content: center; }
 .estado--erro { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); margin: 18px 14px; }
+/* o que fazer com o que chegou pelo "Compartilhar" */
+.comp__d { display: grid; gap: 12px; text-align: left; }
+.comp__d h3 { margin: 0; text-align: center; }
+.comp__img { width: 100%; max-height: 200px; object-fit: contain; border-radius: 16px; background: var(--surface-2); }
+.comp__txt { margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--surface-2); color: var(--text-2); font-size: 14.5px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 140px; overflow: auto; }
+.comp__ops { display: grid; gap: 8px; }
+.comp__op { justify-content: flex-start; gap: 12px; min-height: 60px; text-align: left; }
+.comp__op span { display: grid; gap: 1px; } .comp__op small { font-weight: 600; opacity: .78; font-size: 12.5px; }
+/* cadeado: cobre a tela protegida quando o app volta trancado */
+.cadeado { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; padding: 24px; background: var(--bg); }
+.cadeado__c { width: 100%; max-width: 360px; display: grid; gap: 10px; text-align: center; }
+.cadeado__c h3 { margin: 4px 0 0; font-size: 22px; } .cadeado__c p { margin: 0 0 8px; color: var(--text-2); }
+.cadeado__ic { font-size: 44px; line-height: 1; }

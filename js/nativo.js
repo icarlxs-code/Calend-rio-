@@ -11,7 +11,8 @@ export const ehNativo = () => {
 export const semCompras = () => !!(ehNativo() && B()?.semCompras === true);
 export const semCiclo = () => !!(ehNativo() && B()?.semCiclo === true);
 
-const CANAL = 'lembra-sininho';
+import { CANAIS, CANAL_ANTIGO, canalDe, separaAlarmes, origem, montaWidget, rotaDeLink } from './nativo-regras.js';
+const CANAL = 'lembra-lembretes';
 const MAX = 60; // o Android aguenta ~500 alarmes por app; ficamos bem abaixo
 const LS_AGENDADOS = 'lembra.nativo.agendados';
 
@@ -31,6 +32,13 @@ const mCont = () => import('@capacitor-community/contacts');
 const mBrowser = () => import('@capacitor/browser');
 const mCore = () => import('@capacitor/core');
 const LN = async () => ({ L: (await mLN()).LocalNotifications });
+/* ponte nativa do próprio Lembra (widget, ações de fora, alarme, cadeado, Play): mesmo cuidado com o Proxy */
+let _lembra = null;
+const LB = async () => { if (!_lembra) { const { registerPlugin } = await mCore(); _lembra = registerPlugin('Lembra'); } return { L: _lembra }; };
+export async function nativa(metodo, args = {}) {
+  if (!ehNativo()) return null;
+  try { const { L } = await LB(); return await L[metodo](args); } catch (e) { console.warn('nativo', metodo, e?.message); return null; }
+}
 
 /* ids de texto → inteiro de 32 bits positivo (o Android exige int) */
 export function idNum(s) {
@@ -58,10 +66,18 @@ export async function pedePermissao({ semAviso = false } = {}) {
   } catch { /* ok */ }
   return _perm;
 }
+/* canais separados (a pessoa pode silenciar só "Novidades" nos ajustes do Android, por exemplo) */
+let _canaisOk = false;
 async function criaCanal() {
   try {
-    const { L } = await LN(); await L.createChannel({ id: CANAL, name: 'Lembretes', description: 'Lembretes e avisos do Lembra', importance: 4, sound: 'sininho.ogg', vibration: true, visibility: 1, lights: true, lightColor: '#FF6A1A' });
+    const { L } = await LN();
+    for (const c of CANAIS) await L.createChannel(c);
+    _canaisOk = true;
   } catch { /* iOS não tem canal */ }
+}
+/* o canal antigo (um só para tudo) sai depois que tudo foi reagendado nos novos */
+async function tiraCanalAntigo() {
+  try { if (localStorage.getItem('lembra.nativo.canais.v2')) return; const { L } = await LN(); await L.deleteChannel({ id: CANAL_ANTIGO }); localStorage.setItem('lembra.nativo.canais.v2', '1'); } catch { /* ok */ }
 }
 
 /* ---------- agendamento ---------- */
@@ -72,7 +88,7 @@ let _ultima = '';
 const ACOES = 'lembra-lembrete';
 const evDe = (i) => i.ev || (String(i.url || '').match(/#\/e\/([^/?#]+)/) || [])[1] || '';
 async function registraAcoes() {
-  try { const { L } = await LN(); await L.registerActionTypes({ types: [{ id: ACOES, actions: [{ id: 'feito', title: 'Feito ✓' }, { id: 'adiar', title: 'Adiar 10 min' }] }] }); } catch { /* ok */ }
+  try { const { L } = await LN(); await L.registerActionTypes({ types: [{ id: ACOES, actions: [{ id: 'feito', title: 'Concluir' }, { id: 'adiar', title: 'Adiar 10 min' }, { id: 'abrir', title: 'Abrir', foreground: true }] }] }); } catch { /* ok */ }
 }
 /* espera a agenda carregar (o app pode ter sido aberto agora pelo botão da notificação) */
 async function achaEvento(id) {
@@ -88,23 +104,44 @@ async function acaoNotificacao(a) {
     import('./components.js').then((c) => c.toast?.('Combinado: te lembro de novo em 10 minutos.')).catch(() => {});
     return;
   }
-  if (acao === 'feito' && ex.ev) {
-    const { store, ev } = await achaEvento(ex.ev);
-    if (ev && ev.status !== 'feito') { await store.upsert('events', { ...ev, status: 'feito' }); vibra('sucesso'); }
-    import('./components.js').then((c) => c.toast?.(ev ? 'Marcado como feito ✓' : 'Não achei esse compromisso.')).catch(() => {});
-    return;
-  }
+  if (acao === 'feito' && (ex.ev || ex.p)) { await conclui({ ev: ex.ev, p: ex.p, d: ex.d }); return; }
   if (ex.url) location.hash = ex.url.replace(/^\.?\/?/, '');
 }
+
+/** Concluir de fora do app (botão da notificação ou do alarme): trabalho ({ ev }) ou pessoal ({ p, d }) */
+export async function conclui({ ev: evId, p, d } = {}) {
+  if (!p && /^p:/.test(String(evId || ''))) { p = String(evId).slice(2); evId = ''; }
+  let ok = false;
+  if (p) {
+    const P = await import('./personal.js');
+    for (let k = 0; k < 40 && !P.personal.item(p); k++) await new Promise((r) => setTimeout(r, 500));
+    const it = P.personal.item(p);
+    if (it) { const dia = d || it.date; if (!P.doneOn(it, dia)) P.toggleDone(it, dia); ok = true; }
+  } else if (evId) {
+    const { store, ev } = await achaEvento(evId);
+    if (ev && ev.status !== 'feito') await store.upsert('events', { ...ev, status: 'feito' });
+    ok = !!ev;
+  }
+  if (ok) { vibra('sucesso'); try { window.dispatchEvent(new Event('lembra:done')); } catch { /* ok */ } }
+  import('./components.js').then((c) => c.toast?.(ok ? 'Marcado como feito ✓' : 'Não achei esse compromisso.')).catch(() => {});
+}
+
+/* alarme em tela cheia na hora do compromisso (opcional, desligado de fábrica) */
+const LS_ALARME = 'lembra.nativo.alarme';
+export const alarmeLigado = () => { try { return localStorage.getItem(LS_ALARME) === '1'; } catch { return false; } };
 
 /** itens no formato do buildSchedule(): { id, at, title, body, url? } */
 export async function agendaLocais(itens) {
   if (!ehNativo()) return;
   if ((await lePermissao()) !== 'granted') return;
   const agora = Date.now();
-  const lista = (itens || []).filter((i) => i && i.at > agora + 5e3).sort((a, b) => a.at - b.at).slice(0, MAX);
-  const sig = JSON.stringify(lista.map((i) => [i.id, i.at, i.title, i.body]));
+  const todos = (itens || []).filter((i) => i && i.at > agora + 5e3).sort((a, b) => a.at - b.at);
+  const { locais, alarmes } = separaAlarmes(todos, alarmeLigado());
+  const lista = locais.slice(0, MAX);
+  const sig = JSON.stringify([lista.map((i) => [i.id, i.at, i.title, i.body]), alarmes.map((a) => [a.id, a.at])]);
   if (sig === _ultima) return;
+  if (!_canaisOk) await criaCanal();
+  nativa('agendaAlarmes', { itens: alarmes });
   const { L } = await LN();
   const novos = lista.map((i) => idNum(i.id));
   // cancela só o que saiu da lista (o que fica é reagendado por cima, com o mesmo id)
@@ -115,14 +152,15 @@ export async function agendaLocais(itens) {
       notifications: lista.map((i) => ({
         id: idNum(i.id), title: i.title || 'Lembra', body: i.body || '',
         schedule: { at: new Date(i.at), allowWhileIdle: true },
-        channelId: CANAL, sound: 'sininho.ogg', smallIcon: 'ic_stat_lembra', iconColor: '#FF6A1A',
-        extra: { url: i.url || (i.ev ? `#/e/${i.ev}` : ''), ev: evDe(i) },
-        ...(evDe(i) ? { actionTypeId: ACOES } : {}),
+        channelId: canalDe(i), sound: canalDe(i) === 'lembra-novidades' ? undefined : 'sininho.ogg', smallIcon: 'ic_stat_lembra', iconColor: '#FF6A1A',
+        extra: { url: i.url || (i.ev ? `#/e/${i.ev}` : ''), ev: evDe(i), ...origem(i) },
+        ...(evDe(i) || origem(i).p ? { actionTypeId: ACOES } : {}),
       })),
     });
   }
   gravaAgendados(novos);
   _ultima = sig;
+  tiraCanalAntigo();
 }
 export async function cancelaTodos() {
   if (!ehNativo()) return;
@@ -198,8 +236,9 @@ export async function iniciar() {
   ponte();
   barraStatus();
   try { const m = await mCont(); if (window.Capacitor?.Plugins) window.Capacitor.Plugins.Contacts = m.Contacts; } catch { /* ok */ }
-  setTimeout(() => boasVindasPermissoes().catch(() => {}), 1800);
+  // permissões: só na hora em que a função é usada (veja pedeNaHora); nada de pedir tudo ao abrir
   tiraSplashQuandoPintar();
+  ligaFase2().catch((e) => console.warn('nativo fase 2', e?.message));
   await lePermissao();
   if (_perm === 'granted') { criaCanal(); setTimeout(() => avisoAlarme().catch(() => {}), 6000); }
   try {
@@ -212,7 +251,10 @@ export async function iniciar() {
     A.addListener('backButton', () => { voltar(A).catch(() => {}); });
     window.__voltarNativo = () => voltar(A); // usado pelos testes automáticos
     // voltou para o app: refaz a lista de lembretes (o dia pode ter virado)
+    A.addListener('pause', () => { try { window.dispatchEvent(new Event('lembra-pausa')); } catch { /* ok */ } });
     A.addListener('resume', async () => {
+      try { window.dispatchEvent(new Event('lembra-volta')); } catch { /* ok */ }
+      pegaAcoes(); escreveWidget(true); confereAtualizacao();
       import('./notifier.js').then((n) => n.syncSchedule?.()).catch(() => {});
       // voltou da tela de alarmes: se liberou, reagenda já como exato
       if ((await alarmeExato(false)) === 'granted') { _ultima = ''; import('./notifier.js').then((n) => n.syncSchedule?.()).catch(() => {}); }
@@ -559,4 +601,217 @@ function tiraSplashQuandoPintar() {
   obs.observe(document.documentElement, { childList: true, subtree: true });
   confere();
   setTimeout(tira, 4000);
+}
+
+
+/* ======================= Fase 2: integração com o Android ======================= */
+
+/* ---------- ações que chegam de fora (atalhos, widget, Compartilhar, botões do alarme) ---------- */
+let _pegando = false;
+export async function pegaAcoes() {
+  if (!ehNativo() || _pegando) return;
+  _pegando = true;
+  try {
+    const r = await nativa('pegaAcoes');
+    for (const a of r?.acoes || []) await trataAcao(a);
+  } finally { _pegando = false; }
+}
+async function trataAcao(a = {}) {
+  if (a.tipo === 'feito') return conclui({ ev: a.id, d: a.data });
+  if (a.tipo === 'compartilhar') {
+    const conv = window.Capacitor?.convertFileSrc || ((u) => u);
+    const imagens = (a.arquivos || []).filter((f) => /^image\//.test(f.tipo || '')).map((f) => conv(`file://${f.caminho}`));
+    return window.__lembraAcao?.({ tipo: 'compartilhar', texto: a.texto || '', assunto: a.assunto || '', imagens });
+  }
+  return window.__lembraAcao?.(a);
+}
+
+/* ---------- App Links: links do site abertos no app ---------- */
+function abreLink(url) {
+  if (!url || /^lembra-interno:/.test(url)) return;
+  const h = rotaDeLink(url);
+  if (h === null) { abreFora(url); return; }
+  if (h === '#/') return;
+  if (location.hash === h) window.__lembraAcao?.({ tipo: 'abrir', url: h });
+  else location.hash = h;
+}
+
+/* ---------- widget "Hoje": grava alguns dias no aparelho (o widget lê sem internet) ---------- */
+let _sigWidget = '', _tWidget = 0;
+export function escreveWidget(agora = false) {
+  if (!ehNativo()) return;
+  clearTimeout(_tWidget);
+  _tWidget = setTimeout(async () => {
+    try {
+      const [{ store }, P, { TYPES }, U, R, C] = await Promise.all([import('./store.js'), import('./personal.js'), import('./constants.js'), import('./utils.js'), import('../functions/remedio.js'), import('./cadeado.js')]);
+      if (!store.ready) return;
+      const t = U.todayKey(), dias = Array.from({ length: 7 }, (_, i) => U.addDays(t, i));
+      const me = store.me, equipe = (store.team || []).length > 1;
+      const evs = store.eventsBetween(dias[0], dias[6]).filter((e) => !equipe || !me || !(e.assignees || []).length || e.assignees.includes(me));
+      const trabalho = evs.map((ev) => ({ ev: R.semNome(ev), cor: TYPES[ev.type]?.color, tipo: TYPES[ev.type]?.label }));
+      const pessoal = P.personal.ready ? P.occurrences(dias[0], dias[6]).map((o) => {
+        const rem = R.ehRemedio(o.item), saude = C.ligado() && o.item.cat === 'saude';
+        return { ...o, cor: P.CATS[o.item.cat]?.color, discreto: rem || saude, rotulo: rem ? '💊 Seu remédio' : 'Um cuidado seu' };
+      }) : [];
+      const dados = montaWidget({ trabalho, pessoal, dias });
+      const sig = JSON.stringify(dados.dias);
+      if (sig === _sigWidget) return;
+      _sigWidget = sig;
+      await nativa('gravaWidget', { dados: JSON.stringify(dados) });
+    } catch (e) { console.warn('widget', e?.message); }
+  }, agora ? 300 : 1500);
+}
+
+/* ---------- vibração nos toques que importam: concluir, apagar, ligar/desligar ---------- */
+let _ultVibra = 0;
+function vibraUmaVez(tipo) { const n = Date.now(); if (n - _ultVibra < 160) return; _ultVibra = n; vibra(tipo); }
+function ligaVibracao() {
+  const CONCLUIR = '[data-action="toggle-done"], [data-action="p-done"], [data-feito]';
+  const APAGAR = '[data-del], [data-delete], [data-apaga], [data-apagar], [data-remove], [data-del-entry], [data-action="del-note"], [data-action="memo-del"]';
+  const ALTERNAR = '[data-action="space"], [data-action="switch-space"]';
+  document.addEventListener('click', (e) => {
+    const el = e.target?.closest?.(`${CONCLUIR}, ${APAGAR}, ${ALTERNAR}`);
+    if (!el) return;
+    vibraUmaVez(el.matches(CONCLUIR) ? 'sucesso' : el.matches(APAGAR) ? 'medio' : 'leve');
+  }, true);
+  document.addEventListener('change', (e) => { if (e.target?.matches?.('input[type="checkbox"], input[type="radio"]')) vibraUmaVez('leve'); }, true);
+}
+
+/* ---------- permissões na hora certa: explica antes; se negou, nada quebra e mostra como ligar ---------- */
+const LS_PEDIU_AVISOS = 'lembra.nativo.pediuAvisos';
+let _explicando = false;
+/** chamado quando há lembretes para tocar e a permissão ainda não foi dada (no máx. 1 vez a cada 3 dias, se não foi a pessoa que pediu) */
+export async function pedeNaHora({ forcar = false } = {}) {
+  if (!ehNativo() || _explicando) return permissao();
+  const p = await lePermissao();
+  if (p === 'granted') return p;
+  if (!forcar) {
+    try { if (Date.now() - Number(localStorage.getItem(LS_PEDIU_AVISOS) || 0) < 3 * 86400e3) return p; } catch { /* ok */ }
+    if (document.body.classList.contains('has-sheet') || document.hidden || document.querySelector('.ob, .ficha, .paywall, [data-login]')) return p;
+  }
+  try { localStorage.setItem(LS_PEDIU_AVISOS, String(Date.now())); } catch { /* ok */ }
+  if (p === 'denied') { comoLigar('notificacoes'); return p; }
+  const { openSheet } = await import('./components.js');
+  _explicando = true;
+  return new Promise((ok) => {
+    const sh = openSheet({
+      className: 'sheet--dialog sheet--perms',
+      onClose: () => { _explicando = false; ok(permissao()); },
+      html: `<div class="dialog" style="text-align:center">
+        <div style="font-size:40px;line-height:1">🔔</div>
+        <h3>Quer que eu te avise na hora?</h3>
+        <p>Para os lembretes tocarem mesmo com o app fechado, o Android precisa da sua permissão. Só uso para os avisos que você criar.</p>
+        <button class="btn btn--primary btn--block" data-sim>Ativar avisos</button>
+        <button class="btn btn--ghost btn--block" data-close>Agora não</button></div>`,
+    });
+    sh.el.querySelector('[data-sim]')?.addEventListener('click', async () => {
+      const r = await pedePermissao();
+      sh.close();
+      if (r === 'granted') { _ultima = ''; import('./notifier.js').then((n) => n.syncSchedule?.()).catch(() => {}); import('./components.js').then((c) => c.toast?.('Pronto: eu te aviso na hora 🔔')).catch(() => {}); }
+      else comoLigar('notificacoes');
+    });
+  });
+}
+const COMO = {
+  notificacoes: ['🔔', 'Avisos desligados', 'Sem a permissão, o Lembra continua funcionando, mas não toca na hora. Para ligar: Ajustes do Android → Apps → Lembra → Notificações.'],
+  telaCheia: ['⏰', 'Alarme em tela cheia', 'Para o alarme aparecer por cima da tela bloqueada, libere "Notificações em tela cheia" para o Lembra nos ajustes do Android.'],
+  app: ['⚙️', 'Permissão desligada', 'Você pode ligar quando quiser nos ajustes do Android → Apps → Lembra → Permissões.'],
+};
+export async function comoLigar(tipo = 'app') {
+  const [e, t, d] = COMO[tipo] || COMO.app;
+  const { openSheet } = await import('./components.js');
+  const sh = openSheet({
+    className: 'sheet--dialog',
+    html: `<div class="dialog" style="text-align:center"><div style="font-size:36px;line-height:1">${e}</div><h3>${t}</h3><p>${d}</p>
+      <button class="btn btn--primary btn--block" data-abre>Abrir os ajustes</button>
+      <button class="btn btn--ghost btn--block" data-close>Agora não</button></div>`,
+  });
+  sh.el.querySelector('[data-abre]')?.addEventListener('click', () => { sh.close(); nativa('abreAjustes', { tipo }); });
+}
+
+/* ---------- opções nativas em Ajustes (alarme em tela cheia, cadeado) ---------- */
+export async function mudaOpcao(nome, ligado, el) {
+  if (nome === 'alarme') {
+    try { localStorage.setItem(LS_ALARME, ligado ? '1' : '0'); } catch { /* ok */ }
+    _ultima = '';
+    if (ligado) {
+      if ((await lePermissao()) !== 'granted' && (await pedeNaHora({ forcar: true })) !== 'granted') { el && (el.checked = false); try { localStorage.setItem(LS_ALARME, '0'); } catch { /* ok */ } return; }
+      const st = await nativa('estadoAlarme');
+      if (st && st.telaCheia === false) comoLigar('telaCheia');
+      else import('./components.js').then((c) => c.toast?.('Ligado: na hora do compromisso o alarme aparece na tela inteira.')).catch(() => {});
+    }
+    import('./notifier.js').then((n) => n.syncSchedule?.()).catch(() => {});
+    return;
+  }
+  if (nome === 'cadeado') {
+    const C = await import('./cadeado.js');
+    const ok = await C.liga(ligado);
+    if (el) el.checked = C.ligado();
+    if (ok) escreveWidget(true);
+  }
+}
+export async function biometriaDisponivel() { return (await nativa('biometriaDisponivel')) || { disponivel: false }; }
+export async function desbloqueia(titulo, subtitulo) { return (await nativa('desbloqueia', { titulo, subtitulo })) || { ok: false, semCadastro: true }; }
+
+/* ---------- avaliação na Play: depois de bons momentos, nunca no meio de uma tarefa ---------- */
+const LS_AVAL = 'lembra.nativo.avaliacao';
+function ligaAvaliacao() {
+  window.addEventListener('lembra:done', () => {
+    try {
+      const st = JSON.parse(localStorage.getItem(LS_AVAL) || '{}');
+      st.n = (st.n || 0) + 1; st.desde ||= Date.now();
+      localStorage.setItem(LS_AVAL, JSON.stringify(st));
+      // 12 conclusões, pelo menos 4 dias de uso e no máx. uma vez a cada 120 dias (a Play ainda decide se mostra)
+      if (st.n >= 12 && Date.now() - st.desde > 4 * 86400e3 && Date.now() - (st.pediu || 0) > 120 * 86400e3) {
+        st.pediu = Date.now(); st.n = 0; localStorage.setItem(LS_AVAL, JSON.stringify(st));
+        setTimeout(() => nativa('pedeAvaliacao'), 2500);
+      }
+    } catch { /* ok */ }
+  });
+}
+
+/* ---------- atualização pela Play (flexível: baixa enquanto a pessoa usa) ---------- */
+const LS_ATU = 'lembra.nativo.atualizacao';
+export async function confereAtualizacao() {
+  try { if (Date.now() - Number(localStorage.getItem(LS_ATU) || 0) < 12 * 3600e3) return; localStorage.setItem(LS_ATU, String(Date.now())); } catch { /* ok */ }
+  const r = await nativa('confereAtualizacao');
+  if (!r) return;
+  const { toast } = await import('./components.js');
+  if (r.baixada) return toast('Atualização pronta.', { action: 'Reiniciar', onAction: () => nativa('completaAtualizacao'), ms: 9000 });
+  if (r.disponivel && r.flexivel) toast('Tem versão nova do Lembra.', { action: 'Atualizar', onAction: () => nativa('iniciaAtualizacao'), ms: 9000 });
+}
+
+/* ---------- avisos pela nuvem (FCM): só liga se o google-services.json estiver no app ---------- */
+async function ligaPushNuvem() {
+  const fb = await nativa('temFirebase');
+  if (!fb?.ok || permissao() !== 'granted') return;
+  try {
+    const { PushNotifications: PN } = await import('@capacitor/push-notifications');
+    PN.addListener('registration', (t) => { try { localStorage.setItem('lembra.fcm.token', t.value); } catch { /* ok */ } });
+    PN.addListener('pushNotificationActionPerformed', (a) => { const u = a?.notification?.data?.url; if (u) window.__lembraAcao?.({ tipo: 'abrir', url: u }); });
+    await PN.register();
+  } catch (e) { console.warn('fcm', e?.message); }
+}
+
+async function ligaFase2() {
+  ligaVibracao();
+  ligaAvaliacao();
+  try { const L = (await LB()).L; await L.addListener('acao', () => pegaAcoes()); await L.addListener('atualizacaoBaixada', () => import('./components.js').then((c) => c.toast?.('Atualização pronta.', { action: 'Reiniciar', onAction: () => nativa('completaAtualizacao'), ms: 12000 }))); } catch { /* ok */ }
+  try {
+    const { App: A } = await mApp();
+    A.addListener('appUrlOpen', (d) => abreLink(d?.url));
+    const l = await A.getLaunchUrl();
+    if (l?.url) abreLink(l.url);
+  } catch { /* ok */ }
+  pegaAcoes();
+  // widget e alarmes acompanham a agenda (trabalho e pessoal)
+  try {
+    const [{ store }, P] = await Promise.all([import('./store.js'), import('./personal.js')]);
+    store.on(() => escreveWidget());
+    P.personal.on(() => { escreveWidget(); import('./notifier.js').then((n) => n.syncSchedule?.()).catch(() => {}); });
+    for (let k = 0; k < 60 && !store.ready; k++) await new Promise((r) => setTimeout(r, 500));
+    escreveWidget(true);
+  } catch { /* ok */ }
+  setTimeout(() => ligaPushNuvem().catch(() => {}), 4000);
+  setTimeout(() => confereAtualizacao().catch(() => {}), 20000);
 }

@@ -1,15 +1,16 @@
 {
-  "version": "2.92.1",
-  "build": "kufnij5h",
+  "version": "2.93.0",
+  "build": "vivh7u56",
   "date": "2026-12-09",
   "min": "2.58.5",
-  "title": "App do Android mais liso e sem tela em branco",
+  "title": "App do Android: widget, alarme e atalhos",
   "notes": [
-    "Voltar para uma aba agora te leva exatamente para onde você parou, mesmo quando a tela ainda está carregando (antes podia voltar um pouco fora do lugar).",
-    "Listas compridas (agenda, chat do assistente e finanças) rolam mais lisas: o celular só desenha o que está perto da tela.",
-    "Se alguma tela não abrir direito, aparece um aviso com \"Tentar de novo\" em vez de uma tela em branco.",
-    "Mensagens de erro sempre em português simples, sem termos técnicos.",
-    "Botão voltar do Android: fecha o cartão de Natal, volta um passo nas perguntas e nunca fica sem resposta."
+    "Widget novo na tela inicial com os compromissos de hoje: toque num compromisso para abrir, ou no topo para ver o Hoje. Funciona no modo escuro e em vários tamanhos.",
+    "Avisos separados em Lembretes, Agenda, Social e Novidades, com os botões Concluir, Adiar 10 min e Abrir direto na notificação.",
+    "Alarme em tela cheia na hora do compromisso (opcional, nos Ajustes).",
+    "Atalhos ao segurar o ícone: Novo lembrete, Agenda de hoje e Falar com o assistente. Compartilhe um texto ou uma foto com o Lembra para virar lembrete.",
+    "Cadeado opcional para Meu ciclo, saúde e remédios, com a digital, o rosto ou a senha do celular.",
+    "O app pede a permissão de avisos só quando precisa, explicando antes, e avisa quando tem versão nova para instalar."
   ],
-  "builtAt": "2026-12-09T23:45:04.187Z"
+  "builtAt": "2026-12-10T00:18:35.809Z"
 }

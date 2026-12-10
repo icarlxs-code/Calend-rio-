@@ -1,7 +1,7 @@
 {
   "name": "lembra-app-nativo",
   "private": true,
-  "version": "2.92.1",
+  "version": "2.93.0",
   "type": "module",
   "description": "App do Lembra para a Google Play (Capacitor): o site compilado vai dentro do APK e abre sem internet",
   "scripts": {
@@ -22,6 +22,7 @@
     "@capacitor/haptics": "8.0.2",
     "@capacitor/local-notifications": "8.3.1",
     "@capacitor/preferences": "8.0.1",
+    "@capacitor/push-notifications": "8.1.3",
     "@capacitor/share": "8.0.3",
     "@capacitor/splash-screen": "8.0.2",
     "@capacitor/status-bar": "8.0.4",

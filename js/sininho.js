@@ -400,12 +400,18 @@ if (typeof document !== 'undefined') document.addEventListener('pointerdown', (e
 /* ---------- um laço de animação só, para todos os bonecos (máx. 60 fps) ----------
    Para sozinho quando nenhum boneco precisa de quadro (todos parados, fora da tela ou app em segundo plano). */
 let rafId = 0, lastLoop = 0, rolandoAte = 0;
+// app nativo em segundo plano: para de desenhar na hora (algumas WebViews demoram a mudar document.hidden). Nada muda no visual.
+let pausado = false;
+if (typeof addEventListener !== 'undefined') {
+  addEventListener('lembra-pausa', () => { pausado = true; });
+  addEventListener('lembra-volta', () => { pausado = false; RIGS.forEach((r) => { r.last = performance.now(); }); kick(); });
+}
 // enquanto a pessoa rola a tela, os bonecos em repouso esperam: o quadro inteiro fica para a rolagem (60 fps lisos)
 if (typeof addEventListener !== 'undefined') addEventListener('scroll', () => { rolandoAte = performance.now() + 160; }, { passive: true, capture: true });
 const precisa = (r) => !r.dead && !r.manual && !r.sleeping && r.visible;
 function loop(now) {
   rafId = 0;
-  if (typeof document !== 'undefined' && document.hidden) return;
+  if (pausado || (typeof document !== 'undefined' && document.hidden)) return;
   if (now - lastLoop >= 1000 / 120 - 1) { // acompanha a tela: 60 fps, ou 120 nos celulares com tela de 120 Hz
     lastLoop = now;
     // durante uma troca de tela quem se mexe é o Lembra da transição: os outros esperam (o quadro fica livre para o movimento)
@@ -423,7 +429,7 @@ function loop(now) {
   }
   for (const r of RIGS) if (precisa(r)) { rafId = requestAnimationFrame(loop); return; }
 }
-function kick() { if (!rafId && typeof requestAnimationFrame !== 'undefined' && !(typeof document !== 'undefined' && document.hidden)) rafId = requestAnimationFrame(loop); }
+function kick() { if (!pausado && !rafId && typeof requestAnimationFrame !== 'undefined' && !(typeof document !== 'undefined' && document.hidden)) rafId = requestAnimationFrame(loop); }
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) { RIGS.forEach((r) => { r.last = performance.now(); }); kick(); } });
 
 /* ---------- um Sininho ---------- */

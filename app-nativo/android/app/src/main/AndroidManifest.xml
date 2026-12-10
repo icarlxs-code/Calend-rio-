@@ -27,7 +27,69 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- "Compartilhar" de outros apps: texto ou imagem vira lembrete -->
+            <intent-filter android:label="@string/compartilhar_titulo">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter android:label="@string/compartilhar_titulo">
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+
+            <!-- App Links: links do Lembra abrem direto no app (confirmados pelo /.well-known/assetlinks.json do site).
+                 Só a página inicial (com #/convite, #/amigo...) e os convites; privacidade, termos e suporte continuam no navegador. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="meulembra.com.br" />
+                <data android:path="/" />
+                <data android:pathPrefix="/convite" />
+            </intent-filter>
+
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- alarme em tela cheia (opcional, desligado de fábrica) -->
+        <activity
+            android:name=".AlarmeActivity"
+            android:theme="@style/AppTheme.Alarme"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:taskAffinity="br.com.meulembra.app.alarme"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:screenOrientation="unspecified" />
+        <receiver android:name=".AlarmeReceiver" android:exported="false" />
+        <receiver android:name=".LigouReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- widget "Hoje" da tela inicial -->
+        <receiver android:name=".AgendaWidget" android:exported="false" android:label="@string/widget_nome">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_agenda_info" />
+        </receiver>
+        <service
+            android:name=".AgendaWidgetService"
+            android:permission="android.permission.BIND_REMOTEVIEWS"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -69,4 +131,13 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <!-- tools:node="replace": o plugin de notificações declara sem limite; aqui vale só até o Android 12 -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" tools:node="replace" />
+    <!-- avisos (Android 13+ pergunta na hora em que a pessoa liga os lembretes) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- alarme em tela cheia na hora do compromisso: só se a pessoa ligar em Ajustes (desligado de fábrica) -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- volta os alarmes e o widget depois de reiniciar o celular -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- digital/rosto para o cadeado de Meu ciclo, saúde e remédios (opcional) -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-feature android:name="android.hardware.fingerprint" android:required="false" />
 </manifest>

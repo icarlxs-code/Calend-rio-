@@ -177,6 +177,15 @@ function fichaRow() {
   return grow({ cls: 'pbig--ficha', attrs: 'data-action="ficha"', ic: !isMarketing() && WORK.badge ? WORK.badge : 'idcard', c: '#FF9500', t: 'Sua ficha', s: `${esc(professionFor(p.profession, p.pronoun) || 'Profissão')} · índice ${Number(p.index) || 0}/100`, badge: '' });
 }
 
+/* só no app Android: alarme em tela cheia e cadeado (os dois desligados de fábrica) */
+function nativoOpcoes(perm) {
+  const lig = (k) => { try { return localStorage.getItem(k) === '1'; } catch { return false; } };
+  return `<form class="list notif-prefs" onsubmit="return false">
+      <label class="list__row"><span><b>Alarme em tela cheia</b><small>na hora do compromisso, por cima da tela bloqueada, com Concluir e Adiar 10 min${perm !== 'granted' ? ' (precisa dos avisos ligados)' : ''}</small></span><input type="checkbox" class="switch" data-nativo-op="alarme" ${lig('lembra.nativo.alarme') ? 'checked' : ''}></label>
+      <label class="list__row"><span><b>Cadeado no Meu ciclo, saúde e remédios</b><small>abre só com a digital, o rosto ou a senha do celular</small></span><input type="checkbox" class="switch" data-nativo-op="cadeado" ${lig('lembra.cadeado.v1') ? 'checked' : ''}></label>
+    </form>`;
+}
+
 function notifySection() {
   const perm = push.permission();
   const install = push.needsInstall();
@@ -188,7 +197,7 @@ function notifySection() {
   if (nativo && perm === 'granted') {
     state = 'ok'; text = 'Ativadas. Os lembretes ficam guardados neste celular e tocam com o app fechado, mesmo sem internet.';
   } else if (nativo && perm === 'denied') {
-    state = 'warn'; text = 'Bloqueadas. Para ligar: segure o ícone do Lembra → Informações do app → Notificações.';
+    state = 'warn'; text = 'Bloqueadas. Para ligar: segure o ícone do Lembra → Informações do app → Notificações.'; btn = `<button class="btn btn--primary btn--sm" data-action="ajustes-android" data-tipo="notificacoes">Abrir ajustes</button>`;
   } else if (install) {
     state = 'warn'; text = 'No iPhone, as notificações só funcionam com o app instalado na Tela de Início.'; btn = `<button class="btn btn--primary btn--sm" data-action="install-guide">Como instalar</button>`;
   } else if (perm === 'unsupported') {
@@ -218,6 +227,7 @@ function notifySection() {
       <label class="list__row"><span><b>Resumo do dia</b><small>às 8h (hoje) e às 20h (amanhã)</small></span><input type="checkbox" class="switch" name="daily" ${prefs.daily ? 'checked' : ''}></label>
     </form>
     ${cloud ? `<div class="list" data-devices><div class="list__row"><span><small>Conferindo celulares cadastrados…</small></span></div></div>` : ''}
+    ${nativo ? nativoOpcoes(perm) : ''}
     ${perm === 'granted' ? `<button class="btn btn--soft btn--block" data-action="notify-test">${icon('bell', 16)} Enviar notificação de teste</button>` : ''}${nativo && perm === 'granted' ? `<button class="btn btn--ghost btn--block" data-action="alarme-exato">${icon('clock', 16)} Tocar no minuto exato</button>` : ''}${nativo ? `<button class="btn btn--ghost btn--block" data-action="permissoes">${icon('check', 16)} Permissões do app</button>` : `<button class="btn btn--ghost btn--block" data-action="notif-diario">${icon('list', 16)} Ver o que o servidor enviou</button>`}
     ${usagePlaceholder() ? `<h3 class="block__sub">Uso de hoje (grátis)</h3>${usagePlaceholder()}` : ''}
     ${perm === 'granted' && cloud ? `<button class="btn btn--soft btn--block" data-action="coach-test">✨ Receber uma dica agora</button>` : ''}

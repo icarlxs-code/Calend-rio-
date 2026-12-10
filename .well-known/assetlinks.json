@@ -5,6 +5,8 @@
       "namespace": "android_app",
       "package_name": "br.com.meulembra.app",
       "sha256_cert_fingerprints": [
+        "ED:D4:8B:4E:2C:24:C5:43:6B:B8:92:BC:BB:F6:81:9B:F4:40:23:F1:94:07:F2:73:E8:F4:B2:CC:2A:90:A6:86",
+        "E6:01:63:80:8A:B5:D3:CF:D1:76:1F:DD:6B:AC:68:D9:82:77:05:EE:79:B2:F7:76:11:20:05:0C:AB:B7:5B:F1",
         "E0:9D:8C:A0:71:11:0A:85:3B:32:33:A5:F5:CC:43:77:C9:7A:5E:04:BE:6E:64:03:B0:DE:5C:C0:05:A4:60:CA"
       ]
     }

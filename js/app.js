@@ -582,6 +582,7 @@ const actions = {
   'vip-card': () => import('./vip.js').then((v) => v.openVipReveal({ cardOnly: true })),
   'notify-test': () => settingsActions.notifyTest(),
   'permissoes': () => import('./nativo.js').then((N) => N.boasVindasPermissoes({ forcar: true })),
+  'ajustes-android': (b) => import('./nativo.js').then((N) => N.nativa('abreAjustes', { tipo: b.dataset.tipo || 'app' })),
   'alarme-exato': () => import('./nativo.js').then(async (N) => { if ((await N.alarmeExato(false)) === 'granted') return toast('Já está liberado: os lembretes tocam no minuto certo.'); toast('Ligue "Alarmes e lembretes" para o Lembra e volte.', { ms: 6000 }); await N.alarmeExato(true); }),
   'notif-diario': () => import('./notif-diario.js').then((m) => m.abreDiario()),
   'coach-test': () => settingsActions.coachTest(),
@@ -655,6 +656,7 @@ document.addEventListener('change', (ev) => {
   if (ev.target.matches('[data-sound]')) { setSound(ev.target.checked); if (ev.target.checked) chime(ui.space); }
   if (ev.target.matches('[data-action-change="import"]')) settingsActions.import(ev.target);
   if (ev.target.closest('[data-notify-form]')) settingsActions.notifyPrefs(ev.target.closest('[data-notify-form]'));
+  if (ev.target.matches('[data-nativo-op]')) import('./nativo.js').then((N) => N.mudaOpcao(ev.target.dataset.nativoOp, ev.target.checked, ev.target)).catch(() => {});
   if (ev.target.closest('[data-routine-form]')) settingsActions.routine(ev.target.closest('[data-routine-form]'));
 });
 document.addEventListener('submit', async (ev) => {
@@ -1987,6 +1989,27 @@ navigator.serviceWorker?.addEventListener('message', (ev) => {
   }
 });
 
+/* "Compartilhar" de outros apps: a pessoa escolhe se vira lembrete, lançamento ou atendimento */
+function recebeCompartilhado(d) {
+  return import('./compartilhado.js').then((C) => C.recebe(d, {
+    espaco: ui.space,
+    lembreteTrabalho: (p) => openEventEditor({ title: p.title, date: p.date || null, time: p.time || null }),
+    lembretePessoal: (p) => { if (ui.space !== 'personal') { ui.space = 'personal'; saveUi(); shell(); render(); } openPersonalEditor(null, p); },
+    financeiro: (texto) => import('./fin-auto.js').then((m) => m.abreAuto(null, { texto })),
+    atendimento: (mensagem) => import('./views/atendimento.js').then((m) => m.abrirAtendimento({ revisar: openEventEditor, mensagem })),
+  })).catch((e) => { console.warn('compartilhar', e); toast('Não consegui abrir o que chegou.'); });
+}
+/* ações que chegam do Android: atalhos do ícone, toque no widget, "Compartilhar" e os botões do alarme */
+window.__lembraAcao = async (a = {}) => {
+  for (let k = 0; k < 60 && !(store.ready && document.querySelector('.tabbar') && document.getElementById('view')?.firstElementChild); k++) await new Promise((r) => setTimeout(r, 250));
+  window.PautaIntro && window.PautaIntro.finish();
+  window.__openSrc = 'nativo';
+  if (a.tipo === 'novo') { document.querySelector('.tabbar__fab')?.click(); return; }
+  if (a.tipo === 'hoje') { actions['tela-hoje'](); return; }
+  if (a.tipo === 'assistente') { openAssistant(); return; }
+  if (a.tipo === 'abrir' && a.url) { openDeepLink('#' + String(a.url).replace(/^[^#]*#/, '')); return; }
+  if (a.tipo === 'compartilhar') { recebeCompartilhado({ texto: a.texto || '', assunto: a.assunto || '', imagens: a.imagens || [] }); }
+};
 window.addEventListener('hashchange', () => {
   // abriu um convite com o app já aberto
   if (/^#\/convite\//.test(location.hash)) { captureInvite(); return maybeAcceptInvite(); }

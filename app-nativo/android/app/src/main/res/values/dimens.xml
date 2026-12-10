@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="widget_raio">22dp</dimen>
+    <dimen name="widget_raio_dentro">14dp</dimen>
+    <dimen name="widget_margem">12dp</dimen>
+</resources>

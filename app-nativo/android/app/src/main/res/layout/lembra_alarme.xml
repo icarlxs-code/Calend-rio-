@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center_horizontal"
+    android:background="@drawable/alarme_fundo"
+    android:fitsSystemWindows="true"
+    android:paddingStart="28dp"
+    android:paddingEnd="28dp"
+    android:paddingTop="40dp"
+    android:paddingBottom="32dp">
+
+    <TextView
+        android:id="@+id/al_hora"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="#FFFFFF"
+        android:textSize="68sp"
+        android:fontFamily="sans-serif-light"
+        android:includeFontPadding="false" />
+
+    <ImageView
+        android:layout_width="140dp"
+        android:layout_height="140dp"
+        android:layout_marginTop="28dp"
+        android:src="@drawable/lembra_mascote"
+        android:scaleType="fitCenter"
+        android:importantForAccessibility="no" />
+
+    <TextView
+        android:id="@+id/al_titulo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:gravity="center"
+        android:textColor="#FFFFFF"
+        android:textSize="26sp"
+        android:fontFamily="sans-serif-black"
+        android:maxLines="3"
+        android:ellipsize="end" />
+
+    <TextView
+        android:id="@+id/al_texto"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:textColor="#E6D6CC"
+        android:textSize="16sp"
+        android:maxLines="4"
+        android:ellipsize="end" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <Button
+        android:id="@+id/al_concluir"
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:background="@drawable/alarme_bt_principal"
+        android:text="@string/alarme_concluir"
+        android:textAllCaps="false"
+        android:textColor="#140600"
+        android:textSize="18sp"
+        android:fontFamily="sans-serif-black"
+        android:stateListAnimator="@null" />
+
+    <Button
+        android:id="@+id/al_adiar"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/alarme_bt_sec"
+        android:text="@string/alarme_adiar"
+        android:textAllCaps="false"
+        android:textColor="#FFFFFF"
+        android:textSize="17sp"
+        android:fontFamily="sans-serif-medium"
+        android:stateListAnimator="@null" />
+
+    <Button
+        android:id="@+id/al_abrir"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginTop="6dp"
+        android:background="@android:color/transparent"
+        android:text="@string/alarme_abrir"
+        android:textAllCaps="false"
+        android:textColor="#FFB27A"
+        android:textSize="16sp"
+        android:fontFamily="sans-serif-medium"
+        android:stateListAnimator="@null" />
+</LinearLayout>

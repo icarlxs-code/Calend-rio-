@@ -4,4 +4,29 @@
     <string name="title_activity_main">Lembra</string>
     <string name="package_name">br.com.meulembra.app</string>
     <string name="custom_url_scheme">br.com.meulembra.app</string>
+
+    <!-- widget -->
+    <string name="widget_nome">Hoje no Lembra</string>
+    <string name="widget_descricao">Seus compromissos de hoje, direto na tela inicial</string>
+    <string name="widget_hoje">Hoje</string>
+    <string name="widget_vazio">Nada marcado hoje</string>
+    <string name="widget_toque">Toque para adicionar</string>
+    <string name="widget_abra">Abra o Lembra uma vez para ver sua agenda aqui</string>
+    <string name="widget_novo">Novo lembrete</string>
+    <string name="widget_carregando">Carregando…</string>
+
+    <!-- atalhos do ícone -->
+    <string name="atalho_novo">Novo lembrete</string>
+    <string name="atalho_novo_longo">Criar um novo lembrete</string>
+    <string name="atalho_hoje">Agenda de hoje</string>
+    <string name="atalho_hoje_longo">Ver a agenda de hoje</string>
+    <string name="atalho_assistente">Falar com o assistente</string>
+    <string name="atalho_assistente_longo">Falar com o assistente do Lembra</string>
+    <string name="atalho_desligado">Abra o Lembra para usar este atalho</string>
+
+    <!-- alarme -->
+    <string name="alarme_concluir">Concluir</string>
+    <string name="alarme_adiar">Adiar 10 min</string>
+    <string name="alarme_abrir">Abrir</string>
+    <string name="compartilhar_titulo">Lembrar com o Lembra</string>
 </resources>

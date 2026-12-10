@@ -1,6 +1,7 @@
 /* Remédios (2.59.0): lista, dose, intervalo, tomei/pulei com histórico, aderência e reposição.
    Os dados ficam no Pessoal da dona (personal.items, kind 'remedio'), como o Meu ciclo e a Minha saúde.
    Os avisos saem pelo agendador do Pessoal e nunca dizem o nome do remédio na tela bloqueada. */
+import { trancado, protege } from './cadeado.js';
 import { personal, savePersonal, removePersonal, primeiroNome } from './personal.js';
 import { todayKey, addDays, esc } from './utils.js';
 import { openSheet, sheetHead, toast, confirmDialog } from './components.js';
@@ -59,6 +60,7 @@ function perguntaMotivo(r, d, h, depois) {
 }
 /** abre "Meus remédios"; com foco = { id, d, h } (veio da notificação) já pergunta o que houve com a dose */
 export function openRemedios(foco = null) {
+  if (trancado()) return void protege(() => openRemedios(foco)); // cadeado (opcional)
   const html = () => {
     const L = remedios(), t = todayKey(), ag = agoraHM();
     const pc = pilulaComLembrete(), tomouCiclo = pc && pilulaLog().tomadas.includes(t);

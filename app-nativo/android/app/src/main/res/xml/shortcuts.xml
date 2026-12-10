@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- toque e segure o ícone do Lembra -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="novo"
+        android:enabled="true"
+        android:icon="@drawable/atalho_novo"
+        android:shortcutShortLabel="@string/atalho_novo"
+        android:shortcutLongLabel="@string/atalho_novo_longo"
+        android:shortcutDisabledMessage="@string/atalho_desligado">
+        <intent
+            android:action="br.com.meulembra.app.ABRIR"
+            android:targetPackage="br.com.meulembra.app"
+            android:targetClass="br.com.meulembra.app.MainActivity"
+            android:data="lembra-interno://atalho/novo">
+            <extra android:name="lembra_acao" android:value="novo" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="hoje"
+        android:enabled="true"
+        android:icon="@drawable/atalho_hoje"
+        android:shortcutShortLabel="@string/atalho_hoje"
+        android:shortcutLongLabel="@string/atalho_hoje_longo"
+        android:shortcutDisabledMessage="@string/atalho_desligado">
+        <intent
+            android:action="br.com.meulembra.app.ABRIR"
+            android:targetPackage="br.com.meulembra.app"
+            android:targetClass="br.com.meulembra.app.MainActivity"
+            android:data="lembra-interno://atalho/hoje">
+            <extra android:name="lembra_acao" android:value="hoje" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="assistente"
+        android:enabled="true"
+        android:icon="@drawable/atalho_assistente"
+        android:shortcutShortLabel="@string/atalho_assistente"
+        android:shortcutLongLabel="@string/atalho_assistente_longo"
+        android:shortcutDisabledMessage="@string/atalho_desligado">
+        <intent
+            android:action="br.com.meulembra.app.ABRIR"
+            android:targetPackage="br.com.meulembra.app"
+            android:targetClass="br.com.meulembra.app.MainActivity"
+            android:data="lembra-interno://atalho/assistente">
+            <extra android:name="lembra_acao" android:value="assistente" />
+        </intent>
+    </shortcut>
+</shortcuts>

@@ -4,6 +4,7 @@
    Nada aqui diagnostica, prescreve ou manda parar método: organiza, cruza o que ela contou (método × ciclo × sintomas)
    e, diante de sinais de alerta (regras determinísticas com fonte), orienta procurar atendimento. Funciona sem
    internet e sem IA; a explicação da IA no servidor só entra quando existe e recebe um caso pseudonimizado. */
+import { trancado, protege } from '../cadeado.js';
 import { personal, restorePersonal, savePersonal } from '../personal.js';
 import { store } from '../store.js';
 import { todayKey, addDays, esc } from '../utils.js';
@@ -76,7 +77,7 @@ function consentimento(depois) {
     onMount: (s) => { vivoTodos(s.el); s.el.querySelector('[data-ok]').onclick = () => { D.daConsentimento(); s.close(); setTimeout(depois, 250); }; },
   });
 }
-export function openSaude() { if (!D.temConsentimento()) return consentimento(openSaude); hub(); }
+export function openSaude() { if (trancado()) return void protege(openSaude); if (!D.temConsentimento()) return consentimento(openSaude); hub(); }
 /* o guia de sinais pode ser aberto de fora (Meu ciclo → Mais opções); registrar dali pede o consentimento antes */
 export function openGuia() { guiaSinais(() => {}); }
 

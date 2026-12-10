@@ -14,6 +14,8 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // ponte nativa do Lembra (widget, atalhos, compartilhar, alarme, cadeado, avaliação e atualização)
+        registerPlugin(LembraPlugin.class);
         super.onCreate(savedInstanceState);
 
         // Tela de ponta a ponta com as barras do sistema transparentes.

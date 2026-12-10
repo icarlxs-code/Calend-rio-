@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- cores do redesenho v2 (as mesmas do app): claro -->
+    <color name="wg_fundo">#F6F2ED</color>
+    <color name="wg_item">#FFFFFF</color>
+    <color name="wg_texto">#121214</color>
+    <color name="wg_texto2">#5A5A64</color>
+    <color name="wg_texto3">#A3A3AD</color>
+    <color name="wg_hora">#C2410C</color>
+    <color name="wg_marca">#FF6B1A</color>
+    <color name="wg_marca_on">#140600</color>
+    <color name="wg_conta_fundo">#FFE6D4</color>
+    <color name="wg_conta_texto">#B8430A</color>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- escuro: preto de verdade, nunca marrom (igual ao app) -->
+    <color name="wg_fundo">#16161A</color>
+    <color name="wg_item">#222228</color>
+    <color name="wg_texto">#FFFFFF</color>
+    <color name="wg_texto2">#C9C9D1</color>
+    <color name="wg_texto3">#6E6E78</color>
+    <color name="wg_hora">#FF8A3D</color>
+    <color name="wg_marca">#FF7A2E</color>
+    <color name="wg_marca_on">#140600</color>
+    <color name="wg_conta_fundo">#3A2216</color>
+    <color name="wg_conta_texto">#FFB27A</color>
+</resources>

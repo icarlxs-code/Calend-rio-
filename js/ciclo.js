@@ -1,6 +1,7 @@
 /* Meu ciclo: menstruação, relação (com/sem proteção), sintomas e previsões (próxima menstruação, ovulação e
    período fértil), como os apps de ciclo. Só aparece para quem se cadastrou como mulher (ou liga nos Ajustes).
    É uma estimativa pelo calendário: NÃO serve como método para evitar gravidez. Só a pessoa vê. */
+import { trancado, protege } from './cadeado.js';
 import { personal, savePersonal, removePersonal } from './personal.js';
 import { store } from './store.js';
 import { CONFIG } from '../config.js';
@@ -193,6 +194,7 @@ const FASES = { 'menstruação': ['#E91E63', 'droplet'], folicular: ['#F18D53', 
 
 export function openCiclo() {
   if (semCiclo()) return;
+  if (trancado()) return void protege(openCiclo); // cadeado (opcional)
   try { const pa = previsao(); if (pa.atraso >= 3) setTimeout(() => momento('ciclo-atrasada', { umaVezPorDia: true, titulo: `Sua menstruação está ${pa.atraso} dias atrasada` }), 700); } catch { /* sem dados */ }
   let mes = todayKey().slice(0, 7);
   const html = () => {
