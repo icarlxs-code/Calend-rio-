@@ -1,10 +1,10 @@
 {
-  "version": "2.95.3",
-  "date": "2026-12-10",
+  "version": "2.96.0",
+  "date": "2026-12-11",
   "min": "2.58.5",
-  "title": "Seu dia em primeiro lugar",
+  "title": "Lembrete por print",
   "notes": [
-    "O Início mostra o compromisso de hoje e o botão Criar lembrete antes dos stories.",
-    "Previsão resumida e recados do Sininho mais abaixo."
+    "Importar print: ao criar um lembrete, escolha um print e o Lembra sugere título, dia e hora. Você confere antes de salvar.",
+    "Os avisos grandes agora aparecem um de cada vez, sem empilhar por cima de outras telas."
   ]
 }
