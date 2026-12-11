@@ -691,6 +691,7 @@ function dicaFab() {
 }
 function coachFab() {
   const fab = document.querySelector('.tabbar__fab'); if (!fab || document.querySelector('.coachfab')) return;
+  if (document.querySelector('.sheet-wrap.is-open, .gx, .vip, .natal-oi, .iguide, .ficha, .termsgate, .paywall.is-open')) return; // não aparece por cima de outra tela
   const r = fab.getBoundingClientRect(), b = document.createElement('button');
   b.className = 'coachfab'; b.type = 'button'; b.textContent = document.documentElement.dataset.space === 'personal' ? 'Toque no + para anotar' : 'Toque no + para criar um evento';
   b.style.left = `${r.left + r.width / 2}px`; b.style.top = `${r.top - 12}px`;
@@ -923,7 +924,7 @@ function requirePhoto(tries = 0) {
 let askedThisOpen = false;
 function askNotifications() {
   if (store.mode !== 'cloud' || typeof Notification === 'undefined' || Notification.permission === 'granted' || askedThisOpen || window.__vipAskedNotif) return;
-  if (document.querySelector('.sheet-wrap.is-open, .paywall.is-open, .photogate, .ficha, .vip, .gx, .avgate')) { setTimeout(askNotifications, 8000); return; }
+  if (document.querySelector('.sheet-wrap.is-open, .paywall.is-open, .photogate, .ficha, .vip, .gx, .avgate, .natal-oi, .iguide')) { setTimeout(askNotifications, 8000); return; }
   let last = 0; try { last = Number(localStorage.getItem(`lembra.askNotif.${store.user?.uid || 'x'}`) || 0); } catch { /* ok */ }
   const vip = store.billing?.plan === 'lifetime' && store.billing?.vip;
   const every = vip ? (Date.now() - (vip.at || 0) < 3 * 864e5 ? 0 : 20 * 3600e3) : 3 * 864e5;
