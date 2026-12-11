@@ -22,6 +22,7 @@ import { postStory } from '../stories.js';
 import { itemLook, roupaDe } from '../itemicons.js';
 import { roupa } from '../roupas.js';
 import { okFx } from '../okfx.js';
+import { printImportButton, bindPrintImport, fillPrintDraft } from './print-import.js';
 import {
   personal, CATS, REPEATS, LIST_PRESETS, occurrences, overdue, savePersonal, removePersonal, toggleDone, parseQuick,
   doneOn, birthdays, phraseOfDay, addMemo, guessCat, newList, addEntry, toggleEntry, removeEntry, clearDone, savePrefs, LIST_ICONS, listIcon,
@@ -635,6 +636,7 @@ export function openPersonalEditor(id = null, preset = {}) {
     <form class="form" onsubmit="return false">
       ${old?.levar?.length ? `<div data-llista>${levarLista(old.levar)}</div>` : ''}
       ${old ? `<div class="abre" aria-hidden="true"><span class="abre__s">${sininho('feliz', { size: 122 })}</span></div>` : ajudanteHtml()}
+      ${old ? '' : printImportButton()}
       <div class="fgroup"><label class="flabel">Tipo</label><div class="pcats">
         ${Object.entries(CATS).map(([k, c]) => `<button type="button" class="pcat${d.cat === k ? ' is-on' : ''}" style="--pc:${c.color}" data-cat="${k}">${tile(c.ic, c.g, 30)}<span>${esc(c.label)}</span></button>`).join('')}
       </div></div>
@@ -667,6 +669,9 @@ export function openPersonalEditor(id = null, preset = {}) {
         vivo(ator, { gestos: ['pisca', 'olhaLados', 'sim'], cada: [3, 6] });
       }
       const el = a.el, form = el.querySelector('form');
+      if (!old) bindPrintImport(el, (draft) => {
+        if (!a.closed) { form.dataset.fromPrint = '1'; fillPrintDraft(form, draft); }
+      });
       // o ícone muda enquanto a pessoa escreve (cabelo → secador, conta de luz → lâmpada…)
       let catPicked = !!old;
       const lb = old ? { reage() {} } : ajudante(el, form);
@@ -732,6 +737,7 @@ export function openPersonalEditor(id = null, preset = {}) {
       el.querySelector('[data-save]').onclick = () => {
         const title = form.title.value.trim();
         if (!title) { form.title.focus(); return toast('Escreva o que é'); }
+        if (form.dataset.fromPrint && !form.date.value) { form.date.focus(); return toast('Escolha o dia deste lembrete.'); }
         const date = form.date.value || todayKey(), repeat = form.repeat.value, valor = numeroBR(form.valor.value);
         // mensal: guarda o dia pedido (29–31 caem no último dia dos meses menores); se mudou o dia na data, vale o novo
         const pedido = Number(form.dataset.diaMes) || Number(d.diaMes) || 0, ult = new Date(+date.slice(0, 4), +date.slice(5, 7), 0).getDate();
