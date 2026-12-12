@@ -11,12 +11,51 @@ const min = (h) => { const [a, b] = String(h || '08:00').split(':').map(Number);
 
 export const INTERVALOS = [[24, '1 vez ao dia'], [12, 'De 12 em 12 h'], [8, 'De 8 em 8 h'], [6, 'De 6 em 6 h'], [4, 'De 4 em 4 h']];
 
-/** horários do dia, a partir do primeiro horário e do intervalo */
+/** horários do dia: os que a pessoa escolheu (r.horas) ou, sem isso, a partir do primeiro horário e do intervalo */
 export function horarios(r) {
+  if (Array.isArray(r?.horas)) {
+    const L = [...new Set(r.horas.filter((h) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(h))))].sort();
+    if (L.length) return L;
+  }
   const iv = Math.max(1, Math.min(24, Number(r?.intervaloH) || 24)), ini = min(r?.inicio);
   const n = Math.max(1, Math.floor(24 / iv)), out = [];
   for (let i = 0; i < n; i++) out.push(hm(ini + i * iv * 60));
   return [...new Set(out)].sort();
+}
+/** menor espaço (em horas) entre duas doses do dia; com uma dose só, 24 */
+export function menorIntervaloH(r) {
+  const M = horarios(r).map(min);
+  if (M.length < 2) return 24;
+  let m = 24 * 60 - M[M.length - 1] + M[0];
+  for (let i = 1; i < M.length; i++) m = Math.min(m, M[i] - M[i - 1]);
+  return m / 60;
+}
+
+/* QUAIS DIAS: todo dia (padrão), dia sim/dia não, dias da semana (ex.: seg e qui) ou a cada N dias.
+   Remédios antigos não têm freq e continuam valendo todo dia. */
+export const DIAS_SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const dowK = (k) => new Date(`${k}T12:00`).getDay();
+export const freqDe = (r) => (['alternado', 'semana', 'cada'].includes(r?.freq) ? r.freq : 'diario');
+export const cadaDe = (r) => (freqDe(r) === 'alternado' ? 2 : Math.max(2, Math.min(30, Math.round(Number(r?.cadaN)) || 2)));
+export const diasSemanaDe = (r) => [...new Set((r?.diasSemana || []).map(Number).filter((n) => n >= 0 && n <= 6))].sort();
+/** o remédio cai neste dia? (independe de estar em tratamento) */
+export function diaTem(r, d) {
+  const f = freqDe(r);
+  if (f === 'diario') return true;
+  if (f === 'semana') { const S = diasSemanaDe(r); return S.length ? S.includes(dowK(d)) : true; }
+  const ref = r.ancora || r.desde || d, n = dias(ref, d);
+  return n >= 0 && n % cadaDe(r) === 0;
+}
+/** fração dos dias em que há dose (para calcular o estoque) */
+export const fracaoDias = (r) => { const f = freqDe(r); return f === 'diario' ? 1 : f === 'semana' ? (diasSemanaDe(r).length || 7) / 7 : 1 / cadaDe(r); };
+export function descreveFreq(r) {
+  const f = freqDe(r);
+  if (f === 'diario') return 'Todos os dias';
+  if (f === 'alternado') return 'Dia sim, dia não';
+  if (f === 'cada') return `A cada ${cadaDe(r)} dias`;
+  const S = diasSemanaDe(r);
+  if (!S.length || S.length === 7) return 'Todos os dias';
+  return S.length === 1 ? `Toda ${DIAS_SEM[S[0]]}` : `${S.slice(0, -1).map((i) => DIAS_SEM[i]).join(', ')} e ${DIAS_SEM[S[S.length - 1]]}`;
 }
 
 /** o remédio vale neste dia? (começou e não terminou o tratamento) */
@@ -31,7 +70,7 @@ export const fimTratamento = (r) => (Number(r?.dias) > 0 && r.desde ? soma(r.des
 
 /** doses de um dia, com o que foi marcado */
 export function dosesDoDia(r, d) {
-  if (!ativoEm(r, d)) return [];
+  if (!ativoEm(r, d) || !diaTem(r, d)) return [];
   const H = r.hist || [];
   return horarios(r).map((h) => { const m = H.find((x) => x.d === d && x.h === h); return { d, h, s: m ? m.s : null, ...(m && m.m ? { mo: m.m } : {}) }; });
 }
@@ -69,7 +108,7 @@ export function aderencia(r, hoje, n = 30, agoraHM = '23:59') {
 /** reposição: quantos dias o estoque ainda dura */
 export function reposicao(r, hoje) {
   if (r?.estoque == null || r.estoque === '') return null;
-  const porDia = horarios(r).length * (Number(r.porDose) || 1);
+  const porDia = horarios(r).length * (Number(r.porDose) || 1) * fracaoDias(r);
   const diasRestam = porDia ? Math.floor(Number(r.estoque) / porDia) : null;
   const fim = fimTratamento(r);
   const precisa = fim ? dias(hoje, fim) + 1 > diasRestam : true;
@@ -155,7 +194,7 @@ export function avisosRemedios(lista, hoje, { nDias = 3, agora = Date.now(), nom
         out.push({ at: at(d, x.h), title: g.title, body: g.body, id: `rem-${r.id}-${d}-${x.h}`, tag: `rem-${r.id}`, url });
         out.push({ at: at(d, x.h) + 30 * 60e3, title: a.title, body: 'Toque para marcar que tomou ou pulou.', id: `rem-${r.id}-${d}-${x.h}-dep`, tag: `rem-${r.id}`, url });
         // 2 h depois e ainda sem marcar (só em remédio de 6 em 6 h ou mais espaçado): pergunta o que houve
-        if ((Number(r.intervaloH) || 24) >= 6 && !dormindo(min(x.h) + 120)) out.push({ at: at(d, x.h) + 120 * 60e3, title: `💊 ${voc}aconteceu alguma coisa?`, body: `A dose das ${x.h} ficou sem marcar. Esqueceu, ou não estava com você? Toque pra me contar.`, id: `rem-${r.id}-${d}-${x.h}-oq`, tag: `rem-${r.id}`, url: `./#/remedios/dose/${r.id}/${d}/${x.h.replace(':', '')}` });
+        if (menorIntervaloH(r) >= 6 && !dormindo(min(x.h) + 120)) out.push({ at: at(d, x.h) + 120 * 60e3, title: `💊 ${voc}aconteceu alguma coisa?`, body: `A dose das ${x.h} ficou sem marcar. Esqueceu, ou não estava com você? Toque pra me contar.`, id: `rem-${r.id}-${d}-${x.h}-oq`, tag: `rem-${r.id}`, url: `./#/remedios/dose/${r.id}/${d}/${x.h.replace(':', '')}` });
       }
     }
     const rp = reposicao(r, hoje);

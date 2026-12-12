@@ -1,12 +1,12 @@
 {
-  "version": "2.96.0",
-  "build": "plqdhgpg",
-  "date": "2026-12-11",
+  "version": "2.96.1",
+  "build": "rirw56td",
+  "date": "2026-12-12",
   "min": "2.58.5",
-  "title": "Lembrete por print",
+  "title": "Remédio do seu jeito",
   "notes": [
-    "Importar print: ao criar um lembrete, escolha um print e o Lembra sugere título, dia e hora. Você confere antes de salvar.",
-    "Os avisos grandes agora aparecem um de cada vez, sem empilhar por cima de outras telas."
+    "No remédio, escolha os dias: todo dia, dia sim e dia não, só alguns dias da semana (ex.: seg e qui) ou a cada N dias.",
+    "Defina os horários que quiser, quantas doses precisar. Os avisos e o estoque seguem o que você escolher."
   ],
-  "builtAt": "2026-12-11T19:20:31.673Z"
+  "builtAt": "2026-12-12T23:55:42.692Z"
 }

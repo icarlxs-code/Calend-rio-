@@ -5835,3 +5835,7 @@ html.is-nativo input, html.is-nativo textarea, html.is-nativo [contenteditable="
   overflow-wrap: anywhere;
   font-size: clamp(22px, 5.5vw, 30px);
 }
+/* remédio: horários livres e dias da semana */
+.rm-hx { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.fm-row--col .fm-chips + .fm-dias, .fm-row--col .fm-dias + .fm-chips { margin-top: 10px; }
+.rm-hx .fm-in { width: 134px; min-width: 134px; padding-inline: 10px; }
