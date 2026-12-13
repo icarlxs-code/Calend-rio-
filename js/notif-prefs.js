@@ -32,6 +32,11 @@ function salva(np) {
   if (store.mode === 'cloud' && store.user) api('/prefs/notif', { np }).catch(() => {});
 }
 
+/** conta nova: só compromissos chegam sozinhos; o resto (água, frases, stories, visitas, ranking) começa desligado e a pessoa liga em Ajustes */
+export function salvaPadroesCalmos() {
+  salva({ v: 1, cats: { agua: false, motivacao: false, dica: false, story: false, amigos: true, visita: false, ranking: false }, freq: 'pouco', calmo: true });
+}
+
 /** abre a tela; `forca` abre mesmo se já respondeu (botão em Editar perfil) */
 export function abreNotifPrefs({ forca = false, aoSalvar } = {}) {
   const atual = npAtual() || { v: 0, cats: {}, freq: 'normal' };

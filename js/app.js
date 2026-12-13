@@ -173,7 +173,7 @@ const htmlDaAba = (personalMode) => {
 };
 function poeComeco(view, personalMode) {
   if (!(personalMode ? (ui.ptab || 'p-hoje') === 'p-hoje' : ui.tab === 'hoje') || !window.__comeco) return;
-  const C = window.__comeco, h = C.cartaoPrimeiro() || window.__retro?.cartaoRetro() || C.cartaoCheckup() || C.cartaoEnquete(); if (!h) return;
+  const C = window.__comeco, h = C.cartaoPrimeiro() || window.__retro?.cartaoRetro() || C.cartaoCheckup() || C.cartaoFicha() || C.cartaoEnquete(); if (!h) return;
   const pm = personalMode && !/class="prim"/.test(h) && view.querySelector('.page .pmais'); if (pm) { pm.insertAdjacentHTML('beforeend', h); return; }
   const alvo = (personalMode ? view.querySelector('.page > .pquick') : (view.querySelector('.page > .l-bento') || view.querySelector('.page > .l-live') || view.querySelector('.page > .foco'))); if (alvo) alvo.insertAdjacentHTML(/class="prim"/.test(h) ? 'beforebegin' : 'afterend', h); else view.querySelector('.page')?.insertAdjacentHTML('afterbegin', h);
 }
@@ -390,6 +390,7 @@ const actions = {
   'retro-nao': () => window.__retro?.naoQuero(),
   prim: (b) => window.__comeco?.criaPrimeiro(b.dataset.id),
   'prim-fora': () => window.__comeco?.foraPrimeiro(),
+  'ficha-fora': () => window.__comeco?.foraFicha(),
   checkup: () => window.__comeco?.checkup(),
   enq: (b) => window.__comeco?.respondeEnquete(b.dataset.v),
   'snh-toggle': async () => {
@@ -1174,7 +1175,8 @@ function showLogin(errMsg = '') {
     <div class="login__cena">${cena()}<div class="login__marca">${brand('palavra', { h: 34, alt: esc(CONFIG.appName), on: momento() === 'noite' ? 'dark' : 'light' })}</div>${boneco3d(msg ? 'pensa' : 'acena', 172)}<p class="login__fala" role="status"></p></div>
     <div class="login__folha">
     <h1 class="login__hook">${signupMode ? 'Crie sua conta grátis' : 'Que bom ter você aqui'}</h1>
-    <p class="login__lead">${signupMode ? 'Em 2 minutos eu aprendo a sua rotina.' : 'Entre para ver o que tem para hoje.'}</p>
+    <p class="login__lead">${signupMode ? 'Só nome, e-mail e senha. Em 1 minuto você já cria o seu primeiro lembrete.' : 'Entre para ver o que tem para hoje.'}</p>
+    ${signupMode && /iPhone|iPad|iPod/.test(navigator.userAgent) && !isStandalone() ? `<div class="login__invite login__ios">${icon('bell', 18)}<span><b>No iPhone, instale antes.</b> Toque em Compartilhar e em “Adicionar à Tela de Início”, abra o Lembra pelo ícone e só então crie a conta. Assim os avisos chegam e você não precisa entrar duas vezes.</span></div>` : ''}
     ${invitedBy() ? `<div class="login__invite">${icon('users', 18)}<span><b>${esc(invitedBy())}</b> convidou você para a agenda de trabalho compartilhada. ${signupMode ? 'Crie sua conta' : 'Entre ou crie sua conta'} para participar — você não paga nada.</span></div>` : ''}
     <form class="form" data-login novalidate>
       ${signupMode ? `<div class="fgroup"><label class="flabel" for="l-name">Seu nome</label><input id="l-name" class="input" name="name" autocomplete="name" maxlength="40" placeholder="Seu primeiro nome" value="${esc(loginName)}"></div>` : ''}
@@ -1624,9 +1626,9 @@ function startApp() {
   const torcida = () => import('./torcida.js').then((t) => t.confere()).catch(() => {});
   setTimeout(torcida, 9000);
   // "Conta um pouco de você": uma vez para cada pessoa (inclusive quem já tinha conta), quando o app estiver livre
-  setTimeout(() => import('./views/vida.js').then((m) => m.pede()).catch(() => {}), 7000);
+  setTimeout(() => { if (store.profile?.comecoLeve && !store.profile?.onboardedAt) return; import('./views/vida.js').then((m) => m.pede()).catch(() => {}); }, 7000);
   // time do coração: quem não escolheu (nem disse que não torce) escolhe ao entrar; o mascote já fala do time
-  setTimeout(() => import('./views/vida.js').then((m) => m.pedeTime()).catch(() => {}), 9000);
+  setTimeout(() => { if (store.profile?.comecoLeve && !store.profile?.onboardedAt) return; import('./views/vida.js').then((m) => m.pedeTime()).catch(() => {}); }, 9000);
   // o que ainda falta no perfil: uma pergunta por vez, no máximo uma a cada 6 h ("Prefiro não dizer" encerra aquela)
   import('./views/completa.js').then((m) => m.liga()).catch(() => {});
   // falas escritas pela IA para esta pessoa (frase do momento 3x por dia e quando toca no mascote)
@@ -1719,6 +1721,8 @@ function startApp() {
   import('./views/ficha.js')
     .then((m) => m.ensureFicha())
     .catch((e) => console.warn('ficha', e))
+    // conta nova: começa no Pessoal, onde está o campo "Marque, anote ou pergunte…" e o primeiro lembrete
+    .then((r) => { if (r === 'leve' && ui.space !== 'personal') { ui.space = 'personal'; saveUi(); try { shell(); } catch (e) { console.warn(e); } } })
     // LGPD: concordância com os Termos e a Privacidade (contas antigas ou termos atualizados)
     .then(() => import('./privacy.js').then((m) => m.ensureTermsAccepted()).catch((e) => console.warn('termos', e)))
     .then(() => {

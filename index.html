@@ -117,13 +117,11 @@
   var deTela = (!inicio && /^#\/./.test(location.hash)) || /[?&]src=notif/.test(location.search);
   // app da Google Play: a splash nativa cobre a abertura e some direto na tela Hoje (sem vídeo)
   if (window.__LEMBRA_NATIVO) deTela = true;
-  if (deCliente || deTela) { intro.classList.add('is-gone'); root.classList.add('intro-done'); libera(); } else play();
+  var jaViu = false; try { jaViu = localStorage.getItem('lembra.abertura.vista') === '1'; } catch (e) {}
+  if (deCliente || deTela || jaViu) { intro.classList.add('is-gone'); root.classList.add('intro-done'); libera(); } else { try { localStorage.setItem('lembra.abertura.vista', '1'); } catch (e) {} play(); }
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) hiddenAt = Date.now();
-    else if (hiddenAt && Date.now() - hiddenAt > AWAY_MS && !deCliente) {
-      // voltou pela notificação (o app recebe o aviso logo em seguida): não toca a abertura
-      setTimeout(function () { if (!(window.__avisoAt && Date.now() - window.__avisoAt < 3000)) play(); }, 250);
-    }
+    // a abertura em vídeo toca só na primeira vez neste aparelho (não repete ao voltar depois de um tempo)
   });
   window.PautaIntro = { play: play, finish: finish, ready: function () { ready = true; if (requested) finish(); } };
 })();
@@ -137,7 +135,7 @@
   <link rel="stylesheet" href="css/clima.min.css">
   <link rel="stylesheet" href="css/natal.min.css">
   <!--PRELOAD-->
-  <script>window.__PRE=["dist/a-SVXD66B4.js","dist/c-CTM6ASHW.js","dist/c-X7F63XNU.js","dist/c-AZYH7HVL.js","dist/c-XE73M5XJ.js","dist/c-EZCIFIWZ.js","dist/c-753GLGWF.js","dist/c-GXOVHDLQ.js","dist/c-PXZIOU27.js","dist/c-YAFGFSE7.js","dist/c-QRRIHOQA.js","dist/c-L2E5V5L3.js","dist/c-RJJKAUAQ.js","dist/c-2DDI3TVY.js","dist/c-D6R5LAGP.js","dist/c-ZIQXT6LJ.js","dist/c-NNDT7H5L.js","dist/c-ORYXCQLM.js","dist/c-HO56TCCD.js","dist/c-YICZLBZF.js","dist/c-FERIQ4VG.js","dist/c-DTBF2YIP.js","dist/c-K6RVA7F3.js","dist/c-F23E7NHF.js","dist/c-IGX7WKHS.js","dist/c-QDQ5WD2E.js","dist/c-7QPH4TLO.js","dist/c-DEDM6KME.js","dist/c-VOQAGRUC.js","dist/c-DOZHDIC7.js","dist/c-UXD4NG4E.js","dist/c-NWIK3GEB.js","dist/c-X2PLO6UY.js","dist/c-V73QAYRN.js","dist/c-4SO4NCNW.js","dist/c-3T7VXZHS.js","dist/c-4BNFMDQ4.js","dist/c-RLISPTEV.js","dist/c-PZEJDC62.js","dist/c-YHPXTZYE.js","dist/c-XZDWOQTV.js","dist/c-5ADYATHP.js","dist/c-XAK72Y7U.js","dist/c-4INNN2NC.js","dist/c-JGJQETVK.js","dist/c-NV3OJ4AY.js","dist/c-X5OCD7AU.js","dist/c-VEUJNENT.js","dist/c-T3WLVPRG.js","dist/c-D336B7T7.js","dist/c-C3THFSGT.js","dist/c-CIYPHYHB.js","dist/c-BVT6HJV7.js","dist/c-YDKJLZVX.js","dist/c-CKD2H32Y.js","dist/c-GMII5NPK.js","dist/c-ZLX5EGMJ.js","dist/c-6JFX4QXG.js","dist/c-GO5PTQZL.js","dist/c-45G3OHDX.js","dist/c-2JQMBROT.js","dist/c-2Q4MP636.js","dist/c-EGRYVAW5.js","dist/c-EMCTHVAJ.js","dist/c-SR6KQYMU.js","dist/c-YSACVL7W.js","dist/c-XXNTXGOA.js","dist/c-KE2U6ESP.js","dist/c-SMWTEBO3.js","dist/c-5ABQCP5Z.js","dist/c-2MHR6UWJ.js","dist/c-QROICNXD.js","dist/c-7FAXVQ63.js","dist/c-4P2F6ED3.js","dist/c-KX6GCDIM.js","dist/c-CWVZLW2Z.js","dist/c-Y4IQ2COP.js","dist/c-GGGJGL7T.js","dist/c-GNFU4YQK.js","dist/c-AONUNAIK.js","dist/c-HISJBQF7.js","dist/c-O5NJE4E5.js","dist/c-V5NKXFEI.js","dist/c-L6CV2HBC.js","dist/c-YBXE4WAU.js","dist/c-DRSF2JR3.js","dist/c-K6LAEHDG.js","dist/c-JFTUXWEG.js","dist/c-DSDVAQBC.js","dist/c-4GCWNEXW.js","dist/c-YVWMVKGC.js","dist/c-VUOGNH7J.js"];</script>
+  <script>window.__PRE=["dist/a-NK3LSS7A.js","dist/c-RBPJPHJ4.js","dist/c-33Q4SPR5.js","dist/c-YHQDTV4C.js","dist/c-RHH4L3OY.js","dist/c-T4XSSU5Y.js","dist/c-ZAPARMM5.js","dist/c-IRBVYT7V.js","dist/c-KPMQS3MW.js","dist/c-6CDEQS53.js","dist/c-KTRUASPR.js","dist/c-3OZ6XLF3.js","dist/c-ZILDLH3L.js","dist/c-I4XYY3NT.js","dist/c-WKVOA5SV.js","dist/c-FMOOALG4.js","dist/c-KWZSED5R.js","dist/c-2V72XTPT.js","dist/c-IUIFDTO7.js","dist/c-3PRF7QSY.js","dist/c-3FR42QWQ.js","dist/c-PUY25L3J.js","dist/c-PLBFQWXU.js","dist/c-37XH32K5.js","dist/c-YURREJ2P.js","dist/c-T2ULTOJZ.js","dist/c-7A3IGGMG.js","dist/c-BTB5O4SV.js","dist/c-4OXYNZO3.js","dist/c-7H65G77D.js","dist/c-4LV2Q4VV.js","dist/c-BN37VLMJ.js","dist/c-UB2A4DNU.js","dist/c-TDDI6O77.js","dist/c-BWLJICFB.js","dist/c-TQF2G42X.js","dist/c-HIPFZMJW.js","dist/c-O2WKX2S4.js","dist/c-ZWVHOZ3J.js","dist/c-R3EPKEKM.js","dist/c-RLAVV7GQ.js","dist/c-DNNTVMAT.js","dist/c-XBQTY42N.js","dist/c-XS7USFTO.js","dist/c-24XBQ2SX.js","dist/c-6DBWAZRE.js","dist/c-EQ6NLLKK.js","dist/c-LHBPUU2Q.js","dist/c-ZQPB36W3.js","dist/c-QVWPZAY6.js","dist/c-5EPZRPRF.js","dist/c-IWVZLPK7.js","dist/c-JNGM3BKR.js","dist/c-WR27QSBY.js","dist/c-ZNUXFVM2.js","dist/c-QOZ26GMV.js","dist/c-N5DBYOIZ.js","dist/c-PCTP64BS.js","dist/c-2WMTIYBQ.js","dist/c-W76ULRP6.js","dist/c-O6ILIHUO.js","dist/c-Z4ZNE4CG.js","dist/c-3P3OLOFX.js","dist/c-DQKEOZJR.js","dist/c-T7TS7AY5.js","dist/c-MYMGXINF.js","dist/c-ZRVRLT2J.js","dist/c-ENOOPNRL.js","dist/c-DXXQOKA2.js","dist/c-IXSLQBD2.js","dist/c-CST3RVBI.js","dist/c-SRM7TI3H.js","dist/c-JII76MZG.js","dist/c-BUMR7PGN.js","dist/c-SUUEXZHV.js","dist/c-54JQQAT7.js","dist/c-ZNUR3DHB.js","dist/c-6G56YLB2.js","dist/c-CVKRQBNR.js","dist/c-6YJZMZBA.js","dist/c-J27D3UTJ.js","dist/c-PX7JEAVU.js","dist/c-NNNEZLN4.js","dist/c-ABEZRYDH.js","dist/c-J3MINUSG.js","dist/c-QVF6URUY.js","dist/c-MHOAGEQA.js","dist/c-C4EPT75W.js","dist/c-PQ3GKTWZ.js","dist/c-ILUXRWMB.js","dist/c-VTB5EMQB.js","dist/c-3TCUHH54.js"];</script>
   <!--/PRELOAD-->
 </head>
 <body>
@@ -199,7 +197,7 @@
         lastErr = t && t !== window && (t.src || t.href) ? 'não carregou ' + String(t.src || t.href).split('/').slice(-2).join('/') : (e.message || '') + ' ' + String(e.filename || '').split('/').pop();
       }, true);
       window.addEventListener('unhandledrejection', function (e) { lastErr = String(e.reason && (e.reason.message || e.reason)); });
-      var APP = /*APP*/'./dist/a-SVXD66B4.js'/*APP*/;
+      var APP = /*APP*/'./dist/a-NK3LSS7A.js'/*APP*/;
       window.__appEntry = APP;
       // quem já usava o app antes de existir o número de versão vê as "Novidades" da 2.0.0 (quem acabou de instalar, não)
       try { window.__firstRun = !localStorage.getItem('pauta.ui') && !localStorage.getItem('lembra.ver'); } catch (e) { window.__firstRun = true; }

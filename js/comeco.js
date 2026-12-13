@@ -35,7 +35,16 @@ export function criaPrimeiro(id) {
   savePersonal({ title: p.t, note: '', remind: 'auto', ...q });
   okFx({ title: 'Pronto!', sub: 'Eu te aviso na hora', item: { title: p.t, date: q.date, time: q.time } });
   setTimeout(() => window.__calRender && window.__calRender(), 300);
+  // avisos já liberados: manda na hora um aviso de teste e pergunta se chegou
+  if (typeof Notification !== 'undefined' && Notification.permission === 'granted') setTimeout(() => checkup().catch(() => {}), 4500);
 }
+
+/* ---------- ficha: opcional, oferecida depois do 1º lembrete ---------- */
+export function cartaoFicha() {
+  if (!nuvem() || store.profile?.onboardedAt || !store.profile?.comecoLeve || semNada() || le('fichaFora') || store.profile?.fichaFora) return '';
+  return `<section class="cbar cbar--ficha"><button class="cbar__main" data-action="ficha">${icon('idcard', 22)}<span><b>Quer que eu te conheça melhor?</b><small>Opcional · deixa os lembretes mais a sua cara</small></span>${icon('right', 18)}</button><button class="prim__x" data-action="ficha-fora" aria-label="Agora não">✕</button></section>`;
+}
+export function foraFicha() { poe('fichaFora', 1); saveProfileQuiet({ fichaFora: true }).catch(() => {}); document.querySelector('.cbar--ficha')?.remove(); }
 
 /* ---------- check-up do aviso ---------- */
 const ANDROID = () => (/xiaomi|redmi|poco|mi \d/i.test(navigator.userAgent) ? 'Xiaomi: Configurações → Apps → Lembra (ou Chrome) → Economia de bateria → Sem restrições. Ligue também “Início automático”.' : /samsung|sm-[a-z]\d/i.test(navigator.userAgent) ? 'Samsung: Configurações → Bateria → Limites de uso em segundo plano → tire o Lembra (ou o Chrome) de “Apps suspensos”.' : 'Android: Configurações → Apps → Lembra (ou Chrome) → Bateria → Sem restrições.');

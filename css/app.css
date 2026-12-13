@@ -5894,3 +5894,10 @@ html.is-nativo input, html.is-nativo textarea, html.is-nativo [contenteditable="
 .inicio-mais { margin-block: 16px; border: 1px dashed var(--line, #8884); border-radius: 18px; padding: 4px 14px; }
 .inicio-mais > summary { cursor: pointer; font-weight: 750; padding-block: 12px; min-height: 44px; }
 .inicio-mais > summary small { display: block; font-weight: 400; opacity: .7; margin-top: 2px; }
+
+/* cartão opcional "Quer que eu te conheça melhor?" */
+.cbar--ficha { display: flex; align-items: center; gap: 4px; padding: 0; }
+.cbar--ficha .cbar__main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: none; border: 0; color: inherit; font: inherit; text-align: left; min-height: 44px; }
+.cbar--ficha .cbar__main span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cbar--ficha .prim__x { position: static; flex: none; }
+.login__ios { margin-block: 10px; }
