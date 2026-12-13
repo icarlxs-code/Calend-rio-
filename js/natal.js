@@ -97,7 +97,7 @@ function pisca() {
 }
 export function ligaNatal() {
   if (!natalAtivo()) return;
-  guirlanda(); neve();
+  guirlanda(); /* a neve caindo foi desligada (2.99.0); a função neve() fica aqui caso queiram religar */
   const forte = /[?&]natal=1/.test(location.search);
   setTimeout(treno, forte ? 6000 : 12000); setInterval(treno, (forte ? 25 : 70) * 1000);
   setTimeout(pisca, forte ? 14000 : 120000); setInterval(pisca, 15 * 60e3);
