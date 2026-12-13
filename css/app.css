@@ -5877,3 +5877,20 @@ html.is-nativo input, html.is-nativo textarea, html.is-nativo [contenteditable="
 /* remédios: dias da semana em fila e horários livres */
 .fm-chips--dias { flex-wrap: nowrap; gap: 6px; }
 .fm-chips--dias .fm-chip { flex: 1 1 0; min-width: 0; padding-inline: 0; text-align: center; }
+
+/* início enxuto: cartão de boas-vindas do modo, blocos do essencial e "Mais do dia" */
+.intro-modo { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 16px; margin-block: 12px; border: 1px solid var(--line, #8884); border-radius: 18px; }
+.intro-modo b { display: block; margin-bottom: 4px; }
+.intro-modo p { margin: 0; font-size: .92rem; opacity: .85; overflow-wrap: anywhere; }
+.intro-modo .btn { flex: none; }
+.inicio-bloco { margin-block: 14px; }
+.inicio-bloco h2 { font-size: 1.05rem; margin: 0 0 8px; }
+.inicio-bloco__lista { display: grid; gap: 2px; width: 100%; padding: 6px 14px; border: 1px solid var(--line, #8884); border-radius: 18px; background: none; color: inherit; font: inherit; text-align: left; }
+.inicio-linha { display: flex; align-items: baseline; gap: 8px; min-height: 44px; padding: 8px 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; width: 100%; }
+.inicio-linha b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.inicio-linha small { opacity: .7; flex: none; }
+.inicio-linha i { font-style: normal; font-weight: 700; flex: none; }
+.inicio-linha.is-atraso small { color: var(--danger, #c4281d); opacity: 1; }
+.inicio-mais { margin-block: 16px; border: 1px dashed var(--line, #8884); border-radius: 18px; padding: 4px 14px; }
+.inicio-mais > summary { cursor: pointer; font-weight: 750; padding-block: 12px; min-height: 44px; }
+.inicio-mais > summary small { display: block; font-weight: 400; opacity: .7; margin-top: 2px; }

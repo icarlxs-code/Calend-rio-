@@ -1,12 +1,12 @@
 {
-  "version": "2.97.0",
+  "version": "2.98.0",
   "date": "2026-12-13",
   "min": "2.58.5",
-  "title": "Remédios com a sua frequência",
+  "title": "Cada modo com a sua cara",
   "notes": [
-    "Cada remédio pode ser tomado todo dia, dia sim e dia não, a cada X dias ou só em dias da semana escolhidos (por exemplo 2 vezes na semana).",
-    "Horários livres: escolha a hora que quiser e quantos horários precisar no mesmo dia.",
-    "O estoque e os avisos já respeitam a sua frequência: nada de lembrete em dia que você não toma.",
-    "Os remédios que você já cadastrou continuam do mesmo jeito."
+    "Trabalho: o início agora mostra só os atendimentos do dia, também no espaço principal. Clima, recados, ranking e mascote voltam em Ajustes → Início completo.",
+    "Pessoal: o início mostra o próximo compromisso, as contas que vencem, os remédios de hoje e o que você combinou com outras pessoas.",
+    "Stories, aniversários, clima, hábitos e recados ficaram em “Mais do dia”, logo abaixo, sem apagar nada.",
+    "Na primeira abertura de cada modo, um cartão curto explica o que ele faz."
   ]
 }

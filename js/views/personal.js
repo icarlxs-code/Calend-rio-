@@ -3,10 +3,11 @@
 import { levarHtml, ligaLevar, levarLista } from '../levar.js';
 import { fotoOk, fotoHtml, ligaFoto } from '../anexo-foto.js';
 import { fichaHtml, ligaFicha } from '../fichas-ui.js';
-import { juntosHtml, ligaJuntos, convida, cancela, saiDa, faixaConvites, abreConvites, sincroniza } from '../juntos.js';
+import { comQuem, juntosHtml, ligaJuntos, convida, cancela, saiDa, faixaConvites, abreConvites, sincroniza } from '../juntos.js';
 import { avisaApagado, listaHtml } from '../lixeira.js';
 import { numeroBR, reaisTxt } from '../frase-conta.js';
-import { cartaoFinancas, openFinancas } from '../financas.js';
+import { cartaoFinancas, openFinancas, proximos as contasProximas, atrasadas as contasAtrasadas, brl } from '../financas.js';
+import { introModo } from '../intro-modo.js';
 import { cartaoCiclo, openCiclo } from '../ciclo.js';
 import { themeCard } from './settings.js';
 import { cartaoRemedios, openRemedios } from '../remedios.js';
@@ -165,6 +166,7 @@ function renderHome() {
     .sort((a, b) => a.item.time.localeCompare(b.item.time))[0] || abertas.find(o => !o.item.time) || abertas[0];
   const b = balaoHoje(t, late, pending, today);
   const base = baseDoMascote(t, late, pending, today), d = disposicao(base);
+  const essencial = essencialDaCasa(G, t);
     return `
   ${header(`${icon('lock', 11)} Só você vê`, `${esc(greeting())}${firstName() ? ', ' + esc(firstName()) : ''}`, `${botaoMensagens()}<button class="iconbtn iconbtn--ai" data-action="assistant" aria-label="Assistente">${icon('sparkle', 19)}</button><button class="iconbtn iconbtn--me" data-action="profile" aria-label="Seu perfil e conquistas">${store.me ? meRing(store.me, 32) : icon('user', 20)}</button>`, true)}
   <div class="page ppage ppage--inicio">
@@ -178,19 +180,22 @@ function renderHome() {
       </button>` : `<p>${!personal.ready ? 'Carregando sua agenda…' : today.length ? 'Tudo feito por hoje.' : 'Nenhum compromisso hoje.'}</p>`}
       <button class="btn btn--primary" data-action="p-new" data-date="${t}">${icon('plus', 18)} Criar lembrete</button>
     </section>
-    <div data-stories-inicio></div>
     <form class="pquick" data-form="pquick" onsubmit="return false">
       ${icon('sparkle', 18)}
       <input name="q" placeholder="Marque, anote ou pergunte…" aria-label="Falar com o assistente" autocomplete="off" enterkeyhint="send" maxlength="400">
       <button class="pquick__go" aria-label="Enviar para o assistente">${icon('right', 18)}</button>
     </form>
-    ${bentoPessoal(G, today)}
+    ${introModo('pessoal')}
+    ${essencial}
     ${late.length ? section('<span style="color:var(--danger)">Ficou pra trás</span>', `<div class="plist">${late.slice(0, 3).map((it) => row(it, it.date, false, { showDate: true })).join('')}</div>`, `<button class="btn-text btn-text--sm" data-action="atrasados">${late.length > 3 ? `Ver os ${late.length}` : 'Resolver'} ›</button>`) : ''}
     ${grupo('Hoje', diaCurto(t), `${rotina(G.rotina)}${G.hoje.length ? `<div class="plist">${G.hoje.map((o) => row(o.item, o.date, o.done, o)).join('')}</div>` : G.rotina.length ? '' : calma('Nada por aqui. Escreva no campo acima ou toque num atalho.')}`)}
     ${grupo('Amanhã', G.amanha.length ? diaCurto(addDays(t, 1)) : G.rotina.length ? 'só a rotina, dia livre' : 'dia livre', G.amanha.length ? lista(G.amanha, G.destaque) : '')}
     ${grupo('Esta semana', `até ${diaCurto(addDays(t, 7))}`, G.semana.length ? lista(G.semana, G.destaque) : calma('Nada marcado ainda.'))}
     ${G.depois.length ? grupo('Depois', `a partir de ${diaCurto(addDays(t, 8))}`, `${lista(G.depois)}${G.maisDepois ? `<button class="btn-text" data-action="ptab" data-tab="p-agenda">Ver na Agenda ›</button>` : ''}`) : ''}
 
+    <details class="inicio-mais"><summary>Mais do dia<small>Stories, aniversários, clima, hábitos e recados</small></summary>
+      <div data-stories-inicio></div>
+      ${bentoPessoal(G, today)}
     ${bdays.length ? section(`<span class="ptitle">${tile('cake', CATS.aniversario.g, 26)}Aniversários chegando</span>`, `<div class="pbdays">${bdays.map((b) => {
       const d = diffDays(t, b.next);
       return `<button class="pbday" data-action="p-open" data-id="${b.item.id}" data-date="${b.next}">
@@ -212,6 +217,7 @@ function renderHome() {
       <div><p>${b.bal}</p>${b.extra || ''}</div>
     </section>
     <section class="pmaisw"><h2 class="psecao">Pra você</h2><div class="pmais"></div></section>
+    </details>
     <div style="height:28px"></div>
   </div>`;
 }
@@ -752,4 +758,21 @@ export function openPersonalEditor(id = null, preset = {}) {
     },
   });
   return api;
+}
+
+/* O essencial da casa na primeira tela: contas que vencem, remédios de hoje e o que foi combinado com outras pessoas.
+   Tudo vem de dados que já existem; nada aqui grava nem muda nada. */
+function essencialDaCasa(G, t) {
+  let contas = '', rem = '', com = '';
+  try {
+    const atr = contasAtrasadas(), prox = contasProximas(3).filter((x) => x.tipo === 'out');
+    const L = [...atr, ...prox].slice(0, 4);
+    if (L.length) contas = `<section class="inicio-bloco"><h2>Contas</h2><button class="inicio-bloco__lista" data-action="financas">${L.map((x) => `<span class="inicio-linha${x.date < t ? ' is-atraso' : ''}"><b>${esc(x.title || 'Conta')}</b><small>${x.date < t ? 'atrasada' : x.date === t ? 'hoje' : esc(diaCurto(x.date))}</small><i>${esc(brl(x.valor))}</i></span>`).join('')}</button></section>`;
+  } catch (e) { console.warn('contas', e); }
+  try { rem = cartaoRemedios(); } catch (e) { console.warn('remedios', e); }
+  try {
+    const todos = [...G.hoje, ...G.amanha, ...G.semana].filter((o) => comQuem(o.item));
+    if (todos.length) com = `<section class="inicio-bloco"><h2>Combinado com outras pessoas</h2><div class="inicio-bloco__lista">${todos.slice(0, 4).map((o) => `<button class="inicio-linha" data-action="p-open" data-id="${esc(o.item.id)}" data-date="${esc(o.date)}"><b>${esc(o.item.title || 'Compromisso')}</b><small>com ${esc(comQuem(o.item))} · ${o.date === t ? 'hoje' : esc(diaCurto(o.date))}</small></button>`).join('')}</div></section>`;
+  } catch (e) { console.warn('juntos', e); }
+  return `${contas}${rem}${com}`;
 }

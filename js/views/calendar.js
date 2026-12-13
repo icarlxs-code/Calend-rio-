@@ -24,6 +24,7 @@ import { sininho } from '../sininho.js';
 import { levelInfo, offensive } from '../game.js';
 import { cartao as cartaoClima } from '../clima/cartao.js';
 import { inicioEnxuto } from '../profissional.js';
+import { introModo } from '../intro-modo.js';
 import { inicioDeAtendimentos } from './profissional.js';
 
 /* ---------- elementos compartilhados ---------- */
@@ -111,6 +112,7 @@ export function renderToday() {
   ${weekHtml}
   <div class="page">
     ${store.demo ? demoBanner() : ''}
+    ${introModo('work')}
     ${inicioDeAtendimentos(date)}
   </div>`;
 

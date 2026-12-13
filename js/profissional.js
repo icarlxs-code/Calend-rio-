@@ -73,5 +73,5 @@ export function listaClientes(events) {
 const K_COMPLETO = 'lembra.inicioCompleto';
 export const inicioCompleto = () => { try { return localStorage.getItem(K_COMPLETO) === '1'; } catch { return false; } };
 export const defineInicioCompleto = (v) => { try { localStorage.setItem(K_COMPLETO, v ? '1' : '0'); } catch { /* ok */ } };
-/* enxuto por padrão; a agência (espaço principal) e quem escolheu o início completo seguem como antes */
-export const inicioEnxuto = () => !inicioCompleto() && !WORK.main;
+/* enxuto por padrão em todo espaço de Trabalho (inclusive o principal); só muda quem escolheu o início completo */
+export const inicioEnxuto = () => !inicioCompleto();

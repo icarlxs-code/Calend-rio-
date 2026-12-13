@@ -28,6 +28,7 @@ import { ui, saveUi } from './ui.js';
 import { podeCriarEv, ativoEv, textoLimite } from './limite.js';
 import { esc, isStandalone, todayKey, addDays, addMonths, monthKey, uid, toMin, nowMin, resizeImage } from './utils.js';
 import { inicioEnxuto } from './profissional.js';
+import { fechaIntro } from './intro-modo.js';
 import { TYPES, TYPE_ORDER, WORK, ent, isMarketing, applyArch, crew } from './constants.js';
 import { icon } from './icons.js';
 import { openSheets, openSheet, toast, confirmDialog, avatar, refreshLevelRings } from './components.js';
@@ -556,6 +557,7 @@ const actions = {
     }
   },
   ...personalActions,
+  'intro-x': (b) => { fechaIntro(b.dataset.modo); b.closest('.intro-modo')?.remove(); },
   'inicio-completo': () => import('./views/profissional.js').then((m) => { m.defineInicioCompleto(!m.inicioCompleto()); render(); }),
   'prof-presenca': (b) => import('./views/profissional.js').then((m) => m.marcaPresenca(b.dataset.id, b.dataset.v === 'veio')),
   'prof-vespera': (b) => import('./views/profissional.js').then((m) => m.mandaVespera(b.dataset.id)),
