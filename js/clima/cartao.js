@@ -84,8 +84,14 @@ function dicas(E) {
 }
 
 /** o HTML do cartão (o mascote é vestido depois, em liga()) */
-export function cartao({ recado = '', extra = '' } = {}) {
-  const E = estado();
+export function resumoClima(E = estado()) {
+  const atual = E.c?.tempo?.atual, alerta = E.c?.alertas?.[0];
+  const texto = E.modo === 'ok' && Number.isFinite(atual?.t)
+    ? `${grau(atual.t)} · ${esc(E.cen.rotulo)}` : 'Previsão do tempo';
+  return texto + (alerta ? `<small>${esc(alerta.evento)}</small>` : '');
+}
+
+export function cartao({ recado = '', extra = '', E = estado() } = {}) {
   if (E.modo === 'fora') return '';
   if (E.modo === 'convite') return `<section class="clima clima--convite" data-clima aria-label="Tempo na sua cidade">
       ${cenaClima({ k: 'parcial', noite: false })}
@@ -163,7 +169,9 @@ function luzDe(E, v, cor) {
 }
 function repinta() {
   const velho = document.querySelector('[data-clima]'); if (!velho) return;
-  const novo = cartao({ recado: velho.querySelector('.clima__fala')?.innerHTML || '', extra: velho.querySelector('.clima__extra')?.innerHTML || '' }); if (!novo) { velho.remove(); return; }
+  const E = estado(), resumo = velho.parentElement?.querySelector(':scope > summary[data-clima-resumo]');
+  if (resumo) resumo.innerHTML = resumoClima(E);
+  const novo = cartao({ E, recado: velho.querySelector('.clima__fala')?.innerHTML || '', extra: velho.querySelector('.clima__extra')?.innerHTML || '' }); if (!novo) { velho.remove(); return; }
   const t = document.createElement('div'); t.innerHTML = novo; const n = t.firstElementChild;
   // só troca se mudou algo (evita piscar e reiniciar o mascote à toa)
   if (velho.outerHTML.replace(/<canvas[^>]*><\/canvas>/g, '') === n.outerHTML.replace(/<canvas[^>]*><\/canvas>/g, '')) return;

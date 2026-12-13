@@ -1,6 +1,6 @@
 {
   "version": "2.96.0",
-  "build": "addyojmg",
+  "build": "3fovwpg2",
   "date": "2026-12-13",
   "min": "2.58.5",
   "title": "Atendimentos, faltas e clientes",
@@ -11,5 +11,5 @@
     "A aba Empresas agora é Clientes, com nome, WhatsApp e o histórico de cada pessoa.",
     "O início do Trabalho mostra só os atendimentos de hoje. Clima, recados, ranking e mascote voltam em Ajustes → Início completo."
   ],
-  "builtAt": "2026-12-13T05:29:41.354Z"
+  "builtAt": "2026-12-13T05:30:10.391Z"
 }

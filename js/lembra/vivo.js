@@ -78,7 +78,10 @@ float corpoD(vec2 p) {
   p.x = 384. + (p.x - 384.) / width;
   vec2 uv = ((p + 96.) * 0.5 + 0.5) / 512.;
   if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) return 200.;
-  vec4 t = texture2D(uSdf, uv); return 512. * (t.r * (256. / 257.) + t.g * (1. / 257.)) - 256.;
+  vec4 t = texture2D(uSdf, uv);
+  // Zero nos dois canais é reservado para uma textura ausente.
+  if (t.r == 0. && t.a == 0.) return 200.;
+  return 512. * (t.r * (256. / 257.) + t.a * (1. / 257.)) - 256.;
 }
 /* Luz de estúdio fosca da referência: dourado no topo, laranja no centro e
    sombra quente nas laterais. Sem contraste preto ou emenda nas raízes. */
@@ -472,7 +475,7 @@ const unit = (n) => Math.max(0, Math.min(1, finite(n)));
 const own = (obj, key) => Object.hasOwn(obj, key) ? obj[key] : 0;
 
 export class Vivo {
-  constructor(canvas, sdfImg) {
+  constructor(canvas, sdf) {
     const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
     if (!gl) throw new Error('sem WebGL'); this.gl = gl; this.cv = canvas;
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
@@ -482,8 +485,10 @@ export class Vivo {
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const la = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(la); gl.vertexAttribPointer(la, 2, gl.FLOAT, false, 0, 0);
     const tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sdfImg);
+    // Os dois canais guardam medidas, não cores. Enviar os bytes evita
+    // conversão de cor e falhas de transferência de imagens do Safari.
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE_ALPHA, 512, 512, 0, gl.LUMINANCE_ALPHA, gl.UNSIGNED_BYTE, sdf);
+    if (gl.getError() !== gl.NO_ERROR) throw new Error('textura do Sininho indisponível');
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     this.U = {}; const n = gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS);
@@ -690,6 +695,9 @@ export class Lembra {
 }
 
 export async function carregaVivo(canvas, base) {
-  const img = await new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(new Error('sdf')); i.src = base + 'corpo-refinado-sdf.png'; });
-  return new Vivo(canvas, img);
+  const resposta = await fetch(base + 'corpo-refinado-sdf.bin');
+  if (!resposta.ok) throw new Error('contorno do Sininho indisponível');
+  const dados = new Uint8Array(await resposta.arrayBuffer());
+  if (dados.length !== 512 * 512 * 2) throw new Error('contorno do Sininho inválido');
+  return new Vivo(canvas, dados);
 }
