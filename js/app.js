@@ -668,6 +668,7 @@ document.addEventListener('click', (ev) => {
   fn(b);
 });
 document.addEventListener('change', (ev) => {
+  if (ev.target.matches('[data-inicio-flag]')) { const id = ev.target.dataset.inicioFlag, on = ev.target.checked; import('./inicio-limpo.js').then((m) => { m.liga(id, on); render(); }); }
   if (ev.target.matches('[data-humor]')) { try { localStorage.setItem('lembra.humor', ev.target.checked ? '1' : '0'); } catch { /* ok */ } }
   if (ev.target.matches('[data-motion]')) { try { localStorage.setItem('lembra.motion', ev.target.checked ? '1' : '0'); } catch { /* ok */ } }
   if (ev.target.matches('[data-sound]')) { setSound(ev.target.checked); if (ev.target.checked) chime(ui.space); }
@@ -1739,6 +1740,7 @@ function startApp() {
       const t0 = Date.now(), oferece = () => (window.__comeco?.semNada() && store.mode === 'cloud' && store.solo && Date.now() - t0 < 90e3 ? setTimeout(oferece, 1500) : setTimeout(maybeOnboard, 1200));
       setTimeout(oferece, 400);
       if (store.solo) startBilling();
+      import('./inicio-limpo.js').then((m) => { setTimeout(() => { try { if (localStorage.getItem('lembra.calmo310') !== '1' && store.profile && !store.profile.notifPrefs?.calmo) { import('./notif-prefs.js').then((n) => n.salvaPadroesCalmos()); } localStorage.setItem('lembra.calmo310', '1'); } catch { /* ok */ } if (!store.profile?.comecoLeve) m.avisaMudou(); else try { localStorage.setItem('lembra.mudou.3.1', '1'); } catch { /* ok */ } }, 5000); }).catch(() => {});
     });
   // resumo de uso da conta (para o Painel do dono)
   if (store.mode === 'cloud') {

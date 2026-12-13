@@ -5901,3 +5901,19 @@ html.is-nativo input, html.is-nativo textarea, html.is-nativo [contenteditable="
 .cbar--ficha .cbar__main span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .cbar--ficha .prim__x { position: static; flex: none; }
 .login__ios { margin-block: 10px; }
+
+/* início limpo: campo grande para anotar e lista do dia */
+.hero-add { margin: 8px 0 22px; display: grid; gap: 14px; }
+.hero-add h1 { font-size: clamp(1.7rem, 7vw, 2.2rem); line-height: 1.12; margin: 6px 0 0; letter-spacing: -.02em; }
+.pquick--hero { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 18px; min-height: 64px; border-radius: 22px; border: 2px solid #ff6b1a; background: var(--card, #fff0); }
+.pquick--hero input { flex: 1; min-width: 0; font-size: 1.1rem; padding: 14px 0; background: none; border: 0; outline: 0; color: inherit; }
+.pquick--hero .pquick__go { flex: none; width: 52px; height: 52px; border-radius: 16px; border: 0; background: #ff6b1a; color: #fff; display: grid; place-items: center; }
+.hero-add__prox { display: grid; gap: 2px; text-align: left; background: none; border: 0; padding: 4px 2px; color: inherit; font: inherit; min-height: 44px; }
+.hero-add__prox small, .hero-add__vazio { opacity: .7; margin: 0; }
+.hero-add__prox strong { font-size: 1.15rem; overflow-wrap: anywhere; }
+.inicio-aj { margin-block: 16px; }
+.inicio-aj h2 { font-size: 1.05rem; margin: 0 0 4px; }
+.inicio-aj__l { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 0; border-bottom: 1px solid var(--line, #8883); }
+.inicio-aj__l span { display: flex; flex-direction: column; min-width: 0; }
+.inicio-aj__l small { opacity: .7; }
+.mudou ul { text-align: left; padding-left: 18px; margin: 10px 0 16px; display: grid; gap: 8px; }

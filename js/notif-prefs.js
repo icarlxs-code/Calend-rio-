@@ -14,7 +14,7 @@ export const TIPOS = [
   { id: 'visita', label: 'Visitas no seu perfil', ajuda: 'Quando alguém olha o seu perfil.' },
   { id: 'ranking', label: 'Ranking e conquistas', ajuda: 'Subiu de posição, ganhou emblema ou brasão.' },
 ];
-export const NIVEIS = [['pouco', 'Pouco', 'até 3 por dia'], ['normal', 'Normal', 'até 6 por dia'], ['muito', 'Bastante', 'até 10 por dia']];
+export const NIVEIS = [['minimo', 'Só um por dia', 'um resumo e pronto'], ['pouco', 'Pouco', 'até 3 por dia'], ['normal', 'Normal', 'até 6 por dia'], ['muito', 'Bastante', 'até 10 por dia']];
 export const COMPROMISSOS = 'Compromissos e lembretes de horário sempre chegam, porque é para isso que o Lembra existe.';
 const DIA = 'lembra.npDia';
 
@@ -34,7 +34,7 @@ function salva(np) {
 
 /** conta nova: só compromissos chegam sozinhos; o resto (água, frases, stories, visitas, ranking) começa desligado e a pessoa liga em Ajustes */
 export function salvaPadroesCalmos() {
-  salva({ v: 1, cats: { agua: false, motivacao: false, dica: false, story: false, amigos: true, visita: false, ranking: false }, freq: 'pouco', calmo: true });
+  salva({ v: 1, cats: { agua: false, motivacao: false, dica: false, story: false, amigos: true, visita: false, ranking: false }, freq: 'minimo', calmo: true });
 }
 
 /** abre a tela; `forca` abre mesmo se já respondeu (botão em Editar perfil) */

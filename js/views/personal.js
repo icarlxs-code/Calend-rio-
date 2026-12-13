@@ -8,6 +8,7 @@ import { avisaApagado, listaHtml } from '../lixeira.js';
 import { numeroBR, reaisTxt } from '../frase-conta.js';
 import { cartaoFinancas, openFinancas, proximos as contasProximas, atrasadas as contasAtrasadas, brl } from '../financas.js';
 import { introModo } from '../intro-modo.js';
+import { ligado as noInicio, alguemLigado, ajustesHtml as ajustesInicio } from '../inicio-limpo.js';
 import { cartaoCiclo, openCiclo } from '../ciclo.js';
 import { themeCard } from './settings.js';
 import { cartaoRemedios, openRemedios } from '../remedios.js';
@@ -172,19 +173,14 @@ function renderHome() {
   <div class="page ppage ppage--inicio">
     ${personal.error === 'rules' ? `<div class="palert">${tile('alert', ['#FF8A7A', '#E5341F'], 36)}<div><strong>O Pessoal ainda não está liberado na nuvem</strong><small>Não foi possível sincronizar suas anotações. Tente abrir o app novamente.</small></div></div>` : personal.error === 'net' ? `<div class="palert">${tile('alert', ['#FFB547', '#FF7A1A'], 36)}<div><strong>Sem conexão com a nuvem</strong><small>Confira a internet. O que você anotar aparece quando a conexão voltar.</small></div></div>` : ''}
     ${faixaConvites()}
-    <section class="inicio-dia" aria-labelledby="inicio-dia-titulo">
-      <h2 id="inicio-dia-titulo">Hoje</h2>
-      ${proximo ? `<button class="inicio-dia__item" data-action="p-open" data-id="${esc(proximo.item.id)}" data-date="${t}">
-        <small>${proximo.item.time && proximo.item.time >= agora ? 'Próximo compromisso' : 'Pendente hoje'}${proximo.item.time ? ' · ' + esc(fmtTime(proximo.item.time)) : ''}</small>
-        <strong>${esc(proximo.item.title || 'Lembrete')}</strong>
-      </button>` : `<p>${!personal.ready ? 'Carregando sua agenda…' : today.length ? 'Tudo feito por hoje.' : 'Nenhum compromisso hoje.'}</p>`}
-      <button class="btn btn--primary" data-action="p-new" data-date="${t}">${icon('plus', 18)} Criar lembrete</button>
+    <section class="hero-add" aria-labelledby="hero-add-t">
+      <h1 id="hero-add-t">O que eu te lembro?</h1>
+      <form class="pquick pquick--hero" data-form="pquick" onsubmit="return false">
+        <input name="q" placeholder="Ex.: dentista amanhã às 15h" aria-label="O que eu te lembro?" autocomplete="off" enterkeyhint="send" maxlength="400">
+        <button class="pquick__go" aria-label="Anotar">${icon('plus', 22)}</button>
+      </form>
+      ${proximo ? `<button class="hero-add__prox" data-action="p-open" data-id="${esc(proximo.item.id)}" data-date="${t}"><small>${proximo.item.time && proximo.item.time >= agora ? 'Próximo' : 'Pendente hoje'}${proximo.item.time ? ' · ' + esc(fmtTime(proximo.item.time)) : ''}</small><strong>${esc(proximo.item.title || 'Lembrete')}</strong></button>` : `<p class="hero-add__vazio">${!personal.ready ? 'Carregando sua agenda…' : today.length ? 'Tudo feito por hoje.' : 'Nenhum compromisso hoje.'}</p>`}
     </section>
-    <form class="pquick" data-form="pquick" onsubmit="return false">
-      ${icon('sparkle', 18)}
-      <input name="q" placeholder="Marque, anote ou pergunte…" aria-label="Falar com o assistente" autocomplete="off" enterkeyhint="send" maxlength="400">
-      <button class="pquick__go" aria-label="Enviar para o assistente">${icon('right', 18)}</button>
-    </form>
     ${introModo('pessoal')}
     ${essencial}
     ${late.length ? section('<span style="color:var(--danger)">Ficou pra trás</span>', `<div class="plist">${late.slice(0, 3).map((it) => row(it, it.date, false, { showDate: true })).join('')}</div>`, `<button class="btn-text btn-text--sm" data-action="atrasados">${late.length > 3 ? `Ver os ${late.length}` : 'Resolver'} ›</button>`) : ''}
@@ -193,10 +189,10 @@ function renderHome() {
     ${grupo('Esta semana', `até ${diaCurto(addDays(t, 7))}`, G.semana.length ? lista(G.semana, G.destaque) : calma('Nada marcado ainda.'))}
     ${G.depois.length ? grupo('Depois', `a partir de ${diaCurto(addDays(t, 8))}`, `${lista(G.depois)}${G.maisDepois ? `<button class="btn-text" data-action="ptab" data-tab="p-agenda">Ver na Agenda ›</button>` : ''}`) : ''}
 
-    <details class="inicio-mais"><summary>Mais do dia<small>Stories, aniversários, clima, hábitos e recados</small></summary>
-      <div data-stories-inicio></div>
-      ${bentoPessoal(G, today)}
-    ${bdays.length ? section(`<span class="ptitle">${tile('cake', CATS.aniversario.g, 26)}Aniversários chegando</span>`, `<div class="pbdays">${bdays.map((b) => {
+    <details class="inicio-mais" ${alguemLigado() ? 'open' : 'hidden'}><summary>Mais do dia<small>O que você escolheu ver aqui</small></summary>
+      ${noInicio('stories') ? '<div data-stories-inicio></div>' : ''}
+      ${noInicio('bento') ? bentoPessoal(G, today) : ''}
+    ${bdays.length && noInicio('aniv') ? section(`<span class="ptitle">${tile('cake', CATS.aniversario.g, 26)}Aniversários chegando</span>`, `<div class="pbdays">${bdays.map((b) => {
       const d = diffDays(t, b.next);
       return `<button class="pbday" data-action="p-open" data-id="${b.item.id}" data-date="${b.next}">
         ${tile('gift', CATS.aniversario.g, 34)}
@@ -207,16 +203,17 @@ function renderHome() {
     }).join('')}</div>`) : ''}
 
     ${(() => {
+      if (!noInicio('clima')) return '';
       try {
         const E = estadoClima(), c = cartaoClima({ E });
         return c ? `<details class="inicio-clima"><summary data-clima-resumo>${resumoClima(E)}</summary>${c}</details>` : '';
       } catch (e) { console.warn('clima', e); return ''; }
     })()}
-    <section class="inicio-recado" aria-label="Recado do Sininho">
+    <section class="inicio-recado" aria-label="Recado do Sininho" ${noInicio('recado') ? '' : 'hidden'}>
       <span data-hr-fig data-base="${base}">${sininho(d.mood, { size: 64 })}${acessorios(d)}</span>
       <div><p>${b.bal}</p>${b.extra || ''}</div>
     </section>
-    <section class="pmaisw"><h2 class="psecao">Pra você</h2><div class="pmais"></div></section>
+    <section class="pmaisw" ${noInicio('pramim') ? '' : 'hidden'}><h2 class="psecao">Pra você</h2><div class="pmais"></div></section>
     </details>
     <div style="height:28px"></div>
   </div>`;
@@ -343,6 +340,7 @@ function renderPSettings() {
     <div class="glist"><button class="glist__row" data-action="space" data-space="work"><span class="glist__ic" style="--c:#1C1C1E">${icon('briefcase', 18)}</span><span class="glist__txt"><b>Ir para o Trabalho</b><small>${store.team.length > 1 ? (isMarketing() ? 'Agenda da dupla, empresas e clientes' : 'Agenda compartilhada da equipe') : isMarketing() ? 'Suas empresas e clientes' : 'Seus compromissos de trabalho'}</small></span>${icon('right', 16)}</button></div>
 
     <div class="glist">${[['financas', 'lbFinancas', '#17A35C', 'Finanças', 'Saldo, contas e quanto dá pra gastar'], ['remedios', 'lbRemedio', '#E8590C', 'Meus remédios', 'Horários, doses e estoque'], ['habitos', 'lbHabito', '#EA7A12', 'Meus hábitos', 'Metas do dia e ofensiva'], ...(window.__LEMBRA_NATIVO?.semCiclo ? [] : [['ciclo', 'lbCiclo', '#D6336C', 'Meu ciclo', 'Menstruação, previsões e saúde']]), ['ritmo', 'repeat', '#7A5AF8', 'Seus ritmos', 'Cabelo, unha, dentista: eu aprendo e te lembro']].map(([a, ic, c, t, s]) => `<button class="glist__row" data-action="${a}"><span class="glist__ic" style="--c:${c}">${icon(ic, 18)}</span><span class="glist__txt"><b>${t}</b><small>${s}</small></span>${icon('right', 16)}</button>`).join('')}</div>
+    ${ajustesInicio(esc)}
     ${themeCard()}
 
     ${section(`${icon('bell', 16)} Avisos no celular`, `

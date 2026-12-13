@@ -1,13 +1,12 @@
 {
-  "version": "3.0.0",
+  "version": "3.1.0",
   "date": "2026-12-13",
   "min": "2.58.5",
-  "title": "Primeiro lembrete em um minuto",
+  "title": "O Lembra mudou",
   "notes": [
-    "Criar a conta pede só nome, e-mail e senha. A ficha de 8 etapas deixou de ser obrigatória: você vai direto para o primeiro lembrete e a ficha fica como convite opcional.",
-    "Conta nova começa no Pessoal, com poucos avisos além dos compromissos (água, frases, stories, visitas e ranking começam desligados e você liga em Ajustes).",
-    "No iPhone, o cadastro avisa para instalar na Tela de Início antes de criar a conta, para os avisos chegarem.",
-    "Depois do primeiro lembrete, o Lembra manda um aviso de teste e pergunta se chegou.",
-    "A abertura em vídeo toca só na primeira vez neste aparelho."
+    "O Início ficou limpo: uma pergunta grande, “O que eu te lembro?”, com campo para anotar, e logo abaixo o que você tem hoje.",
+    "Stories, nível, clima, recados do mascote, aniversários e sugestões saíram da primeira tela. Nada foi apagado: você liga o que quiser em Ajustes → “O que aparece no Início”.",
+    "O mascote fala bem menos sozinho e os avisos extras ficaram no máximo um por dia (seus compromissos continuam chegando sempre).",
+    "Contas, remédios e o que você combinou com outras pessoas aparecem no Início do Pessoal."
   ]
 }
