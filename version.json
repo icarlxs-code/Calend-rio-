@@ -1,15 +1,14 @@
 {
-  "version": "2.96.0",
-  "build": "3fovwpg2",
+  "version": "2.97.0",
+  "build": "763wnwhc",
   "date": "2026-12-13",
   "min": "2.58.5",
-  "title": "Atendimentos, faltas e clientes",
+  "title": "Remédios com a sua frequência",
   "notes": [
-    "Você recebe um aviso quando o cliente confirma ou pede outro horário pelo link do atendimento.",
-    "Na véspera, o Lembra deixa pronta a mensagem de confirmação para você mandar pelo seu WhatsApp (plano Profissional).",
-    "Depois do horário, o Lembra pergunta: veio ou faltou? E mostra por mês as faltas, as confirmações e quanto isso vale em reais.",
-    "A aba Empresas agora é Clientes, com nome, WhatsApp e o histórico de cada pessoa.",
-    "O início do Trabalho mostra só os atendimentos de hoje. Clima, recados, ranking e mascote voltam em Ajustes → Início completo."
+    "Cada remédio pode ser tomado todo dia, dia sim e dia não, a cada X dias ou só em dias da semana escolhidos (por exemplo 2 vezes na semana).",
+    "Horários livres: escolha a hora que quiser e quantos horários precisar no mesmo dia.",
+    "O estoque e os avisos já respeitam a sua frequência: nada de lembrete em dia que você não toma.",
+    "Os remédios que você já cadastrou continuam do mesmo jeito."
   ],
-  "builtAt": "2026-12-13T05:30:10.391Z"
+  "builtAt": "2026-12-13T05:38:11.483Z"
 }

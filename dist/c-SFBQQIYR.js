@@ -1,0 +1,1 @@
+import{a,b,c,d,e,f,g,h}from"./c-DQTI4QAH.js";import"./c-WGNT4T5J.js";import"./c-7KKRMCSM.js";import"./c-MG3QOFOA.js";export{h as avisoSair,g as itensSair,b as levarHtml,d as levarLista,e as levarTexto,c as ligaLevar,f as regraSair,a as sugerirLevar};

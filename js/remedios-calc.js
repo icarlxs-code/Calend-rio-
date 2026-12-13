@@ -1,5 +1,7 @@
 /* Remédios: contas puras (sem DOM, sem Firebase), testadas em test/remedios-calc.test.js.
    Um remédio: { nome, dose, inicio:'08:00', intervaloH: 8 (ou 24), dias: 'todos' | número de dias, desde:'AAAA-MM-DD',
+   (opcionais, 2.97.0) horas: ['08:00','20:00'] = horários livres (no lugar de inicio+intervaloH);
+   freq: { tipo:'diaria'|'alternado'|'cadaX'|'semana', cada: 3, dias:[1,4] (0=dom…6=sáb), ref:'AAAA-MM-DD' } = em quais dias toma. Sem eles, vale o de sempre.
    estoque: unidades, porDose: unidades por dose, avisarDias: dias de antecedência para repor, hist: [{ d, h, s:'tomei'|'pulei', at }] }
    O nome nunca vai para avisos: título e corpo são sempre genéricos (functions/remedio.js). */
 import { GENERICO, avisoRemedio } from '../functions/remedio.js';
@@ -13,19 +15,53 @@ export const INTERVALOS = [[24, '1 vez ao dia'], [12, 'De 12 em 12 h'], [8, 'De 
 
 /** horários do dia, a partir do primeiro horário e do intervalo */
 export function horarios(r) {
+  const livres = Array.isArray(r?.horas) ? [...new Set(r.horas.filter((h) => /^\d{1,2}:\d{2}$/.test(String(h))).map((h) => hm(min(h))))].sort() : [];
+  if (livres.length) return livres;
   const iv = Math.max(1, Math.min(24, Number(r?.intervaloH) || 24)), ini = min(r?.inicio);
   const n = Math.max(1, Math.floor(24 / iv)), out = [];
   for (let i = 0; i < n; i++) out.push(hm(ini + i * iv * 60));
   return [...new Set(out)].sort();
 }
 
+/** de quanto em quanto tempo (h) entre uma dose e outra no dia: o intervalo, ou o menor espaço entre os horários livres */
+export function espacoH(r) {
+  const hs = horarios(r);
+  if (!Array.isArray(r?.horas) || hs.length < 2) return Number(r?.intervaloH) || 24;
+  let m = 24; for (let i = 0; i < hs.length; i++) m = Math.min(m, ((min(hs[(i + 1) % hs.length]) - min(hs[i]) + 1440) % 1440) / 60);
+  return m || 24;
+}
+const FREQS = ['diaria', 'alternado', 'cadaX', 'semana'];
+/** o dia cai na frequência escolhida? (sem frequência = todo dia) */
+function naFrequencia(r, d) {
+  const f = r?.freq; if (!f || !FREQS.includes(f.tipo) || f.tipo === 'diaria') return true;
+  if (f.tipo === 'semana') { const ds = (f.dias || []).map(Number); return !ds.length || ds.includes(dow(d)); }
+  const cada = f.tipo === 'alternado' ? 2 : Math.max(2, Math.min(60, Number(f.cada) || 2)), ref = f.ref || r.desde;
+  return !ref || ((dias(ref, d) % cada) + cada) % cada === 0;
+}
+/** fração dos dias em que toma (1 = todo dia): usada na conta do estoque */
+export function fatorFreq(r) {
+  const f = r?.freq; if (!f || f.tipo === 'diaria' || !FREQS.includes(f.tipo)) return 1;
+  if (f.tipo === 'semana') return Math.max(1, Math.min(7, (f.dias || []).length || 7)) / 7;
+  return 1 / (f.tipo === 'alternado' ? 2 : Math.max(2, Math.min(60, Number(f.cada) || 2)));
+}
+const SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+/** a frequência em palavras: 'Todo dia', 'Dia sim, dia não', 'A cada 3 dias', 'Seg, qua e sex' */
+export function rotuloFreq(r) {
+  const f = r?.freq; if (!f || !FREQS.includes(f.tipo) || f.tipo === 'diaria') return 'Todo dia';
+  if (f.tipo === 'alternado') return 'Dia sim, dia não';
+  if (f.tipo === 'cadaX') return `A cada ${Math.max(2, Number(f.cada) || 2)} dias`;
+  const L = [...new Set((f.dias || []).map(Number))].filter((x) => x >= 0 && x <= 6).sort().map((x) => SEM[x]);
+  if (!L.length || L.length === 7) return 'Todo dia';
+  const t = L.length > 1 ? `${L.slice(0, -1).join(', ')} e ${L[L.length - 1]}` : L[0];
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
 /** o remédio vale neste dia? (começou e não terminou o tratamento) */
 export function ativoEm(r, d) {
   if (!r || r.pausado) return false;
   if (r.desde && d < r.desde) return false;
   const n = Number(r.dias);
   if (n > 0 && r.desde && dias(r.desde, d) >= n) return false;
-  return true;
+  return naFrequencia(r, d);
 }
 export const fimTratamento = (r) => (Number(r?.dias) > 0 && r.desde ? soma(r.desde, Number(r.dias) - 1) : null);
 
@@ -69,7 +105,7 @@ export function aderencia(r, hoje, n = 30, agoraHM = '23:59') {
 /** reposição: quantos dias o estoque ainda dura */
 export function reposicao(r, hoje) {
   if (r?.estoque == null || r.estoque === '') return null;
-  const porDia = horarios(r).length * (Number(r.porDose) || 1);
+  const porDia = horarios(r).length * (Number(r.porDose) || 1) * fatorFreq(r);
   const diasRestam = porDia ? Math.floor(Number(r.estoque) / porDia) : null;
   const fim = fimTratamento(r);
   const precisa = fim ? dias(hoje, fim) + 1 > diasRestam : true;
@@ -155,7 +191,7 @@ export function avisosRemedios(lista, hoje, { nDias = 3, agora = Date.now(), nom
         out.push({ at: at(d, x.h), title: g.title, body: g.body, id: `rem-${r.id}-${d}-${x.h}`, tag: `rem-${r.id}`, url });
         out.push({ at: at(d, x.h) + 30 * 60e3, title: a.title, body: 'Toque para marcar que tomou ou pulou.', id: `rem-${r.id}-${d}-${x.h}-dep`, tag: `rem-${r.id}`, url });
         // 2 h depois e ainda sem marcar (só em remédio de 6 em 6 h ou mais espaçado): pergunta o que houve
-        if ((Number(r.intervaloH) || 24) >= 6 && !dormindo(min(x.h) + 120)) out.push({ at: at(d, x.h) + 120 * 60e3, title: `💊 ${voc}aconteceu alguma coisa?`, body: `A dose das ${x.h} ficou sem marcar. Esqueceu, ou não estava com você? Toque pra me contar.`, id: `rem-${r.id}-${d}-${x.h}-oq`, tag: `rem-${r.id}`, url: `./#/remedios/dose/${r.id}/${d}/${x.h.replace(':', '')}` });
+        if (espacoH(r) >= 6 && !dormindo(min(x.h) + 120)) out.push({ at: at(d, x.h) + 120 * 60e3, title: `💊 ${voc}aconteceu alguma coisa?`, body: `A dose das ${x.h} ficou sem marcar. Esqueceu, ou não estava com você? Toque pra me contar.`, id: `rem-${r.id}-${d}-${x.h}-oq`, tag: `rem-${r.id}`, url: `./#/remedios/dose/${r.id}/${d}/${x.h.replace(':', '')}` });
       }
     }
     const rp = reposicao(r, hoje);
