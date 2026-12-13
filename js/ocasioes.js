@@ -19,7 +19,7 @@ function pascoa(ano) {
   return md(new Date(ano, Math.floor(n/31)-1,n%31+1,12));
 }
 export function ocasiao(d = new Date()) {
-  const dia=md(d), natal=dia >= '12-18' && dia <= '12-25';
+  const dia=md(d), natal=false; /* tema de Natal desligado (3.2.0) */
   const tema = dia === '11-20' ? 'consciencia' : natal ? 'natal' : ['12-31','01-01'].includes(dia) ? 'virada' : dia===pascoa(d.getFullYear()) ? 'pascoa' : '';
   const depois=new Date(d); depois.setDate(d.getDate()+2);
   const proximo=feriados[md(depois)];

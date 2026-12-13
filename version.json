@@ -1,14 +1,11 @@
 {
-  "version": "3.1.0",
-  "build": "g25lyk33",
+  "version": "3.2.0",
+  "build": "s7khfvce",
   "date": "2026-12-13",
   "min": "2.58.5",
-  "title": "O Lembra mudou",
+  "title": "Tema normal de volta",
   "notes": [
-    "O Início ficou limpo: uma pergunta grande, “O que eu te lembro?”, com campo para anotar, e logo abaixo o que você tem hoje.",
-    "Stories, nível, clima, recados do mascote, aniversários e sugestões saíram da primeira tela. Nada foi apagado: você liga o que quiser em Ajustes → “O que aparece no Início”.",
-    "O mascote fala bem menos sozinho e os avisos extras ficaram no máximo um por dia (seus compromissos continuam chegando sempre).",
-    "Contas, remédios e o que você combinou com outras pessoas aparecem no Início do Pessoal."
+    "O tema de Natal saiu: cores, enfeites, gorro do mascote e saudação voltaram ao visual normal do Lembra, em todas as telas."
   ],
-  "builtAt": "2026-12-13T17:45:42.900Z"
+  "builtAt": "2026-12-13T19:48:15.317Z"
 }

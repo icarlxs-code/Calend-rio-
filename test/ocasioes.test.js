@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ocasiao, comentario } from '../js/ocasioes.js';
 test('estações usam o calendário local, incluindo a Páscoa móvel', () => {
-  for (const [data,tema] of [['2026-12-17',''],['2026-12-18','natal'],['2026-12-26',''],['2026-12-31','virada'],['2027-01-01','virada'],['2026-04-05','pascoa'],['2027-03-28','pascoa']]) assert.equal(ocasiao(new Date(data+'T12:00:00')).tema,tema);
+  for (const [data,tema] of [['2026-12-17',''],['2026-12-18',''],['2026-12-26',''],['2026-12-31','virada'],['2027-01-01','virada'],['2026-04-05','pascoa'],['2027-03-28','pascoa']]) assert.equal(ocasiao(new Date(data+'T12:00:00')).tema,tema);
   assert.match(ocasiao(new Date(2026,10,18)).fala,/dois dias.*Consciência Negra/);
   assert.match(comentario('Cinema: Homem-Aranha'),/Homem-Aranha/);
 });

@@ -1,7 +1,7 @@
 /* Natal: neve caindo, guirlanda com luzinhas e o Lembra de gorro. Liga sozinho de 01/12 a 25/12
    (o index.html põe a classe .natal no <html> antes de pintar a tela); ?natal=1 liga para ver antes. */
 export function natalAtivo() {
-  return typeof document !== 'undefined' && document.documentElement.classList.contains('natal');
+  return false; /* tema de Natal desligado (3.2.0): o código fica, mas nunca liga */
 }
 
 /* piadinhas e perguntas de Natal (curtas, pra caber no balão) */
