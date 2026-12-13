@@ -234,7 +234,8 @@ async function rememberAdmin(env, me) {
 /* Dono do app (painel): e-mail configurado no servidor (ADMIN_EMAIL) */
 const isAdmin = (env, me) => {
   const owner = (env.ADMIN_EMAIL || JSON.parse(env.TEAM || '[]')[0]?.email || '').toLowerCase();
-  return !!owner && (me.email || '').toLowerCase() === owner;
+  // só o e-mail CONFIRMADO vale como dono: quem cria conta com o e-mail dele sem confirmar não ganha o painel
+  return !!owner && me.verified === true && (me.email || '').toLowerCase() === owner;
 };
 /* Separa o texto da resposta das ações (<acoes>[...]</acoes>) que o app executa após confirmação */
 export function splitActions(raw) {
@@ -332,7 +333,7 @@ async function handle(req, env) {
     const raw = await req.text();
     if (raw.length > 512) return reply(env,req,{},413);
     const b = JSON.parse(raw);
-    const r = await respostaReserva(env,b.token,b.status);
+    const r = await respostaReserva(env,b.token,b.status,(m,msg)=>sendToMember(env,m,msg));
     return reply(env,req,r || {},r ? 200 : 404);
   }
   if (url.pathname === '/vapid') return reply(env, req, { publicKey: (await getVapid(env)).publicKey });

@@ -23,6 +23,8 @@ import { itensAtrasados } from './atrasados.js';
 import { sininho } from '../sininho.js';
 import { levelInfo, offensive } from '../game.js';
 import { cartao as cartaoClima } from '../clima/cartao.js';
+import { inicioEnxuto } from '../profissional.js';
+import { inicioDeAtendimentos } from './profissional.js';
 
 /* ---------- elementos compartilhados ---------- */
 export function personSwitch() {
@@ -102,6 +104,15 @@ export function renderToday() {
       </div>
       <button class="week__mes" data-action="tab" data-tab="mes"><span data-striplabel>${esc(weekLabel)}</span></button>
     </div>`;
+
+  // início enxuto (padrão no Trabalho): só os atendimentos do dia, com o estado de cada um e o botão de agendar.
+  // Clima, recados, ranking e mascote animado seguem no código e voltam em Ajustes → "Início completo".
+  if (inicioEnxuto()) return `${header}
+  ${weekHtml}
+  <div class="page">
+    ${store.demo ? demoBanner() : ''}
+    ${inicioDeAtendimentos(date)}
+  </div>`;
 
   // contas do dia (usadas no Foco): feitos, total e os tipos (chips recolhidos)
   const counts = {};

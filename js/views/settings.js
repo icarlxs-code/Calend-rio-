@@ -1,4 +1,5 @@
 /* Ajustes: perfil, lembretes, sincronização, backup */
+import { inicioCompleto } from '../profissional.js';
 import { avisaApagado, listaHtml } from '../lixeira.js';
 import { perfilHero } from './aj2.js';
 import { humorOn } from '../humor.js';
@@ -49,6 +50,7 @@ export function renderSettings() {
         ${grow({ attrs: 'data-action="profile"', ic: 'crown', c: '#F08140', t: 'Perfil e conquistas', s: 'Seu nível, XP e emblemas' })}
         ${cloud && phoneAuthOn() ? grow({ attrs: store.profile?.phoneVerified ? '' : 'data-action="confirm-phone"', ic: 'shield', c: store.profile?.phoneVerified ? '#34C759' : '#0A84FF', t: store.profile?.phoneVerified ? 'Celular confirmado ✓' : 'Confirmar meu celular', s: store.profile?.phoneVerified ? esc(store.profile.phone || '') + ' · dá para recuperar a senha por SMS' : 'Protege a conta e permite recuperar a senha por SMS' }) : ''}
         ${grow({ attrs: 'data-action="guide"', ic: 'sparkles', c: '#5856D6', t: 'Como funciona o Lembra', s: 'Trabalho e Pessoal em 1 minuto' })}
+        ${WORK.main ? '' : grow({ attrs: 'data-action="inicio-completo"', ic: 'today', c: '#5856D6', t: 'Início completo', s: inicioCompleto() ? 'Ligado · clima, recados, ranking e mascote no Hoje. Toque para deixar só os atendimentos' : 'Desligado · o Hoje mostra só os atendimentos. Toque para ver clima, recados, ranking e mascote' })}
         ${grow({ attrs: 'data-action="snh-toggle"', ic: 'bell', c: '#FF6B1A', t: 'Lembra na tela', s: (() => { try { return localStorage.getItem('lembra.companheiroOff') === '1'; } catch { return false; } })() ? 'Escondido · toque para ele voltar' : 'Aparecendo · arraste ele pra onde quiser' })}
         ${cloud ? grow({ attrs: 'data-action="ia-toggle"', ic: 'sparkle', c: '#FF6B1A', t: 'Inteligência artificial', s: iaStatus() === true ? 'Ativada · toque para desativar' : iaStatus() === false ? 'Desativada · nada é enviado para a IA' : 'Ainda não decidiu · toque para ver como funciona' }) : ''}
         ${cloud ? grow({ cls: 'pbig--privacy', attrs: 'data-action="privacy"', ic: 'lock', c: '#8E8E93', t: 'Privacidade e dados', s: 'Termos, baixar ou apagar meus dados' }) : ''}

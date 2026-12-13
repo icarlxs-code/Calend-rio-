@@ -14,6 +14,7 @@ import { limitado, hasPro } from './billing.js';
 import { WORK } from './constants.js';
 import { api, server } from './avisos.js';
 import { debounce, todayKey, addDays } from './utils.js';
+import { aConfirmarAmanha } from './profissional.js';
 import { reminderOffsets, reminderMessage, lateReminders, changeMessage, dailyMessage, isPostType, TYPE_LABEL as TYPE_NAME } from '../functions/reminder-rules.js';
 
 const nameOf = (id) => store.member(id)?.name || 'Alguém';
@@ -186,6 +187,15 @@ export function buildSchedule(now = Date.now(), dias = 4) {
       });
     });
   }
+  // véspera dos atendimentos (plano Profissional): às 18h o Lembra avisa para mandar a confirmação pelo WhatsApp
+  try {
+    if (hasPro()) for (let i = 0; i < 4; i++) {
+      const day = addDays(todayKey(), i), at = epoch(day, '18:00');
+      if (at < now - 10 * 60e3) continue;
+      const n = aConfirmarAmanha(store.state.events, day).length;
+      if (n) items.push({ id: `vesp_${day}`, at, member: store.me, title: n === 1 ? 'Confirme o atendimento de amanhã' : `Confirme os ${n} atendimentos de amanhã`, body: 'A mensagem já está pronta. Toque para mandar pelo seu WhatsApp.', tag: 'vespera', url: './', kind: 'reminders' });
+    }
+  } catch (e) { console.warn('véspera', e); }
   return esperto(items);
 }
 

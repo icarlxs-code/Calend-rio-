@@ -27,6 +27,7 @@ import { CHAVE_LOCAL as LS_PESSOAL } from './personal.js';
 import { ui, saveUi } from './ui.js';
 import { podeCriarEv, ativoEv, textoLimite } from './limite.js';
 import { esc, isStandalone, todayKey, addDays, addMonths, monthKey, uid, toMin, nowMin, resizeImage } from './utils.js';
+import { inicioEnxuto } from './profissional.js';
 import { TYPES, TYPE_ORDER, WORK, ent, isMarketing, applyArch, crew } from './constants.js';
 import { icon } from './icons.js';
 import { openSheets, openSheet, toast, confirmDialog, avatar, refreshLevelRings } from './components.js';
@@ -78,7 +79,7 @@ function shell() {
       ${tabBtn('hoje', 'today', 'Hoje')}
       ${tabBtn('mes', 'calendar', 'Calendário')}
       <button class="tabbar__fab" data-action="new-event" aria-label="Novo evento">${icon('plus', 28)}</button>
-      ${tabBtn('empresas', WORK.entity.icon, ent(true))}
+      ${tabBtn('empresas', 'users', 'Clientes')}
       ${tabBtn('ajustes', 'settings', 'Ajustes')}`}
     </nav>`;
 }
@@ -161,9 +162,13 @@ function syncWork() {
   applySpaceMeta(ui.space === 'personal');
   return true;
 }
+/* aba Clientes: lista de clientes (plano Profissional) e, ao lado, os locais/empresas de sempre (carrega a tela só quando abre) */
+let telaProf = null;
+import('./views/profissional.js').then((m) => { telaProf = m; }).catch(() => {});
+const renderClientesTab = () => (telaProf ? telaProf.renderClientes(renderCompanies) : renderCompanies());
 const htmlDaAba = (personalMode) => {
   // uma tela que quebrou nunca vira tela branca: aparece o aviso com "Tentar de novo" (o erro vai para o registro)
-  try { return personalMode ? renderPersonalSpace() : ui.tab === 'mes' ? renderMonth() : ui.tab === 'empresas' ? renderCompanies() : ui.tab === 'ajustes' ? renderSettings() : renderToday(); } catch (e) { return telaComErro(e); }
+  try { return personalMode ? renderPersonalSpace() : ui.tab === 'mes' ? renderMonth() : ui.tab === 'empresas' ? renderClientesTab() : ui.tab === 'ajustes' ? renderSettings() : renderToday(); } catch (e) { return telaComErro(e); }
 };
 function poeComeco(view, personalMode) {
   if (!(personalMode ? (ui.ptab || 'p-hoje') === 'p-hoje' : ui.tab === 'hoje') || !window.__comeco) return;
@@ -189,7 +194,7 @@ function previaDaAba(id) {
     if (pessoal) ui.ptab = id; else ui.tab = id;
     d.innerHTML = htmlDaAba(pessoal); poeFaixa(d, pessoal); recolhe(d, pessoal);
     const S = window.__stories, rows = S && store.user && store.mode === 'cloud' && (id === 'hoje' || id === 'p-hoje') ? S.feedCache().rows : null;
-    if (rows && id === 'hoje') d.querySelector('header.hdr')?.insertAdjacentHTML('beforeend', `<div class="ststrip-wrap">${S.storyStrip(rows, { convidar: true })}</div>`);
+    if (rows && id === 'hoje' && !inicioEnxuto()) d.querySelector('header.hdr')?.insertAdjacentHTML('beforeend', `<div class="ststrip-wrap">${S.storyStrip(rows, { convidar: true })}</div>`);
     if (rows && id === 'p-hoje') d.querySelector('.page')?.insertAdjacentHTML('afterbegin', `<div class="ststrip-wrap">${S.storyStrip(rows)}</div>`);
   } catch (e) { console.warn('prévia', e); } finally { if (pessoal) ui.ptab = era; else ui.tab = era; }
   d.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
@@ -273,7 +278,8 @@ function render() {
           host.insertAdjacentHTML('afterbegin', `<div class="ststrip-wrap">${m.storyStrip(rows)}</div>`);
           return m.bindStrip(host.querySelector('.ststrip-wrap'), pinta);
         }
-        // Hoje do Trabalho: stories SEMPRE no topo (antes da semana), com "Convidar" no fim
+        // Hoje do Trabalho: stories SEMPRE no topo (antes da semana), com "Convidar" no fim (no início enxuto ficam desligados)
+        if (inicioEnxuto()) return;
         const host = v.querySelector('header.hdr'); if (!host) return;
         host.insertAdjacentHTML('beforeend', `<div class="ststrip-wrap">${m.storyStrip(rows, { convidar: true, dot: tem })}</div>`);
         m.bindStrip(host.querySelector('.ststrip-wrap'), pinta);
@@ -550,6 +556,14 @@ const actions = {
     }
   },
   ...personalActions,
+  'inicio-completo': () => import('./views/profissional.js').then((m) => { m.defineInicioCompleto(!m.inicioCompleto()); render(); }),
+  'prof-presenca': (b) => import('./views/profissional.js').then((m) => m.marcaPresenca(b.dataset.id, b.dataset.v === 'veio')),
+  'prof-vespera': (b) => import('./views/profissional.js').then((m) => m.mandaVespera(b.dataset.id)),
+  'prof-plano': () => import('./billing.js').then((m) => m.openPlans()),
+  'prof-aba': (b) => { ui.profAba = b.dataset.v; render(); },
+  'prof-mes': (b) => import('./views/profissional.js').then((m) => { ui.profMes = m.moveMes(ui.profMes || todayKey().slice(0, 7), Number(b.dataset.n) || 0); render(); }),
+  'prof-cliente': (b) => import('./views/profissional.js').then((m) => m.abreCliente(b.dataset.k)),
+  'prof-valor': () => import('./views/profissional.js').then((m) => m.definirValor()),
   'new-whatsapp': (b) => import('./views/atendimento.js').then(({ abrirAtendimento }) => {
     abrirAtendimento({ revisar: openEventEditor, dataInicial: b.dataset.date });
   }),

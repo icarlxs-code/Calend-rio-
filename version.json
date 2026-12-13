@@ -1,11 +1,15 @@
 {
-  "version": "2.95.1",
-  "build": "ajuiervp",
-  "date": "2026-12-09",
+  "version": "2.96.0",
+  "build": "addyojmg",
+  "date": "2026-12-13",
   "min": "2.58.5",
-  "title": "Sua ficha não volta mais ao começo",
+  "title": "Atendimentos, faltas e clientes",
   "notes": [
-    "Ao preencher a ficha do cadastro, o que você já digitou fica guardado. Se o app fechar ou recarregar no meio, ele continua de onde você parou."
+    "Você recebe um aviso quando o cliente confirma ou pede outro horário pelo link do atendimento.",
+    "Na véspera, o Lembra deixa pronta a mensagem de confirmação para você mandar pelo seu WhatsApp (plano Profissional).",
+    "Depois do horário, o Lembra pergunta: veio ou faltou? E mostra por mês as faltas, as confirmações e quanto isso vale em reais.",
+    "A aba Empresas agora é Clientes, com nome, WhatsApp e o histórico de cada pessoa.",
+    "O início do Trabalho mostra só os atendimentos de hoje. Clima, recados, ranking e mascote voltam em Ajustes → Início completo."
   ],
-  "builtAt": "2026-12-10T02:15:33.415Z"
+  "builtAt": "2026-12-13T05:29:41.354Z"
 }
