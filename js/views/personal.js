@@ -100,6 +100,8 @@ const workBtn = modoSwitch('personal');
 /* ---------- grupos do Início: cada coisa uma vez só ---------- */
 const diaCurto = (k) => fmtDayShort(k).toLowerCase();
 const grupo = (t, lado, html) => `<section class="block pgrupo"><h2 class="pgrupo__t">${t}<small>${esc(lado)}</small></h2>${html}</section>`;
+const anelPct = (hhmm) => { if (!hhmm) return 0; const d = new Date(), [h, m] = hhmm.split(':').map(Number), r = h * 60 + m - (d.getHours() * 60 + d.getMinutes()); return r <= 0 ? 0 : Math.max(6, Math.min(100, Math.round((1 - r / 240) * 100))); };
+const progressoHoje = (L) => { const n = L.length, f = L.filter((o) => o.done).length; return n ? `<div class="pprog" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${f}" aria-label="${f} de ${n} feitos"><i style="width:${Math.round((f / n) * 100)}%"></i><span>${f} de ${n} feitos</span></div>` : ''; };
 const calma = (t, rot = []) => `<p class="pcalma">${rot.slice(0, 3).map((r) => itemTile(r.item, 28)).join('')}<span>${esc(t)}</span></p>`;
 const seloHtml = (s) => `<span class="pselo">${icon('repeat', 13)} ${esc(s)}</span>`;
 const bola = (it, date, on) => `<button class="prow__check${on ? ' is-on' : ''}" data-action="p-done" data-id="${it.id}" data-date="${date}" aria-label="${on ? 'Desmarcar' : 'Marcar como feito'}">${icon('check', 15)}</button>`;
@@ -179,12 +181,12 @@ function renderHome() {
         <input name="q" placeholder="Ex.: dentista amanhã às 15h" aria-label="O que eu te lembro?" autocomplete="off" enterkeyhint="send" maxlength="400">
         <button class="pquick__go" aria-label="Anotar">${icon('plus', 22)}</button>
       </form>
-      ${proximo ? `<button class="hero-add__prox" data-action="p-open" data-id="${esc(proximo.item.id)}" data-date="${t}"><small>${proximo.item.time && proximo.item.time >= agora ? 'Próximo' : 'Pendente hoje'}${proximo.item.time ? ' · ' + esc(fmtTime(proximo.item.time)) : ''}</small><strong>${esc(proximo.item.title || 'Lembrete')}</strong></button>` : `<p class="hero-add__vazio">${!personal.ready ? 'Carregando sua agenda…' : today.length ? 'Tudo feito por hoje.' : 'Nenhum compromisso hoje.'}</p>`}
+      ${proximo ? `<button class="hero-add__prox" data-action="p-open" data-id="${esc(proximo.item.id)}" data-date="${t}"><i class="pring" style="--pct:${anelPct(proximo.item.time)}" aria-hidden="true"></i><small>${proximo.item.time && proximo.item.time >= agora ? 'Próximo' : 'Pendente hoje'}${proximo.item.time ? ' · ' + esc(fmtTime(proximo.item.time)) : ''}</small><strong>${esc(proximo.item.title || 'Lembrete')}</strong></button>` : `<p class="hero-add__vazio">${!personal.ready ? 'Carregando sua agenda…' : today.length ? 'Tudo feito por hoje.' : 'Nenhum compromisso hoje.'}</p>`}
     </section>
     ${introModo('pessoal')}
     ${essencial}
     ${late.length ? section('<span style="color:var(--danger)">Ficou pra trás</span>', `<div class="plist">${late.slice(0, 3).map((it) => row(it, it.date, false, { showDate: true })).join('')}</div>`, `<button class="btn-text btn-text--sm" data-action="atrasados">${late.length > 3 ? `Ver os ${late.length}` : 'Resolver'} ›</button>`) : ''}
-    ${grupo('Hoje', diaCurto(t), `${rotina(G.rotina)}${G.hoje.length ? `<div class="plist">${G.hoje.map((o) => row(o.item, o.date, o.done, o)).join('')}</div>` : G.rotina.length ? '' : calma('Nada por aqui. Escreva no campo acima ou toque num atalho.')}`)}
+    ${grupo('Hoje', diaCurto(t), `${progressoHoje(today)}${rotina(G.rotina)}${G.hoje.length ? `<div class="plist">${G.hoje.map((o) => row(o.item, o.date, o.done, o)).join('')}</div>` : G.rotina.length ? '' : calma('Nada por aqui. Escreva no campo acima ou toque num atalho.')}`)}
     ${grupo('Amanhã', G.amanha.length ? diaCurto(addDays(t, 1)) : G.rotina.length ? 'só a rotina, dia livre' : 'dia livre', G.amanha.length ? lista(G.amanha, G.destaque) : '')}
     ${grupo('Esta semana', `até ${diaCurto(addDays(t, 7))}`, G.semana.length ? lista(G.semana, G.destaque) : calma('Nada marcado ainda.'))}
     ${G.depois.length ? grupo('Depois', `a partir de ${diaCurto(addDays(t, 8))}`, `${lista(G.depois)}${G.maisDepois ? `<button class="btn-text" data-action="ptab" data-tab="p-agenda">Ver na Agenda ›</button>` : ''}`) : ''}
@@ -262,6 +264,7 @@ function renderAgenda() {
   const dayList = occurrences(sel, sel);
   return `${header('Pessoal', 'Agenda', '', true)}
   <div class="page ppage">${seg}
+    <div class="pweek" role="group" aria-label="Semana">${Array.from({ length: 7 }, (_, i) => addDays(sel, i - new Date(sel + 'T12:00:00').getDay())).map((k) => `<button class="pweek__d${k === sel ? ' is-sel' : ''}${k === t ? ' is-today' : ''}" data-action="psel" data-k="${k}"><small>${WD_LETTER[new Date(k + 'T12:00:00').getDay()]}</small><b>${Number(k.slice(8))}</b></button>`).join('')}</div>
     <div class="pmonth" data-swipe="pmonth">
       <div class="pmonth__head"><button class="iconbtn" data-action="pmonth" data-d="-1" aria-label="Mês anterior">${icon('left', 18)}</button><strong>${esc(fmtMonth(mk))}</strong><button class="iconbtn" data-action="pmonth" data-d="1" aria-label="Próximo mês">${icon('right', 18)}</button></div>
       <div class="month__wd">${WD_LETTER.map((l) => `<span>${l}</span>`).join('')}</div>
@@ -643,6 +646,7 @@ export function openPersonalEditor(id = null, preset = {}) {
         ${Object.entries(CATS).map(([k, c]) => `<button type="button" class="pcat${d.cat === k ? ' is-on' : ''}" style="--pc:${c.color}" data-cat="${k}">${tile(c.ic, c.g, 30)}<span>${esc(c.label)}</span></button>`).join('')}
       </div></div>
       <div class="fgroup"><label class="flabel" for="p-title" data-title-label>${d.cat === 'aniversario' ? 'De quem?' : 'O quê?'}</label><div class="ptitlerow"><span data-tprev>${itemTile(d, 38)}</span><input id="p-title" class="input" name="title" value="${esc(d.title)}" placeholder="${d.cat === 'aniversario' ? 'Ex.: Aniversário da Maria' : 'Ex.: Fazer cabelo, pagar conta de luz…'}" maxlength="120" autocomplete="off"></div></div>
+      <div class="pchips-live" data-chips aria-live="polite"></div>
       <div class="fgroup row2">
         <div><label class="flabel" for="p-date">Dia</label><input id="p-date" class="input" type="date" name="date" value="${d.date}"></div>
         <div><label class="flabel" for="p-time">Horário (opcional)</label><div class="pquando${d.time ? '' : ' is-vazio'}"><input id="p-time" class="input" type="time" name="time" value="${d.time || ''}" step="300"><span class="pquando__ph" aria-hidden="true">Sem horário</span></div></div>
@@ -691,6 +695,17 @@ export function openPersonalEditor(id = null, preset = {}) {
       const ligaC = () => { if (cineP || el.querySelector('[data-ingresso]')?.hidden) return; cineP = import('../cinemas.js').then((m) => { const c = m.ligaCinema(form.ing_local, el.querySelector('[data-cines]'), { cidInput: form.ing_cid, tidInput: form.ing_tid, sessoesBox: el.querySelector('[data-sessoes]'), filme: () => form.ing_filme.value.trim(), aoEscolher: (c) => reage((R) => R.reacaoCinema(c.rede, pron)), aoSessao: ({ data, h, sala }) => { if (copiaJ) return; form.date.value = data; form.time.value = h; marcaHora(); if (sala) form.ing_sala.value = sala; form.time.closest('.fgroup')?.classList.remove('is-pede'); toast(`Sessão marcada: ${fmtTime(h)}${sala ? ` · sala ${sala}` : ''}`); } }); c.atualizaSessoes(); return c; }).catch(() => null); };
       const ll = el.querySelector('[data-llista]');
       if (ll) ll.onclick = (e) => { const b = e.target.closest('[data-li]'); if (!b) return; const L = (d.levar || []).map((x, i) => (i === +b.dataset.li ? { ...x, ok: !x.ok } : x)); d.levar = L; savePersonal({ ...personal.item(old.id), levar: L }); ll.innerHTML = levarLista(L); if (L.every((x) => x.ok)) toast('Tudo na bolsa! 🎒'); };
+      const chips = () => {
+        const box = el.querySelector('[data-chips]'); if (!box) return;
+        const c = CATS[d.cat] || CATS.lembrete, L = [];
+        if (form.date.value) L.push(['calendar', dayLabel(form.date.value)]);
+        if (form.time.value) L.push(['clock', fmtTime(form.time.value)]);
+        if (form.remind && form.remind.checked) L.push(['bell', form.time.value ? 'Aviso antes e na hora' : 'Resumo das 8h']);
+        L.push([c.ic, c.label]);
+        const chave = L.map((x) => x.join('|')).join(';'); if (box.dataset.k === chave) return; box.dataset.k = chave;
+        box.innerHTML = L.map(([ic, t], i) => `<span class="pchip-live" style="--i:${i}">${icon(ic, 13)}${esc(t)}</span>`).join('');
+      };
+      ['input', 'change'].forEach((ev) => form.addEventListener(ev, chips)); el.addEventListener('click', () => setTimeout(chips, 0)); chips();
       const prev = () => { const p = el.querySelector('[data-tprev]'); if (p) p.innerHTML = itemTile({ ...d, title: form.title.value }, 38); };
       let filmesOn = false;
       const ligaF = () => { if (filmesOn || el.querySelector('[data-ingresso]')?.hidden) return; filmesOn = true; import('../filmes.js').then((m) => m.ligaFilmes(el.querySelector('[data-filmes]'), form.ing_filme, (t) => { if (/^(cinema|filme)(:.*)?$/i.test(form.title.value.trim())) { form.title.value = `Cinema: ${t}`; form.title.dispatchEvent(new Event('input')); } if (!catPicked) el.querySelector('.pcat[data-cat="compromisso"]')?.click(); reage((R) => R.reacaoFilme(t, pron)); if (!form.time.value) form.time.closest('.fgroup')?.classList.add('is-pede'); cineP?.then((c) => c && c.atualizaSessoes()); }, { sel: el.querySelector('[data-fsel]'), posterInput: form.ing_poster, aoTom: (t) => {

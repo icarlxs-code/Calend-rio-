@@ -1,11 +1,14 @@
 {
-  "version": "3.2.0",
-  "build": "s7khfvce",
+  "version": "3.3.0",
+  "build": "l5jxe5vl",
   "date": "2026-12-13",
   "min": "2.58.5",
-  "title": "Tema normal de volta",
+  "title": "Novo visual do Pessoal",
   "notes": [
-    "O tema de Natal saiu: cores, enfeites, gorro do mascote e saudação voltaram ao visual normal do Lembra, em todas as telas."
+    "O Pessoal ganhou um visual novo: cartões de vidro, laranja em gradiente, abas flutuantes e entrada suave.",
+    "No Início, o campo de anotar tem borda animada, o próximo compromisso mostra um anel com o tempo e o Hoje mostra “X de Y feitos”.",
+    "Ao anotar, a data, a hora, o aviso e o tipo aparecem como etiquetas. Na Agenda, uma semana no topo mostra o dia escolhido.",
+    "Nenhuma função saiu. Quem prefere menos movimento no celular vê tudo parado."
   ],
-  "builtAt": "2026-12-13T19:48:15.317Z"
+  "builtAt": "2026-12-13T20:03:40.258Z"
 }
