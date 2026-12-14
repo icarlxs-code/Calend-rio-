@@ -18,7 +18,7 @@ import { fraseHabito } from '../habitos.js';
 import { humorDe, humorInfo, balaoComHumor, pesado } from '../humor-dia.js';
 import { devePerguntar, perguntaHtml, respostaHtml, registraHumor, pulaHoje, respondeTrabalho, ondeHoje, falaFolga } from '../humor-ui.js';
 import { botaoMensagens } from '../social.js';
-import { ajudante, ajudanteHtml } from '../ajudante.js';
+import { ajudante, ajudanteHtml, TEM_QUANDO } from '../ajudante.js';
 import { boneco3d, momento } from '../cena.js';
 import { postStory } from '../stories.js';
 import { itemLook, roupaDe } from '../itemicons.js';
@@ -524,7 +524,7 @@ export const personalActions = {
   'p-new': (b) => {
     if (b.classList.contains('tabbar__fab') && ui.ptab === 'p-listas') return openListForm();
     if (b.classList.contains('tabbar__fab') && ui.ptab === 'p-notas') { const t = document.querySelector('[data-form="memo"] textarea'); if (t) { t.focus(); t.scrollIntoView({ block: 'center' }); } return; }
-    openPersonalEditor(null, { cat: b.dataset.cat, date: b.dataset.date || (ui.ptab === 'p-agenda' ? ui.pSel : null) });
+    openPersonalEditor(null, { cat: b.dataset.cat, date: b.dataset.date || (ui.ptab === 'p-agenda' ? ui.pSel : null), voz: b.classList.contains('tabbar__fab') });
   },
   'p-list': (b) => openList(b.dataset.id),
   'p-sug': (b) => {
@@ -650,6 +650,7 @@ export async function apagaItem(it) {
 }
 
 /* ---------- criar / editar anotação ---------- */
+const FALA_QUANDO = /daqui|semana que vem|pr[óo]xima semana|(?:de|à|a|pela) (?:manh[ãa]|tarde|noite)|\bcedo\b|meio dia|meia[- ]noite|\d{1,2} de (?:jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)|(?:às|as) (?:uma|duas|tr[eê]s|quatro|cinco|seis|sete|oito|nove|dez|onze|doze)\b/i;
 export function openPersonalEditor(id = null, preset = {}) {
   const old = id ? personal.item(id) : null;
   if (old && old.kind === 'list') return openList(id);
@@ -714,7 +715,36 @@ export function openPersonalEditor(id = null, preset = {}) {
       const ligaC = () => { if (cineP || el.querySelector('[data-ingresso]')?.hidden) return; cineP = import('../cinemas.js').then((m) => { const c = m.ligaCinema(form.ing_local, el.querySelector('[data-cines]'), { cidInput: form.ing_cid, tidInput: form.ing_tid, sessoesBox: el.querySelector('[data-sessoes]'), filme: () => form.ing_filme.value.trim(), aoEscolher: (c) => reage((R) => R.reacaoCinema(c.rede, pron)), aoSessao: ({ data, h, sala }) => { if (copiaJ) return; form.date.value = data; form.time.value = h; marcaHora(); if (sala) form.ing_sala.value = sala; form.time.closest('.fgroup')?.classList.remove('is-pede'); toast(`Sessão marcada: ${fmtTime(h)}${sala ? ` · sala ${sala}` : ''}`); } }); c.atualizaSessoes(); return c; }).catch(() => null); };
       const ll = el.querySelector('[data-llista]');
       if (ll) ll.onclick = (e) => { const b = e.target.closest('[data-li]'); if (!b) return; const L = (d.levar || []).map((x, i) => (i === +b.dataset.li ? { ...x, ok: !x.ok } : x)); d.levar = L; savePersonal({ ...personal.item(old.id), levar: L }); ll.innerHTML = levarLista(L); if (L.every((x) => x.ok)) toast('Tudo na bolsa! 🎒'); };
-      ligaVoz(el, form.title, () => { form.title.dispatchEvent(new Event('input', { bubbles: true })); });
+      /* 4.0.2: o que foi dito ou escrito vira o lembrete certo sozinho ("amanhã recebo meu salário" → Receber meu salário, amanhã).
+         A data só muda se a pessoa não escolheu o dia na mão. */
+      let quandoNaMao = !!old;
+      ['input', 'change'].forEach((ev) => { form.date.addEventListener(ev, (e) => { if (e.isTrusted) quandoNaMao = true; }); form.time.addEventListener(ev, (e) => { if (e.isTrusted) quandoNaMao = true; }); });
+      const aplicaFrase = () => {
+        const v = form.title.value.trim(); if (old || quandoNaMao || v.length < 3 || !(TEM_QUANDO.test(v) || FALA_QUANDO.test(v))) return null;
+        const q = parseQuick(v); if (!q || !q.title) return null;
+        form.title.value = q.title; form.date.value = q.date; if (q.time) form.time.value = q.time;
+        if (form.repeat && q.repeat && q.repeat !== 'none') form.repeat.value = q.repeat;
+        if (q.diaMes) form.dataset.diaMes = String(q.diaMes);
+        if (form.valor && q.valor && !form.valor.value) form.valor.value = `R$ ${Number(q.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        if (!catPicked && q.cat && q.cat !== d.cat) { d.cat = q.cat; el.querySelectorAll('[data-cat]').forEach((x) => x.classList.toggle('is-on', x.dataset.cat === q.cat)); }
+        [form.title, form.date, form.time].forEach((i) => { i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); });
+        return q;
+      };
+      el.__aplicaFrase = aplicaFrase;
+      // falou no microfone: entende, mostra o que entendeu e anota sozinho (um toque em qualquer lugar da janela segura)
+      let espera = 0;
+      const aoFalar = (txt, falado) => {
+        const q = aplicaFrase();
+        if (!falado) return;
+        const rot = el.querySelector('[data-voz-rot]'), titulo = (q && q.title) || form.title.value.trim(); if (!titulo) return;
+        const quando = `${dayLabel(form.date.value || todayKey()).split(' · ')[0].toLowerCase()}${form.time.value ? ' às ' + fmtTime(form.time.value) : ''}`;
+        if (rot) rot.textContent = `Anotando: ${titulo}, ${quando}`;
+        clearTimeout(espera);
+        const segura = () => { clearTimeout(espera); if (rot) rot.textContent = 'Tudo bem, confira e toque em Salvar'; };
+        el.addEventListener('pointerdown', segura, { once: true });
+        espera = setTimeout(() => { el.removeEventListener('pointerdown', segura); el.querySelector('[data-save]')?.click(); }, 1600);
+      };
+      ligaVoz(el, form.title, () => { form.title.dispatchEvent(new Event('input', { bubbles: true })); }, { auto: !old && !!preset.voz, aoFim: old ? null : aoFalar });
       const chips = () => {
         const box = el.querySelector('[data-chips]'); if (!box) return;
         const c = CATS[d.cat] || CATS.lembrete, L = [];
@@ -769,6 +799,7 @@ export function openPersonalEditor(id = null, preset = {}) {
         prev();
       }));
       el.querySelector('[data-save]').onclick = () => {
+        aplicaFrase();
         const title = form.title.value.trim();
         if (!title) { form.title.focus(); return toast('Escreva o que é'); }
         const date = form.date.value || todayKey(), repeat = form.repeat.value, valor = numeroBR(form.valor.value);

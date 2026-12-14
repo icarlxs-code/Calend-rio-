@@ -1,13 +1,13 @@
 {
-  "version": "4.0.1",
-  "build": "zjp36hmw",
+  "version": "4.0.2",
+  "build": "yx2vf5nt",
   "date": "2026-12-14",
   "min": "2.58.5",
-  "title": "Visual novo, limpo e rápido",
+  "title": "Abas na hora e microfone que entende",
   "notes": [
-    "Listas em linhas, como nas conversas do WhatsApp, e campo de anotar em forma de barra de mensagem.",
-    "Cabeçalho e perfil no estilo do Instagram, e botões laranja que afundam ao tocar, como no Duolingo.",
-    "Sem degradê, sem desfoque e sem animação de entrada a cada troca de aba: o app responde na hora."
+    "Trocar de aba não apaga mais a tela: a barra e o topo ficam parados e a aba nova aparece na hora.",
+    "O botão do meio já abre ouvindo. Diga do seu jeito, como “amanhã recebo meu salário”, e eu anoto no dia certo.",
+    "Se o microfone não funcionar no seu celular, eu abro o teclado para você usar o microfone dele."
   ],
-  "builtAt": "2026-12-14T16:42:02.919Z"
+  "builtAt": "2026-12-14T17:10:26.724Z"
 }

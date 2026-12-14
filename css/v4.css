@@ -194,3 +194,6 @@ html.dv.v4 .pweek__d.is-sel, html.dv.v4 .fx-sd.is-sel { background: var(--v4-ink
 html.dv.v4 .pweek__d.is-sel *, html.dv.v4 .fx-sd.is-sel * { color: #fff !important; }
 html.dv.v4 .pseg { background: var(--v4-soft) !important; border: 0 !important; border-radius: 12px; }
 html.dv.v4 .pseg button.is-on { background: var(--v4-bg) !important; box-shadow: 0 1px 2px rgba(0,0,0,.08) !important; border-radius: 10px; }
+
+/* 4.0.2: troca de aba sem piscar. Nada esmaece ou desliza a tela inteira ao tocar na barra de baixo */
+html.dv.v4 #app, html.dv.v4 #app.fx-ent, html.dv.v4 #app.fx-ent-d, html.dv.v4 #app.fx-ent-e, html.dv.v4 #view, html.dv.v4 .view { animation: none !important; }

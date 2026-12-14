@@ -116,8 +116,13 @@ const CORTES = [
   /^(?:eu\s)?(?:preciso|vou)\s(?=\w+r\b)/i,
   /^(?:eu\s)?tenho\s(?:um\s|uma\s)?(?=\S)/i,
   /^eu\s/i,
+  /* 4.0.2: jeito de falar no microfone: "eu falei que", "é que", "vou", "eu vou" */
+  /^(?:eu\s)?(?:falei|disse|lembrei|esqueci)\s(?:que\s|de\s)?/i,
+  /^(?:eu\s)?vou\s(?=\p{L}+r\b)/iu,
+  /^(?:que\s)?eu\s/i,
+  /^(?:tem|vai\ster)\s(?!que\b|de\b)/i,
 ];
-const PRIMEIRA = { pago: 'pagar', levo: 'levar', busco: 'buscar', compro: 'comprar', renovo: 'renovar', faço: 'fazer', faco: 'fazer' };
+const PRIMEIRA = { recebo: 'receber', ligo: 'ligar', vou: 'ir', tomo: 'tomar', pego: 'pegar', vejo: 'ver', mando: 'mandar', pago: 'pagar', levo: 'levar', busco: 'buscar', compro: 'comprar', renovo: 'renovar', faço: 'fazer', faco: 'fazer' };
 /** tira o jeito de conversar e deixa só o que é: "Pagar o aluguel" */
 export function limpaTitulo(t) {
   let s = String(t || '').replace(/\s+/g, ' ').trim();

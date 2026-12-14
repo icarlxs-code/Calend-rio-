@@ -106,6 +106,8 @@ function estouro(btn) {
   setTimeout(() => w.remove(), 1000);
 }
 function entrada(dir) {
+  /* 4.0.2: a troca de aba não apaga mais a tela inteira (era o "some e aparece" ao tocar nas abas) */
+  if (document.documentElement.classList.contains('v4')) return;
   const app = document.getElementById('app'); if (!app || reduz()) return;
   app.classList.remove('fx-ent-d', 'fx-ent-e', 'fx-ent'); void app.offsetWidth;
   app.classList.add('fx-ent', dir > 0 ? 'fx-ent-d' : 'fx-ent-e'); clearTimeout(entrada.t); entrada.t = setTimeout(() => app.classList.remove('fx-ent', 'fx-ent-d', 'fx-ent-e'), 700);
@@ -132,23 +134,48 @@ export function vozHtml() {
     <div class="fx-orbw"><i class="o-eco" aria-hidden="true"></i><i class="o-eco" aria-hidden="true"></i><button type="button" class="fx-orb" data-voz-orb aria-label="Falar o que lembrar">${svg(ICO.mic, 46)}</button></div>
     <div class="fx-ondas" aria-hidden="true">${ondas}</div></div>`;
 }
-/* usa o reconhecimento de voz do aparelho (quando existe) e escreve no campo do título; sem ele, o toque só leva ao campo */
-export function ligaVoz(el, campo, aoMudar) {
+/* usa o reconhecimento de voz do aparelho (quando existe) e escreve no campo do título.
+   4.0.2: { auto } liga o microfone na hora (toque no botão do meio); { aoFim } recebe o que foi dito.
+   Sem reconhecimento, ou quando o iPhone não deixa (app na Tela de Início), o toque abre o teclado,
+   que tem o próprio microfone de ditado. */
+const VOZ_FALHA = 'lembra.vozFalha';
+const vozFalhou = () => { try { return Date.now() - Number(localStorage.getItem(VOZ_FALHA) || 0) < 3 * 864e5; } catch { return false; } };
+export function ligaVoz(el, campo, aoMudar, { auto = false, aoFim = null } = {}) {
   const caixa = el.querySelector('[data-voz]'), orb = el.querySelector('[data-voz-orb]'), rot = el.querySelector('[data-voz-rot]'); if (!caixa || !orb || !campo) return;
-  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null, ouvindo = false;
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null, ouvindo = false, erro = false, teclado = false;
   const estado = (on, txt) => { ouvindo = on; caixa.classList.toggle('is-on', on); orb.classList.toggle('is-on', on); if (rot) rot.textContent = txt; };
-  orb.addEventListener('click', () => {
-    vibrar(15);
-    if (!Rec) { campo.focus(); if (rot) rot.textContent = 'Escreva abaixo'; return; }
-    if (ouvindo && rec) { try { rec.stop(); } catch (e) { /* já parou */ } return; }
+  const pedeTeclado = (txt) => { teclado = true; estado(false, txt || 'Toque no microfone do teclado e fale'); caixa.classList.add('is-teclado'); try { campo.focus(); } catch { /* sem foco */ } };
+  const ouvir = () => {
+    if (!Rec || vozFalhou()) return pedeTeclado();
+    if (ouvindo && rec) { try { rec.stop(); } catch { /* já parou */ } return; }
     try {
-      rec = new Rec(); rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = false;
+      erro = false;
+      rec = new Rec(); rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
       rec.onresult = (ev) => { let t = ''; for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript; campo.value = t.charAt(0).toUpperCase() + t.slice(1); aoMudar && aoMudar(); };
-      rec.onend = () => { estado(false, campo.value ? 'Entendi!' : 'Toque no microfone e fale'); vibrar(6); aoMudar && aoMudar(); };
-      rec.onerror = () => estado(false, 'Não consegui ouvir');
-      estado(true, 'Ouvindo…'); rec.start();
-    } catch (e) { estado(false, 'Escreva abaixo'); campo.focus(); }
-  });
+      rec.onend = () => {
+        vibrar(6); aoMudar && aoMudar();
+        if (erro) return;
+        const txt = campo.value.trim();
+        if (txt && aoFim) { estado(false, 'Entendi!'); aoFim(txt, true); } else estado(false, txt ? 'Entendi!' : 'Não ouvi nada. Toque e fale de novo');
+      };
+      rec.onerror = (e) => {
+        erro = true; const k = e && e.error;
+        if (k === 'service-not-allowed' || k === 'not-allowed' || k === 'audio-capture') {
+          if (k === 'service-not-allowed') { try { localStorage.setItem(VOZ_FALHA, String(Date.now())); } catch { /* ok */ } }
+          teclado = true; caixa.classList.add('is-teclado');
+          estado(false, k === 'not-allowed' ? 'O microfone está bloqueado para o Lembra. Toque aqui e use o microfone do teclado' : 'Toque aqui e use o microfone do teclado');
+        } else estado(false, k === 'no-speech' ? 'Não ouvi nada. Toque e fale de novo' : 'Não consegui ouvir. Toque e tente de novo');
+      };
+      estado(true, 'Ouvindo… pode falar'); rec.start();
+    } catch (e) { pedeTeclado(); }
+  };
+  orb.addEventListener('click', () => { vibrar(15); if (teclado) { try { campo.focus(); } catch { /* ok */ } return; } ouvir(); });
+  // a frase do mascote também abre o teclado quando o microfone não deu certo (o toque é da pessoa, então o iPhone abre)
+  if (rot) rot.addEventListener('click', () => { if (teclado || !ouvindo) { try { campo.focus(); } catch { /* ok */ } } });
+  // ditado pelo teclado: quando a pessoa termina e sai do campo, o texto também passa pelo entendimento
+  if (aoFim) campo.addEventListener('blur', () => { if (teclado && campo.value.trim()) aoFim(campo.value.trim(), false); });
+  if (auto) ouvir();
+  return { ouvir };
 }
 export function toastFx(texto) {
   const old = document.querySelector('.fx-toast'); if (old) old.remove();

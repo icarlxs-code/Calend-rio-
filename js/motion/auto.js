@@ -39,6 +39,8 @@ function trocar(aba, fazer, origem, mesma) {
   if (alvo && alvo.closest('.tabbar')) document.querySelectorAll('.tabbar__btn').forEach((x) => x.classList.toggle('is-on', x === alvo));
   LM.direto(aba, fazer);
   const view = document.getElementById('view');
+  /* 4.0.2: no visual 4.0 a tela nova aparece direto, sem esmaecer */
+  if (document.documentElement.classList.contains('v4')) return;
   if (view && view.animate) {
     view.querySelectorAll('.page').forEach((n) => { n.style.animation = 'none'; });
     try { view.animate([{ opacity: 0.4, transform: `translate3d(${dir * 14}px, 0, 0)` }, { opacity: 1, transform: 'translate3d(0, 0, 0)' }], { duration: 160, easing: 'cubic-bezier(.2,.8,.3,1)' }); } catch { /* sem animação */ }
