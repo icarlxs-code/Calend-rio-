@@ -31,10 +31,18 @@ document.addEventListener('click', (e) => {
 const pronto = () => !LM.reduzido() && !fora();
 /** troca de aba: `fazer` sempre roda, com ou sem animação */
 function trocar(aba, fazer, origem, mesma) {
-  if (mesma || !pronto() || document.querySelector('.sheet-wrap.is-open')) return LM.direto(aba, fazer);
-  let rodou = false;
-  const uma = () => { if (!rodou) { rodou = true; fazer(); } };
-  try { LM.trocar(aba, uma, origem); } catch (e) { console.warn('motion', e); LM.direto(aba, uma); }
+  if (mesma || LM.reduzido() || fora() || document.querySelector('.sheet-wrap.is-open')) return LM.direto(aba, fazer);
+  /* 3.8.0: troca na hora (sem sumir, sem esperar): a aba acende, a tela nova entra com um deslize curto de 160 ms */
+  const ordem = ['hoje', 'p-hoje', 'mes', 'p-agenda', 'p-listas', 'p-notas', 'empresas', 'ajustes', 'p-ajustes'];
+  const antes = document.querySelector('.tabbar .tabbar__btn.is-on'), dir = ordem.indexOf(aba) >= ordem.indexOf((antes && antes.dataset.tab) || aba) ? 1 : -1;
+  const alvo = document.querySelector(`.tabbar [data-tab="${aba}"]`) || origem;
+  if (alvo && alvo.closest('.tabbar')) document.querySelectorAll('.tabbar__btn').forEach((x) => x.classList.toggle('is-on', x === alvo));
+  LM.direto(aba, fazer);
+  const view = document.getElementById('view');
+  if (view && view.animate) {
+    view.querySelectorAll('.page').forEach((n) => { n.style.animation = 'none'; });
+    try { view.animate([{ opacity: 0.4, transform: `translate3d(${dir * 14}px, 0, 0)` }, { opacity: 1, transform: 'translate3d(0, 0, 0)' }], { duration: 160, easing: 'cubic-bezier(.2,.8,.3,1)' }); } catch { /* sem animação */ }
+  }
 }
 const guardar = (el) => (el && pronto() ? { clone: el.cloneNode(true), rect: el.getBoundingClientRect() } : null);
 const sai = (tipo) => (g) => { if (g) LM.saiDeCena(g, tipo).catch(() => {}); };

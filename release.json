@@ -1,11 +1,11 @@
 {
-  "version": "3.7.0",
+  "version": "3.8.0",
   "date": "2026-12-14",
   "min": "2.58.5",
-  "title": "Modo escuro divertido e telas mais limpas",
+  "title": "Barra de abas simétrica e troca de aba instantânea",
   "notes": [
-    "Modo escuro no mesmo estilo divertido: cores sólidas, botões que afundam e nada de vidro. Segue o tema do celular; em Ajustes > Aparência você escolhe Claro, Escuro ou Automático.",
-    "Ajustes, planos e telas secundárias sem vidro nem degradê; cartões de Organizar com letras mais legíveis.",
-    "No primeiro dia o Lembra não faz perguntas extras: o foco é criar o seu primeiro lembrete."
+    "A barra de baixo agora tem 5 colunas iguais, com o nome de cada aba sempre visível: nada pula de lugar ao trocar de aba.",
+    "Trocar de aba ficou instantâneo, com um deslize curto, sem sumir a tela nem repetir animações.",
+    "Margens, raios dos cartões e espaços padronizados; o mascote do canto não cobre mais a barra de abas."
   ]
 }

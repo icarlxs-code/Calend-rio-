@@ -248,3 +248,33 @@ html.dv .trialbar--lock .trialbar__go, html.dv .trialbar__go { color: var(--dv-o
 html.dv .pfin, html.dv .pfin--on { background: #C2410C !important; border-bottom-color: #7C2D12; }
 html.dv .pfin small, html.dv .pfin b, html.dv .pfin span, html.dv .pfin__b > span { color: #fff !important; opacity: 1 !important; }
 html.dv .pfin__ic { background: var(--dv-bg) !important; color: var(--dv-ot) !important; }
+
+/* 3.8.0: barra de abas simétrica (5 colunas iguais, rótulo sempre visível), escala 4/8/16/24, raios únicos */
+html.dv { --sp1: 4px; --sp2: 8px; --sp3: 16px; --sp4: 24px; --r-card: 20px; --r-ctl: 16px; }
+html.dv .tabbar { display: grid !important; grid-template-columns: repeat(5, 1fr); justify-content: stretch; gap: 0; padding: 8px 8px calc(var(--safe-bottom, 0px) + 12px); }
+html.dv .tabbar__btn, html.dv .tabbar .tabbar__btn.is-on { flex-direction: column !important; justify-content: center; align-items: center; gap: 2px; width: calc(100% - 8px); min-width: 0; height: 56px; margin: 0 auto; padding: 0 !important; border-radius: var(--r-ctl); font-size: 11px; line-height: 1; }
+html.dv .tabbar__btn > span:not(.sr):not(.badge):not([class*="dot"]), html.dv .tabbar__btn.is-on > span:not(.sr):not(.badge):not([class*="dot"]) { display: block !important; font-size: 11px; font-weight: 900; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.dv .tabbar__btn:not(.is-on) { border: 2px solid transparent; }
+html.dv .tabbar__fab { justify-self: center; align-self: center; margin-top: -20px; }
+html.dv .snhbud { bottom: calc(var(--safe-bottom, 0px) + 104px); }
+html.dv :is(.card, .prow, .pdest, .protina, .pgrupo, .pro-hoje, .pro-rel, .pro-cli, .pro-atend, .pro-trava, .empty, .gate, .l-tile, .grow, .mstats, .pcard, .sbox, .setrow):not(.fx-cli), html.dv .aj2, html.dv .fx-prox { border-radius: var(--r-card); }
+html.dv .page { padding-left: var(--sp3); padding-right: var(--sp3); }
+html.dv .hdr { padding-left: var(--sp3); padding-right: var(--sp3); }
+/* sem reentrada a cada redesenho: a tela só desliza na troca de aba (feito em js/motion/auto.js) */
+html.dv .view > .page, html.dv .view > .hdr + .page, html.dv .page { animation: none !important; }
+/* cartão do perfil: letras com contraste nos dois temas */
+html.dv .aj2 .aj2__st, html.dv .aj2 .aj2__st b { color: var(--dv-text) !important; }
+html.dv .aj2 .aj2__st span, html.dv .aj2 .aj2__st b small, html.dv .aj2 .aj2__id small { color: var(--dv-text2) !important; }
+html.dv .aj2 .aj2__id b, html.dv .aj2 .aj2__ed { color: var(--dv-text) !important; }
+html.dv .aj2 .aj2__st .l-xp { background: var(--dv-soft2); }
+html.dv .aj2 .aj2__st .l-xp > i { background: #FF6B1A; }
+html.dv .aj2 .aj2__st { padding: var(--sp2) var(--sp3); }
+html.dv .pro-rel { padding: var(--sp3); }
+html.dv .pro-rel__top { margin-bottom: var(--sp2); }
+html.dv .pro-rel__grid { gap: var(--sp2); }
+html.dv .pro-rel__grid > div { padding: var(--sp3); border-radius: var(--r-ctl); }
+html.dv .pro-rel .btn-text { margin-top: var(--sp2); }
+html.dv .tabbar__btn, html.dv .tabbar .tabbar__btn.is-on { width: calc(100% - 4px); letter-spacing: -.01em; }
+html.dv .tabbar__btn > span:not(.sr):not(.badge):not([class*="dot"]), html.dv .tabbar__btn.is-on > span:not(.sr):not(.badge):not([class*="dot"]) { font-size: 10.5px; }
+html.dv .aj2 .aj2__st { padding: var(--sp2) 12px; }
+html.dv .aj2 .aj2__st span { font-size: 12px; letter-spacing: -.01em; }
