@@ -133,16 +133,23 @@ export function openConversa(primeira = '') {
         } catch { rec = null; mic.classList.remove('is-on'); inp.focus(); }
       };
 
-      // iPhone: o teclado cobre a parte de baixo; a janela encolhe junto para a caixa de escrever ficar à vista
-      const vv = window.visualViewport;
-      if (vv) {
+      // iPhone: com o teclado aberto, a "janela visível" é só a parte de cima da tela. A conversa inteira passa a
+      // ocupar exatamente essa parte (antes ela encolhia mas continuava presa no rodapé, atrás do teclado: a tela ficava
+      // só com o fundo transparente). 4.1.1
+      const vv = window.visualViewport, wrap = a.panel.parentElement;
+      if (vv && wrap) {
         const ajusta = () => {
-          if (!a.panel.isConnected) { vv.removeEventListener('resize', ajusta); return; }
+          if (!a.panel.isConnected) { vv.removeEventListener('resize', ajusta); vv.removeEventListener('scroll', ajusta); return; }
           const teclado = vv.height < window.innerHeight - 80;
-          a.panel.style.height = teclado ? `${Math.round(vv.height)}px` : ''; a.panel.style.maxHeight = teclado ? `${Math.round(vv.height)}px` : '';
+          const h = Math.round(vv.height), top = Math.max(0, Math.round(vv.offsetTop));
+          wrap.style.top = teclado ? `${top}px` : ''; wrap.style.bottom = teclado ? 'auto' : ''; wrap.style.height = teclado ? `${h}px` : '';
+          a.panel.style.height = teclado ? `${Math.max(240, h - 6)}px` : ''; a.panel.style.maxHeight = a.panel.style.height;
           rola();
         };
-        vv.addEventListener('resize', ajusta);
+        vv.addEventListener('resize', ajusta); vv.addEventListener('scroll', ajusta);
+        [0, 120, 350, 700].forEach((ms) => setTimeout(ajusta, ms));
+        // ao fechar o teclado no iPhone, a página às vezes fica rolada: volta para o lugar
+        inp.addEventListener('blur', () => setTimeout(() => { if (ehIos() && !document.activeElement?.matches?.('input, textarea')) { try { window.scrollTo(0, 0); } catch { /* ok */ } ajusta(); } }, 60));
       }
       // começo: pergunta curta, exemplos para tocar, e a caixa já focada (o teclado abre junto com a tela)
       bolha('lembra', 'O que eu anoto pra você? Escreva do seu jeito.');

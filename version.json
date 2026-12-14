@@ -1,13 +1,11 @@
 {
-  "version": "4.1.0",
-  "build": "x7jjbxjp",
+  "version": "4.1.1",
+  "build": "crm747un",
   "date": "2026-12-14",
   "min": "2.58.5",
-  "title": "Anotar conversando",
+  "title": "Conversa de anotar abrindo certo no iPhone",
   "notes": [
-    "O botão do meio abre uma conversa: escreva do seu jeito, como “amanhã recebo meu salário”.",
-    "Eu pergunto o que falta (a hora, o valor, se repete todo mês), confirmo e já deixo o aviso marcado.",
-    "Errou? Escreva “muda pra 19h” ou “apaga”. O microfone continua lá como extra; no iPhone, use o 🎤 do teclado."
+    "No iPhone, tocar no + abria só um fundo transparente: a conversa ficava escondida atrás do teclado. Agora ela fica logo acima do teclado, como no WhatsApp."
   ],
-  "builtAt": "2026-12-14T18:40:17.096Z"
+  "builtAt": "2026-12-14T18:59:39.479Z"
 }
