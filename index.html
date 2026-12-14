@@ -9,7 +9,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Lembra · Sua agenda</title>
   <meta name="description" content="Lembra: a agenda que avisa na hora certa, cobra com carinho e comemora cada coisa feita. Grátis até 31/12/2026.">
-  <script>try{var t=localStorage.getItem('lembra.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+  <script>/* visual futurista (3.4.0): sempre escuro; o splash entra depois da primeira abertura */document.documentElement.dataset.theme='dark';document.documentElement.classList.add('fx');try{if(localStorage.getItem('lembra.abertura.vista')==='1'&&!/#\/(c|v|e|d|p)\//.test(location.hash)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('fx-splash')}catch(e){}</script>
   <meta name="theme-color" content="#FFF6EE" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)">
   <link rel="preload" href="media/fonts/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -134,11 +134,13 @@
   <link rel="stylesheet" href="css/chama.min.css">
   <link rel="stylesheet" href="css/clima.min.css">
   <link rel="stylesheet" href="css/visual-novo.min.css">
+  <link rel="stylesheet" href="css/futuro.min.css">
   <!--PRELOAD-->
-  <script>window.__PRE=["dist/a-L5JXE5VL.js","dist/c-RGCO3D3S.js","dist/c-DLGRWKQR.js","dist/c-YZLXN5QE.js","dist/c-LFIYOF45.js","dist/c-CNYQHY7H.js","dist/c-KDYI44HO.js","dist/c-MKIN5LCM.js","dist/c-ZIRSXF57.js","dist/c-3WZSCEXE.js","dist/c-VVQA4TRX.js","dist/c-SHGZ2EON.js","dist/c-6DDQYOTV.js","dist/c-7KHOYV6H.js","dist/c-VBGY2Q6H.js","dist/c-HQCB3KL3.js","dist/c-IKNQKAUH.js","dist/c-2RAO6WZV.js","dist/c-EXMD56EU.js","dist/c-RO3ZSHB6.js","dist/c-QIMEJO5R.js","dist/c-HSBTQPAD.js","dist/c-W2QEIQLC.js","dist/c-M6JYUS4C.js","dist/c-YL5J3OQI.js","dist/c-SMU4TZIA.js","dist/c-R7QTELZU.js","dist/c-HPJ3DAFZ.js","dist/c-3AUHI3YO.js","dist/c-5QZCSUVU.js","dist/c-OPPB4VTS.js","dist/c-F3UY5M45.js","dist/c-3BWVJUZT.js","dist/c-CX55DWX3.js","dist/c-OMUHH6TO.js","dist/c-NVYDV4DG.js","dist/c-FL7PAAFT.js","dist/c-CJM45Z2B.js","dist/c-Q2IW2M6U.js","dist/c-JA2ZE2UC.js","dist/c-WZCRGTIL.js","dist/c-F3MS76RA.js","dist/c-IRLEJNKH.js","dist/c-LTSYAOLI.js","dist/c-VUY5FBZG.js","dist/c-DBLJOUMQ.js","dist/c-VP24BVOR.js","dist/c-TXILKTXT.js","dist/c-S3MZUZYQ.js","dist/c-52CQKDNS.js","dist/c-JWFBRGTI.js","dist/c-BIQOK37O.js","dist/c-3CZ6OAOB.js","dist/c-LM6RNJYG.js","dist/c-RK6CKKMO.js","dist/c-XTCGS3G7.js","dist/c-S472XR5K.js","dist/c-EAUKTWCD.js","dist/c-AMDAIXMQ.js","dist/c-VLAVBA4T.js","dist/c-AWEMHIX6.js","dist/c-EIC26L7A.js","dist/c-2KZQOJQE.js","dist/c-OJFVII2Z.js","dist/c-VCQY4QTL.js","dist/c-ADUDZMO6.js","dist/c-QFBVMPRC.js","dist/c-U45M3B7S.js","dist/c-YI2JFAIU.js","dist/c-WLMDGOQS.js","dist/c-JF6JZYL6.js","dist/c-GGJFMSCV.js","dist/c-ZHDAZFLN.js","dist/c-NKTCFRBJ.js","dist/c-HIAM5N53.js","dist/c-JE7TMKJB.js","dist/c-ZCAX4V7D.js","dist/c-EPOLDDQX.js","dist/c-3577ALJD.js","dist/c-SXCG7SKF.js","dist/c-HXZOV4II.js","dist/c-NS3NJ2UC.js","dist/c-CPSZK7U6.js","dist/c-U5TVG7GT.js","dist/c-G26AVFPM.js","dist/c-C3VJFWZZ.js","dist/c-2YBKXT47.js","dist/c-6XIVK6RG.js","dist/c-ONCQSRTP.js","dist/c-UTFUNZKM.js","dist/c-MX32QXGA.js","dist/c-24YYJ5GY.js","dist/c-TR6NHZRT.js"];</script>
+  <script>window.__PRE=["dist/a-QBNX5PKO.js","dist/c-ETXEPJDW.js","dist/c-2KLJYANG.js","dist/c-FRXUJSYB.js","dist/c-TZJBTG4J.js","dist/c-4GU7YS7A.js","dist/c-5VGM53MR.js","dist/c-QPHQPXBO.js","dist/c-PBHQWL6K.js","dist/c-JVYLP3RP.js","dist/c-KXB2FP3D.js","dist/c-7YO4DFAF.js","dist/c-HAG4OUMP.js","dist/c-67VRQ7VD.js","dist/c-MISRMA54.js","dist/c-YEBC7QPI.js","dist/c-IFTWKZ2A.js","dist/c-6IUFPOFP.js","dist/c-HQIK4Y6H.js","dist/c-FJSQAPZM.js","dist/c-TJRFJT4Z.js","dist/c-HG2KJG7F.js","dist/c-AEG2CTM7.js","dist/c-3ZQ5F4N2.js","dist/c-I7HROPDW.js","dist/c-MNFII3W2.js","dist/c-KNAEW2D6.js","dist/c-J3XA3W4O.js","dist/c-RNODUER6.js","dist/c-XAPYCA6L.js","dist/c-FM7RUMZK.js","dist/c-VLKSZMQF.js","dist/c-CCJON4UU.js","dist/c-IAEEKV4K.js","dist/c-YOIDUC7H.js","dist/c-RBEJGECE.js","dist/c-3D7527E7.js","dist/c-DL2TKIMI.js","dist/c-OTHL4FPC.js","dist/c-TN7V67QD.js","dist/c-5YPYMEQX.js","dist/c-5ZV5MTGE.js","dist/c-SK5HK2ML.js","dist/c-B2SDS5OV.js","dist/c-ME7BD45G.js","dist/c-SO5Z2RXA.js","dist/c-QPQERX4C.js","dist/c-MVQJHLF2.js","dist/c-BDE3IRXB.js","dist/c-MDCSJNXO.js","dist/c-B5ALHFPQ.js","dist/c-T76THWMQ.js","dist/c-OWMO6CYA.js","dist/c-HDCUYRGM.js","dist/c-CHFRZ6XJ.js","dist/c-3GETJYXP.js","dist/c-MIWIGGKU.js","dist/c-K2N4ZBZJ.js","dist/c-IAUKTZL2.js","dist/c-UJTVR6ZK.js","dist/c-W2SMHPZL.js","dist/c-RK2S5LLQ.js","dist/c-72X34TAZ.js","dist/c-RGI3EF3D.js","dist/c-5J2XJWR4.js","dist/c-I5X2IGBY.js","dist/c-4SZNZMZA.js","dist/c-H3H763NF.js","dist/c-JHSOCTEW.js","dist/c-UX2EEPKO.js","dist/c-GBCFTUXS.js","dist/c-ZZXPMGR3.js","dist/c-PDKTBJ3R.js","dist/c-WZLHQ5WD.js","dist/c-N5GYBMML.js","dist/c-VEM3B5DT.js","dist/c-35TJUMLL.js","dist/c-QJAQ34HV.js","dist/c-DTGIV3YA.js","dist/c-NKC5TH23.js","dist/c-5VMNGL3N.js","dist/c-O7QT5FOK.js","dist/c-3GGQFQUM.js","dist/c-KTKGHEWL.js","dist/c-B2DD42ZM.js","dist/c-CMQTBJ7V.js","dist/c-CJNF2JRS.js","dist/c-Z4FXBBKM.js","dist/c-A3BGJYF3.js","dist/c-DAFFAVDH.js","dist/c-PLEFO564.js","dist/c-MF5H6F3J.js","dist/c-O34ALHFX.js","dist/c-7JS7533W.js"];</script>
   <!--/PRELOAD-->
 </head>
 <body>
+<div id="fx-splash" aria-hidden="true"><div class="sp-l"><i></i><b>L</b></div><span class="sp-n">Lembra</span><span class="sp-b"></span></div>
   <div id="app">
     <div class="splash"><img src="icons/icon-192.png" alt="" width="72" height="72"><p>Carregando…</p></div>
   </div>
@@ -197,7 +199,7 @@
         lastErr = t && t !== window && (t.src || t.href) ? 'não carregou ' + String(t.src || t.href).split('/').slice(-2).join('/') : (e.message || '') + ' ' + String(e.filename || '').split('/').pop();
       }, true);
       window.addEventListener('unhandledrejection', function (e) { lastErr = String(e.reason && (e.reason.message || e.reason)); });
-      var APP = /*APP*/'./dist/a-L5JXE5VL.js'/*APP*/;
+      var APP = /*APP*/'./dist/a-QBNX5PKO.js'/*APP*/;
       window.__appEntry = APP;
       // quem já usava o app antes de existir o número de versão vê as "Novidades" da 2.0.0 (quem acabou de instalar, não)
       try { window.__firstRun = !localStorage.getItem('pauta.ui') && !localStorage.getItem('lembra.ver'); } catch (e) { window.__firstRun = true; }

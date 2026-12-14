@@ -52,13 +52,18 @@ export async function marcaPresenca(id, veio) {
 }
 
 /* ---------- início do Trabalho: só os atendimentos de hoje ---------- */
+import { fxPrevisto, fxProximo } from '../futuro.js';
 export function inicioDeAtendimentos(date) {
   const hoje = todayKey(), lista = store.eventsOn(date, { person: ui.person }).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
   const linhas = lista.map((e) => { const st = estadoDe(e);
     return `<button class="pro-atend" data-action="open-event" data-id="${esc(e.id)}"><b class="pro-atend__h">${e.time ? esc(fmtTime(e.time)) : '—'}</b>
       <span class="pro-atend__t"><b>${esc(e.cliente?.nome || e.title || 'Atendimento')}</b><small>${esc(e.cliente?.nome && e.title ? e.title : '')}</small></span>
       ${st ? `<span class="pro-estado pro-estado--${esc(st)}">${esc(ROTULO[st] || st)}</span>` : e.status === 'feito' ? '<span class="pro-estado pro-estado--compareceu">Feito</span>' : ''}</button>`; }).join('');
-  return `${date === hoje ? cartaoPresenca() + cartaoVespera(hoje) : ''}
+  const feitos = lista.filter((e) => e.status === 'feito' || compareceu(e)).length, valor = lista.reduce((t, e) => t + valorDe(e, valorPadrao()), 0);
+  const porHora = Array.from({ length: 11 }, (_, i) => lista.filter((e) => e.time && Number(e.time.slice(0, 2)) === 8 + i).length);
+  const agoraHM = new Date().toTimeString().slice(0, 5), prox = date === hoje ? lista.find((e) => e.time && e.time >= agoraHM && e.status !== 'feito' && !compareceu(e)) : null;
+  const fx = `${fxPrevisto({ valor, feitos, total: lista.length, porHora })}${prox ? fxProximo({ rotulo: `PRÓXIMO · ${fmtTime(prox.time)}`, titulo: prox.cliente?.nome || prox.title || 'Atendimento', sub: prox.cliente?.nome && prox.title ? prox.title : '', alvo: new Date(`${prox.date}T${prox.time}:00`).getTime(), attrs: `data-action="open-event" data-id="${esc(prox.id)}"` }) : ''}`;
+  return `${fx}${date === hoje ? cartaoPresenca() + cartaoVespera(hoje) : ''}
     <section class="block pro-hoje"><div class="pro-hoje__top"><h2 class="block__title">${date === hoje ? 'Hoje' : esc(dayLabel(date))}</h2>
       <button class="btn btn--primary btn--sm" data-action="new-whatsapp" data-date="${esc(date)}">${icon('plus', 16)} Agendar</button></div>
       ${linhas || `<p class="pro-vazio">Nenhum atendimento ${date === hoje ? 'hoje' : 'neste dia'}.</p>`}

@@ -1,5 +1,7 @@
 import { mensagemAmigavel } from './erro-amigavel.js';
 import { ocasiao } from './ocasioes.js';
+import { iniciaFuturo } from './futuro.js';
+iniciaFuturo();
 function atualizaTemaDoDia() {
   document.documentElement.dataset.ocasiao = ocasiao().tema;
 }

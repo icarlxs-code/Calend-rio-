@@ -1,14 +1,14 @@
 {
-  "version": "3.3.0",
-  "build": "l5jxe5vl",
-  "date": "2026-12-13",
+  "version": "3.4.0",
+  "build": "qbnx5pko",
+  "date": "2026-12-14",
   "min": "2.58.5",
-  "title": "Novo visual do Pessoal",
+  "title": "O Lembra ficou futurista",
   "notes": [
-    "O Pessoal ganhou um visual novo: cartões de vidro, laranja em gradiente, abas flutuantes e entrada suave.",
-    "No Início, o campo de anotar tem borda animada, o próximo compromisso mostra um anel com o tempo e o Hoje mostra “X de Y feitos”.",
-    "Ao anotar, a data, a hora, o aviso e o tipo aparecem como etiquetas. Na Agenda, uma semana no topo mostra o dia escolhido.",
-    "Nenhuma função saiu. Quem prefere menos movimento no celular vê tudo parado."
+    "Visual novo em todo o app: fundo escuro com aurora laranja e violeta, vidro, anéis e animações suaves, no Pessoal e no Trabalho.",
+    "O app agora é sempre escuro, também com o celular no tema claro.",
+    "Início com o anel do seu dia, o cartão Próximo com contagem em segundos e checks que estouram em brilho. No Trabalho, o previsto do dia em reais e as barras por hora.",
+    "Anotar tem um orbe para falar o que lembrar. Quem prefere menos movimento no celular vê tudo parado."
   ],
-  "builtAt": "2026-12-13T20:03:40.258Z"
+  "builtAt": "2026-12-14T07:44:28.479Z"
 }
