@@ -240,7 +240,7 @@ html.dv.v4 .sd41__anel { position: relative; width: 64px; height: 64px; flex: no
 html.dv.v4 .sd41__anel svg { width: 64px; height: 64px; transform: rotate(-90deg); }
 html.dv.v4 .sd41__f { fill: none; stroke: var(--v4-soft); stroke-width: 7; }
 html.dv.v4 .sd41__v { fill: none; stroke: var(--v4-green); stroke-width: 7; stroke-linecap: round; transition: stroke-dashoffset .5s cubic-bezier(.2,.8,.2,1); }
-html.dv.v4 .sd41__anel b { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--v4-round); font-weight: 900; font-size: 18px; color: var(--v4-text); }
+html.dv.v4 .sd41__anel b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; line-height: 1; font-family: var(--v4-round); font-weight: 900; font-size: 18px; color: var(--v4-text); }
 html.dv.v4 .sd41__anel b small { font-size: 12px; color: var(--v4-text2); font-weight: 700; }
 html.dv.v4 .sd41 .plist, html.dv.v4 .sd41 .protina { margin-top: 12px; }
 html.dv.v4 .sd41 .plist { border-top: 1px solid var(--v4-line); padding-top: 4px; }
