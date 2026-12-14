@@ -123,7 +123,7 @@ html.dv.v4 .inicio-bloco__lista { background: var(--v4-bg) !important; border: 1
 /* faixa de quem está experimentando: fina e discreta */
 html.dv.v4 .trialbar, html.dv.v4 .trialbar--free, html.dv.v4 .trialbar--lock, html.dv.v4 .trialbar.is-ending { background: var(--v4-tint) !important; border: 0 !important; border-radius: 14px !important; box-shadow: none !important; padding: 10px 12px; color: var(--v4-text) !important; }
 html.dv.v4 .trialbar small { color: var(--v4-text2) !important; }
-html.dv.v4 .trialbar__go { background: var(--v4-ink) !important; color: #fff !important; border-radius: 999px; padding: 6px 12px; font-weight: 700; box-shadow: 0 3px 0 var(--v4-ink-dd) !important; }
+html.dv.v4 .trialbar__go { background: var(--v4-ink) !important; color: #fff !important; border-radius: 999px; padding: 6px 12px; font-weight: 700; flex: 0 0 auto; margin-left: auto; white-space: nowrap; box-shadow: 0 3px 0 var(--v4-ink-dd) !important; }
 
 /* Ajustes: perfil no estilo Instagram (foto, nome e números em linha), lista no estilo WhatsApp */
 html.dv.v4 .aj2 { background: var(--v4-bg) !important; border: 0 !important; border-radius: 0 !important; padding: 8px 0 16px !important; color: var(--v4-text); border-bottom: 1px solid var(--v4-line) !important; }
