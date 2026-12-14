@@ -21,7 +21,7 @@ export function fxProximo({ rotulo, titulo, sub = '', alvo = 0, attrs = '', tag 
 /* Meta do dia: barra que enche e os 7 dias da sequência */
 export function fxDia({ feitos, total, rotulo = '', semana = [] }) {
   const pct = total ? Math.round((feitos / total) * 100) : 0;
-  const dias = semana.map((d) => `<div class="fx-sq__d"><span style="color:${d.hoje ? '#C2410C' : '#6E6A66'}">${esc(d.letra)}</span><i class="${d.feito ? 'is-on' : ''}${d.hoje ? ' is-hoje' : ''}" role="img" aria-label="${esc(d.aria || '')}">${d.feito ? CHAMA('#fff', '#fff', 18) : ''}</i></div>`).join('');
+  const dias = semana.map((d) => `<div class="fx-sq__d"><span style="color:${d.hoje ? 'var(--dv-ot)' : 'var(--dv-text2)'}">${esc(d.letra)}</span><i class="${d.feito ? 'is-on' : ''}${d.hoje ? ' is-hoje' : ''}" role="img" aria-label="${esc(d.aria || '')}">${d.feito ? CHAMA('#fff', '#fff', 18) : ''}</i></div>`).join('');
   return `<section class="fx-dia" aria-label="Meta do dia" data-dv-meta="${feitos}/${total}"><div class="fx-dia__t"><h2>Meta do dia</h2><b>${feitos} de ${total} feitos${rotulo ? ' · ' + esc(rotulo) : ''}</b></div>
     <div class="fx-barra" role="progressbar" aria-label="Meta do dia" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"><u></u></i></div>${dias ? `<div class="fx-sq">${dias}</div>` : ''}</section>`;
 }
@@ -59,7 +59,7 @@ export function fxCaixa({ hoje, semana, mes, dias, rotulos, dica }) {
   const c = (t, v) => `<div><small>${t}</small><b data-fx-num="${Math.round(v)}" data-fmt="brl">${brl0(v)}</b></div>`;
   return `<section class="fx-caixa" aria-label="Caixa"><div class="fx-caixa__c">${c('Hoje', hoje)}${c('Semana', semana)}${c('Mês', mes)}</div>
     ${fxSemana({ titulo: 'Caixa da semana', variacao: brl0(semana), valores: dias, rotulos, fmt: (v) => (v >= 1000 ? (v / 1000).toFixed(1).replace('.', ',') + 'k' : String(Math.round(v))) })}
-    ${dica ? `<p class="fx-dica">${svg('M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z', 26, 2.6, '#C2410C')}<span>${esc(dica)}</span></p>` : ''}</section>`;
+    ${dica ? `<p class="fx-dica">${svg('M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z', 26, 2.6, 'currentColor')}<span>${esc(dica)}</span></p>` : ''}</section>`;
 }
 
 /* ---------- vida do app ---------- */
@@ -113,7 +113,6 @@ function entrada(dir) {
 function varre() { document.querySelectorAll('[data-fx-num]').forEach(conta); tabbar(); topo(); relogio(); }
 export function iniciaFuturo() {
   if (pronto) return; pronto = true;
-  try { document.documentElement.dataset.theme = 'light'; } catch (e) { /* ignora */ }
   document.documentElement.classList.add('dv');
   const go = () => { topo(); const app = document.getElementById('app') || document.body; let q = 0; new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; varre(); }); }).observe(app, { childList: true, subtree: true }); varre(); setInterval(relogio, 1000); };
   if (document.body) go(); else addEventListener('DOMContentLoaded', go);

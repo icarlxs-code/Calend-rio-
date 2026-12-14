@@ -1,12 +1,11 @@
 {
-  "version": "3.6.0",
+  "version": "3.7.0",
   "date": "2026-12-14",
   "min": "2.58.5",
-  "title": "O Lembra ficou divertido",
+  "title": "Modo escuro divertido e telas mais limpas",
   "notes": [
-    "Visual novo, claro e divertido, em todo o app (Pessoal e Trabalho): cores fortes, cartões com borda e botões que afundam ao tocar.",
-    "Início com a meta do dia, a sequência de 7 dias, o Próximo com contagem e checks com confete. No Trabalho, quanto você recebe hoje e as horas do dia.",
-    "Agenda em trilha com o mascote marcando o agora, Clientes com o botão Chamar e o Caixa da semana.",
-    "Anotar com o mascote ouvindo e um microfone grande. Quem prefere menos movimento vê tudo parado."
+    "Modo escuro no mesmo estilo divertido: cores sólidas, botões que afundam e nada de vidro. Segue o tema do celular; em Ajustes > Aparência você escolhe Claro, Escuro ou Automático.",
+    "Ajustes, planos e telas secundárias sem vidro nem degradê; cartões de Organizar com letras mais legíveis.",
+    "No primeiro dia o Lembra não faz perguntas extras: o foco é criar o seu primeiro lembrete."
   ]
 }

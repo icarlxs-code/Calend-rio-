@@ -36,6 +36,9 @@ const ocupado = () => document.querySelector('.sheet-wrap.is-open, .ficha, .payw
 /** chamado ao entrar e ao voltar para o app: abre UMA pergunta, se estiver na hora */
 export function insiste() {
   if (store.mode === 'cloud' && !store.user) return false;
+  // primeiro uso: nada de perguntar no primeiro dia (o foco é o primeiro lembrete); quem já foi perguntado antes segue como era
+  const e0 = le();
+  if (!e0.ultima) { if (!e0.visto) grava({ ...e0, visto: Date.now() }); if (Date.now() - (e0.visto || Date.now()) < 24 * 3600e3) return false; }
   const q = proxima(); if (!q) return false;
   if (ocupado()) { setTimeout(insiste, 5000); return false; }
   const est = le(); grava({ ...est, ultima: Date.now() });
