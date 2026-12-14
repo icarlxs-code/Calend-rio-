@@ -11,7 +11,7 @@ export const THEMES = [
 export const themePref = () => { try { return localStorage.getItem(LS) || 'auto'; } catch { return 'auto'; } };
 export function applyThemePref() {
   /* visual futurista (3.4.0): o app é sempre escuro; a escolha antiga fica guardada, mas não muda a tela */
-  document.documentElement.dataset.theme = 'dark';
+  document.documentElement.dataset.theme = 'light';
 }
 export function setThemePref(v) {
   try { if (v === 'light' || v === 'dark') localStorage.setItem(LS, v); else localStorage.removeItem(LS); } catch { /* ok */ }

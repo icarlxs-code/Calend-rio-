@@ -32,7 +32,7 @@ import {
 import { modoSwitch, openSheet, sheetHead, toast, confirmDialog, avatar, meRing } from '../components.js';
 import { isMarketing } from '../constants.js';
 import { icon } from '../icons.js';
-import { fxProximo, fxDia, fxSemana, vibrar, vozHtml, ligaVoz } from '../futuro.js';
+import { fxProximo, fxDia, fxSemana, fxLinha, vibrar, vozHtml, ligaVoz } from '../futuro.js';
 import { store } from '../store.js';
 import { ui, saveUi } from '../ui.js';
 import * as push from '../avisos.js';
@@ -103,18 +103,10 @@ const diaCurto = (k) => fmtDayShort(k).toLowerCase();
 const grupo = (t, lado, html) => `<section class="block pgrupo"><h2 class="pgrupo__t">${t}<small>${esc(lado)}</small></h2>${html}</section>`;
 const anelPct = (hhmm) => { if (!hhmm) return 0; const d = new Date(), [h, m] = hhmm.split(':').map(Number), r = h * 60 + m - (d.getHours() * 60 + d.getMinutes()); return r <= 0 ? 0 : Math.max(6, Math.min(100, Math.round((1 - r / 240) * 100))); };
 /* Agenda: linha do tempo com pontos, cartões e a linha do "agora" */
-const linhaDoTempo = (L, hoje) => {
-  const ord = [...L].sort((a, b) => (a.item.time || '').localeCompare(b.item.time || '')), d = new Date(), agoraM = d.getHours() * 60 + d.getMinutes();
-  const min = (x) => { const [h, m] = String(x || '').split(':').map(Number); return Number.isFinite(h) ? h * 60 + (m || 0) : -1; };
-  let marcou = !hoje, html = '';
-  ord.forEach((o) => {
-    if (!marcou && min(o.item.time) > agoraM) { marcou = true; html += `<div class="fx-agora" aria-label="Agora"><span>${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</span><i></i><u></u></div>`; }
-    const c = (CATS[o.item.cat] || CATS.lembrete).color;
-    html += `<button class="fx-ev${o.done ? ' fx-ev--d' : ''}" data-action="p-open" data-id="${esc(o.item.id)}" data-date="${esc(o.date)}"><span class="fx-ev__h">${o.item.time ? esc(fmtTime(o.item.time)) : '—'}</span><i class="fx-ev__p" style="background:${c};box-shadow:0 0 12px ${c}"></i><span class="fx-ev__c"><b>${esc(o.item.title || 'Lembrete')}</b>${o.item.note ? `<small>${esc(o.item.note)}</small>` : ''}</span></button>`;
-  });
-  if (!marcou) html += `<div class="fx-agora" aria-label="Agora"><span>${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</span><i></i><u></u></div>`;
-  return `<div class="fx-tl">${html}</div>`;
-};
+const linhaDoTempo = (L, hoje) => fxLinha(L.map((o) => ({ time: o.item.time || '', titulo: o.item.title || 'Lembrete', sub: o.item.note || '', cor: (CATS[o.item.cat] || CATS.lembrete).color, feito: o.done, attrs: `data-action="p-open" data-id="${esc(o.item.id)}" data-date="${esc(o.date)}"` })), hoje);
+/* Meta do dia: os 7 dias da sequência (cada dia com ao menos um lembrete feito) */
+const semanaFogo = () => { const t = todayKey(), dias = Array.from({ length: 7 }, (_, i) => addDays(t, i - 6)), occ = occurrences(dias[0], t);
+  return dias.map((k) => ({ letra: ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'][new Date(k + 'T12:00:00').getDay()], feito: occ.some((o) => o.date === k && o.done), hoje: k === t, aria: `${dayLabel(k)}: ${occ.some((o) => o.date === k && o.done) ? 'feito' : 'sem lembretes feitos'}` })); };
 /* Ritmo: lembretes feitos nos últimos 7 dias (barras que sobem) */
 const ritmoDaSemana = () => {
   const t = todayKey(), dias = Array.from({ length: 7 }, (_, i) => addDays(t, i - 6)), occ = occurrences(dias[0], t);
@@ -195,7 +187,7 @@ function renderHome() {
   <div class="page ppage ppage--inicio">
     ${personal.error === 'rules' ? `<div class="palert">${tile('alert', ['#FF8A7A', '#E5341F'], 36)}<div><strong>O Pessoal ainda não está liberado na nuvem</strong><small>Não foi possível sincronizar suas anotações. Tente abrir o app novamente.</small></div></div>` : personal.error === 'net' ? `<div class="palert">${tile('alert', ['#FFB547', '#FF7A1A'], 36)}<div><strong>Sem conexão com a nuvem</strong><small>Confira a internet. O que você anotar aparece quando a conexão voltar.</small></div></div>` : ''}
     ${faixaConvites()}
-    ${fxDia({ feitos: today.filter((o) => o.done).length, total: today.length })}
+    ${fxDia({ feitos: today.filter((o) => o.done).length, total: today.length, semana: semanaFogo() })}
     <section class="hero-add" aria-labelledby="hero-add-t">
       <h1 id="hero-add-t">O que eu te lembro?</h1>
       <form class="pquick pquick--hero" data-form="pquick" onsubmit="return false">

@@ -1,1 +1,0 @@
-import{a,b,c,d}from"./c-OOW2LAHC.js";import"./c-IGXUUJFE.js";import"./c-AEUHF34H.js";import"./c-VN2BALD3.js";import"./c-46AXCQ6E.js";export{c as capaFilme,a as carregaFilmes,b as corDoCartaz,d as ligaFilmes};

@@ -1,14 +1,14 @@
 {
-  "version": "3.5.0",
-  "build": "d3a5ezil",
+  "version": "3.6.0",
+  "build": "ljrq6voo",
   "date": "2026-12-14",
   "min": "2.58.5",
-  "title": "Trabalho no visual futurista",
+  "title": "O Lembra ficou divertido",
   "notes": [
-    "Agenda do Trabalho com a semana rolável e a linha do tempo do dia, com a linha do agora.",
-    "Clientes em cartões de vidro com o próximo atendimento e o botão Chamar.",
-    "Caixa no Início do Trabalho: hoje, semana e mês em reais e as barras da semana.",
-    "Novo atendimento com o orbe de voz para falar o que marcar."
+    "Visual novo, claro e divertido, em todo o app (Pessoal e Trabalho): cores fortes, cartões com borda e botões que afundam ao tocar.",
+    "Início com a meta do dia, a sequência de 7 dias, o Próximo com contagem e checks com confete. No Trabalho, quanto você recebe hoje e as horas do dia.",
+    "Agenda em trilha com o mascote marcando o agora, Clientes com o botão Chamar e o Caixa da semana.",
+    "Anotar com o mascote ouvindo e um microfone grande. Quem prefere menos movimento vê tudo parado."
   ],
-  "builtAt": "2026-12-14T11:13:52.495Z"
+  "builtAt": "2026-12-14T11:31:28.739Z"
 }
