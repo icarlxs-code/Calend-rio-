@@ -1,10 +1,11 @@
 {
-  "version": "3.9.0",
+  "version": "3.10.0",
   "date": "2026-12-14",
   "min": "2.58.5",
-  "title": "Troca de aba sem refazer a tela",
+  "title": "Experimentar sem conta e primeiros dias sem interrupções",
   "notes": [
-    "Cada aba agora fica montada: ao voltar para ela, a tela é só recolocada, sem refazer tudo nem piscar imagens.",
-    "A versão do app aparece no fim dos Ajustes (Pessoal e Trabalho), para você conferir se está na mais nova."
+    "Quem chega pode experimentar o Lembra sem criar conta. Ao criar a conta, o que foi anotado vai junto.",
+    "Nos 3 primeiros dias, o app não abre perguntas extras (foto, perfil, time, novidades). Depois, no máximo uma por abertura.",
+    "Voltar para uma aba já aberta é instantâneo, e celulares mais simples ficam sem desfoque e sem enfeites que se mexem sem parar."
   ]
 }

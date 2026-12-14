@@ -1,6 +1,7 @@
 /* Retrospectiva 2026: telas montadas só neste aparelho. Nada aqui vai para o servidor, para o painel ou para a conta.
    Compartilhar é um passo separado, depois da prévia fiel (a mesma arte que sai no arquivo). */
 import { store } from './store.js';
+import { contaNova } from './pedidos.js';
 import { le, totaisDoAno, maiorOfensiva, horarioFavorito, perfilDoAno, usaDono } from './retro.js';
 import { sininho, alive, veste, act, retrato } from './sininho.js';
 import { roupa } from './roupas.js';
@@ -13,7 +14,7 @@ const INI = Date.UTC(2026, 11, 1, 3), FIM = Date.UTC(2027, 0, 16, 3);
 const naEpoca = (now = Date.now()) => (now >= INI && now < FIM) || (['localhost', '127.0.0.1'].includes(location.hostname) && (() => { try { return localStorage.getItem('lembra.retroTeste') === '1'; } catch { return false; } })());
 const hoje = () => new Date().toISOString().slice(0, 10);
 const naoHoje = () => { try { return localStorage.getItem('lembra.retroNao') === hoje(); } catch { return false; } };
-const pode = () => idade() === null || idade() >= 13;
+const pode = () => !store.visita && !contaNova() && (idade() === null || idade() >= 13); // conta de poucos dias ainda não tem um ano para contar
 export const cartaoRetro = ({ perfil = false } = {}) => (naEpoca() && pode() && (perfil || !naoHoje()) ? `<section class="rtc"><span class="rtc__s">${sininho('feliz', { size: 92 })}</span><div><h3>Sua retrospectiva de 2026 chegou</h3><div class="rtc__b"><button class="btn btn--primary" data-action="retro">Ver meu 2026</button>${perfil ? '' : '<button class="btn btn--ghost" data-action="retro-nao">Não quero ver</button>'}</div></div></section>` : '');
 export const naoQuero = () => { try { localStorage.setItem('lembra.retroNao', hoje()); } catch { /* ok */ } window.__calRender && window.__calRender(); };
 

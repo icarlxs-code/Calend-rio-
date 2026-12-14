@@ -11,6 +11,7 @@ import { roupa } from './roupas.js';
 import { ageOf } from './persona.js';
 import { CONFIG } from '../config.js';
 import { mostraEnquete, OPCOES, ehTeste } from './metricas.js';
+import { contaNova } from './pedidos.js';
 
 const LS = (k) => `lembra.${k}.${store.user?.uid || 'x'}`;
 const le = (k) => { try { return JSON.parse(localStorage.getItem(LS(k)) || 'null'); } catch { return null; } };
@@ -68,6 +69,7 @@ export const cartaoCheckup = () => (faltaCheckup() ? `<button class="cbar" data-
 export function contaAbertura() { poe('ab', (le('ab') || 0) + 1); }
 const enq = () => store.profile?.intent2027 || {};
 export function cartaoEnquete() {
+  if (contaNova()) return ''; // 3.10: nada de enquete nos 3 primeiros dias
   if (!nuvem() || store.profile?.teste || ehTeste({ email: store.user.email }) || !mostraEnquete({ teste: false, i: enq(), aberturas: le('ab') || 0, criada: Date.parse(store.user.metadata?.creationTime || '') || 0 }) || semNada()) return '';
   if (!enq().shownAt || Date.now() - (le('enqv') || 0) > 6e4) { poe('enqv', Date.now()); setTimeout(() => saveProfileQuiet({ intent2027: { ...enq(), shownAt: enq().shownAt || Date.now(), shownCount: (enq().shownCount || 0) + 1 } }).catch(() => {}), 1500); }
   return `<section class="enq"><button class="enq__x" data-action="enq" data-v="" aria-label="Agora não">${icon('x', 18)}</button><h3>Em 2027, o que você escolheria?</h3><div class="enq__b">${OPCOES.map(([k, l]) => `<button data-action="enq" data-v="${k}">${l}</button>`).join('')}</div><p>Em 2027 o Lembra continua tendo uma versão grátis. Os detalhes dos planos saem em dezembro.</p></section>`;

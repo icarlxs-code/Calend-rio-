@@ -20,7 +20,7 @@ export function perfilHero({ pessoal = false, n = 0, nTxt = '' } = {}) {
     <div class="aj2__top">
       <button class="aj2__av" data-action="profile" aria-label="Perfil e conquistas">${foto}</button>
       <div class="aj2__id"><b>${esc(nome)}</b><small>${esc(sub)}</small></div>
-      ${store.solo ? `<button class="aj2__ed" data-action="edit-profile">${icon('edit', 15)} Editar</button>` : ''}
+      ${store.solo && !store.visita ? `<button class="aj2__ed" data-action="edit-profile">${icon('edit', 15)} Editar</button>` : ''}
     </div>
     <div class="aj2__stats">
       ${L ? `<button class="aj2__st" data-action="profile"><span>Nível</span><b>${L.level}</b><i class="l-xp"><i style="width:${Math.round(L.pct * 100)}%"></i></i></button>` : ''}

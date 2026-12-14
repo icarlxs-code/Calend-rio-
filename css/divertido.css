@@ -278,3 +278,11 @@ html.dv .tabbar__btn, html.dv .tabbar .tabbar__btn.is-on { width: calc(100% - 4p
 html.dv .tabbar__btn > span:not(.sr):not(.badge):not([class*="dot"]), html.dv .tabbar__btn.is-on > span:not(.sr):not(.badge):not([class*="dot"]) { font-size: 10.5px; }
 html.dv .aj2 .aj2__st { padding: var(--sp2) 12px; }
 html.dv .aj2 .aj2__st span { font-size: 12px; letter-spacing: -.01em; }
+
+/* 3.10 · experimentar sem conta */
+.login__visita { margin-top: 10px; }
+.visitabar { margin: 0 0 14px; }
+
+/* 3.10 · modo leve (celular mais simples): o desfoque e os enfeites que se mexem sem parar pesam em toda troca de tela */
+html.leve *, html.leve *::before, html.leve *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; animation-iteration-count: 1 !important; }
+html.leve .spinner, html.leve .spin3d > *, html.leve .fx__load i, html.leve .ptr.is-girando svg, html.leve .intro.is-wait::after, html.leve .skel, html.leve [class*="skeleton"] { animation-iteration-count: infinite !important; }
