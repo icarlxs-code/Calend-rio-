@@ -169,3 +169,20 @@ html.dv.v4 .v4at__o { transition: transform .1s ease; }
 html.dv.v4 body *:not(svg):not(svg *):not(.intro *):not([class*="wordmark"]):not([class*="marca"]) { font-family: var(--v4-sans) !important; }
 html.dv.v4 body :is(.phdr h1, .hdr h1, .hero-add h1, .pgrupo__t, .block__title, .fx-dia__t h2, .sheet__head h2, .l-tile__big, .aj2__st b, .inicio-bloco h2, .fx-dia__t h2) { font-family: var(--v4-round) !important; }
 html.dv.v4 .pgrupo__t small { font-family: var(--v4-sans) !important; }
+
+/* próximo compromisso: linha com ícone redondo e contagem em pílula */
+html.dv.v4 .fx-prox { border: 1px solid var(--v4-line) !important; border-radius: 16px !important; box-shadow: none !important; padding: 12px 14px; gap: 12px; }
+html.dv.v4 .fx-prox:active { transform: none !important; background: var(--v4-soft) !important; }
+html.dv.v4 .fx-prox__ic { width: 46px; height: 46px; border-radius: 50%; background: #1E88E5; box-shadow: none; }
+html.dv.v4 .fx-prox__ic svg { width: 24px; height: 24px; }
+html.dv.v4 .fx-prox__rot { font-size: 12px; font-weight: 600; letter-spacing: .02em; color: #1E88E5; text-transform: uppercase; }
+html.dv.v4 .fx-prox__tx b { font-size: 17px; line-height: 22px; font-weight: 600; }
+html.dv.v4 .fx-prox__tx em { font-weight: 400; }
+html.dv.v4 .fx-prox__cd { border-radius: 999px; background: var(--v4-soft); color: var(--v4-text); font-size: 14px; font-weight: 600; }
+
+/* frase de "nada por aqui": discreta */
+html.dv.v4 .pcalma, html.dv.v4 .pcalma span { font-weight: 400 !important; font-size: 15px !important; color: var(--v4-text2) !important; padding: 0 !important; text-align: left; justify-content: flex-start; }
+
+/* faixa de quem está experimentando: título em cima, botão à direita */
+html.dv.v4 .trialbar { display: flex; align-items: center; gap: 12px; }
+html.dv.v4 .trialbar b, html.dv.v4 .trialbar strong { display: block; margin-bottom: 2px; }
