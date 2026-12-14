@@ -1,6 +1,6 @@
 {
   "version": "3.10.0",
-  "build": "pnybqfok",
+  "build": "uxazmk4w",
   "date": "2026-12-14",
   "min": "2.58.5",
   "title": "Experimentar sem conta e primeiros dias sem interrupções",
@@ -9,5 +9,5 @@
     "Nos 3 primeiros dias, o app não abre perguntas extras (foto, perfil, time, novidades). Depois, no máximo uma por abertura.",
     "Voltar para uma aba já aberta é instantâneo, e celulares mais simples ficam sem desfoque e sem enfeites que se mexem sem parar."
   ],
-  "builtAt": "2026-12-14T15:14:47.764Z"
+  "builtAt": "2026-12-14T15:18:41.051Z"
 }
