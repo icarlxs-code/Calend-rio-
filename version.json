@@ -1,13 +1,12 @@
 {
-  "version": "3.8.0",
-  "build": "wp62dwos",
+  "version": "3.9.0",
+  "build": "3qebtcb7",
   "date": "2026-12-14",
   "min": "2.58.5",
-  "title": "Barra de abas simétrica e troca de aba instantânea",
+  "title": "Troca de aba sem refazer a tela",
   "notes": [
-    "A barra de baixo agora tem 5 colunas iguais, com o nome de cada aba sempre visível: nada pula de lugar ao trocar de aba.",
-    "Trocar de aba ficou instantâneo, com um deslize curto, sem sumir a tela nem repetir animações.",
-    "Margens, raios dos cartões e espaços padronizados; o mascote do canto não cobre mais a barra de abas."
+    "Cada aba agora fica montada: ao voltar para ela, a tela é só recolocada, sem refazer tudo nem piscar imagens.",
+    "A versão do app aparece no fim dos Ajustes (Pessoal e Trabalho), para você conferir se está na mais nova."
   ],
-  "builtAt": "2026-12-14T14:21:52.262Z"
+  "builtAt": "2026-12-14T14:57:03.639Z"
 }

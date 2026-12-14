@@ -44,6 +44,7 @@ import { cartao as cartaoClima, estado as estadoClima, resumoClima } from '../cl
 import { sininho, greetLine, interactive, say, alive, vivo, veste } from '../sininho.js';
 import { offensive, levelInfo } from '../game.js';
 import { perfilHero } from './aj2.js';
+import { verLabel } from '../version.js';
 import { esc, todayKey, addDays, dayLabel, fmtTime, fromKey, toKey, diffDays, greeting, fmtDayLong, monthKey, addMonths, fmtMonth, fmtDayShort, WD_SHORT, WD_LETTER, MONTHS } from '../utils.js';
 
 const firstName = () => store.member(store.me)?.name || '';
@@ -387,6 +388,7 @@ function renderPSettings() {
     ${section(`${icon('lock', 16)} Privacidade`, `<div class="pcard"><p>Tudo aqui fica guardado só na sua conta: ${totals.events} anotaç${totals.events === 1 ? 'ão' : 'ões'}, ${totals.lists} lista${totals.lists === 1 ? '' : 's'} e ${totals.bdays} aniversário${totals.bdays === 1 ? '' : 's'}. ${store.team.length > 1 ? 'Nem o parceiro nem os clientes conseguem ver.' : 'Ninguém mais consegue ver: nem clientes, nem quem divide a agenda de trabalho com você.'}</p></div>`)}
     <button class="btn btn--soft btn--block" data-action="lixeira">${icon('trash', 16)} Lixeira (24 horas)</button>
     <button class="btn btn--soft btn--block" data-action="logout">Sair da conta</button>
+    <p class="fhelp center" data-versao>Lembra ${esc(verLabel())}</p>
     <div style="height:28px"></div>
   </div>`;
 }

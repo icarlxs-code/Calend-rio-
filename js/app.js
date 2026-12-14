@@ -250,6 +250,21 @@ function render() {
     if (hdNew && hdNew.className === hdOld.className) { const st = hdOld.querySelector(':scope > .ststrip-wrap'); if (st) hdNew.append(st); hdOld.replaceWith(hdNew); view.__sig = assinatura; return; }
   }
   view.__sig = assinatura;
+  /* 3.9.0: cada aba fica montada. Ao sair, a tela é guardada (os mesmos nós, com imagens, rolagem interna e ligações);
+     ao voltar com o mesmo conteúdo, ela é só recolocada: nada de refazer o HTML, nada de imagens piscando. */
+  const chave = `${ui.space}|${personalMode ? ui.ptab || 'p-hoje' : ui.tab}`;
+  const guardadas = view.__abas || (view.__abas = new Map());
+  if (view.__chave && view.__chave !== chave && view.firstElementChild) guardadas.set(view.__chave, { sig: sigAntes, nos: [...view.childNodes] });
+  const volta = view.__chave !== chave && guardadas.get(chave);
+  view.__chave = chave;
+  if (volta && volta.sig === assinatura) {
+    guardadas.delete(chave);
+    view.replaceChildren(...volta.nos);
+    document.querySelectorAll('.tabbar__btn').forEach((b) => b.classList.toggle('is-on', b.dataset.tab === (personalMode ? (ui.ptab === 'p-notas' ? 'p-listas' : ui.ptab || 'p-hoje') : ui.tab)));
+    window.dispatchEvent(new CustomEvent('lembra:tela', { detail: { space: personalMode ? 'personal' : 'work', tab: personalMode ? ui.ptab || 'p-hoje' : ui.tab, date: ui.date } }));
+    return;
+  }
+  if (guardadas.size > 10) guardadas.clear();
   view.innerHTML = novoHtml;
   document.querySelectorAll('.tabbar__btn').forEach((b) => b.classList.toggle('is-on', b.dataset.tab === (personalMode ? (ui.ptab === 'p-notas' ? 'p-listas' : ui.ptab || 'p-hoje') : ui.tab)));
   window.scrollTo(0, scroll);
