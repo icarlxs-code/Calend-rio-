@@ -83,7 +83,8 @@ function relogio() {
 /* barra de baixo: o botão do meio vira o microfone */
 function tabbar() {
   const fab = document.querySelector('.tabbar__fab'); if (!fab || fab.dataset.dv) return;
-  fab.dataset.dv = '1'; fab.innerHTML = svg(ICO.mic, 30, 2.6); fab.setAttribute('aria-label', 'Falar e anotar');
+  // 4.1.0: escrever é o principal (a voz fica dentro da conversa): o botão do meio volta a ser o "+"
+  fab.dataset.dv = '1'; fab.innerHTML = svg('M12 5v14M5 12h14', 30, 2.8); fab.setAttribute('aria-label', 'Anotar');
 }
 /* topo: a chama da sequência e a meta do dia, ao lado da chave Pessoal/Trabalho */
 function topo() {

@@ -1,11 +1,11 @@
 {
-  "version": "4.0.2",
+  "version": "4.1.0",
   "date": "2026-12-14",
   "min": "2.58.5",
-  "title": "Abas na hora e microfone que entende",
+  "title": "Anotar conversando",
   "notes": [
-    "Trocar de aba não apaga mais a tela: a barra e o topo ficam parados e a aba nova aparece na hora.",
-    "O botão do meio já abre ouvindo. Diga do seu jeito, como “amanhã recebo meu salário”, e eu anoto no dia certo.",
-    "Se o microfone não funcionar no seu celular, eu abro o teclado para você usar o microfone dele."
+    "O botão do meio abre uma conversa: escreva do seu jeito, como “amanhã recebo meu salário”.",
+    "Eu pergunto o que falta (a hora, o valor, se repete todo mês), confirmo e já deixo o aviso marcado.",
+    "Errou? Escreva “muda pra 19h” ou “apaga”. O microfone continua lá como extra; no iPhone, use o 🎤 do teclado."
   ]
 }

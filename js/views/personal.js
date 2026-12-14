@@ -24,6 +24,7 @@ import { postStory } from '../stories.js';
 import { itemLook, roupaDe } from '../itemicons.js';
 import { roupa } from '../roupas.js';
 import { okFx } from '../okfx.js';
+import { openConversa } from '../conversa-ui.js';
 import {
   personal, CATS, REPEATS, LIST_PRESETS, occurrences, overdue, savePersonal, removePersonal, toggleDone, parseQuick,
   doneOn, birthdays, phraseOfDay, addMemo, guessCat, newList, addEntry, toggleEntry, removeEntry, clearDone, savePrefs, LIST_ICONS, listIcon,
@@ -437,7 +438,7 @@ export function bindPersonal(view) {
     if (ev) ev.preventDefault(); // nunca deixa o navegador "enviar" o formulário (isso recarregava o app)
     const q = f.q.value.trim();
     f.q.value = ''; f.q.blur();
-    import('./assistant.js').then((m) => m.openAssistant(q)); // o mesmo assistente do brilho lá de cima
+    openConversa(q); // 4.1.0: a caixa do Início anota conversando (pergunta vai para o assistente lá dentro)
     return false;
   };
   const mf = view.querySelector('[data-form="memo"]');
@@ -522,9 +523,9 @@ export const personalActions = {
     }
   },
   'p-new': (b) => {
-    if (b.classList.contains('tabbar__fab') && ui.ptab === 'p-listas') return openListForm();
-    if (b.classList.contains('tabbar__fab') && ui.ptab === 'p-notas') { const t = document.querySelector('[data-form="memo"] textarea'); if (t) { t.focus(); t.scrollIntoView({ block: 'center' }); } return; }
-    openPersonalEditor(null, { cat: b.dataset.cat, date: b.dataset.date || (ui.ptab === 'p-agenda' ? ui.pSel : null), voz: b.classList.contains('tabbar__fab') });
+    // 4.1.0: o botão do meio abre a conversa de anotar (escrever é o principal; a voz é um extra lá dentro)
+    if (b.classList.contains('tabbar__fab')) return openConversa();
+    openPersonalEditor(null, { cat: b.dataset.cat, date: b.dataset.date || (ui.ptab === 'p-agenda' ? ui.pSel : null) });
   },
   'p-list': (b) => openList(b.dataset.id),
   'p-sug': (b) => {
