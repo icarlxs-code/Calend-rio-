@@ -11,7 +11,7 @@ import { introModo } from '../intro-modo.js';
 import { ligado as noInicio, alguemLigado, ajustesHtml as ajustesInicio } from '../inicio-limpo.js';
 import { cartaoCiclo, openCiclo } from '../ciclo.js';
 import { themeCard } from './settings.js';
-import { cartaoRemedios, openRemedios } from '../remedios.js';
+import { cartaoRemedios, openRemedios, remedios as listaRemedios } from '../remedios.js';
 import { cartaoHabitos, openHabitos } from '../meus-habitos.js';
 import { disposicao, acessorios, fraseDaHora } from '../hora.js';
 import { fraseHabito } from '../habitos.js';
@@ -168,6 +168,8 @@ function balaoHoje(t, late, pending, today) {
   try { const h = meusRitmos(t).find((x) => x.situacao === 'atrasado' || x.situacao === 'chegando'); const f = h && fraseHabito(h, '', t); if (f) return so(`${esc(f.texto)} <button type="button" class="pcena__ir" data-action="ritmo" data-k="${esc(h.chave)}">Responder ›</button>`); } catch { /* ok */ }
   return so(esc(fraseDaHora()));
 }
+/* 4.0: atalhos em círculos, como os stories do Instagram (cor sólida, sem degradê) */
+const atalhos = () => `<nav class="v4at" aria-label="Atalhos">${[['remedios', 'lbRemedio', '#E8590C', 'Remédios'], ['financas', 'lbFinancas', '#17A35C', 'Contas'], ['habitos', 'lbHabito', '#EA7A12', 'Hábitos'], ['ptab', 'grid', '#1E88E5', 'Listas', 'p-listas'], ['ritmo', 'repeat', '#7A5AF8', 'Ritmos'], ...(window.__LEMBRA_NATIVO?.semCiclo ? [] : [['ciclo', 'lbCiclo', '#D6336C', 'Ciclo']])].map(([a, ic, c, t, tab]) => `<button class="v4at__b" data-action="${a}"${tab ? ` data-tab="${tab}"` : ''}><span class="v4at__o" style="--c:${c}"><span class="v4at__i">${icon(ic, 26)}</span></span><small>${t}</small></button>`).join('')}</nav>`;
 /* ---------- Hoje ---------- */
 function renderHome() {
   const t = todayKey();
@@ -188,19 +190,19 @@ function renderHome() {
   <div class="page ppage ppage--inicio">
     ${personal.error === 'rules' ? `<div class="palert">${tile('alert', ['#FF8A7A', '#E5341F'], 36)}<div><strong>O Pessoal ainda não está liberado na nuvem</strong><small>Não foi possível sincronizar suas anotações. Tente abrir o app novamente.</small></div></div>` : personal.error === 'net' ? `<div class="palert">${tile('alert', ['#FFB547', '#FF7A1A'], 36)}<div><strong>Sem conexão com a nuvem</strong><small>Confira a internet. O que você anotar aparece quando a conexão voltar.</small></div></div>` : ''}
     ${faixaConvites()}
-    ${fxDia({ feitos: today.filter((o) => o.done).length, total: today.length, semana: semanaFogo() })}
+    ${atalhos()}
     <section class="hero-add" aria-labelledby="hero-add-t">
       <h1 id="hero-add-t">O que eu te lembro?</h1>
       <form class="pquick pquick--hero" data-form="pquick" onsubmit="return false">
         <input name="q" placeholder="Ex.: dentista amanhã às 15h" aria-label="O que eu te lembro?" autocomplete="off" enterkeyhint="send" maxlength="400">
         <button class="pquick__go" aria-label="Anotar">${icon('plus', 22)}</button>
       </form>
-      ${proximo ? fxProximo({ rotulo: `${proximo.item.time && proximo.item.time >= agora ? 'PRÓXIMO' : 'PENDENTE HOJE'}${proximo.item.time ? ' · ' + fmtTime(proximo.item.time) : ''}`, titulo: proximo.item.title || 'Lembrete', sub: proximo.item.note || proximo.item.place || '', alvo: proximo.item.time && proximo.item.time >= agora ? new Date(`${t}T${proximo.item.time}:00`).getTime() : 0, attrs: `data-action="p-open" data-id="${esc(proximo.item.id)}" data-date="${t}"` }) : `<p class="hero-add__vazio">${!personal.ready ? 'Carregando sua agenda…' : today.length ? 'Tudo feito por hoje.' : 'Nenhum compromisso hoje.'}</p>`}
+      ${proximo ? fxProximo({ rotulo: `${proximo.item.time && proximo.item.time >= agora ? 'PRÓXIMO' : 'PENDENTE HOJE'}${proximo.item.time ? ' · ' + fmtTime(proximo.item.time) : ''}`, titulo: proximo.item.title || 'Lembrete', sub: proximo.item.note || proximo.item.place || '', alvo: proximo.item.time && proximo.item.time >= agora ? new Date(`${t}T${proximo.item.time}:00`).getTime() : 0, attrs: `data-action="p-open" data-id="${esc(proximo.item.id)}" data-date="${t}"` }) : !personal.ready ? '<p class="hero-add__vazio">Carregando sua agenda…</p>' : today.length ? '<p class="hero-add__vazio">Tudo feito por hoje.</p>' : ''}
     </section>
-    ${introModo('pessoal')}
+    ${today.length ? fxDia({ feitos: today.filter((o) => o.done).length, total: today.length, semana: semanaFogo() }) : ''}
     ${essencial}
     ${late.length ? section('<span style="color:var(--danger)">Ficou pra trás</span>', `<div class="plist">${late.slice(0, 3).map((it) => row(it, it.date, false, { showDate: true })).join('')}</div>`, `<button class="btn-text btn-text--sm" data-action="atrasados">${late.length > 3 ? `Ver os ${late.length}` : 'Resolver'} ›</button>`) : ''}
-    ${grupo('Hoje', diaCurto(t), `${progressoHoje(today)}${rotina(G.rotina)}${G.hoje.length ? `<div class="plist">${G.hoje.map((o) => row(o.item, o.date, o.done, o)).join('')}</div>` : G.rotina.length ? '' : calma('Nada por aqui. Escreva no campo acima ou toque num atalho.')}`)}
+    ${grupo('Hoje', diaCurto(t), `${rotina(G.rotina)}${G.hoje.length ? `<div class="plist">${G.hoje.map((o) => row(o.item, o.date, o.done, o)).join('')}</div>` : G.rotina.length ? '' : calma('Nada por aqui. Escreva no campo acima ou toque num atalho.')}`)}
     ${grupo('Amanhã', G.amanha.length ? diaCurto(addDays(t, 1)) : G.rotina.length ? 'só a rotina, dia livre' : 'dia livre', G.amanha.length ? lista(G.amanha, G.destaque) : '')}
     ${grupo('Esta semana', `até ${diaCurto(addDays(t, 7))}`, G.semana.length ? lista(G.semana, G.destaque) : calma('Nada marcado ainda.'))}
     ${G.depois.length ? grupo('Depois', `a partir de ${diaCurto(addDays(t, 8))}`, `${lista(G.depois)}${G.maisDepois ? `<button class="btn-text" data-action="ptab" data-tab="p-agenda">Ver na Agenda ›</button>` : ''}`) : ''}
@@ -800,7 +802,7 @@ function essencialDaCasa(G, t) {
     const L = [...atr, ...prox].slice(0, 4);
     if (L.length) contas = `<section class="inicio-bloco"><h2>Contas</h2><button class="inicio-bloco__lista" data-action="financas">${L.map((x) => `<span class="inicio-linha${x.date < t ? ' is-atraso' : ''}"><b>${esc(x.title || 'Conta')}</b><small>${x.date < t ? 'atrasada' : x.date === t ? 'hoje' : esc(diaCurto(x.date))}</small><i>${esc(brl(x.valor))}</i></span>`).join('')}</button></section>`;
   } catch (e) { console.warn('contas', e); }
-  try { rem = cartaoRemedios(); } catch (e) { console.warn('remedios', e); }
+  try { rem = listaRemedios().length ? cartaoRemedios() : ''; } catch (e) { console.warn('remedios', e); }
   try {
     const todos = [...G.hoje, ...G.amanha, ...G.semana].filter((o) => comQuem(o.item));
     if (todos.length) com = `<section class="inicio-bloco"><h2>Combinado com outras pessoas</h2><div class="inicio-bloco__lista">${todos.slice(0, 4).map((o) => `<button class="inicio-linha" data-action="p-open" data-id="${esc(o.item.id)}" data-date="${esc(o.date)}"><b>${esc(o.item.title || 'Compromisso')}</b><small>com ${esc(comQuem(o.item))} · ${o.date === t ? 'hoje' : esc(diaCurto(o.date))}</small></button>`).join('')}</div></section>`;

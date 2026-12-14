@@ -1,13 +1,13 @@
 {
-  "version": "3.10.0",
-  "build": "uxazmk4w",
+  "version": "4.0.0",
+  "build": "fftzewwx",
   "date": "2026-12-14",
   "min": "2.58.5",
-  "title": "Experimentar sem conta e primeiros dias sem interrupções",
+  "title": "Visual novo, limpo e rápido",
   "notes": [
-    "Quem chega pode experimentar o Lembra sem criar conta. Ao criar a conta, o que foi anotado vai junto.",
-    "Nos 3 primeiros dias, o app não abre perguntas extras (foto, perfil, time, novidades). Depois, no máximo uma por abertura.",
-    "Voltar para uma aba já aberta é instantâneo, e celulares mais simples ficam sem desfoque e sem enfeites que se mexem sem parar."
+    "Listas em linhas, como nas conversas do WhatsApp, e campo de anotar em forma de barra de mensagem.",
+    "Cabeçalho e perfil no estilo do Instagram, e botões laranja que afundam ao tocar, como no Duolingo.",
+    "Sem degradê, sem desfoque e sem animação de entrada a cada troca de aba: o app responde na hora."
   ],
-  "builtAt": "2026-12-14T15:18:41.051Z"
+  "builtAt": "2026-12-14T16:38:38.409Z"
 }

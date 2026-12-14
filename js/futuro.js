@@ -113,7 +113,7 @@ function entrada(dir) {
 function varre() { document.querySelectorAll('[data-fx-num]').forEach(conta); tabbar(); topo(); relogio(); }
 export function iniciaFuturo() {
   if (pronto) return; pronto = true;
-  document.documentElement.classList.add('dv');
+  document.documentElement.classList.add('dv', 'v4');
   const go = () => { topo(); const app = document.getElementById('app') || document.body; let q = 0; new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; varre(); }); }).observe(app, { childList: true, subtree: true }); varre(); setInterval(relogio, 1000); };
   if (document.body) go(); else addEventListener('DOMContentLoaded', go);
   document.addEventListener('scroll', (e) => { const t = e.target, y = t === document ? (scrollY || 0) : (t.scrollTop || 0), p = document.querySelector('.fx-ia'); if (!p) return; const off = y > 40; if ((p.dataset.rolou === '1') !== off) { p.dataset.rolou = off ? '1' : '0'; topo(); } }, true);

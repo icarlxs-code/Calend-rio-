@@ -54,7 +54,7 @@ export function renderToday() {
   const insights = dayInsights(date, ui.person);
   // contorno só para o que é problema de verdade (conflito, atraso); "sem responsável" fica no aviso, sem pintar todos os cartões
   const flagged = insights.filter((i) => i.level === 'warn' && i.icon !== 'flag' && i.icon !== 'user').flatMap((i) => i.ids || []);
-  const me = store.member(store.me);
+  const me = store.visita ? null : store.member(store.me);
   const hojeEvs = store.eventsOn(today, { person: ui.person });
   const ofe = (() => { try { return offensive().days; } catch { return 0; } })();
 
@@ -113,7 +113,7 @@ export function renderToday() {
   ${weekHtml}
   <div class="page">
     ${store.demo ? demoBanner() : ''}
-    ${introModo('work')}
+    
     ${inicioDeAtendimentos(date)}
   </div>`;
 

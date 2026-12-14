@@ -117,6 +117,15 @@ function switchSpace(space, from) {
     M.mundo(space, from, () => { ui.space = space; saveUi(); shell(); render(); window.scrollTo(0, 0); document.getElementById('view')?.querySelectorAll('.page').forEach((n) => { n.style.animation = 'none'; }); }, setBarColor, SPACE_BAR[space]);
     return;
   }
+  /* 4.0: troca na hora, sem a tela de transição (como trocar de conta no Instagram) */
+  if (document.documentElement.classList.contains('v4')) {
+    if (navigator.vibrate) navigator.vibrate(8);
+    ui.space = space; saveUi(); shell(); render(); window.scrollTo(0, 0);
+    const [l, d] = space === 'personal' ? SPACE_BAR.personal : SPACE_BAR.work; setBarColor(l, d);
+    const v = document.getElementById('view');
+    try { v && v.animate && v.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 140, easing: 'ease-out' }); } catch { /* sem animação */ }
+    return;
+  }
   const veil = document.createElement('div');
   veil.className = `spaceveil spaceveil--${space}`;
   // o círculo nasce do botão tocado
@@ -186,7 +195,7 @@ function poeFaixa(view, personalMode) {
   if (store.visita) {
     const inicio = personalMode ? (ui.ptab || 'p-hoje') === 'p-hoje' || ui.ptab === 'p-ajustes' : ui.tab === 'hoje' || ui.tab === 'ajustes';
     if (inicio) (view.querySelector('.page') || view).insertAdjacentHTML('afterbegin', `<button class="trialbar visitabar" data-action="visita-conta" data-allow-locked>
-      <span><b>Você está experimentando</b><small>Crie sua conta grátis para eu te avisar mesmo com o app fechado. O que você anotou vai junto.</small></span><span class="trialbar__go">Criar conta</span></button>`);
+      <span><b>Você está experimentando</b><small>Crie sua conta grátis e eu te aviso mesmo com o app fechado.</small></span><span class="trialbar__go">Criar conta</span></button>`);
     return;
   }
   // em Ajustes o plano já aparece em "Seu plano": sem a faixa repetida
