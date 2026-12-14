@@ -263,3 +263,6 @@ html.dv.v4 .visitabar .trialbar__go { background: var(--v4-ink); color: #fff; pa
 html:has(#sheets .sheet-wrap) .fx-ia { visibility: hidden; }
 /* editar: sem o mascote grande no topo */
 html.dv.v4 .psheet .abre { display: none; }
+/* cartazes: o primeiro não fica cortado na esquerda */
+.ping .pfilmes__row, .pfilmes__row { scroll-padding-inline: 16px; }
+.ping__card .pfilmes__row { scroll-padding-inline: 14px; }
