@@ -1,12 +1,12 @@
 {
-  "version": "3.4.0",
-  "date": "2026-12-13",
+  "version": "3.5.0",
+  "date": "2026-12-14",
   "min": "2.58.5",
-  "title": "O Lembra ficou futurista",
+  "title": "Trabalho no visual futurista",
   "notes": [
-    "Visual novo em todo o app: fundo escuro com aurora laranja e violeta, vidro, anéis e animações suaves, no Pessoal e no Trabalho.",
-    "O app agora é sempre escuro, também com o celular no tema claro.",
-    "Início com o anel do seu dia, o cartão Próximo com contagem em segundos e checks que estouram em brilho. No Trabalho, o previsto do dia em reais e as barras por hora.",
-    "Anotar tem um orbe para falar o que lembrar. Quem prefere menos movimento no celular vê tudo parado."
+    "Agenda do Trabalho com a semana rolável e a linha do tempo do dia, com a linha do agora.",
+    "Clientes em cartões de vidro com o próximo atendimento e o botão Chamar.",
+    "Caixa no Início do Trabalho: hoje, semana e mês em reais e as barras da semana.",
+    "Novo atendimento com o orbe de voz para falar o que marcar."
   ]
 }

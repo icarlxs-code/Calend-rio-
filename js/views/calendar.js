@@ -26,6 +26,7 @@ import { cartao as cartaoClima } from '../clima/cartao.js';
 import { inicioEnxuto } from '../profissional.js';
 import { introModo } from '../intro-modo.js';
 import { inicioDeAtendimentos } from './profissional.js';
+import { fxLinha } from '../futuro.js';
 
 /* ---------- elementos compartilhados ---------- */
 export function personSwitch() {
@@ -382,6 +383,7 @@ export function renderMonth() {
       ${companies.map((c) => `<button class="chip chip--co${ui.monthCompany === c.id ? ' is-on' : ''}" style="--cc:${c.color}" data-action="month-company" data-id="${c.id}">${logo(c, 18, 5)}${esc(c.name)}</button>`).join('')}
     </div>
 
+    <div class="fx-semana" role="tablist" aria-label="Semana">${Array.from({ length: 21 }, (_, i) => addDays(sel, i - 7)).map((k) => `<button class="fx-sd${k === sel ? ' is-sel' : ''}${k === today ? ' is-hoje' : ''}" data-action="month-select" data-k="${k}"><small>${['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'][new Date(k + 'T12:00:00').getDay()]}</small><b>${Number(k.slice(8))}</b></button>`).join('')}</div>
     <div class="month" data-swipe="month">
       <div class="month__wd">${WD_LETTER.map((l) => `<span>${l}</span>`).join('')}</div>
       <div class="month__grid">
@@ -404,7 +406,7 @@ export function renderMonth() {
         <h2 class="block__title">${esc(dayLabel(sel))}</h2>
         <button class="btn-text btn-text--sm" data-action="open-day" data-k="${sel}">Abrir dia ${icon('right', 14)}</button>
       </div>
-      ${selEvents.length ? selEvents.map((e) => eventCard(e)).join('')
+      ${selEvents.length ? fxLinha(selEvents.map((e) => ({ time: e.time || '', titulo: e.cliente?.nome || e.title || 'Compromisso', sub: e.cliente?.nome && e.title ? e.title : (e.companyId ? '' : ''), cor: TYPES[e.type]?.color || '#FF8A3D', feito: e.status === 'feito', attrs: `data-action="open-event" data-id="${esc(e.id)}"` })), sel === today)
         : vazio('agenda', 'Nada neste dia', 'Toque no + para agendar.', `<button class="btn btn--soft" data-action="new-event" data-date="${sel}">${icon('plus', 16)} Novo evento</button>`)}
     </section>
 

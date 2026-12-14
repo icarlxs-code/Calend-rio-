@@ -45,6 +45,29 @@ export function fxSemana({ titulo, variacao = '', valores, rotulos, fmt = (v) =>
     <div class="fx-sem__l">${rotulos.map((r) => `<span>${esc(r)}</span>`).join('')}</div></section>`;
 }
 
+
+/* Trabalho: linha do tempo do dia com a linha "agora" */
+export function fxLinha(itens, hoje) {
+  const ord = [...itens].sort((a, b) => (a.time || '99').localeCompare(b.time || '99')), d = new Date(), agoraM = d.getHours() * 60 + d.getMinutes();
+  const min = (x) => { const [h, m] = String(x || '').split(':').map(Number); return Number.isFinite(h) ? h * 60 + (m || 0) : -1; };
+  const marca = `<div class="fx-agora" aria-label="Agora"><span>${dois(d.getHours())}:${dois(d.getMinutes())}</span><i></i><u></u></div>`;
+  let ok = !hoje, html = '';
+  ord.forEach((o) => {
+    if (!ok && min(o.time) > agoraM) { ok = true; html += marca; }
+    html += `<button class="fx-ev${o.feito ? ' fx-ev--d' : ''}" ${o.attrs}><span class="fx-ev__h">${o.time ? esc(o.time.slice(0, 5)) : '—'}</span><i class="fx-ev__p" style="background:${o.cor};box-shadow:0 0 12px ${o.cor}"></i><span class="fx-ev__c"><b>${esc(o.titulo)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span></button>`;
+  });
+  if (!ok) html += marca;
+  return `<div class="fx-tl">${html}</div>`;
+}
+/* Trabalho: Caixa com contadores em R$ e barras da semana */
+export function fxCaixa({ hoje, semana, mes, dias, rotulos, dica }) {
+  const brl0 = (v) => 'R$ ' + Math.round(v).toLocaleString('pt-BR');
+  const c = (t, v) => `<div><small>${t}</small><b data-fx-num="${Math.round(v)}" data-fmt="brl">${brl0(v)}</b></div>`;
+  return `<section class="fx-caixa" aria-label="Caixa"><div class="fx-caixa__c">${c('HOJE', hoje)}${c('SEMANA', semana)}${c('MÊS', mes)}</div>
+    ${fxSemana({ titulo: 'Caixa da semana', variacao: brl0(semana), valores: dias, rotulos, fmt: (v) => (v >= 1000 ? (v / 1000).toFixed(1).replace('.', ',') + 'k' : String(Math.round(v))) })}
+    ${dica ? `<p class="fx-dica"><i></i>${esc(dica)}</p>` : ''}</section>`;
+}
+
 /* ---------- vida do app ---------- */
 let pronto = false;
 const fmt = { brl: (n) => 'R$ ' + Math.round(n).toLocaleString('pt-BR'), pct: (n) => Math.round(n) + '%', int: (n) => String(Math.round(n)) };

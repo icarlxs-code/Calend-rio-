@@ -4,6 +4,7 @@ import { avisaApagado, listaHtml } from '../lixeira.js';
 import { ajudante, ajudanteHtml } from '../ajudante.js';
 import { postStory } from '../stories.js';
 import { previewStory } from '../game.js';
+import { vozHtml, ligaVoz } from '../futuro.js';
 import { store } from '../store.js';
 import { CONFIG } from '../../config.js';
 import { ui } from '../ui.js';
@@ -240,6 +241,7 @@ function editorHtml(d, editing, rep) {
   })}
   <form class="form form--fm" data-editor onsubmit="return false">
     ${editing || (() => { try { return localStorage.getItem('lembra.ajd.ev') === '1'; } catch { return false; } })() ? '' : ajudanteHtml()}
+    ${editing ? '' : vozHtml()}
     <div class="fgroup">
       <label class="flabel" for="f-title">Título</label>
       <input id="f-title" class="input" name="title" value="${esc(d.title)}" placeholder="${esc(TYPES[d.type].placeholder)}" autocomplete="off" maxlength="120">
@@ -337,7 +339,7 @@ function mountEditor(api, d, original, rep) {
   const form = el.querySelector('[data-editor]');
   const $ = (s) => el.querySelector(s);
 
-  if (!original) ajudante(el, form);
+  if (!original) { ajudante(el, form); ligaVoz(el, form.title, () => form.title.dispatchEvent(new Event('input', { bubbles: true }))); }
   ligaFoto(el, d.foto, () => { delete d.foto; el.querySelector('[data-anexo]')?.remove(); toast('A foto sai quando você salvar'); });
   const levarDe = ligaLevar(el, form.title, d.levar || []);
   const refreshHint = () => {
