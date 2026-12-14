@@ -154,3 +154,18 @@ html.dv.v4 .dv-top, html.dv.v4 [aria-label="Sequência e meta do dia"] { backgro
 :root.v4[data-theme="dark"] .tabbar__btn.is-on :is(svg, .ic) { background: #3B2415; }
 
 @media (prefers-reduced-motion: reduce) { html.dv.v4 * { transition: none !important; } }
+
+/* atalhos em círculos (stories) */
+html.dv.v4 .v4at { display: flex; gap: 14px; overflow-x: auto; margin: 0 calc(-1 * var(--gutter, 16px)) 18px; padding: 2px var(--gutter, 16px) 4px; scrollbar-width: none; }
+html.dv.v4 .v4at::-webkit-scrollbar { display: none; }
+html.dv.v4 .v4at__b { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 68px; background: transparent; border: 0; padding: 0; color: var(--v4-text); }
+html.dv.v4 .v4at__o { width: 66px; height: 66px; border-radius: 50%; padding: 3px; box-sizing: border-box; border: 2.5px solid var(--c); display: grid; place-items: center; }
+html.dv.v4 .v4at__i { width: 100%; height: 100%; border-radius: 50%; background: var(--c); color: #fff; display: grid; place-items: center; }
+html.dv.v4 .v4at__b small { font-size: 12.5px; font-weight: 500; color: var(--v4-text); white-space: nowrap; }
+html.dv.v4 .v4at__b:active .v4at__o { transform: scale(.92); }
+html.dv.v4 .v4at__o { transition: transform .1s ease; }
+
+/* fonte do sistema em todo o texto (a fonte arredondada fica só nos títulos) */
+html.dv.v4 body *:not(svg):not(svg *):not(.intro *):not([class*="wordmark"]):not([class*="marca"]) { font-family: var(--v4-sans) !important; }
+html.dv.v4 body :is(.phdr h1, .hdr h1, .hero-add h1, .pgrupo__t, .block__title, .fx-dia__t h2, .sheet__head h2, .l-tile__big, .aj2__st b, .inicio-bloco h2, .fx-dia__t h2) { font-family: var(--v4-round) !important; }
+html.dv.v4 .pgrupo__t small { font-family: var(--v4-sans) !important; }
