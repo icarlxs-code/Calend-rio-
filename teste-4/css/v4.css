@@ -73,9 +73,10 @@ html.dv.v4 .pgrupo__t small { font-family: var(--v4-sans); font-size: 13px; font
 html.dv.v4 .pcalma { color: var(--v4-text2); font-size: 15px; margin: 4px 0 0; padding: 0; background: transparent; border: 0; }
 
 /* listas em linhas (WhatsApp): ícone redondo, título, detalhe embaixo, divisória fina */
-html.dv.v4 .plist { display: block; background: transparent; border: 0; gap: 0; }
+html.dv.v4 .plist, html.dv.v4 .list { display: block; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; gap: 0; overflow: visible; }
 html.dv.v4 .prow { display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 8px 4px !important; margin: 0 !important; background: transparent !important; border: 0 !important; border-radius: 12px !important; position: relative; }
-html.dv.v4 .prow + .prow::before { content: ""; position: absolute; left: 62px; right: 4px; top: 0; height: 1px; background: var(--v4-line); }
+html.dv.v4 .prow::before { display: none !important; }
+html.dv.v4 .prow + .prow::before { display: block !important; content: ""; position: absolute; left: 62px; right: 4px; top: 0; bottom: auto; width: auto; height: 1px; border-radius: 0; background: var(--v4-line); }
 html.dv.v4 .prow__body strong { font-size: 16.5px; font-weight: 600; color: var(--v4-text); }
 html.dv.v4 .prow__body small { font-size: 14px; color: var(--v4-text2); }
 html.dv.v4 .prow.is-done .prow__body strong { color: var(--v4-text2); text-decoration: line-through; text-decoration-thickness: 1px; }
@@ -88,7 +89,7 @@ html.dv.v4 .ptile { background: var(--g2, var(--v4-ink)) !important; background-
 html.dv.v4 .ptile::before, html.dv.v4 .ptile::after { display: none !important; }
 
 /* campo de anotar: barra redonda de mensagem (WhatsApp) com botão laranja */
-html.dv.v4 .hero-add { margin: 4px 0 20px; gap: 10px; }
+html.dv.v4 .hero-add { margin: 4px 0 14px; gap: 10px; }
 html.dv.v4 .hero-add h1 { font-size: 24px !important; color: var(--v4-text); margin: 6px 0 0; }
 html.dv.v4 .pquick--hero { background: var(--v4-soft) !important; border: 0 !important; border-radius: 28px !important; padding: 5px 5px 5px 18px !important; min-height: 56px; box-shadow: none !important; display: flex; align-items: center; gap: 8px; }
 html.dv.v4 .pquick--hero input { background: transparent !important; border: 0 !important; font-size: 16.5px !important; font-weight: 400 !important; color: var(--v4-text) !important; box-shadow: none !important; padding: 0 !important; height: 46px; flex: 1; min-width: 0; outline: 0; }
@@ -113,7 +114,7 @@ html.dv.v4 .pfin, html.dv.v4 .pfin--on { background: var(--v4-bg) !important; bo
 html.dv.v4 .pfin :is(small, b, span), html.dv.v4 .pfin__b > span { color: var(--v4-text) !important; }
 html.dv.v4 .pfin__b small, html.dv.v4 .pfin__b > span { color: var(--v4-text2) !important; font-weight: 400; }
 html.dv.v4 .pfin__b b { font-weight: 700; }
-html.dv.v4 .pfin__ic { background: var(--v4-ink) !important; color: #fff !important; border-radius: 50% !important; }
+html.dv.v4 :not(.pfins) > .pfin .pfin__ic { background: var(--v4-ink) !important; color: #fff !important; border-radius: 50% !important; }
 html.dv.v4 .pfin > svg:last-child, html.dv.v4 .pfin > .ic:last-child { color: var(--v4-text2) !important; }
 html.dv.v4 .inicio-bloco { background: transparent !important; border: 0 !important; padding: 0 !important; margin: 0 0 16px; }
 html.dv.v4 .inicio-bloco h2 { font-family: var(--v4-round); font-weight: 900; font-size: 20px; margin: 0 0 6px; }
@@ -186,3 +187,10 @@ html.dv.v4 .pcalma, html.dv.v4 .pcalma span { font-weight: 400 !important; font-
 /* faixa de quem está experimentando: título em cima, botão à direita */
 html.dv.v4 .trialbar { display: flex; align-items: center; gap: 12px; }
 html.dv.v4 .trialbar b, html.dv.v4 .trialbar strong { display: block; margin-bottom: 2px; }
+
+/* faixa da semana na Agenda: pílulas sem borda, dia escolhido em laranja */
+html.dv.v4 .pweek__d, html.dv.v4 .fx-sd { border: 0 !important; background: var(--v4-soft) !important; box-shadow: none !important; border-radius: 14px !important; color: var(--v4-text); }
+html.dv.v4 .pweek__d.is-sel, html.dv.v4 .fx-sd.is-sel { background: var(--v4-ink) !important; color: #fff !important; box-shadow: 0 3px 0 var(--v4-ink-dd) !important; }
+html.dv.v4 .pweek__d.is-sel *, html.dv.v4 .fx-sd.is-sel * { color: #fff !important; }
+html.dv.v4 .pseg { background: var(--v4-soft) !important; border: 0 !important; border-radius: 12px; }
+html.dv.v4 .pseg button.is-on { background: var(--v4-bg) !important; box-shadow: 0 1px 2px rgba(0,0,0,.08) !important; border-radius: 10px; }
