@@ -5132,6 +5132,7 @@ h1, .hdr h1, .phdr h1, .login h1 { font-weight: 900; letter-spacing: -.02em; lin
 .lv-zap__m, .lv-zap__n { width: 100%; box-sizing: border-box; border: 0; border-radius: 16px 16px 16px 6px; background: #E7F8EC; color: #0B3D1E; font: inherit; font-size: 16px; font-weight: 600; line-height: 1.4; padding: 12px 14px; resize: none; }
 .lv-zap__n { border-radius: 14px; background: var(--surface-2); color: var(--text); }
 .lv-zap__m:focus, .lv-zap__n:focus { outline: 2px solid #1FA855; outline-offset: 0; }
+.lv-zap__b, .lv-zap__b:visited, .lv-zap__b:hover { color: #fff !important; }
 .lv-zap__b { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border-radius: 99px; background: #1FA855; color: #fff; font-size: 17px; font-weight: 800; text-decoration: none; }
 .lv-zap__b:active { transform: scale(.98); }
 .lv-zap__p { font-size: 13px; color: var(--text-2); text-align: center; }
