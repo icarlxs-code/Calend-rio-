@@ -361,6 +361,15 @@ async function handle(req, env) {
     const bin = Uint8Array.from(atob(m[2]), (ch) => ch.charCodeAt(0));
     return new Response(bin, { headers: { 'content-type': m[1], 'cache-control': 'public, max-age=86400', 'access-control-allow-origin': '*' } });
   }
+  // público: o Lembra entende a frase da conversa de anotar (IA grátis do Cloudflare, com teto por dia e por pessoa)
+  if (url.pathname === '/public/entende' && req.method === 'POST') {
+    const ip = req.headers.get('CF-Connecting-IP') || 'x';
+    if (tooMany(`ent:${ip}`, 20)) return reply(env, req, { ok: false, motivo: 'limite' }, 429);
+    const raw = await req.text(); if (raw.length > 4000) return reply(env, req, { ok: false }, 413);
+    let b = {}; try { b = JSON.parse(raw); } catch { return reply(env, req, { ok: false }, 400); }
+    const { entendeIA } = await import('./entende-ia.js');
+    return reply(env, req, await entendeIA(env, { texto: b.texto, hoje: b.hoje, agenda: b.agenda, pendente: b.pendente, ip }));
+  }
   if (url.pathname === '/public/founders') return reply(env, req, { left: Math.max(0, 200 - Number(await env.CAL.get('founders-count') || 0)), max: 200 });
   // Abre o lembrete direto na tela "Adicionar ao Calendário" do iPhone (sem menu de apps)
   if (url.pathname === '/ics' && req.method === 'POST') {
