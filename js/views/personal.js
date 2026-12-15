@@ -44,6 +44,7 @@ import { cartao as cartaoClima, estado as estadoClima, resumoClima } from '../cl
 import { sininho, greetLine, interactive, say, alive, vivo, veste } from '../sininho.js';
 import { offensive, levelInfo } from '../game.js';
 import { perfilHero } from './aj2.js';
+import { buscaHtml } from './busca.js';
 import { esc, todayKey, addDays, dayLabel, fmtTime, fromKey, toKey, diffDays, greeting, fmtDayLong, monthKey, addMonths, fmtMonth, fmtDayShort, WD_SHORT, WD_LETTER, MONTHS } from '../utils.js';
 
 const firstName = () => store.member(store.me)?.name || '';
@@ -294,10 +295,16 @@ function renderLists() {
   const memos = personal.memos;
   return `${header('Pessoal', 'Organizar', '', true)}
   <div class="page ppage">
-    <h2 class="psecao psecao--1">Cuidados e dinheiro</h2>
-    <div class="pfins">${cartaoFinancas()}${cartaoCiclo()}${cartaoRemedios()}${cartaoHabitos()}</div>
-    <h2 class="psecao">Listas e notas</h2>
-    <button class="pmemocard" data-action="ptab" data-tab="p-notas"><span class="org3d org3d--notas" aria-hidden="true"></span>
+    ${buscaHtml('Buscar: remédio, ciclo, lista, finanças…')}
+    <h2 class="psecao psecao--1" data-busca-sec>Dinheiro</h2>
+    <div class="pfins" data-busca-grupo>${cartaoFinancas()}</div>
+    <h2 class="psecao" data-busca-sec>Saúde</h2>
+    <div class="pfins" data-busca-grupo>${cartaoRemedios()}${window.__LEMBRA_NATIVO?.semCiclo ? '' : `${cartaoCiclo()}`}</div>
+    <div class="glist" data-busca-grupo><button class="glist__row" data-busca-item data-k="ritmo cabelo unha dentista" data-action="ritmo"><span class="glist__ic" style="--c:#7A5AF8">${icon('repeat', 18)}</span><span class="glist__txt"><b>Seus ritmos</b><small>Cabelo, unha, dentista: eu aprendo e te lembro</small></span>${icon('right', 16)}</button></div>
+    <h2 class="psecao" data-busca-sec>Rotina</h2>
+    <div class="pfins" data-busca-grupo>${cartaoHabitos()}</div>
+    <h2 class="psecao" data-busca-sec>Listas e notas</h2>
+    <button class="pmemocard" data-busca-item data-k="nota anotação onde deixei" data-action="ptab" data-tab="p-notas"><span class="org3d org3d--notas" aria-hidden="true"></span>
       <span><strong>Notas</strong><small>${memos.length ? `Última: ${esc(memos[0].text.slice(0, 48))}` : 'O que você fez ou onde deixou as coisas, com dia e hora'}</small></span>${icon('right', 16)}</button>
     ${lists.length ? `<div class="pgrid">${lists.map(listCard).join('')}<button class="plistcard plistcard--new" data-action="p-newlist">${icon('plus', 22)}<strong>Nova lista</strong></button></div>`
       : `<button class="plistvazio" data-action="p-newlist"><span class="org3d org3d--listas" aria-hidden="true"></span><span><b>Crie sua primeira lista</b><small>Mercado, coisas pra fazer, ideias, presentes… sem data.</small></span>${icon('plus', 20)}</button>`}
@@ -338,9 +345,10 @@ function renderPSettings() {
   return `${header('Pessoal', 'Ajustes')}
   <div class="page ppage">
     ${perfilHero({ pessoal: true, n: totals.events + totals.lists, nTxt: 'Anotações' })}
+    ${buscaHtml('Buscar: avisos, tema, backup, conta…')}
     <div class="glist"><button class="glist__row" data-action="space" data-space="work"><span class="glist__ic" style="--c:#1C1C1E">${icon('briefcase', 18)}</span><span class="glist__txt"><b>Ir para o Trabalho</b><small>${store.team.length > 1 ? (isMarketing() ? 'Agenda da dupla, empresas e clientes' : 'Agenda compartilhada da equipe') : isMarketing() ? 'Suas empresas e clientes' : 'Seus compromissos de trabalho'}</small></span>${icon('right', 16)}</button></div>
 
-    <div class="glist">${[['financas', 'lbFinancas', '#17A35C', 'Finanças', 'Saldo, contas e quanto dá pra gastar'], ['remedios', 'lbRemedio', '#E8590C', 'Meus remédios', 'Horários, doses e estoque'], ['habitos', 'lbHabito', '#EA7A12', 'Meus hábitos', 'Metas do dia e ofensiva'], ...(window.__LEMBRA_NATIVO?.semCiclo ? [] : [['ciclo', 'lbCiclo', '#D6336C', 'Meu ciclo', 'Menstruação, previsões e saúde']]), ['ritmo', 'repeat', '#7A5AF8', 'Seus ritmos', 'Cabelo, unha, dentista: eu aprendo e te lembro']].map(([a, ic, c, t, s]) => `<button class="glist__row" data-action="${a}"><span class="glist__ic" style="--c:${c}">${icon(ic, 18)}</span><span class="glist__txt"><b>${t}</b><small>${s}</small></span>${icon('right', 16)}</button>`).join('')}</div>
+    <div class="glist" data-busca-grupo><button class="glist__row" data-busca-item data-k="ferramentas financas finanças remedio remédio habito ciclo ritmo" data-action="ptab" data-tab="p-listas"><span class="glist__ic" style="--c:#17A35C">${icon('lbFinancas', 18)}</span><span class="glist__txt"><b>Finanças, remédios, ciclo e hábitos</b><small>Agora ficam todos juntos em Organizar</small></span>${icon('right', 16)}</button></div>
     ${ajustesInicio(esc)}
     ${themeCard()}
 

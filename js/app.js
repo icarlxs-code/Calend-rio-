@@ -329,7 +329,7 @@ function recolhe(view, pessoal) {
   if (pessoal ? ui.ptab !== 'p-ajustes' : ui.tab !== 'ajustes') return;
   view.querySelectorAll('.page > .block').forEach((s) => {
     const h = s.querySelector(':scope > .block__title');
-    if (!h || s.querySelector('.plan, .plans, .vipcard')) return;
+    if (!h || h.hasAttribute('data-fixo') || s.querySelector('.plan, .plans, .vipcard')) return;
     const k = (pessoal ? 'p:' : 'w:') + h.textContent.trim();
     s.classList.add('acc');
     s.classList.toggle('is-open', !!ui.acc[k]);
@@ -337,6 +337,7 @@ function recolhe(view, pessoal) {
     h.insertAdjacentHTML('beforeend', icon('down', 18));
   });
   const acc = [...view.querySelectorAll('.page > .acc')];
+  view.querySelectorAll('.page > .block > .block__title[data-fixo]').forEach((h) => h.classList.add('block__title--fixo'));
   try { decoraAjustes(view); } catch (e) { console.warn('ajustes', e); }
   if (pessoal || acc.length < 5) return;
   const GRUPOS = [['Você', /conta|usando|apar|dia de trabalho/i], ['Avisos e ajuda', /notifica|assistente|lembretes|hor[aá]rios/i], ['App e dados', /./]];

@@ -5917,3 +5917,18 @@ html.is-nativo input, html.is-nativo textarea, html.is-nativo [contenteditable="
 .inicio-aj__l span { display: flex; flex-direction: column; min-width: 0; }
 .inicio-aj__l small { opacity: .7; }
 .mudou ul { text-align: left; padding-left: 18px; margin: 10px 0 16px; display: grid; gap: 8px; }
+
+/* ---------- Buscar (Organizar e Ajustes) ---------- */
+.busca { display: flex; align-items: center; gap: 10px; margin: 4px 0 16px; padding: 0 14px; height: 46px; border-radius: 14px; background: var(--card, #fff); border: 1px solid var(--line); color: var(--text-3); box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+.busca:focus-within { border-color: var(--accent, #FF6B1A); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #FF6B1A) 18%, transparent); }
+.busca input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 16px; color: var(--text); }
+.busca input::placeholder { color: var(--text-3); }
+.busca__nada { margin: 8px 4px 20px; color: var(--text-3); font-size: 14px; }
+[data-busca-item][hidden], .page [hidden] { display: none !important; }
+.ppage .pfins > .pfin:only-child { grid-column: 1 / -1; }
+.page .pfin[hidden] { display: none !important; }
+.block__title[data-fixo] { margin: 6px 4px 10px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); }
+.block__title[data-fixo] .ic { display: none; }
+/* títulos de grupo mais claros para achar as coisas */
+.ppage > .psecao, .page > .block > .block__title { letter-spacing: .02em; }
+.glist__row { min-height: 58px; }

@@ -1,0 +1,1 @@
+import{a,b,c,d,e,f,g}from"./c-J54675RP.js";import"./c-763B7YCE.js";import"./c-ZMPZVN3I.js";import"./c-PTHZKI2P.js";export{a as aoMudar,f as esvazia,d as guardaParaDepois,g as liga,b as pendentes,c as quantas,e as tira};

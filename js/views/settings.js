@@ -2,6 +2,7 @@
 import { inicioCompleto } from '../profissional.js';
 import { avisaApagado, listaHtml } from '../lixeira.js';
 import { perfilHero } from './aj2.js';
+import { buscaHtml } from './busca.js';
 import { humorOn } from '../humor.js';
 import { iaStatus } from '../ia-consent.js';
 import { coachTest } from '../coach.js';
@@ -40,27 +41,33 @@ export function renderSettings() {
   <div class="page">
     ${perfilHero({ n: store.state.events.filter((e) => !e.deleted).length })}
     ${store.solo ? planSection() : ''}
+    ${buscaHtml('Buscar: financeiro, dupla, avisos, backup…')}
     <section class="block">
+      <h2 class="block__title" data-fixo>${icon('grid', 16)} Ferramentas</h2>
       <div class="glist">
         ${grow({ cls: 'pbig--toPersonal', attrs: 'data-action="space" data-space="personal"', ic: 'heart', c: '#FF2D55', t: 'Modo Pessoal', s: 'Aniversários, compromissos e listas — só você vê' })}
         ${store.team.length > 1 ? grow({ attrs: 'data-action="team-board"', ic: 'users', c: '#FF9F0A', t: store.team.length === 2 ? 'Minha dupla' : 'Minha equipe', s: `${store.team.map((m) => esc(String(m.name || '').split(' ')[0])).filter(Boolean).join(', ')} · placar da semana` }) : ''}
         ${cloud ? fichaRow() : ''}
         ${cloud && store.solo ? grow({ cls: 'pbig--share', attrs: 'data-action="share"', ic: 'users', c: '#34C759', t: 'Agenda compartilhada', s: store.shared ? `Você está na agenda de ${esc(store.shared.ownerName)}` : store.billing?.addon?.active ? `Plano ${store.billing.addon.plan === 'equipe' ? 'Equipe' : 'Dupla'} ativo · convide e gerencie` : 'Divida a agenda com sócio ou equipe · à parte' }) : ''}
-        
+        ${grow({ attrs: 'data-action="financas"', ic: 'cash', c: '#17A35C', t: 'Financeiro', s: 'Contas, recebimentos por empresa e quanto você pode gastar' })}
         ${grow({ attrs: 'data-action="profile"', ic: 'crown', c: '#F08140', t: 'Perfil e conquistas', s: 'Seu nível, XP e emblemas' })}
+        ${cloud && store.solo ? grow({ attrs: 'data-action="ranking"', ic: 'trophy', c: '#FF9F0A', t: 'Ranking da semana', s: store.billing?.plan === 'monthly' && store.billing?.tier !== 'essencial' ? 'Ligas semanais · o nº 1 do mês ganha o mês seguinte grátis' : 'Plano Profissional · ligas e meses grátis' }) : ''}
+      </div>
+    </section>
+    <section class="block">
+      <h2 class="block__title" data-fixo>${icon('sparkles', 16)} Ajuda e preferências</h2>
+      <div class="glist">
         ${cloud && phoneAuthOn() ? grow({ attrs: store.profile?.phoneVerified ? '' : 'data-action="confirm-phone"', ic: 'shield', c: store.profile?.phoneVerified ? '#34C759' : '#0A84FF', t: store.profile?.phoneVerified ? 'Celular confirmado ✓' : 'Confirmar meu celular', s: store.profile?.phoneVerified ? esc(store.profile.phone || '') + ' · dá para recuperar a senha por SMS' : 'Protege a conta e permite recuperar a senha por SMS' }) : ''}
         ${grow({ attrs: 'data-action="guide"', ic: 'sparkles', c: '#5856D6', t: 'Como funciona o Lembra', s: 'Trabalho e Pessoal em 1 minuto' })}
         ${grow({ attrs: 'data-action="inicio-completo"', ic: 'today', c: '#5856D6', t: 'Início completo', s: inicioCompleto() ? 'Ligado · clima, recados, ranking e mascote no Hoje. Toque para deixar só os atendimentos' : 'Desligado · o Hoje mostra só os atendimentos. Toque para ver clima, recados, ranking e mascote' })}
         ${grow({ attrs: 'data-action="snh-toggle"', ic: 'bell', c: '#FF6B1A', t: 'Lembra na tela', s: (() => { try { return localStorage.getItem('lembra.companheiroOff') === '1'; } catch { return false; } })() ? 'Escondido · toque para ele voltar' : 'Aparecendo · arraste ele pra onde quiser' })}
         ${cloud ? grow({ attrs: 'data-action="ia-toggle"', ic: 'sparkle', c: '#FF6B1A', t: 'Inteligência artificial', s: iaStatus() === true ? 'Ativada · toque para desativar' : iaStatus() === false ? 'Desativada · nada é enviado para a IA' : 'Ainda não decidiu · toque para ver como funciona' }) : ''}
         ${cloud ? grow({ cls: 'pbig--privacy', attrs: 'data-action="privacy"', ic: 'lock', c: '#8E8E93', t: 'Privacidade e dados', s: 'Termos, baixar ou apagar meus dados' }) : ''}
-        ${cloud && store.solo ? grow({ attrs: 'data-action="ranking"', ic: 'trophy', c: '#FF9F0A', t: 'Ranking da semana', s: store.billing?.plan === 'monthly' && store.billing?.tier !== 'essencial' ? 'Ligas semanais · o nº 1 do mês ganha o mês seguinte grátis' : 'Plano Profissional · ligas e meses grátis' }) : ''}
         ${cloud ? ((store.user?.email || '').toLowerCase() === (CONFIG.adminEmail || '').toLowerCase()
           ? grow({ attrs: 'data-action="support" data-allow-locked', ic: 'headset', c: '#0A84FF', t: 'Mensagens de suporte', s: 'O que os clientes escreveram · toque para responder' })
           : grow({ attrs: 'data-action="support" data-allow-locked', ic: 'headset', c: '#0A84FF', t: 'Falar com o suporte', s: 'Chat com a equipe do Lembra · respondemos em até 24h' })) : CONFIG.supportWhatsapp || CONFIG.supportEmail ? grow({ attrs: 'data-action="support"', ic: CONFIG.supportWhatsapp ? 'phone' : 'mail', c: CONFIG.supportWhatsapp ? '#25D366' : '#0A84FF', t: 'Ajuda e atendimento', s: CONFIG.supportWhatsapp ? 'Fale com a gente no WhatsApp' : 'Fale com a gente por e-mail' }) : ''}
       </div>
     </section>
-    <section class="block"><div class="glist">${grow({ attrs: 'data-action="financas"', ic: 'cash', c: '#17A35C', t: 'Financeiro', s: 'Contas, recebimentos por empresa e quanto você pode gastar' })}</div></section>
     <section class="block">
       <h2 class="block__title">${icon('user', 16)} ${cloud ? 'Sua conta' : 'Quem está usando este celular?'}</h2>
       ${cloud
