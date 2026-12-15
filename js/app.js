@@ -1,7 +1,5 @@
 import { mensagemAmigavel } from './erro-amigavel.js';
 import { ocasiao } from './ocasioes.js';
-import { iniciaFuturo } from './futuro.js';
-iniciaFuturo();
 function atualizaTemaDoDia() {
   document.documentElement.dataset.ocasiao = ocasiao().tema;
 }
@@ -18,14 +16,13 @@ import { brand } from './brand.js';
 import { syncCoach } from './coach.js';
 import { polishSoon } from './polish.js';
 import { renderPersonalSpace, personalTabbar, bindPersonal, personalActions, openPersonalEditor } from './views/personal.js';
-import { personal, startPersonal, occurrences, savePersonal } from './personal.js';
+import { personal, startPersonal, occurrences } from './personal.js';
 import { CONFIG } from '../config.js';
 import { store, initLocal, initCloud, saveMyProfile, LS_DATA } from './store.js';
 import { renderPreso, presoAte } from './ui-trava.js';
 import * as rola from './rolagem.js';
 import { telaComErro } from './estado.js';
 import * as cofre from './cofre.js';
-import { podePerguntar, contaNova } from './pedidos.js';
 import { CHAVE_LOCAL as LS_PESSOAL } from './personal.js';
 import { ui, saveUi } from './ui.js';
 import { podeCriarEv, ativoEv, textoLimite } from './limite.js';
@@ -117,15 +114,6 @@ function switchSpace(space, from) {
     M.mundo(space, from, () => { ui.space = space; saveUi(); shell(); render(); window.scrollTo(0, 0); document.getElementById('view')?.querySelectorAll('.page').forEach((n) => { n.style.animation = 'none'; }); }, setBarColor, SPACE_BAR[space]);
     return;
   }
-  /* 4.0: troca na hora, sem a tela de transição (como trocar de conta no Instagram) */
-  if (document.documentElement.classList.contains('v4')) {
-    if (navigator.vibrate) navigator.vibrate(8);
-    ui.space = space; saveUi(); shell(); render(); window.scrollTo(0, 0);
-    const [l, d] = space === 'personal' ? SPACE_BAR.personal : SPACE_BAR.work; setBarColor(l, d);
-    const v = document.getElementById('view');
-    try { v && v.animate && v.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 140, easing: 'ease-out' }); } catch { /* sem animação */ }
-    return;
-  }
   const veil = document.createElement('div');
   veil.className = `spaceveil spaceveil--${space}`;
   // o círculo nasce do botão tocado
@@ -192,12 +180,6 @@ function poeComeco(view, personalMode) {
 import('./retro-telas.js').then((m) => { window.__retro = m; }).catch(() => {});
 import('./comeco.js').then((m) => { window.__comeco = m; m.avisoDados(); }).catch(() => {});
 function poeFaixa(view, personalMode) {
-  if (store.visita) {
-    const inicio = personalMode ? (ui.ptab || 'p-hoje') === 'p-hoje' || ui.ptab === 'p-ajustes' : ui.tab === 'hoje' || ui.tab === 'ajustes';
-    if (inicio) (view.querySelector('.page') || view).insertAdjacentHTML('afterbegin', `<button class="trialbar visitabar" data-action="visita-conta" data-allow-locked>
-      <span><b>Você está experimentando</b><small>Crie sua conta grátis e eu te aviso mesmo com o app fechado.</small></span><span class="trialbar__go">Criar conta</span></button>`);
-    return;
-  }
   // em Ajustes o plano já aparece em "Seu plano": sem a faixa repetida
   const tb = !hasAccess() ? lockBanner() : ui.tab === 'ajustes' && !personalMode ? '' : trialBanner();
   const soGratis = /trialbar--free/.test(tb), inicio = personalMode ? (ui.ptab || 'p-hoje') === 'p-hoje' : ui.tab === 'hoje';
@@ -226,11 +208,6 @@ import('./deslizar.js').then((m) => m.ligaDeslizar({
   vai: (id) => { const go = () => { if (ui.space === 'personal') ui.ptab = id; else ui.tab = id; saveUi(); ui.stripReset = true; render(); window.scrollTo(0, 0); }; if (window.__motion?.direto) window.__motion.direto(id, go); else go(); },
 })).catch((e) => console.warn('deslizar', e));
 let presoT = 0;
-/* 3.10: contador de mudanças nos dados (agenda e Pessoal). Aba guardada com o mesmo número = nada mudou desde que saiu. */
-let dadosGen = 0, confereT = 0;
-store.on(() => { dadosGen++; });
-personal.on(() => { dadosGen++; });
-const marcaAba = (personalMode) => document.querySelectorAll('.tabbar__btn').forEach((b) => b.classList.toggle('is-on', b.dataset.tab === (personalMode ? (ui.ptab === 'p-notas' ? 'p-listas' : ui.ptab || 'p-hoje') : ui.tab)));
 function render() {
   // tela travada de propósito (a pessoa está mexendo num campo): redesenha quando soltar
   if (renderPreso()) { clearTimeout(presoT); presoT = setTimeout(render, Math.max(30, presoAte() - Date.now() + 30)); return; }
@@ -242,23 +219,6 @@ function render() {
   const view = document.getElementById('view');
   if (!view) return;
   const scroll = window.scrollY;
-  /* 3.10: voltou para uma aba já montada e os dados não mudaram: recoloca na hora, sem montar o HTML de novo
-     (era o que ainda pesava no toque em celular mais simples). A conferência completa roda logo depois, fora do toque. */
-  {
-    const pm = ui.space === 'personal', chave0 = `${ui.space}|${pm ? ui.ptab || 'p-hoje' : ui.tab}`, g = view.__abas;
-    const vol = view.__chave && view.__chave !== chave0 && g && g.get(chave0);
-    if (vol && vol.gen === dadosGen && Date.now() - (vol.at || 0) < 10 * 60e3 && view.firstElementChild && !view.querySelector('.coachfab')) {
-      g.set(view.__chave, { sig: view.__sig || '', nos: [...view.childNodes], gen: dadosGen, at: Date.now() });
-      g.delete(chave0);
-      view.__chave = chave0; view.__sig = vol.sig;
-      view.replaceChildren(...vol.nos);
-      marcaAba(pm);
-      window.dispatchEvent(new CustomEvent('lembra:tela', { detail: { space: pm ? 'personal' : 'work', tab: pm ? ui.ptab || 'p-hoje' : ui.tab, date: ui.date } }));
-      clearTimeout(confereT);
-      confereT = setTimeout(() => (window.requestIdleCallback || ((f) => f()))(() => render(), { timeout: 900 }), 300);
-      return;
-    }
-  }
   // preserva o que estiver sendo digitado (ex.: bilhete) quando a tela atualiza
   const noteInput = view.querySelector('[data-form="note"] input');
   const draftNote = noteInput ? noteInput.value : '';
@@ -288,21 +248,6 @@ function render() {
     if (hdNew && hdNew.className === hdOld.className) { const st = hdOld.querySelector(':scope > .ststrip-wrap'); if (st) hdNew.append(st); hdOld.replaceWith(hdNew); view.__sig = assinatura; return; }
   }
   view.__sig = assinatura;
-  /* 3.9.0: cada aba fica montada. Ao sair, a tela é guardada (os mesmos nós, com imagens, rolagem interna e ligações);
-     ao voltar com o mesmo conteúdo, ela é só recolocada: nada de refazer o HTML, nada de imagens piscando. */
-  const chave = `${ui.space}|${personalMode ? ui.ptab || 'p-hoje' : ui.tab}`;
-  const guardadas = view.__abas || (view.__abas = new Map());
-  if (view.__chave && view.__chave !== chave && view.firstElementChild) guardadas.set(view.__chave, { sig: sigAntes, nos: [...view.childNodes], gen: dadosGen, at: Date.now() });
-  const volta = view.__chave !== chave && guardadas.get(chave);
-  view.__chave = chave;
-  if (volta && volta.sig === assinatura) {
-    guardadas.delete(chave);
-    view.replaceChildren(...volta.nos);
-    document.querySelectorAll('.tabbar__btn').forEach((b) => b.classList.toggle('is-on', b.dataset.tab === (personalMode ? (ui.ptab === 'p-notas' ? 'p-listas' : ui.ptab || 'p-hoje') : ui.tab)));
-    window.dispatchEvent(new CustomEvent('lembra:tela', { detail: { space: personalMode ? 'personal' : 'work', tab: personalMode ? ui.ptab || 'p-hoje' : ui.tab, date: ui.date } }));
-    return;
-  }
-  if (guardadas.size > 10) guardadas.clear();
   view.innerHTML = novoHtml;
   document.querySelectorAll('.tabbar__btn').forEach((b) => b.classList.toggle('is-on', b.dataset.tab === (personalMode ? (ui.ptab === 'p-notas' ? 'p-listas' : ui.ptab || 'p-hoje') : ui.tab)));
   window.scrollTo(0, scroll);
@@ -659,7 +604,6 @@ const actions = {
   'notif-diario': () => import('./notif-diario.js').then((m) => m.abreDiario()),
   'coach-test': () => settingsActions.coachTest(),
   'onboarding-again': () => settingsActions.onboardingAgain(),
-  'visita-conta': () => criaContaDaVisita(),
   export: () => settingsActions.export(),
   whatsnew: async () => (await import('./version.js')).openNews(),
   'check-update': async (b) => {
@@ -765,6 +709,7 @@ function dicaFab() {
 }
 function coachFab() {
   const fab = document.querySelector('.tabbar__fab'); if (!fab || document.querySelector('.coachfab')) return;
+  if (document.querySelector('.sheet-wrap.is-open, .gx, .vip, .natal-oi, .iguide, .ficha, .termsgate, .paywall.is-open')) return; // não aparece por cima de outra tela
   const r = fab.getBoundingClientRect(), b = document.createElement('button');
   b.className = 'coachfab'; b.type = 'button'; b.textContent = document.documentElement.dataset.space === 'personal' ? 'Toque no + para anotar' : 'Toque no + para criar um evento';
   b.style.left = `${r.left + r.width / 2}px`; b.style.top = `${r.top - 12}px`;
@@ -958,7 +903,6 @@ function requirePhoto(tries = 0) {
   // conta nova: pede a foto logo depois do cadastro (dá para pular e colocar depois; volta a perguntar na próxima vez)
   try { if (sessionStorage.getItem(`lembra.fotoDepois.${store.user.uid}`)) return; } catch { /* ok */ }
   if (me.photo || created < PHOTO_FROM || document.querySelector('.photogate')) return;
-  if (!podePerguntar('foto')) return; // 3.10: nunca nos 3 primeiros dias; no máximo 1 pergunta por abertura
   // espera a ficha, os termos e a tela de planos saírem da frente
   // (e também perguntas abertas, como "entrar na agenda de quem te convidou?", e comemorações de conquistas)
   // veio de uma notificação (remédio, ritmo, lembrete…): não interrompe o que a pessoa foi resolver
@@ -998,7 +942,7 @@ function requirePhoto(tries = 0) {
 let askedThisOpen = false;
 function askNotifications() {
   if (store.mode !== 'cloud' || typeof Notification === 'undefined' || Notification.permission === 'granted' || askedThisOpen || window.__vipAskedNotif) return;
-  if (document.querySelector('.sheet-wrap.is-open, .paywall.is-open, .photogate, .ficha, .vip, .gx, .avgate')) { setTimeout(askNotifications, 8000); return; }
+  if (document.querySelector('.sheet-wrap.is-open, .paywall.is-open, .photogate, .ficha, .vip, .gx, .avgate, .natal-oi, .iguide')) { setTimeout(askNotifications, 8000); return; }
   let last = 0; try { last = Number(localStorage.getItem(`lembra.askNotif.${store.user?.uid || 'x'}`) || 0); } catch { /* ok */ }
   const vip = store.billing?.plan === 'lifetime' && store.billing?.vip;
   const every = vip ? (Date.now() - (vip.at || 0) < 3 * 864e5 ? 0 : 20 * 3600e3) : 3 * 864e5;
@@ -1179,34 +1123,6 @@ let signupMode = false;
 let pendingProfile = null;
 /* qual conta entrou por último neste aparelho (protege contra sessão antiga de outra conta) */
 const LS_UID = 'lembra.uid';
-/* 3.10 · Experimentar sem conta: o app abre neste aparelho (modo local), sem cadastro.
-   Ao criar a conta, o que a pessoa anotou vai junto para a nuvem. */
-const LS_VISITA = 'lembra.visita', LS_LEVAR = 'lembra.levarVisita';
-const levandoVisita = () => { try { return localStorage.getItem(LS_LEVAR) === '1'; } catch { return false; } };
-const ehVisita = () => { try { return localStorage.getItem(LS_VISITA) === '1'; } catch { return false; } };
-function entraVisita() {
-  try { localStorage.setItem(LS_VISITA, '1'); localStorage.setItem('lembra.abertura.vista', '1'); } catch { return toast('Este navegador não deixa guardar nada. Crie sua conta para usar o Lembra.'); }
-  track('visita:entrou');
-  location.replace(`${location.pathname}?r=${Date.now()}`);
-}
-function criaContaDaVisita() {
-  try { localStorage.removeItem(LS_VISITA); localStorage.setItem(LS_LEVAR, '1'); } catch { /* ok */ }
-  location.replace(`${location.pathname}?r=${Date.now()}#/cadastro`);
-}
-/* já com conta: leva os lembretes do Pessoal anotados na visita (uma vez; só os que ainda não estão na nuvem) */
-async function levaVisita(n = 0) {
-  let levar = false; try { levar = localStorage.getItem(LS_LEVAR) === '1'; } catch { /* ok */ }
-  if (!levar || store.mode !== 'cloud') return;
-  if (!personal.ready || !hasAccess() || store.billing?.plan === 'checking') { if (n < 60) setTimeout(() => levaVisita(n + 1), 2000); return; }
-  let lista = [];
-  try { lista = JSON.parse(cofre.leSync(LS_PESSOAL) || '[]'); } catch { lista = []; }
-  const ja = new Set(personal.items.map((x) => x.id));
-  const novos = lista.filter((x) => x && x.id && !x.deletedAt && !x._del && !ja.has(x.id));
-  let ok = 0;
-  for (const it of novos) { try { if (savePersonal(it)) ok++; } catch (e) { console.warn('visita', e); } }
-  try { localStorage.removeItem(LS_LEVAR); } catch { /* ok */ }
-  if (ok) toast(`Pronto! ${ok === 1 ? 'Seu lembrete veio' : `Seus ${ok} lembretes vieram`} para a sua conta ✓`, { ms: 4500 });
-}
 /* dados de uma conta guardados no aparelho: somem quando outra conta entra (nunca aparecem para a pessoa errada) */
 const DA_CONTA = ['cal.chat', 'lembra.clima.', 'lembra.fala.', 'lembra.gostos', 'lembra.vida', 'lembra.semTime', 'lembra.npDia', 'lembra.convN', 'lembra.visitasVistas', 'lembra.humor', 'lembra.amigo', 'lembra.streak.', 'lembra.st.', 'lembra.news.', 'lembra.equipe.', 'lembra.ws.', 'lembra.split.', 'lembra.storyLembra', 'lembra.ficha.'];
 function limpaContaAnterior() {
@@ -1261,7 +1177,7 @@ function showLogin(errMsg = '') {
     <div class="login__cena">${cena()}<div class="login__marca">${brand('palavra', { h: 34, alt: esc(CONFIG.appName), on: momento() === 'noite' ? 'dark' : 'light' })}</div>${boneco3d(msg ? 'pensa' : 'acena', 172)}<p class="login__fala" role="status"></p></div>
     <div class="login__folha">
     <h1 class="login__hook">${signupMode ? 'Crie sua conta grátis' : 'Que bom ter você aqui'}</h1>
-    <p class="login__lead">${signupMode ? (levandoVisita() ? 'Só nome, e-mail e senha. O que você anotou testando vem junto, e eu passo a te avisar mesmo com o app fechado.' : 'Só nome, e-mail e senha. Em 1 minuto você já cria o seu primeiro lembrete.') : 'Entre para ver o que tem para hoje.'}</p>
+    <p class="login__lead">${signupMode ? 'Só nome, e-mail e senha. Em 1 minuto você já cria o seu primeiro lembrete.' : 'Entre para ver o que tem para hoje.'}</p>
     ${signupMode && /iPhone|iPad|iPod/.test(navigator.userAgent) && !isStandalone() ? `<div class="login__invite login__ios">${icon('bell', 18)}<span><b>No iPhone, instale antes.</b> Toque em Compartilhar e em “Adicionar à Tela de Início”, abra o Lembra pelo ícone e só então crie a conta. Assim os avisos chegam e você não precisa entrar duas vezes.</span></div>` : ''}
     ${invitedBy() ? `<div class="login__invite">${icon('users', 18)}<span><b>${esc(invitedBy())}</b> convidou você para a agenda de trabalho compartilhada. ${signupMode ? 'Crie sua conta' : 'Entre ou crie sua conta'} para participar — você não paga nada.</span></div>` : ''}
     <form class="form" data-login novalidate>
@@ -1277,7 +1193,6 @@ function showLogin(errMsg = '') {
       ${loginTypo ? `<div class="login__typo">Você quis dizer <b>${esc(loginTypo)}</b>? <button class="btn-text btn-text--sm" type="button" data-fixmail>Corrigir</button></div>` : ''}
       ${msg ? `<p class="login__err" role="alert">${esc(msg)}</p>` : ''}
       <button class="btn btn--primary btn--block" type="submit" data-go>${signupMode ? 'Criar minha conta' : 'Entrar'}</button>
-      ${signupMode && !invitedBy() && !conviteAmigo() ? `<button class="btn btn--soft btn--block login__visita" type="button" data-visita>${icon('sparkle', 18)} ${levandoVisita() ? 'Voltar ao que eu anotei' : 'Experimentar sem criar conta'}</button>` : ''}
       <label class="consent consent--remember"><input type="checkbox" name="remember" ${rememberMe ? 'checked' : ''}><span class="consent__dot" aria-hidden="true">${icon('check', 14)}</span>
         <span>Lembrar de mim neste celular</span></label>
       <div class="login__links">${signupMode ? '' : '<button class="btn-text btn-text--sm" type="button" data-reset>Esqueci minha senha</button>'}</div>
@@ -1288,7 +1203,6 @@ function showLogin(errMsg = '') {
   window.__comeco?.avisoDados();
   showLogin.ja = true;
   const f = root.querySelector('[data-login]');
-  root.querySelector('[data-visita]')?.addEventListener('click', entraVisita);
   /* o Lembra recebe, reage a cada campo e explica os erros */
   const bon = root.querySelector('.c3d'), bal = root.querySelector('.login__fala');
   aquece3d(['acena', 'aponta', 'segredo', 'joia', 'festa', 'triste', 'pensa', 'amor']);
@@ -1705,7 +1619,7 @@ function startApp() {
     const news = (n = 0) => (openSheets().length || document.querySelector('.ficha, .paywall, .ob, .guide, .photogate, .termsgate, .avgate') ? n < 30 && setTimeout(() => news(n + 1), 4000) : v.maybeShowWhatsNew());
     setTimeout(news, 6000);
   }).catch(() => {});
-  setTimeout(requirePhoto, 20000); // 3.10: depois das outras (e só se nenhuma outra pergunta abriu)
+  setTimeout(requirePhoto, 3500);
   setTimeout(() => import('./avisos-obrigatorio.js').then((m) => m.vigia()).catch((e) => console.warn('avisos', e)), 2500);
   setTimeout(askNotifications, 12000);
   // time do coração: se aconteceu algo no jogo, o mascote reage na tela (e só então)
@@ -1824,10 +1738,10 @@ function startApp() {
       render();
       // boas-vindas / permissão de notificações (depois da ficha)
       // conta nova: primeiro o 1º lembrete; os avisos são oferecidos logo depois dele (ou em 90 s)
-      const t0 = Date.now(), oferece = () => store.visita ? null : (window.__comeco?.semNada() && store.mode === 'cloud' && store.solo && Date.now() - t0 < 90e3 ? setTimeout(oferece, 1500) : setTimeout(maybeOnboard, 1200));
+      const t0 = Date.now(), oferece = () => (window.__comeco?.semNada() && store.mode === 'cloud' && store.solo && Date.now() - t0 < 90e3 ? setTimeout(oferece, 1500) : setTimeout(maybeOnboard, 1200));
       setTimeout(oferece, 400);
-      if (store.solo && !store.visita) startBilling(); // visitante não tem plano: experimenta tudo
-      import('./inicio-limpo.js').then((m) => { setTimeout(() => { try { if (localStorage.getItem('lembra.calmo310') !== '1' && store.profile && !store.profile.notifPrefs?.calmo) { import('./notif-prefs.js').then((n) => n.salvaPadroesCalmos()); } localStorage.setItem('lembra.calmo310', '1'); } catch { /* ok */ } if (!store.profile?.comecoLeve && !store.visita && !contaNova()) m.avisaMudou(); else try { localStorage.setItem('lembra.mudou.3.1', '1'); } catch { /* ok */ } }, 5000); }).catch(() => {});
+      if (store.solo) startBilling();
+      import('./inicio-limpo.js').then((m) => { setTimeout(() => { try { if (localStorage.getItem('lembra.calmo310') !== '1' && store.profile && !store.profile.notifPrefs?.calmo) { import('./notif-prefs.js').then((n) => n.salvaPadroesCalmos()); } localStorage.setItem('lembra.calmo310', '1'); } catch { /* ok */ } if (!store.profile?.comecoLeve) m.avisaMudou(); else try { localStorage.setItem('lembra.mudou.3.1', '1'); } catch { /* ok */ } }, 5000); }).catch(() => {});
     });
   // resumo de uso da conta (para o Painel do dono)
   if (store.mode === 'cloud') {
@@ -1838,10 +1752,10 @@ function startApp() {
   }
   // aberto pelo navegador: ensina a colocar na tela inicial (quando nenhuma outra tela estiver aberta)
   const tryInstall = (n = 0) => {
-    if (document.querySelector('.sheet-wrap.is-open, .spaceveil, .ob, .ficha, .vficha, .paywall, .photogate, .gx') && n < 20) return setTimeout(() => tryInstall(n + 1), 3000);
+    if (document.querySelector('.sheet-wrap.is-open, .spaceveil, .ob, .ficha, .paywall') && n < 20) return setTimeout(() => tryInstall(n + 1), 3000);
     showInstallGuide();
   };
-  if (!store.visita) setTimeout(tryInstall, 3500); // visitante: instalar só depois de criar a conta
+  setTimeout(tryInstall, 3500);
   // atualiza o cadastro deste celular para notificações (se já tiver permissão)
   // avisos já liberados neste celular: o aparelho passa a avisar a conta que entrou (também conta nova)
   if (store.mode === 'cloud' && push.permission() === 'granted') { push.register().catch(() => {}); setTimeout(() => push.register().catch(() => {}), 20000); setTimeout(() => push.register().catch(() => {}), 90000); }
@@ -1850,7 +1764,6 @@ function startApp() {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') renova(false); });
     navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.t === 'push-renovar') renova(true); }); }
   setTimeout(() => openDeepLink(), 300);
-  if (store.mode === 'cloud') setTimeout(() => levaVisita(), 3000);
 }
 
 /* Lembretes calculados pela ficha valem em qualquer agenda em que a pessoa estiver (dupla, própria ou compartilhada) */
@@ -2010,15 +1923,6 @@ async function boot() {
     await initLocal();
     return startApp();
   }
-  // 3.10: experimentando sem conta (escolheu na tela de cadastro): abre o app neste aparelho
-  if (ehVisita()) {
-    await initLocal();
-    store.visita = true;
-    // visitante é uma pessoa só neste aparelho (nada de escolher entre a equipe antiga)
-    store.workspace = 'visita'; store.team = [{ id: 'visita', name: 'Você', color: '#FF6B1A', photo: null }]; store.me = 'visita';
-    if (ui.space !== 'personal') { ui.space = 'personal'; saveUi(); }
-    return startApp();
-  }
 
   import('./rede.js').then((r) => r.ligaRede()).catch(() => {});
   loading('Abrindo sua agenda…');
@@ -2043,7 +1947,6 @@ async function boot() {
   }, 25000);
   cloudApi.onUser(async (user) => {
     authAnswered = true;
-    if (user) { try { localStorage.removeItem(LS_VISITA); } catch { /* ok */ } }
     if (!user) {
       // a sessão caiu com o app aberto: recomeça do zero para o próximo login funcionar
       if (window.__saiu) return showLogin(); // saiu pelo botão: o "Entrar" já está na tela

@@ -101,11 +101,6 @@ function mustUpdate(j) {
 export async function maybeShowWhatsNew() {
   if (!prevVersion) { marcaNovidadesOk(); return false; } // primeira instalação: quem chega agora vê a apresentação de boas-vindas, não as novidades
   const { store, saveProfileQuiet } = await import('./store.js');
-  // 3.10: conta com menos de 3 dias não vê novidades; os outros, no máximo uma vez por semana e só se nenhuma outra pergunta abriu
-  const P = await import('./pedidos.js');
-  if (P.contaNova()) { marcaNovidadesOk(); return false; }
-  try { if (Date.now() - (Number(localStorage.getItem('lembra.nvSemana')) || 0) < 7 * 864e5) { marcaNovidadesOk(); return false; } } catch { /* ok */ }
-  if (!P.podePerguntar('novidades')) return false;
   const { NOVIDADES, abreNovidades, quadrosDesde, assinatura } = await import('./novidades.js');
   // número maior: tudo o que é novo desde a versão dela; mesmo número (nova publicação): os quadros desta versão
   const q = cmpVer(APP_VERSION, prevVersion) > 0 ? quadrosDesde(prevVersion, APP_VERSION) : (NOVIDADES[APP_VERSION] || []);
@@ -117,7 +112,6 @@ export async function maybeShowWhatsNew() {
     if (!ja && cmpVer(APP_VERSION, prevVersion) > 0 && APP_NOTES.length) {
       try { localStorage.setItem(kn, '1'); } catch { /* ok */ }
       saveProfileQuiet({ notasVistas: APP_VERSION }).catch(() => {});
-      try { localStorage.setItem('lembra.nvSemana', String(Date.now())); } catch { /* ok */ }
       openNews();
     }
     return false;
@@ -132,7 +126,6 @@ export async function maybeShowWhatsNew() {
   try { localStorage.setItem(key, '1'); } catch { /* ok */ }
   saveProfileQuiet({ newsVista: sig }).catch(() => {});
   marcaNovidadesOk();
-  try { localStorage.setItem('lembra.nvSemana', String(Date.now())); } catch { /* ok */ }
   abreNovidades(q, () => {});
   return true;
 }

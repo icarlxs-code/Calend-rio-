@@ -104,10 +104,14 @@ export function ligaNatal() {
 }
 
 /* saudação: antes do dia 24 um "O Natal tá chegando" (uma vez por temporada); no dia 24/25 o "Feliz Natal" (uma vez) */
-export function saudaNatal() {
+const OCUPADO = '.gx, .vip, .ficha, .vficha, .nv, .termsgate, .photogate, .avgate, .iguide, .pkr, .sheet--dialog, .sheet-wrap.is-open, .paywall.is-open';
+export function saudaNatal(tries = 0) {
   if (!natalAtivo()) return;
   const dia = diaDeNatal(), k = `lembra.natal.${dia ? 'dia' : 'prep'}.${new Date().getFullYear()}`;
-  try { if (localStorage.getItem(k) && !/[?&]natal=1/.test(location.search)) return; localStorage.setItem(k, '1'); } catch { /* ok */ }
+  try { if (localStorage.getItem(k) && !/[?&]natal=1/.test(location.search)) return; } catch { /* ok */ }
+  // um aviso grande por vez: com outra tela por cima (novidade, instalar, avisos…) espera a sua vez
+  if (document.querySelector(OCUPADO)) { if (tries < 60) setTimeout(() => saudaNatal(tries + 1), 5000); return; }
+  try { localStorage.setItem(k, '1'); } catch { /* ok */ }
   const t = dia
     ? ['Feliz Natal', 'Feliz Natal! 🎄', 'Que a sua agenda fique leve e o coração cheio. Eu sigo aqui lembrando de tudo pra você aproveitar quem ama.', 'Obrigado, Lembra!']
     : ['O Natal tá chegando', 'O Natal tá chegando! 🎁', `Faltam ${faltam()} ${faltam() === 1 ? 'dia' : 'dias'}. Já comprou o presente de quem você ama? Anota aqui que eu te lembro de cada um.`, 'Bora preparar!'];

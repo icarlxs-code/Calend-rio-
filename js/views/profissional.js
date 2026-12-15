@@ -52,29 +52,13 @@ export async function marcaPresenca(id, veio) {
 }
 
 /* ---------- início do Trabalho: só os atendimentos de hoje ---------- */
-import { fxPrevisto, fxProximo, fxCaixa } from '../futuro.js';
-
-/* Caixa: o que entrou/previsto hoje, na semana e no mês (dados reais da agenda) */
-export function caixaDoTrabalho() {
-  const hoje = todayKey(), pad = valorPadrao(), vivos = eventos().filter((e) => !faltou(e) && e.atendimento !== 'faltou');
-  const soma = (de, ate) => vivos.filter((e) => e.date >= de && e.date <= ate).reduce((t, e) => t + valorDe(e, pad), 0);
-  const dias = Array.from({ length: 7 }, (_, i) => addDays(hoje, i - 6)), v = dias.map((k) => soma(k, k));
-  const mk = monthKey(hoje), tem = vivos.some((e) => valorDe(e, pad) > 0);
-  return fxCaixa({ hoje: soma(hoje, hoje), semana: v.reduce((a, b) => a + b, 0), mes: soma(`${mk}-01`, `${mk}-31`), dias: v,
-    rotulos: dias.map((k) => ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'][new Date(k + 'T12:00:00').getDay()]),
-    dica: tem ? '' : 'Defina quanto vale cada atendimento (em Clientes) para o Caixa somar certinho.' });
-}
 export function inicioDeAtendimentos(date) {
   const hoje = todayKey(), lista = store.eventsOn(date, { person: ui.person }).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
   const linhas = lista.map((e) => { const st = estadoDe(e);
     return `<button class="pro-atend" data-action="open-event" data-id="${esc(e.id)}"><b class="pro-atend__h">${e.time ? esc(fmtTime(e.time)) : '—'}</b>
       <span class="pro-atend__t"><b>${esc(e.cliente?.nome || e.title || 'Atendimento')}</b><small>${esc(e.cliente?.nome && e.title ? e.title : '')}</small></span>
       ${st ? `<span class="pro-estado pro-estado--${esc(st)}">${esc(ROTULO[st] || st)}</span>` : e.status === 'feito' ? '<span class="pro-estado pro-estado--compareceu">Feito</span>' : ''}</button>`; }).join('');
-  const feitos = lista.filter((e) => e.status === 'feito' || compareceu(e)).length, valor = lista.reduce((t, e) => t + valorDe(e, valorPadrao()), 0);
-  const porHora = Array.from({ length: 11 }, (_, i) => lista.filter((e) => e.time && Number(e.time.slice(0, 2)) === 8 + i).length);
-  const agoraHM = new Date().toTimeString().slice(0, 5), prox = date === hoje ? lista.find((e) => e.time && e.time >= agoraHM && e.status !== 'feito' && !compareceu(e)) : null;
-  const fx = `${fxPrevisto({ valor, feitos, total: lista.length, porHora, valorFeito: lista.filter((e) => e.status === 'feito' || compareceu(e)).reduce((t, e) => t + valorDe(e, valorPadrao()), 0) })}${date === hoje ? caixaDoTrabalho() : ''}${prox ? fxProximo({ rotulo: `PRÓXIMO · ${fmtTime(prox.time)}`, titulo: prox.cliente?.nome || prox.title || 'Atendimento', sub: prox.cliente?.nome && prox.title ? prox.title : '', alvo: new Date(`${prox.date}T${prox.time}:00`).getTime(), attrs: `data-action="open-event" data-id="${esc(prox.id)}"` }) : ''}`;
-  return `${fx}${date === hoje ? cartaoPresenca() + cartaoVespera(hoje) : ''}
+  return `${date === hoje ? cartaoPresenca() + cartaoVespera(hoje) : ''}
     <section class="block pro-hoje"><div class="pro-hoje__top"><h2 class="block__title">${date === hoje ? 'Hoje' : esc(dayLabel(date))}</h2>
       <button class="btn btn--primary btn--sm" data-action="new-whatsapp" data-date="${esc(date)}">${icon('plus', 16)} Agendar</button></div>
       ${linhas || `<p class="pro-vazio">Nenhum atendimento ${date === hoje ? 'hoje' : 'neste dia'}.</p>`}
@@ -110,11 +94,9 @@ export function renderClientes(renderEmpresas) {
   <div class="page">${seg}${relatorio()}
     ${!hasPro() ? trava('Lista de clientes', 'Nome, WhatsApp e o histórico de atendimentos e faltas de cada pessoa, sem digitar de novo.')
       : !L.length ? emptyState('Nenhum cliente ainda', 'Quando você agendar pelo WhatsApp com o nome e o número da pessoa, ela aparece aqui com o histórico.', `<button class="btn btn--primary" data-action="new-whatsapp">${icon('plus', 18)} Agendar</button>`)
-      : `<div class="pro-clientes">${L.map((c) => { const prox = c.historico.filter((e) => e.date >= todayKey() && e.status !== 'feito' && !faltou(e)).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')))[0];
-        return `<div class="pro-cli fx-cli"><button class="fx-cli__b" data-action="prof-cliente" data-k="${esc(c.chave)}"><span class="pro-cli__av">${esc(c.nome.trim().charAt(0).toUpperCase())}</span>
-          <span class="pro-cli__t"><b>${esc(c.nome)}</b><small>${prox ? `Próximo: ${esc(dayLabel(prox.date))}${prox.time ? ' · ' + esc(fmtTime(prox.time)) : ''}` : esc(c.fone || 'sem WhatsApp')}</small></span>
-          <span class="pro-cli__n"><b>${c.atendimentos}</b><small>veio</small></span><span class="pro-cli__n${c.faltas ? ' is-falta' : ''}"><b>${c.faltas}</b><small>faltou</small></span></button>
-          ${c.fone ? `<a class="fx-chamar" target="_blank" rel="noopener noreferrer" href="${esc(linkWhatsApp(c.fone, ''))}">${icon('phone', 15)} Chamar</a>` : ''}</div>`; }).join('')}</div>`}
+      : `<div class="pro-clientes">${L.map((c) => `<button class="pro-cli" data-action="prof-cliente" data-k="${esc(c.chave)}"><span class="pro-cli__av">${esc(c.nome.trim().charAt(0).toUpperCase())}</span>
+          <span class="pro-cli__t"><b>${esc(c.nome)}</b><small>${esc(c.fone || 'sem WhatsApp')}</small></span>
+          <span class="pro-cli__n"><b>${c.atendimentos}</b><small>veio</small></span><span class="pro-cli__n${c.faltas ? ' is-falta' : ''}"><b>${c.faltas}</b><small>faltou</small></span></button>`).join('')}</div>`}
   </div>`;
 }
 

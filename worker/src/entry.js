@@ -31,7 +31,8 @@ export class Hub extends DurableObject {
       VISIVEL: (u) => ctx.getWebSockets(u).some((w) => { try { return !!w.deserializeAttachment()?.vis; } catch { return false; } }) };
     try { ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); } catch { /* ok */ }
     const cotas = { cotas: { ask: Number(env.IA_ASK) || COTAS.ask, amigo: Number(env.IA_AMIGO) || COTAS.amigo, lotes: Number(env.IA_LOTES) || COTAS.lotes }, pessoaMax: Number(env.IA_PESSOA) || PESSOA };
-    this.http = { ...base, AI: iaComCota(env.AI, this.kv, 'ask', cotas) };
+    // Prints têm cota própria e não entram na estimativa de tokens do chat (base64 não é texto).
+    this.http = { ...base, AI: iaComCota(env.AI, this.kv, 'ask', cotas), AI_PRINT: env.AI };
     this.bg = { ...base, AI: iaComCota(env.AI, this.kv, 'amigo', cotas) };
     this.bg.USAGE = this.http.USAGE = base.USAGE = { date: '', amigo: { sent: 0, ai: 0 }, coach: { sent: 0, ai: 0 } };
     this.running = false;

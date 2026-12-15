@@ -1,6 +1,5 @@
 /* "Conta um pouco de você": a tela que aparece uma vez para cada pessoa (inclusive quem já tinha conta)
    e a conversa curtinha do mascote ("vocês estão bem?"). As respostas ficam só na conta da pessoa. */
-import { podePerguntar } from '../pedidos.js';
 import { store, saveProfileQuiet } from '../store.js';
 import { openSheet, sheetHead, toast } from '../components.js';
 import { esc } from '../utils.js';
@@ -22,15 +21,12 @@ async function guarda(v) {
 const ocupado = () => document.querySelector('.sheet-wrap.is-open, .ficha, .vficha, .paywall, .ob, .guide, .termsgate, .photogate, .avgate, .mustupd, .nv, .gx');
 const opc = (L, v) => `<option value="" disabled${v ? '' : ' selected'}>Escolha…</option>${L.map(([k, t]) => `<option value="${k}"${v === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}`;
 
-const FORA = 'lembra.vidaFora';
 /** abre a tela se a pessoa ainda não respondeu (chamado ao entrar no app) */
 export function pede({ forca = false } = {}) {
   if (!forca && respondeu({ vida: vidaAtual() })) return false;
   if (!store.user && store.mode === 'cloud') return false;
-  if (!forca && (() => { try { return Date.now() - (Number(localStorage.getItem(FORA)) || 0) < 14 * 864e5; } catch { return false; } })()) return false;
-  if (!forca && !podePerguntar('vida')) return false; // 3.10: nunca nos 3 primeiros dias; no máximo 1 pergunta por abertura
   if (!forca && ocupado()) { setTimeout(() => pede(), 4000); return false; }
-  abreFicha({ obrigatoria: !!forca, aoFechar: () => { try { localStorage.setItem(FORA, String(Date.now())); } catch { /* ok */ } } }); // 3.10: oferecida, não obrigatória; fechou = só volta em 14 dias
+  abreFicha({ obrigatoria: true }); // quem ainda não respondeu precisa responder (todas têm "Prefiro não dizer")
   return true;
 }
 /* tela cheia no estilo oficial: fundo ilustrado, o Sininho vivo fazendo uma pergunta por vez,
@@ -187,7 +183,6 @@ const semTime = () => { const p = store.profile || {}; if (p.teamId || p.teamOth
 /** abre a escolha do time (com "Não torço"); fechou sem escolher, pergunta de novo na próxima vez que entrar */
 export async function pedeTime({ forca = false } = {}) {
   if ((!forca && !semTime()) || (!store.user && store.mode === 'cloud')) return false;
-  if (!forca && !podePerguntar('time')) return false;
   if (ocupado()) { setTimeout(() => pedeTime(), 4000); return false; }
   const E = await import('./editar-perfil.js'), d = { teamId: store.profile?.teamId || '', teamOther: store.profile?.teamOther || '', teamAvisos: !!store.profile?.teamAvisos };
 

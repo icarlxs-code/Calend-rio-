@@ -1,11 +1,13 @@
 {
-  "version": "4.1.1",
-  "build": "crm747un",
-  "date": "2026-12-14",
+  "version": "4.2.0",
+  "build": "edu424a3",
+  "date": "2026-12-15",
   "min": "2.58.5",
-  "title": "Conversa de anotar abrindo certo no iPhone",
+  "title": "O visual de antes está de volta",
   "notes": [
-    "No iPhone, tocar no + abria só um fundo transparente: a conversa ficava escondida atrás do teclado. Agora ela fica logo acima do teclado, como no WhatsApp."
+    "As telas voltam ao visual completo de antes (cartões e Início do Trabalho organizados).",
+    "Agendar abre a ficha de sempre, sem microfone.",
+    "Ficam as novidades: remédio com dias e horários livres e Importar print."
   ],
-  "builtAt": "2026-12-14T18:59:39.479Z"
+  "builtAt": "2026-12-15T16:47:39.359Z"
 }
