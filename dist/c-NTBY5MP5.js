@@ -1,1 +1,0 @@
-import{g as o}from"./c-YTMAOGS4.js";import{d as r}from"./c-S72Z7CLT.js";r();var a=3,u=(e,t=Date.now())=>!e||t-e<a*864e5,s=(e=Date.now())=>u(Date.parse(o.user?.metadata?.creationTime||"")||0,e),n="";function v(e,t){return e.vez&&e.vez!==t?!1:(e.vez=t,!0)}var p={get vez(){return n},set vez(e){n=e}};function i(e){return s()?!1:v(p,e)}export{a,u as b,s as c,v as d,i as e};

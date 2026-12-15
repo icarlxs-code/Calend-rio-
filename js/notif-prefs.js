@@ -1,6 +1,5 @@
 /* "Do que você quer ser avisado": a própria pessoa escolhe, na primeira vez e de vez em quando,
    quais avisos quer e quanto. Fica na conta (banco) e no servidor, que respeita a escolha em todo envio. */
-import { podePerguntar } from './pedidos.js';
 import { store, saveProfileQuiet } from './store.js';
 import { openSheet, sheetHead, toast } from './components.js';
 import { api } from './avisos.js';
@@ -77,7 +76,6 @@ export function pedeNotifPrefs() {
   if (npAtual()) return false;
   try { if (localStorage.getItem(DIA) === new Date().toDateString()) return false; } catch { /* ok */ }
   if (document.querySelector('.sheet-wrap.is-open, .ficha, .vficha, .ob, .nv')) return false;
-  if (!podePerguntar('avisos')) return false; // 3.10: conta nova já fica no padrão calmo; nada de tela extra nos 3 primeiros dias
   abreNotifPrefs();
   return true;
 }

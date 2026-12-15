@@ -7,7 +7,7 @@ import { piada, tema, humorOn } from './humor.js';
 import { dayLabel, fmtTime, todayKey } from './utils.js';
 
 export const ajudanteHtml = (frase = 'O que eu não posso deixar você esquecer?') => `<div class="ajd"><span class="ajd__fig">${sininho('feliz', { size: 64 })}</span><div class="ajd__c"><p class="ajd__b" aria-live="polite">${frase}</p><button type="button" class="ajd__ok" hidden></button></div></div>`;
-export const TEM_QUANDO = /\b(hoje|amanh[ãa]|segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo|meio-dia|dia \d{1,2}|\d{1,2}\/\d{1,2}|tod[oa]s? (?:os |as )?(?:dia|m[eê]s|semana|ano|segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo)|mensal|reais)(?![\p{L}\d])|r\$\s?\d|\b(?:[àa]s )?\d{1,2}(?:h\d{0,2}|:\d{2})\b/iu;
+const TEM_QUANDO = /\b(hoje|amanh[ãa]|segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo|meio-dia|dia \d{1,2}|\d{1,2}\/\d{1,2}|tod[oa]s? (?:os |as )?(?:dia|m[eê]s|semana|ano|segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo)|mensal|reais)(?![\p{L}\d])|r\$\s?\d|\b(?:[àa]s )?\d{1,2}(?:h\d{0,2}|:\d{2})\b/iu;
 export function ajudante(raiz, form) {
   const cx = raiz.querySelector('.ajd'); if (!cx || !form.title) return { reage() {} };
   alive();

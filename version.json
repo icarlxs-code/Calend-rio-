@@ -1,12 +1,13 @@
 {
-  "version": "4.1.2",
-  "build": "yy52gzft",
+  "version": "4.2.0",
+  "build": "edu424a3",
   "date": "2026-12-15",
   "min": "2.58.5",
-  "title": "Agendar do jeito de sempre",
+  "title": "O visual de antes está de volta",
   "notes": [
-    "O + e o Novo evento voltam a abrir a ficha de sempre, sem o microfone grande.",
-    "Novo: Importar print ao criar um evento."
+    "As telas voltam ao visual completo de antes (cartões e Início do Trabalho organizados).",
+    "Agendar abre a ficha de sempre, sem microfone.",
+    "Ficam as novidades: remédio com dias e horários livres e Importar print."
   ],
-  "builtAt": "2026-12-15T16:45:16.429Z"
+  "builtAt": "2026-12-15T16:47:39.359Z"
 }

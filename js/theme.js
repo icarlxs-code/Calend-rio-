@@ -10,14 +10,14 @@ export const THEMES = [
 ];
 export const themePref = () => { try { return localStorage.getItem(LS) || 'auto'; } catch { return 'auto'; } };
 export function applyThemePref() {
-  /* visual divertido: Claro, Escuro ou Automático (segue o celular); o atributo sempre guarda o tema em uso */
-  document.documentElement.dataset.theme = isDark() ? 'dark' : 'light';
+  const v = themePref();
+  if (v === 'light' || v === 'dark') document.documentElement.dataset.theme = v;
+  else delete document.documentElement.dataset.theme;
 }
 export function setThemePref(v) {
   try { if (v === 'light' || v === 'dark') localStorage.setItem(LS, v); else localStorage.removeItem(LS); } catch { /* ok */ }
   applyThemePref();
 }
-try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (themePref() === 'auto') applyThemePref(); }); } catch { /* sem suporte */ }
 export const isDark = () => {
   const v = themePref();
   return v === 'dark' || (v === 'auto' && typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches);
