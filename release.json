@@ -1,11 +1,12 @@
 {
-  "version": "4.2.0",
+  "version": "4.3.0",
   "date": "2026-12-15",
   "min": "2.58.5",
-  "title": "O visual de antes está de volta",
+  "title": "Tudo mais fácil de achar",
   "notes": [
-    "As telas voltam ao visual completo de antes (cartões e Início do Trabalho organizados).",
-    "Agendar abre a ficha de sempre, sem microfone.",
-    "Ficam as novidades: remédio com dias e horários livres e Importar print."
+    "Organizar junta tudo do Pessoal: Dinheiro, Saúde (remédios, ciclo, ritmos), Rotina e Listas.",
+    "Ajustes ficou só com configurações, separado em Ferramentas e Ajuda.",
+    "Campo Buscar no topo: digite “remédio”, “avisos” ou “backup” e vá direto.",
+    "Nenhuma pergunta abre sozinha por cima enquanto você mexe."
   ]
 }

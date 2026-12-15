@@ -38,6 +38,9 @@ export function insiste() {
   if (store.mode === 'cloud' && !store.user) return false;
   const q = proxima(); if (!q) return false;
   if (ocupado()) { setTimeout(insiste, 5000); return false; }
+  // só pergunta na tela de início: nunca por cima de quem está mexendo em Ajustes, Organizar etc.
+  const aba = document.querySelector('.tabbar__btn.is-on')?.dataset.tab;
+  if (aba && aba !== 'hoje' && aba !== 'p-hoje') return false;
   const est = le(); grava({ ...est, ultima: Date.now() });
   const p = store.profile || {};
   const a = openSheet({
