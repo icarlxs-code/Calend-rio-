@@ -1,5 +1,6 @@
 /* O Lembra insiste (com jeito) no que falta no perfil: uma pergunta por vez, no máximo uma a cada 6 horas.
    "Agora não" pergunta de novo depois; "Prefiro não dizer" nunca mais pergunta aquilo. Fica só na conta da pessoa. */
+import { podePerguntar } from '../pedidos.js';
 import { store, saveProfileQuiet } from '../store.js';
 import { openSheet, sheetHead, toast } from '../components.js';
 import { esc } from '../utils.js';
@@ -36,8 +37,12 @@ const ocupado = () => document.querySelector('.sheet-wrap.is-open, .ficha, .payw
 /** chamado ao entrar e ao voltar para o app: abre UMA pergunta, se estiver na hora */
 export function insiste() {
   if (store.mode === 'cloud' && !store.user) return false;
+  // primeiro uso: nada de perguntar no primeiro dia (o foco é o primeiro lembrete); quem já foi perguntado antes segue como era
+  const e0 = le();
+  if (!e0.ultima) { if (!e0.visto) grava({ ...e0, visto: Date.now() }); if (Date.now() - (e0.visto || Date.now()) < 24 * 3600e3) return false; }
   const q = proxima(); if (!q) return false;
   if (ocupado()) { setTimeout(insiste, 5000); return false; }
+  if (!podePerguntar('completa')) return false; // 3.10: nunca nos 3 primeiros dias; no máximo 1 pergunta por abertura
   const est = le(); grava({ ...est, ultima: Date.now() });
   const p = store.profile || {};
   const a = openSheet({

@@ -7,7 +7,7 @@ const pular = !process.env.FIRESTORE_EMULATOR_HOST || !process.env.RULES_LIB;
 test('regras', { skip: pular && 'sem emulador' }, async (t) => {
   const req = createRequire(process.env.RULES_LIB + '/package.json'), { initializeTestEnvironment, assertSucceeds: sim, assertFails: nao } = req('@firebase/rules-unit-testing'), F = req('firebase/firestore');
   const env = await initializeTestEnvironment({ projectId: 'demo-regras', firestore: { rules: fs.readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8') } });
-  const A = env.authenticatedContext('ana', { email: 'ana@x.com', auth_time: Math.floor(Date.now() / 1000) }).firestore(), B = env.authenticatedContext('bia', { email: 'bia@x.com' }).firestore(), C = env.authenticatedContext('cic', { email: 'cic@x.com' }).firestore(), T = env.authenticatedContext('hen', { email: 'icarlxs@gmail.com' }).firestore();
+  const A = env.authenticatedContext('ana', { email: 'ana@x.com', auth_time: Math.floor(Date.now() / 1000) }).firestore(), B = env.authenticatedContext('bia', { email: 'bia@x.com' }).firestore(), C = env.authenticatedContext('cic', { email: 'cic@x.com' }).firestore(), T = env.authenticatedContext('hen', { email: 'icarlxs@gmail.com', email_verified: true }).firestore(), TN = env.authenticatedContext('hen2', { email: 'icarlxs@gmail.com', email_verified: false }).firestore();
   const H = 36e5, IT = { title: 'T', date: '2027-01-01', description: 'd' }, marca = (u, at = Date.now()) => ({ deletedAt: at, deletedBy: u, deletedVia: 'manual', deleteBatch: 'l', purgeAt: at + 24 * H });
   const poe = (p, d) => env.withSecurityRulesDisabled((c) => F.setDoc(F.doc(c.firestore(), p), d));
   await poe('teams/ana', { active: true, members: ['bia'] });
@@ -38,6 +38,7 @@ test('regras', { skip: pular && 'sem emulador' }, async (t) => {
   });
   await t.test('excluir a conta: só a dona, com marca e login recentes', async () => {
     await poe('ws/ana/events/k', IT); await poe('pessoal/ana/itens/k', IT); await nao(F.deleteDoc(F.doc(A, 'ws/ana/events/k'))); await sim(F.setDoc(F.doc(A, 'users/ana'), { accountDeletion: { at: F.serverTimestamp() } }, { merge: true })); await nao(F.deleteDoc(F.doc(B, 'ws/ana/events/k'))); await sim(F.deleteDoc(F.doc(A, 'ws/ana/events/k'))); await sim(F.deleteDoc(F.doc(A, 'pessoal/ana/itens/k')));
+    await poe('stats/zed', { n: 1 }); await sim(F.getDoc(F.doc(T, 'stats/zed'))); await nao(F.getDoc(F.doc(TN, 'stats/zed'))); // dono só com e-mail confirmado
     await poe('ws/ana/events/k2', IT); const V = env.authenticatedContext('ana', { email: 'ana@x.com', auth_time: Math.floor(Date.now() / 1000) - 3600 }).firestore(); await nao(F.deleteDoc(F.doc(V, 'ws/ana/events/k2'))); await poe('users/ana', { accountDeletion: { at: F.Timestamp.fromMillis(Date.now() - 2 * H) } }); await nao(F.deleteDoc(F.doc(A, 'ws/ana/events/k2')));
   });
   await env.cleanup();

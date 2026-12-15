@@ -9,7 +9,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Lembra · Sua agenda</title>
   <meta name="description" content="Lembra: a agenda que avisa na hora certa, cobra com carinho e comemora cada coisa feita. Grátis até 31/12/2026.">
-  <script>try{var t=localStorage.getItem('lembra.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+  <script>/* visual divertido (3.6.0): sempre claro; o splash entra depois da primeira abertura */try{var tp=localStorage.getItem('lembra.theme');document.documentElement.dataset.theme=(tp==='dark'||(tp!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'};document.documentElement.classList.add('dv','v4');/* 3.10: celular mais simples (até 4 GB de memória ou até 4 núcleos) fica no modo leve: sem desfoque e sem animações que rodam sem parar */try{var nv=navigator,mm=nv.deviceMemory,cc=nv.hardwareConcurrency,lv=localStorage.getItem('lembra.leve');if(lv==='1'||(lv!=='0'&&((mm&&mm<=4)||(cc&&cc<=4))))document.documentElement.classList.add('leve')}catch(e){}try{if(localStorage.getItem('lembra.abertura.vista')==='1'&&!/#\/(c|v|e|d|p)\//.test(location.hash)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('fx-splash')}catch(e){}</script>
   <meta name="theme-color" content="#FFF6EE" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)">
   <link rel="preload" href="media/fonts/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -25,7 +25,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/favicon-64.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
-  <script>/* Natal: liga sozinho todo ano de 01/12 até 25/12 e sai sozinho no dia 26 (?natal=1 / ?natal=0 para testar) */(function(){try{var q=location.search.match(/[?&]natal=([01])/),d=new Date(),on=d.getMonth()===11&&d.getDate()<=25;if(q){on=q[1]==="1";}if(on)document.documentElement.classList.add("natal");}catch(e){}})();</script>
+  <script>/* Natal: liga sozinho todo ano de 01/12 até 25/12 e sai sozinho no dia 26 (?natal=1 / ?natal=0 para testar) */(function(){try{var q=location.search.match(/[?&]natal=([01])/),d=new Date(),on=false;/* tema de Natal desligado (3.2.0) */if(on)document.documentElement.classList.add("natal");}catch(e){}})();</script>
   <style>/* abertura: o mínimo para aparecer antes dos estilos */html:not(.intro-done),html:not(.intro-done) body{background:#fff;overflow:hidden}.intro{position:fixed;left:0;right:0;top:-50px;bottom:-50px;z-index:99999;background:#fff;overflow:hidden}.intro .intro__v{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.intro.is-gone{display:none}html:not(.intro-done) body{visibility:hidden}.intro.is-wait::after{content:'';position:absolute;left:50%;bottom:calc(50px + 12vh);width:56px;height:5px;margin-left:-28px;border-radius:3px;background:linear-gradient(90deg,rgba(240,86,10,.15) 0,#F0560A 40%,rgba(240,86,10,.15) 80%);background-size:200% 100%;animation:introCarr 1.1s linear infinite}@keyframes introCarr{from{background-position:100% 0}to{background-position:-100% 0}}</style>
   <script>
 /* Abertura em vídeo (motion design, ~4 s): sorteia entre os dois modelos e, no fim, abre o app num círculo que cresce
@@ -117,13 +117,11 @@
   var deTela = (!inicio && /^#\/./.test(location.hash)) || /[?&]src=notif/.test(location.search);
   // app da Google Play: a splash nativa cobre a abertura e some direto na tela Hoje (sem vídeo)
   if (window.__LEMBRA_NATIVO) deTela = true;
-  if (deCliente || deTela) { intro.classList.add('is-gone'); root.classList.add('intro-done'); libera(); } else play();
+  var jaViu = false; try { jaViu = localStorage.getItem('lembra.abertura.vista') === '1'; } catch (e) {}
+  if (deCliente || deTela || jaViu) { intro.classList.add('is-gone'); root.classList.add('intro-done'); libera(); } else { try { localStorage.setItem('lembra.abertura.vista', '1'); } catch (e) {} play(); }
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) hiddenAt = Date.now();
-    else if (hiddenAt && Date.now() - hiddenAt > AWAY_MS && !deCliente) {
-      // voltou pela notificação (o app recebe o aviso logo em seguida): não toca a abertura
-      setTimeout(function () { if (!(window.__avisoAt && Date.now() - window.__avisoAt < 3000)) play(); }, 250);
-    }
+    // a abertura em vídeo toca só na primeira vez neste aparelho (não repete ao voltar depois de um tempo)
   });
   window.PautaIntro = { play: play, finish: finish, ready: function () { ready = true; if (requested) finish(); } };
 })();
@@ -135,12 +133,15 @@
   <link rel="stylesheet" href="css/social.min.css">
   <link rel="stylesheet" href="css/chama.min.css">
   <link rel="stylesheet" href="css/clima.min.css">
-  <link rel="stylesheet" href="css/natal.min.css">
+  <link rel="stylesheet" href="css/visual-novo.min.css">
+  <link rel="stylesheet" href="css/divertido.min.css">
+  <link rel="stylesheet" href="css/v4.min.css">
   <!--PRELOAD-->
-  <script>window.__PRE=["dist/a-RIRW56TD.js","dist/c-GIRYB5DD.js","dist/c-IBXHK4GW.js","dist/c-HUUVJD5H.js","dist/c-5VZDIDGN.js","dist/c-OSRD7EOF.js","dist/c-VXMYV5D7.js","dist/c-Y7FFDY3K.js","dist/c-YLA4N2MC.js","dist/c-5Q6CYMOR.js","dist/c-AN4D6XFH.js","dist/c-N3ASPISA.js","dist/c-LZYGZ7DT.js","dist/c-Y7KBV5NX.js","dist/c-VGALI4CD.js","dist/c-NBJ64PHH.js","dist/c-XOAEK2B4.js","dist/c-Y4IPXF3X.js","dist/c-U4ZQTI2T.js","dist/c-LWHVYX4N.js","dist/c-B43LAG3U.js","dist/c-QXFCKYTM.js","dist/c-TO6NKW4D.js","dist/c-KDCNP34F.js","dist/c-F5ACDGDI.js","dist/c-5LI6RKRX.js","dist/c-BXAATU7I.js","dist/c-JHGRPYWR.js","dist/c-WHODA7WZ.js","dist/c-E4SID3EB.js","dist/c-ZSGECPT6.js","dist/c-RQQC3OFO.js","dist/c-64IDXWDU.js","dist/c-AJ4JWNIF.js","dist/c-GOGJ4FS5.js","dist/c-K3H6DA6R.js","dist/c-33WQWXRH.js","dist/c-FN2DKNLA.js","dist/c-7E5KIVTY.js","dist/c-PFT4LNIF.js","dist/c-TMSSVWUF.js","dist/c-TDF5SNOW.js","dist/c-6QCEGVKA.js","dist/c-2TXPVW2B.js","dist/c-KBUCEBS5.js","dist/c-E43QSNXM.js","dist/c-HOLMJ5TE.js","dist/c-ACUDPGT6.js","dist/c-CQCV6C3H.js","dist/c-ACKJMVDL.js","dist/c-Y25UQJW6.js","dist/c-PISKTYS2.js","dist/c-4GXHFUUV.js","dist/c-MQX7K7TF.js","dist/c-JZYOMQHR.js","dist/c-5I5QKLTJ.js","dist/c-MHMTWZ4W.js","dist/c-V3ZGKJXX.js","dist/c-3K4UTA3E.js","dist/c-KGE4L4LP.js","dist/c-RKKVZ6G5.js","dist/c-7IPYXCLI.js","dist/c-7ICPOAVU.js","dist/c-MF7KDG4A.js","dist/c-5I4GY6NJ.js","dist/c-O35BQFKK.js","dist/c-CEG5X7C5.js","dist/c-PR2K3EGQ.js","dist/c-UXOOCHDX.js","dist/c-CR73Y5MQ.js","dist/c-PBD5VW4H.js","dist/c-4KLJO7LJ.js","dist/c-UW43XRAT.js","dist/c-DSXOMZAL.js","dist/c-6TSKGOCX.js","dist/c-PM6CCDGT.js","dist/c-H3IUIZ7Y.js","dist/c-SBH5MYND.js","dist/c-ORUK2VEE.js","dist/c-FBYPLMAA.js","dist/c-QG33G37X.js","dist/c-4UMKAVK5.js","dist/c-XDKALBIE.js","dist/c-YUZUERA4.js","dist/c-URZEBFQP.js","dist/c-RYYIJ3WL.js","dist/c-G6CNXNZ4.js","dist/c-XQIZAX2G.js","dist/c-7ZWKTYOL.js","dist/c-IKA5AL5Z.js"];</script>
+  <script>window.__PRE=["dist/a-YY52GZFT.js","dist/c-TYGQHUEC.js","dist/c-77QCYWY5.js","dist/c-UJHNYBAO.js","dist/c-LPTHSOAE.js","dist/c-S72Z7CLT.js","dist/c-PMDAAJAI.js","dist/c-YTMAOGS4.js","dist/c-65OUUKAI.js","dist/c-EXSTRNZF.js","dist/c-NAMPG2HG.js","dist/c-IJHA7JRU.js","dist/c-BMO57MW3.js","dist/c-27UV5T6K.js","dist/c-4WP73IXZ.js","dist/c-NTBY5MP5.js","dist/c-APUPQZIN.js","dist/c-PP76W6D5.js","dist/c-QDAU5VLO.js","dist/c-EYZ73VHS.js","dist/c-IXCPCQK4.js","dist/c-DBJPTDDS.js","dist/c-HNOTJFSV.js","dist/c-TDPGACXB.js","dist/c-DPTQIHMY.js","dist/c-5UEEK42U.js","dist/c-DXEGISVL.js","dist/c-7JIS56X2.js","dist/c-63LAJ7X2.js","dist/c-VMNDKNM5.js","dist/c-GU4HLWYO.js","dist/c-GQ5J6R47.js","dist/c-OL7KKL3X.js","dist/c-IPYYPHPH.js","dist/c-ZPC3MXYN.js","dist/c-KBNVLD2N.js","dist/c-IBLLREET.js","dist/c-UWKU3JT3.js","dist/c-ZB74LIJO.js","dist/c-VRECGDV4.js","dist/c-7EEO4QQU.js","dist/c-LOR63CWM.js","dist/c-X5LLY7MT.js","dist/c-CRU3Q5AF.js","dist/c-CLJKZWN6.js","dist/c-3Q6TO765.js","dist/c-2S46GXUA.js","dist/c-7CYJKNBL.js","dist/c-A3PFS7X2.js","dist/c-U2QJLES6.js","dist/c-GSGSLNS5.js","dist/c-C2WLM5VG.js","dist/c-WV5NJ22J.js","dist/c-F73MWYNC.js","dist/c-I34UZ5RW.js","dist/c-OPU52ZOA.js","dist/c-P2DOQUFO.js","dist/c-FJ4JRZMZ.js","dist/c-4NZNDLMZ.js","dist/c-KDXAMQWR.js","dist/c-HYOMTQKN.js","dist/c-IIB76WIU.js","dist/c-UKVH7QCQ.js","dist/c-HX36HAXW.js","dist/c-LBDLBOYD.js","dist/c-FCHRQ7RY.js","dist/c-VN6WLZWY.js","dist/c-EXYC7Z3R.js","dist/c-OCITSD2B.js","dist/c-ED6QN3WN.js","dist/c-YIZXDVCV.js","dist/c-L2BRLDWJ.js","dist/c-2WR5FMW3.js","dist/c-6PWFP5IW.js","dist/c-JWPP37TH.js","dist/c-MYKGMGV3.js","dist/c-IS6ZQ63U.js","dist/c-HUWEHNWB.js","dist/c-FPJRNYE2.js","dist/c-VK7GFXRA.js","dist/c-2COXURHQ.js","dist/c-2YFJSVJQ.js","dist/c-TQWLJB5O.js","dist/c-PEKLNISB.js","dist/c-4Q5NOY25.js","dist/c-6EMA737Q.js","dist/c-V4O2HUYE.js","dist/c-W23F7OJH.js","dist/c-GD32VZID.js","dist/c-NB2XYE4M.js","dist/c-DJ5EQB6P.js","dist/c-W3SU2FXD.js","dist/c-SV2FNPTJ.js","dist/c-MUUSNEQO.js","dist/c-B4UVT2M4.js"];</script>
   <!--/PRELOAD-->
 </head>
 <body>
+<div id="fx-splash" aria-hidden="true"><img src="media/lp/snh-acena.webp" alt=""><span>lembra</span></div>
   <div id="app">
     <div class="splash"><img src="icons/icon-192.png" alt="" width="72" height="72"><p>Carregando…</p></div>
   </div>
@@ -199,7 +200,7 @@
         lastErr = t && t !== window && (t.src || t.href) ? 'não carregou ' + String(t.src || t.href).split('/').slice(-2).join('/') : (e.message || '') + ' ' + String(e.filename || '').split('/').pop();
       }, true);
       window.addEventListener('unhandledrejection', function (e) { lastErr = String(e.reason && (e.reason.message || e.reason)); });
-      var APP = /*APP*/'./dist/a-RIRW56TD.js'/*APP*/;
+      var APP = /*APP*/'./dist/a-YY52GZFT.js'/*APP*/;
       window.__appEntry = APP;
       // quem já usava o app antes de existir o número de versão vê as "Novidades" da 2.0.0 (quem acabou de instalar, não)
       try { window.__firstRun = !localStorage.getItem('pauta.ui') && !localStorage.getItem('lembra.ver'); } catch (e) { window.__firstRun = true; }

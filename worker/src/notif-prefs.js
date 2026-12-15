@@ -12,7 +12,7 @@ export const CATS = [
   { id: 'visita', label: 'Quem visitou seu perfil', soft: true },
   { id: 'ranking', label: 'Ranking e conquistas', soft: true },
 ];
-export const FREQ = { pouco: 3, normal: 6, muito: 10 };
+export const FREQ = { minimo: 1, pouco: 3, normal: 6, muito: 10 };
 const IDS = CATS.map((c) => c.id);
 
 /** o que a pessoa escolheu, limpo; sem escolha = tudo ligado, nível normal */

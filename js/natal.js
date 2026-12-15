@@ -1,7 +1,7 @@
 /* Natal: neve caindo, guirlanda com luzinhas e o Lembra de gorro. Liga sozinho de 01/12 a 25/12
    (o index.html põe a classe .natal no <html> antes de pintar a tela); ?natal=1 liga para ver antes. */
 export function natalAtivo() {
-  return typeof document !== 'undefined' && document.documentElement.classList.contains('natal');
+  return false; /* tema de Natal desligado (3.2.0): o código fica, mas nunca liga */
 }
 
 /* piadinhas e perguntas de Natal (curtas, pra caber no balão) */
@@ -97,7 +97,7 @@ function pisca() {
 }
 export function ligaNatal() {
   if (!natalAtivo()) return;
-  guirlanda(); neve();
+  guirlanda(); /* a neve caindo foi desligada (2.99.0); a função neve() fica aqui caso queiram religar */
   const forte = /[?&]natal=1/.test(location.search);
   setTimeout(treno, forte ? 6000 : 12000); setInterval(treno, (forte ? 25 : 70) * 1000);
   setTimeout(pisca, forte ? 14000 : 120000); setInterval(pisca, 15 * 60e3);

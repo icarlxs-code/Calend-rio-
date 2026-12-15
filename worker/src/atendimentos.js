@@ -6,11 +6,18 @@ export async function criarReserva(env, me, body) {
   if (!tokenValido(body.token) || !/^\d{4}-\d\d-\d\d$/.test(body.date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.time)) return null;
   const anterior = await env.CAL.get(chave(body.token), 'json');
   if (anterior && (anterior.uid !== me.ws || anterior.date !== body.date || anterior.time !== body.time)) return null;
-  if (!anterior) await env.CAL.put(chave(body.token), JSON.stringify({uid:me.ws,date:body.date,time:body.time,status:'aguardando'}), {expirationTtl:ttl});
+  if (!anterior) await env.CAL.put(chave(body.token), JSON.stringify({uid:me.ws,membro:me.id||me.ws,date:body.date,time:body.time,status:'aguardando'}), {expirationTtl:ttl});
   return {ok:true, numero:env.WA_APP_SECRET && env.WA_VERIFY_TOKEN && env.WA_PHONE_ID ? env.WA_DISPLAY_NUMBER || '' : ''};
 }
 
-export async function respostaReserva(env, token, status) {
+export const textoAviso = (r, status) => {
+  const quando = `${r.date.split('-').reverse().slice(0, 2).join('/')} às ${r.time}`;
+  return status === 'confirmado'
+    ? { title: 'Cliente confirmou ✓', body: `O atendimento de ${quando} foi confirmado pelo cliente.` }
+    : { title: 'Cliente pediu outro horário', body: `O cliente do atendimento de ${quando} pediu para remarcar. Abra o Lembra para combinar.` };
+};
+/* avisa: função opcional (membro, mensagem) que manda o push ao profissional; só roda quando a resposta é nova */
+export async function respostaReserva(env, token, status, avisa) {
   if (!tokenValido(token)) return null;
   const key = chave(token), r = await env.CAL.get(key,'json');
   if (!r) return null;
@@ -18,6 +25,7 @@ export async function respostaReserva(env, token, status) {
     if (!['confirmado','remarcacao'].includes(status) || r.status !== 'aguardando') return null;
     r.status = status;
     await env.CAL.put(key, JSON.stringify(r), {expirationTtl:ttl});
+    if (avisa && r.membro) { try { await avisa(r.membro, { ...textoAviso(r, status), tag: 'atendimento', url: './' }); } catch { /* o aviso nunca atrapalha a resposta do cliente */ } }
   }
   return {date:r.date,time:r.time,status:r.status,numero:env.WA_APP_SECRET && env.WA_VERIFY_TOKEN && env.WA_PHONE_ID ? env.WA_DISPLAY_NUMBER : undefined};
 }

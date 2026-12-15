@@ -1,4 +1,5 @@
 /* Ajustes: perfil, lembretes, sincronização, backup */
+import { inicioCompleto } from '../profissional.js';
 import { avisaApagado, listaHtml } from '../lixeira.js';
 import { perfilHero } from './aj2.js';
 import { humorOn } from '../humor.js';
@@ -38,7 +39,7 @@ export function renderSettings() {
   </header>
   <div class="page">
     ${perfilHero({ n: store.state.events.filter((e) => !e.deleted).length })}
-    ${store.solo ? planSection() : ''}
+    ${store.solo && !store.visita ? planSection() : ''}
     <section class="block">
       <div class="glist">
         ${grow({ cls: 'pbig--toPersonal', attrs: 'data-action="space" data-space="personal"', ic: 'heart', c: '#FF2D55', t: 'Modo Pessoal', s: 'Aniversários, compromissos e listas — só você vê' })}
@@ -49,6 +50,7 @@ export function renderSettings() {
         ${grow({ attrs: 'data-action="profile"', ic: 'crown', c: '#F08140', t: 'Perfil e conquistas', s: 'Seu nível, XP e emblemas' })}
         ${cloud && phoneAuthOn() ? grow({ attrs: store.profile?.phoneVerified ? '' : 'data-action="confirm-phone"', ic: 'shield', c: store.profile?.phoneVerified ? '#34C759' : '#0A84FF', t: store.profile?.phoneVerified ? 'Celular confirmado ✓' : 'Confirmar meu celular', s: store.profile?.phoneVerified ? esc(store.profile.phone || '') + ' · dá para recuperar a senha por SMS' : 'Protege a conta e permite recuperar a senha por SMS' }) : ''}
         ${grow({ attrs: 'data-action="guide"', ic: 'sparkles', c: '#5856D6', t: 'Como funciona o Lembra', s: 'Trabalho e Pessoal em 1 minuto' })}
+        ${grow({ attrs: 'data-action="inicio-completo"', ic: 'today', c: '#5856D6', t: 'Início completo', s: inicioCompleto() ? 'Ligado · clima, recados, ranking e mascote no Hoje. Toque para deixar só os atendimentos' : 'Desligado · o Hoje mostra só os atendimentos. Toque para ver clima, recados, ranking e mascote' })}
         ${grow({ attrs: 'data-action="snh-toggle"', ic: 'bell', c: '#FF6B1A', t: 'Lembra na tela', s: (() => { try { return localStorage.getItem('lembra.companheiroOff') === '1'; } catch { return false; } })() ? 'Escondido · toque para ele voltar' : 'Aparecendo · arraste ele pra onde quiser' })}
         ${cloud ? grow({ attrs: 'data-action="ia-toggle"', ic: 'sparkle', c: '#FF6B1A', t: 'Inteligência artificial', s: iaStatus() === true ? 'Ativada · toque para desativar' : iaStatus() === false ? 'Desativada · nada é enviado para a IA' : 'Ainda não decidiu · toque para ver como funciona' }) : ''}
         ${cloud ? grow({ cls: 'pbig--privacy', attrs: 'data-action="privacy"', ic: 'lock', c: '#8E8E93', t: 'Privacidade e dados', s: 'Termos, baixar ou apagar meus dados' }) : ''}
@@ -64,8 +66,8 @@ export function renderSettings() {
       ${cloud
         ? `<div class="card whocard">
             <div class="whocard__top">${me ? avatar(me.id, 48) : icon('user', 24)}<div class="whocard__txt"><strong>${esc(me?.name || store.user?.email || '')}${ownerApp() ? `<span class="vbadge">${icon('crown', 12)} Proprietário</span>` : store.billing?.plan === 'lifetime' ? `<span class="vbadge">${icon('crown', 12)} ${store.billing?.founderTeam || (store.billing?.comp && !store.billing?.vip && CONFIG.team.some((t) => (t.email || '').toLowerCase() === (store.user?.email || '').toLowerCase())) ? 'Fundador' : 'Vitalício'}</span>` : ''}</strong><small>${esc(store.user?.email || '')}</small></div></div>
-            <div class="whocard__btns">${store.solo ? `<button class="btn btn--soft btn--sm" data-action="edit-profile">${icon('edit', 16)} Editar perfil</button>` : ''}
-            <button class="btn btn--danger-soft btn--sm" data-action="logout">${icon('logout', 16)} Sair da conta</button></div></div>`
+            <div class="whocard__btns">${store.solo && !store.visita ? `<button class="btn btn--soft btn--sm" data-action="edit-profile">${icon('edit', 16)} Editar perfil</button>` : ''}
+            ${store.visita ? '' : `<button class="btn btn--danger-soft btn--sm" data-action="logout">${icon('logout', 16)} Sair da conta</button>`}</div></div>`
         : `<div class="whogrid">${store.team.map((m) => `<button class="whobtn${store.me === m.id ? ' is-on' : ''}" style="--mc:${m.color}" data-action="set-me" data-p="${m.id}">${avatar(m.id, 34)}<span>${esc(m.name)}</span><i class="whobtn__check">${icon('check', 14)}</i></button>`).join('')}</div>
            <p class="fhelp">Usado para saudação, “Criado por” e nos lembretes.</p>`}
     </section>
@@ -151,7 +153,7 @@ export function renderSettings() {
     </section>
     ${(() => { const dono = cloud && (store.user?.email || '').toLowerCase() === (CONFIG.adminEmail || '').toLowerCase(), eq = cloud && (window.__equipe?.perms?.length || window.__equipe?.confirmar); return dono || eq ? `<section class="block aj-adm"><h2 class="block__title">${icon('shield', 16)} Administração</h2><p class="fhelp">Só aparece para quem cuida do Lembra.</p><div class="glist">${dono ? grow({ attrs: 'data-action="admin"', ic: 'chart', c: '#0A84FF', t: 'Painel do dono', s: 'Receita, pessoas e saúde do app' }) : ''}${eq ? grow({ attrs: 'data-action="staff"', ic: 'shield', c: '#5856D6', t: 'Painel da equipe', s: 'Números, suporte, denúncias e equipe (conforme o seu cargo)' }) : ''}</div></section>` : ''; })()}
     ${cloud ? `<section class="block">
-      <button class="logoutbig" data-action="logout">${icon('logout', 20)}<span>Sair da conta</span></button>
+      ${store.visita ? '<button class="btn btn--primary btn--block" data-action="visita-conta">Criar minha conta grátis</button>' : `<button class="logoutbig" data-action="logout">${icon('logout', 20)}<span>Sair da conta</span></button>`}
       <p class="fhelp center">Conectado como ${esc(store.user?.email || '')}</p>
     </section>` : ''}
     <div class="about">${brand('palavra', { h: 22, alt: esc(CONFIG.appName) })}<small>versão ${esc(APP_VERSION)} · sua agenda de trabalho e pessoal</small></div>

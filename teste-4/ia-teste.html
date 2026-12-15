@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>teste IA</title>
+<style>body{font:13px system-ui;margin:8px}td{border-bottom:1px solid #ddd;padding:4px;vertical-align:top}</style>
+<p id="st">rodando…</p><table id="t"></table>
+<script>
+const F=["o que você pode fazer por mim","o que vc faz","oi","bom dia lembra","vc é um robô?","me ajuda a organizar minha semana","amanhã eu recebo meu salário","sexta-feira eu tenho dentista","quarta-feira eu preciso entregar doce","me lembra terça de mandar mensagem pro Thiago falando que faltou dinheiro no caixa","quinta eu tenho que mandar o dinheiro da Ana","segunda tenho que estudar pra polícia civil","vou pro cinema sábado às 20h","dia 10 pagar a luz 180 reais","todo dia 5 pagar o aluguel","aniversário da minha mãe dia 3 de janeiro","tomar remédio de pressão todo dia às 8h","buscar meu filho na escola amanhã 17h","levar o carro na oficina semana que vem","cortar o cabelo sábado de manhã","ligar pro banco","o que eu tenho amanhã?","quando é o dentista","tenho alguma conta pra pagar essa semana?","to cansado hoje","obrigado","asdfgh","kkkkk","qual a capital da frança","manda um oi pra minha vó no zap domingo","cobrar o Pedro dos 50 reais sexta","reunião com o cliente quinta 15h no escritório","academia segunda quarta e sexta","meu irmão faz aniversário semana que vem","o que dá pra fazer aqui"];
+const q=new URLSearchParams(location.search), ini=+(q.get('de')||0), fim=+(q.get('ate')||F.length);
+const hoje=new Date(Date.now()-3*3600e3).toISOString().slice(0,10);
+const agenda="2026-12-15 14:00 Consulta no dentista (Clínica Sorriso); 2026-12-18 Pagar a luz; 2026-12-19 20:00 Cinema";
+(async()=>{for(let i=ini;i<fim;i++){const t0=Date.now();let j;try{const r=await fetch('https://calend-rio.icarlxs.workers.dev/public/entende',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({texto:F[i],hoje,agenda})});j=await r.json();}catch(e){j={erro:String(e)}}
+const tr=document.createElement('tr');const it=j.item?`${j.item.titulo} | ${j.item.data||'-'} ${j.item.hora||''} | ${j.item.categoria} ${j.item.repetir}${j.item.valor?' R$'+j.item.valor:''}${j.item.local?' @'+j.item.local:''}${j.item.para?' para '+j.item.para:''}${j.item.whatsapp?' ZAP '+j.item.whatsapp.nome+': '+j.item.whatsapp.mensagem:''}${j.item.perguntar?.length?' ?'+j.item.perguntar.join(','):''}`:'';
+tr.innerHTML=`<td>${i+1}</td><td><b>${F[i]}</b></td><td>${j.ok?j.tipo:'FALHOU '+(j.motivo||j.erro||'')}</td><td>${j.resposta||''}${it}</td><td>${Date.now()-t0}ms</td>`;document.getElementById('t').appendChild(tr);await new Promise(r=>setTimeout(r,3300));}
+document.getElementById('st').textContent='pronto';})();
+</script>

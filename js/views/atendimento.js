@@ -164,6 +164,8 @@ function folhaResposta(evento) {
       try { await store.upsert('events', { ...atual, atendimento: b.dataset.st }); toast(`Marcado: ${ROTULOS[b.dataset.st]}`); } catch { toast('Não deu para salvar agora. Tente de novo.'); }
     };
     monta();
+    // o cliente informado na reserva já fica no atendimento (a lista de Clientes não depende de tocar em "Enviar")
+    if (cli && (cli.nome || cli.fone)) { const e0 = store.event(evento.id); if (e0 && store.canEdit('events', e0) && !e0.cliente) store.upsert('events', { ...e0, cliente: { nome: String(cli.nome || '').slice(0, 60), fone: String(cli.fone || '').slice(0, 30) } }).catch(() => {}); }
     if (store.mode === 'cloud') {
       Promise.race([linkDoAtendimento(store.event(evento.id) || evento), new Promise((r) => setTimeout(r, 6000, null))])
         .then((h) => { link = h || null; }).catch(() => {}).finally(() => { pronto = true; monta(); });

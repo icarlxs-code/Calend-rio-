@@ -12,6 +12,7 @@ import { aprende } from './habito.js';
 import { sininho } from './sininho.js';
 import { rankHidden } from './teen.js';
 import { store, saveProfileQuiet } from './store.js';
+import { contaNova } from './pedidos.js';
 import { todayKey, addDays, isStandalone } from './utils.js';
 import { personal, overdue } from './personal.js';
 import { BADGES, RARITY, badgeArt, crest, tierOf, badgeById } from './badges.js';
@@ -377,7 +378,8 @@ export function startGame() {
     gain(XP.open, 'bom te ver', { fly: false });
   }
   settle({ quiet: !S.c._welcomed });
-  if (!S.c._welcomed) { S.c._welcomed = 1; welcomedAt = Date.now(); save(true); celebrate({ type: 'welcome' }); }
+  // conta nova (ou visitante): nada para comemorar ainda, as conquistas aparecem quando ela fizer algo
+  if (!S.c._welcomed) { S.c._welcomed = 1; welcomedAt = Date.now(); save(true); if (!store.visita && !contaNova()) celebrate({ type: 'welcome' }); }
 }
 /* primeira vez: o que já existe na conta vira XP e emblemas (sem enxurrada de comemorações) */
 function seed() {

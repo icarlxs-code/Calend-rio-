@@ -1,5 +1,6 @@
 /* "Do que você quer ser avisado": a própria pessoa escolhe, na primeira vez e de vez em quando,
    quais avisos quer e quanto. Fica na conta (banco) e no servidor, que respeita a escolha em todo envio. */
+import { podePerguntar } from './pedidos.js';
 import { store, saveProfileQuiet } from './store.js';
 import { openSheet, sheetHead, toast } from './components.js';
 import { api } from './avisos.js';
@@ -14,7 +15,7 @@ export const TIPOS = [
   { id: 'visita', label: 'Visitas no seu perfil', ajuda: 'Quando alguém olha o seu perfil.' },
   { id: 'ranking', label: 'Ranking e conquistas', ajuda: 'Subiu de posição, ganhou emblema ou brasão.' },
 ];
-export const NIVEIS = [['pouco', 'Pouco', 'até 3 por dia'], ['normal', 'Normal', 'até 6 por dia'], ['muito', 'Bastante', 'até 10 por dia']];
+export const NIVEIS = [['minimo', 'Só um por dia', 'um resumo e pronto'], ['pouco', 'Pouco', 'até 3 por dia'], ['normal', 'Normal', 'até 6 por dia'], ['muito', 'Bastante', 'até 10 por dia']];
 export const COMPROMISSOS = 'Compromissos e lembretes de horário sempre chegam, porque é para isso que o Lembra existe.';
 const DIA = 'lembra.npDia';
 
@@ -30,6 +31,11 @@ function salva(np) {
   store.profile = { ...(store.profile || {}), notifPrefs: np };
   saveProfileQuiet({ notifPrefs: np }).catch(() => {});
   if (store.mode === 'cloud' && store.user) api('/prefs/notif', { np }).catch(() => {});
+}
+
+/** conta nova: só compromissos chegam sozinhos; o resto (água, frases, stories, visitas, ranking) começa desligado e a pessoa liga em Ajustes */
+export function salvaPadroesCalmos() {
+  salva({ v: 1, cats: { agua: false, motivacao: false, dica: false, story: false, amigos: true, visita: false, ranking: false }, freq: 'minimo', calmo: true });
 }
 
 /** abre a tela; `forca` abre mesmo se já respondeu (botão em Editar perfil) */
@@ -71,6 +77,7 @@ export function pedeNotifPrefs() {
   if (npAtual()) return false;
   try { if (localStorage.getItem(DIA) === new Date().toDateString()) return false; } catch { /* ok */ }
   if (document.querySelector('.sheet-wrap.is-open, .ficha, .vficha, .ob, .nv')) return false;
+  if (!podePerguntar('avisos')) return false; // 3.10: conta nova já fica no padrão calmo; nada de tela extra nos 3 primeiros dias
   abreNotifPrefs();
   return true;
 }

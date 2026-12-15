@@ -9,7 +9,7 @@ import { marca, desmarca, novoLote, apagado, conteudo, vencido } from './lixeira
 import { ehRemedio, tituloSeguro, avisoRemedio } from '../functions/remedio.js';
 import { iaOk } from './ia-consent.js';
 import { store } from './store.js';
-import { todayKey, addDays, fromKey, pad, uid, diffDays } from './utils.js';
+import { todayKey, addDays, fromKey, pad, uid, diffDays, toKey } from './utils.js';
 import { server, api } from './avisos.js';
 import { streak } from './reward.js';
 import { itemLook } from './itemicons.js';
@@ -212,7 +212,7 @@ const WD = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábad
 export function guessCat(text) {
   const t = ' ' + text.toLowerCase() + ' ';
   // do mais específico para o mais geral ("ir no mercado" é compras, não compromisso)
-  for (const k of ['aniversario', 'beleza', 'saude', 'pagar', 'compras', 'buscar', 'compromisso']) if (CATS[k].words.some((w) => t.includes(w))) return k;
+  for (const k of ['aniversario', 'receber', 'beleza', 'saude', 'pagar', 'compras', 'buscar', 'compromisso']) if (CATS[k].words.some((w) => t.includes(w))) return k;
   return 'lembrete';
 }
 const MES3 = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -224,6 +224,9 @@ export function parseQuick(raw) {
   const take = (re, fn) => { const m = re.exec(low()); if (m) { fn(m); text = text.slice(0, m.index) + ' ' + text.slice(m.index + m[0].length); } };
   const t = todayKey();
   // valor ("R$ 480", "1.200 reais") e repetição ("todo dia 10", "toda segunda", "todo mês") saem antes das datas
+  // 4.0.2: o que a pessoa fala ao microfone sobre o próprio pedido ("pra anotar na agenda", "pra você lembrar") sai do título
+  text = text.replace(/\s(?:pra|para)\s(?:voc[eê]\s)?(?:anotar|marcar|colocar|botar|lembrar|avisar)(?:\s(?:isso|a[ií]))?(?:\s(?:na|no)\s(?:minha\s|meu\s)?(?:agenda|calend[aá]rio|lembretes?))?(?=\s)/gi, ' ')
+    .replace(/\s(?:na|no)\s(?:minha\s|meu\s)?(?:agenda|calend[aá]rio)(?=\s)/gi, ' ');
   const v = tiraValor(text); text = v.texto;
   const R = tiraRepeticao(text, t); text = R.texto; if (R.date) date = R.date;
   take(/\s(depois de amanhã|depois de amanha)\s/, () => (date = addDays(t, 2)));
@@ -248,8 +251,8 @@ export function parseQuick(raw) {
     if (!m[2]) diaSolto = +m[1];
   });
   if (!date) take(/\sdaqui (?:a )?(\d{1,2}|uma?|duas) (dias?|semanas?)\s/, (m) => { const n = /^\d/.test(m[1]) ? +m[1] : m[1] === 'duas' ? 2 : 1; date = addDays(t, n * (m[2][0] === 's' ? 7 : 1)); });
-  if (!date) take(/\s(?:na )?semana que vem\s/, () => (date = addDays(t, 7)));
-  take(/\s(?:no |na |nesta |nessa |próxima |proxima )?(domingo|segunda|terça|terca|quarta|quinta|sexta|sábado|sabado)(?:-feira)?\s/, (m) => {
+  if (!date) take(/\s(?:na )?(?:semana que vem|pr[óo]xima semana)\s/, () => (date = addDays(t, 7)));
+  take(/\s(?:no |na |nesta |nessa |próxima |proxima )?(domingo|segunda|terça|terca|quarta|quinta|sexta|sábado|sabado)(?:-feira)?(?: que vem)?\s/, (m) => {
     const want = WD.indexOf(m[1].replace('terca', 'terça').replace('sabado', 'sábado'));
     let d = addDays(t, 1);
     while (fromKey(d).getDay() !== want) d = addDays(d, 1);
@@ -259,8 +262,20 @@ export function parseQuick(raw) {
     const h = +(m[1] ?? m[3]), mi = +(m[2] ?? m[4] ?? m[5] ?? 0);
     if (h <= 23 && mi <= 59) time = `${pad(h)}:${pad(mi)}`;
   });
-  take(/\s(?:ao )?meio-dia\s/, () => (time = '12:00'));
-  take(/\sda (tarde|noite|manhã|manha)\s/, (m) => { if (time && m[1][0] !== 'm' && +time.slice(0, 2) < 12) time = `${pad(+time.slice(0, 2) + 12)}${time.slice(2)}`; });
+  take(/\s(?:às |as |ao )?meio[- ]dia\s/, () => (time = '12:00'));
+  take(/\s(?:à |a )?meia[- ]noite\s/, () => (time = '00:00'));
+  // "às duas da tarde", "às 3 da tarde" (o microfone às vezes escreve a hora por extenso)
+  const NUM = { uma: 1, um: 1, duas: 2, dois: 2, tres: 3, 'três': 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12 };
+  if (!time) take(/\s(?:às|as)\s(uma|um|duas|dois|tr[eê]s|quatro|cinco|seis|sete|oito|nove|dez|onze|doze)(?:\se\smeia)?(?:\shoras?)?(?=\s)/, (m) => { time = `${pad(NUM[m[1]] || NUM[m[1].replace('ê', 'e')])}:${/e meia/.test(m[0]) ? '30' : '00'}`; });
+  if (!time) take(/\s(\d{1,2})\s(?=da (?:tarde|noite|manhã|manha)\s)/, (m) => { if (+m[1] <= 12) time = `${pad(+m[1])}:00`; });
+  // "daqui a 2 horas", "daqui 30 minutos", "daqui a meia hora"
+  if (!time) take(/\sdaqui (?:a )?(\d{1,3}|uma?|duas|meia) (horas?|hora|minutos?|min)\s/, (m) => {
+    const n = /^\d/.test(m[1]) ? +m[1] : m[1] === 'duas' ? 2 : m[1] === 'meia' ? 0.5 : 1, min = Math.round(m[2][0] === 'h' ? n * 60 : n);
+    const at = new Date(Date.now() + min * 60000); date = toKey(at); time = `${pad(at.getHours())}:${pad(at.getMinutes())}`;
+  });
+  // período sem hora: "de manhã", "à tarde", "à noite", "cedo" viram um horário comum e saem do título
+  if (!time) take(/\s(?:de|pela|à|a|na)\s(manhã|manha|tarde|noite)(?=\s)(?!\s(?:de|do|da)\s)|\s(cedinho|cedo)\s/, (m) => { const k = (m[1] || m[2] || '')[0]; time = k === 'c' ? '08:00' : k === 'm' ? '09:00' : k === 't' ? '15:00' : '20:00'; });
+  if (time) take(/\sda (tarde|noite|manhã|manha)\s/, (m) => { if (time && m[1][0] !== 'm' && +time.slice(0, 2) < 12) time = `${pad(+time.slice(0, 2) + 12)}${time.slice(2)}`; });
   const title = limpaTitulo(text.replace(/\s+/g, ' ').trim().replace(/^(de|do|da|para|pra)\s/i, ''));
   const cat = guessCat(raw);
   // "dia 10" sozinho numa conta de todo mês (aluguel, condomínio, fatura, internet…) = todo dia 10

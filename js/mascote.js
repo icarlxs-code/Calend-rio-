@@ -585,6 +585,8 @@ function fala(line, gesto, tentativa = 0, desde = Date.now(), id = 0) {
   if (line.k) { atualK = line.k; atualEm = Date.now(); }
   if (line.k === 'visitas' && document.querySelector('#view .visita')) return; // o cartão já está mostrando
   const p = line.p ?? 0;
+  // 3.1.0: o mascote fala bem menos sozinho (no máximo uma fala solta a cada 6 h); respostas ao que a pessoa faz continuam
+  if (!tentativa && p === 0) { try { if (localStorage.getItem('lembra.mascoteFala') !== 'mais') { const k = 'lembra.mascoteUlt', u = Number(localStorage.getItem(k)) || 0; if (Date.now() - u < 6 * 3600e3) return; localStorage.setItem(k, String(Date.now())); } } catch { /* ok */ } }
   if (!tentativa) {
     if (p < atual.p && Date.now() < atual.ate) { if (p >= PRIO.done) espera(line, gesto); return; } // tem coisa mais importante sendo dita
     if (Date.now() < lendoAte && p < PRIO.erro) { if (p > 0) espera(line, gesto); return; }           // a pessoa ainda está lendo

@@ -235,7 +235,8 @@ async function rememberAdmin(env, me) {
 /* Dono do app (painel): e-mail configurado no servidor (ADMIN_EMAIL) */
 const isAdmin = (env, me) => {
   const owner = (env.ADMIN_EMAIL || JSON.parse(env.TEAM || '[]')[0]?.email || '').toLowerCase();
-  return !!owner && (me.email || '').toLowerCase() === owner;
+  // só o e-mail CONFIRMADO vale como dono: quem cria conta com o e-mail dele sem confirmar não ganha o painel
+  return !!owner && me.verified === true && (me.email || '').toLowerCase() === owner;
 };
 /* Separa o texto da resposta das ações (<acoes>[...]</acoes>) que o app executa após confirmação */
 export function splitActions(raw) {
@@ -333,7 +334,7 @@ async function handle(req, env) {
     const raw = await req.text();
     if (raw.length > 512) return reply(env,req,{},413);
     const b = JSON.parse(raw);
-    const r = await respostaReserva(env,b.token,b.status);
+    const r = await respostaReserva(env,b.token,b.status,(m,msg)=>sendToMember(env,m,msg));
     return reply(env,req,r || {},r ? 200 : 404);
   }
   if (url.pathname === '/vapid') return reply(env, req, { publicKey: (await getVapid(env)).publicKey });
@@ -360,6 +361,15 @@ async function handle(req, env) {
     if (!m) return new Response('sem foto', { status: 404 });
     const bin = Uint8Array.from(atob(m[2]), (ch) => ch.charCodeAt(0));
     return new Response(bin, { headers: { 'content-type': m[1], 'cache-control': 'public, max-age=86400', 'access-control-allow-origin': '*' } });
+  }
+  // público: o Lembra entende a frase da conversa de anotar (IA grátis do Cloudflare, com teto por dia e por pessoa)
+  if (url.pathname === '/public/entende' && req.method === 'POST') {
+    const ip = req.headers.get('CF-Connecting-IP') || 'x';
+    if (tooMany(`ent:${ip}`, 20)) return reply(env, req, { ok: false, motivo: 'limite' }, 429);
+    const raw = await req.text(); if (raw.length > 4000) return reply(env, req, { ok: false }, 413);
+    let b = {}; try { b = JSON.parse(raw); } catch { return reply(env, req, { ok: false }, 400); }
+    const { entendeIA } = await import('./entende-ia.js');
+    return reply(env, req, await entendeIA(env, { texto: b.texto, hoje: b.hoje, agenda: b.agenda, pendente: b.pendente, ip }));
   }
   if (url.pathname === '/public/founders') return reply(env, req, { left: Math.max(0, 200 - Number(await env.CAL.get('founders-count') || 0)), max: 200 });
   // Abre o lembrete direto na tela "Adicionar ao Calendário" do iPhone (sem menu de apps)

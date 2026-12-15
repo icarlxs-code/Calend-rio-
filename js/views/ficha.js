@@ -520,6 +520,20 @@ export const fichaDone = () => !!store.profile?.onboardedAt;
    e quem ainda não preencheu vê a ficha ao entrar até terminar (não dá para pular). */
 export async function ensureFicha() {
   if (store.mode !== 'cloud' || fichaDone()) return;
+  // 3.0.0: a ficha não é mais obrigatória. A pessoa vai direto ao primeiro lembrete e a ficha é oferecida depois
+  // (cartão no Hoje e Ajustes → Sua ficha). Conta nova ganha padrões calmos: poucos avisos além dos compromissos.
+  return aplicaComecoLeve();
+}
+async function aplicaComecoLeve() {
+  if (store.profile?.comecoLeve) return false;
+  const primeira = !store.profile?.comecoLeve;
+  const { salvaPadroesCalmos } = await import('../notif-prefs.js');
+  await saveUserProfile({ comecoLeve: Date.now() });
+  if (!store.profile?.notifPrefs?.v) salvaPadroesCalmos();
+  return primeira ? 'leve' : false;
+}
+export async function ensureFichaObrigatoria() {
+  if (store.mode !== 'cloud' || fichaDone()) return;
   await waitIntro();
   return new Promise((resolve) => openFicha({
     initial: initialFicha(),

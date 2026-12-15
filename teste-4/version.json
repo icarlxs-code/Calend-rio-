@@ -1,0 +1,14 @@
+{
+  "version": "4.2.0",
+  "build": "2eamvxhu",
+  "date": "2026-12-14",
+  "min": "2.58.5",
+  "title": "O Lembra entende o jeito que você fala, e lembra de mandar WhatsApp",
+  "notes": [
+    "Escreva do seu jeito: “sexta eu tenho dentista” vira Consulta no dentista e ele pergunta a hora e o lugar.",
+    "“Quarta preciso entregar doce” pergunta pra quem e onde. “Segunda tenho que estudar pra Polícia Civil” vira Estudar para o concurso da Polícia Civil e oferece repetir toda semana.",
+    "Lembrete de WhatsApp: “terça me lembra de mandar mensagem pro Thiago falando que faltou dinheiro no caixa” já escreve a mensagem. No dia, o aviso abre o lembrete com o botão Enviar no WhatsApp.",
+    "Início novo, mais limpo: o seu dia num cartão só, com o que vem depois logo abaixo."
+  ],
+  "builtAt": "2026-12-14T19:50:31.430Z"
+}

@@ -1,10 +1,10 @@
 {
-  "version": "2.96.1",
-  "date": "2026-12-12",
+  "version": "4.1.2",
+  "date": "2026-12-15",
   "min": "2.58.5",
-  "title": "Remédio do seu jeito",
+  "title": "Agendar do jeito de sempre",
   "notes": [
-    "No remédio, escolha os dias: todo dia, dia sim e dia não, só alguns dias da semana (ex.: seg e qui) ou a cada N dias.",
-    "Defina os horários que quiser, quantas doses precisar. Os avisos e o estoque seguem o que você escolher."
+    "O + e o Novo evento voltam a abrir a ficha de sempre, sem o microfone grande.",
+    "Novo: Importar print ao criar um evento."
   ]
 }

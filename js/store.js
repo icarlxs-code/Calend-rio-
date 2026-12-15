@@ -550,7 +550,7 @@ export async function saveProfileQuiet(data) {
 }
 /* Salva nome/foto/cor do perfil (contas próprias) */
 export async function saveMyProfile(data) {
-  if (!store.solo || !backend.saveProfile) return;
+  if (!store.solo || !store.user || !backend.saveProfile) return;
   store.profile = { ...(store.profile || {}), ...data };
   refreshMe();
   store.emit();

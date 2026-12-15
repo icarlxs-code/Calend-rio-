@@ -105,39 +105,3 @@ test('a pergunta "aconteceu alguma coisa?" não chega de madrugada', () => {
   assert.ok(L.some((a) => a.id.endsWith('14:00-oq')));
   assert.ok(!L.some((a) => a.id.endsWith('22:00-oq'))); // seria à meia-noite
 });
-
-import { diaTem, descreveFreq, menorIntervaloH } from '../js/remedios-calc.js';
-const base = { id: 'r2', kind: 'remedio', nome: 'X', intervaloH: 24, inicio: '08:00', desde: '2026-03-01' };
-test('dia sim, dia não conta a partir da primeira dose', () => {
-  const r = { ...base, freq: 'alternado', ancora: '2026-03-01' };
-  assert.deepEqual(['01', '02', '03', '04', '05'].map((d) => diaTem(r, `2026-03-${d}`)), [true, false, true, false, true]);
-  assert.equal(dosesDoDia(r, '2026-03-02').length, 0);
-  assert.equal(dosesDoDia(r, '2026-03-03').length, 1);
-  assert.equal(diaTem(r, '2026-02-27'), false); // antes de começar
-  assert.equal(descreveFreq(r), 'Dia sim, dia não');
-});
-test('dias da semana: 2 vezes por semana (seg e qui)', () => {
-  const r = { ...base, freq: 'semana', diasSemana: [1, 4] };
-  const tem = []; for (let i = 1; i <= 14; i++) { const d = `2026-03-${String(i).padStart(2, '0')}`; if (diaTem(r, d)) tem.push(d); }
-  assert.deepEqual(tem, ['2026-03-02', '2026-03-05', '2026-03-09', '2026-03-12']); // 02/03/2026 é segunda
-  assert.equal(descreveFreq(r), 'seg e qui');
-  assert.equal(descreveFreq({ ...base, freq: 'semana', diasSemana: [1] }), 'Toda seg');
-});
-test('a cada N dias', () => {
-  const r = { ...base, freq: 'cada', cadaN: 3, ancora: '2026-03-01' };
-  assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map((i) => diaTem(r, `2026-03-0${i}`)), [true, false, false, true, false, false, true]);
-  assert.equal(descreveFreq(r), 'A cada 3 dias');
-});
-test('horários livres e o antigo continua igual', () => {
-  assert.deepEqual(horarios({ horas: ['21:00', '07:30', '07:30', 'xx'] }), ['07:30', '21:00']);
-  assert.deepEqual(horarios({ horas: [], intervaloH: 12, inicio: '08:00' }), ['08:00', '20:00']);
-  assert.equal(menorIntervaloH({ horas: ['08:00', '10:00', '22:00'] }), 2);
-  assert.equal(menorIntervaloH({ intervaloH: 24 }), 24);
-  assert.equal(diaTem(base, '2026-03-05'), true); // sem freq = todo dia
-});
-test('estoque e avisos respeitam os dias', () => {
-  const r = { ...base, freq: 'semana', diasSemana: [1, 4], estoque: 8, porDose: 1, avisarDias: 5 };
-  assert.equal(reposicao(r, '2026-03-02').diasRestam, 28); // 2 doses por semana: 8 unidades = 4 semanas
-  const A = avisosRemedios([r], '2026-03-02', { nDias: 3, agora: new Date('2026-03-02T00:00:00').getTime() });
-  assert.ok(A.some((a) => a.id.includes('2026-03-02')) && !A.some((a) => a.id.includes('2026-03-03') || a.id.includes('2026-03-04')));
-});

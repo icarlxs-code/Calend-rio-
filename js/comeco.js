@@ -11,6 +11,7 @@ import { roupa } from './roupas.js';
 import { ageOf } from './persona.js';
 import { CONFIG } from '../config.js';
 import { mostraEnquete, OPCOES, ehTeste } from './metricas.js';
+import { contaNova } from './pedidos.js';
 
 const LS = (k) => `lembra.${k}.${store.user?.uid || 'x'}`;
 const le = (k) => { try { return JSON.parse(localStorage.getItem(LS(k)) || 'null'); } catch { return null; } };
@@ -35,7 +36,16 @@ export function criaPrimeiro(id) {
   savePersonal({ title: p.t, note: '', remind: 'auto', ...q });
   okFx({ title: 'Pronto!', sub: 'Eu te aviso na hora', item: { title: p.t, date: q.date, time: q.time } });
   setTimeout(() => window.__calRender && window.__calRender(), 300);
+  // avisos já liberados: manda na hora um aviso de teste e pergunta se chegou
+  if (typeof Notification !== 'undefined' && Notification.permission === 'granted') setTimeout(() => checkup().catch(() => {}), 4500);
 }
+
+/* ---------- ficha: opcional, oferecida depois do 1º lembrete ---------- */
+export function cartaoFicha() {
+  if (!nuvem() || store.profile?.onboardedAt || !store.profile?.comecoLeve || semNada() || le('fichaFora') || store.profile?.fichaFora) return '';
+  return `<section class="cbar cbar--ficha"><button class="cbar__main" data-action="ficha">${icon('idcard', 22)}<span><b>Quer que eu te conheça melhor?</b><small>Opcional · deixa os lembretes mais a sua cara</small></span>${icon('right', 18)}</button><button class="prim__x" data-action="ficha-fora" aria-label="Agora não">✕</button></section>`;
+}
+export function foraFicha() { poe('fichaFora', 1); saveProfileQuiet({ fichaFora: true }).catch(() => {}); document.querySelector('.cbar--ficha')?.remove(); }
 
 /* ---------- check-up do aviso ---------- */
 const ANDROID = () => (/xiaomi|redmi|poco|mi \d/i.test(navigator.userAgent) ? 'Xiaomi: Configurações → Apps → Lembra (ou Chrome) → Economia de bateria → Sem restrições. Ligue também “Início automático”.' : /samsung|sm-[a-z]\d/i.test(navigator.userAgent) ? 'Samsung: Configurações → Bateria → Limites de uso em segundo plano → tire o Lembra (ou o Chrome) de “Apps suspensos”.' : 'Android: Configurações → Apps → Lembra (ou Chrome) → Bateria → Sem restrições.');
@@ -59,6 +69,7 @@ export const cartaoCheckup = () => (faltaCheckup() ? `<button class="cbar" data-
 export function contaAbertura() { poe('ab', (le('ab') || 0) + 1); }
 const enq = () => store.profile?.intent2027 || {};
 export function cartaoEnquete() {
+  if (contaNova()) return ''; // 3.10: nada de enquete nos 3 primeiros dias
   if (!nuvem() || store.profile?.teste || ehTeste({ email: store.user.email }) || !mostraEnquete({ teste: false, i: enq(), aberturas: le('ab') || 0, criada: Date.parse(store.user.metadata?.creationTime || '') || 0 }) || semNada()) return '';
   if (!enq().shownAt || Date.now() - (le('enqv') || 0) > 6e4) { poe('enqv', Date.now()); setTimeout(() => saveProfileQuiet({ intent2027: { ...enq(), shownAt: enq().shownAt || Date.now(), shownCount: (enq().shownCount || 0) + 1 } }).catch(() => {}), 1500); }
   return `<section class="enq"><button class="enq__x" data-action="enq" data-v="" aria-label="Agora não">${icon('x', 18)}</button><h3>Em 2027, o que você escolheria?</h3><div class="enq__b">${OPCOES.map(([k, l]) => `<button data-action="enq" data-v="${k}">${l}</button>`).join('')}</div><p>Em 2027 o Lembra continua tendo uma versão grátis. Os detalhes dos planos saem em dezembro.</p></section>`;

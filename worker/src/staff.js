@@ -15,7 +15,7 @@ export const CARGOS = {
 const DONO = ['metricas', 'suporte', 'denuncias', 'receita', 'equipe_ver', 'equipe_editar'];
 
 const ownerMail = (env) => (env.ADMIN_EMAIL || JSON.parse(env.TEAM || '[]')[0]?.email || '').toLowerCase();
-export const isOwner = (env, me) => !!ownerMail(env) && (me.email || '').toLowerCase() === ownerMail(env);
+export const isOwner = (env, me) => !!ownerMail(env) && me.verified === true && (me.email || '').toLowerCase() === ownerMail(env);
 const mailOk = (e) => /^[^@\s]{1,64}@[^@\s]{1,120}\.[a-z]{2,}$/i.test(e || '');
 
 export async function staffOf(env) { return (await env.CAL.get('staff', 'json')) || {}; }
