@@ -1179,7 +1179,17 @@ function showLogin(errMsg = '') {
   const msg = errMsg || loginNotice;
   root.innerHTML = `
   <div class="login login--novo${showLogin.ja ? '' : ' login--entra'}">
-    <div class="login__cena">${cena()}<div class="login__marca">${brand('palavra', { h: 34, alt: esc(CONFIG.appName), on: momento() === 'noite' ? 'dark' : 'light' })}</div>${boneco3d(msg ? 'pensa' : 'acena', 172)}<p class="login__fala" role="status"></p></div>
+    <div class="login__cena">${cena()}<div class="login__marca">${brand('palavra', { h: 34, alt: esc(CONFIG.appName), on: momento() === 'noite' ? 'dark' : 'light' })}</div>${boneco3d(msg ? 'pensa' : 'acena', 172)}<p class="login__fala" role="status"></p>
+      <div class="login__pc" aria-hidden="true">
+        <p class="login__pctag">${icon('sparkles', 15)} Agenda, rotina e dinheiro num só lugar</p>
+        <h2>Organize sua rotina e nunca mais esqueça o que importa.</h2>
+        <ul>
+          <li>${icon('calendar', 18)}<span><b>Trabalho e vida pessoal</b> separados, na mesma conta</span></li>
+          <li>${icon('bell', 18)}<span><b>Avisos na hora certa</b> no celular e no computador</span></li>
+          <li>${icon('lbFinancas', 18)}<span><b>Contas, remédios e hábitos</b> sempre em dia</span></li>
+        </ul>
+        <p class="login__pcpe">${icon('lock', 14)} Seus dados são só seus · LGPD</p>
+      </div></div>
     <div class="login__folha">
     <h1 class="login__hook">${signupMode ? 'Crie sua conta grátis' : 'Que bom ter você aqui'}</h1>
     <p class="login__lead">${signupMode ? 'Só nome, e-mail e senha. Em 1 minuto você já cria o seu primeiro lembrete.' : 'Entre para ver o que tem para hoje.'}</p>
@@ -1199,7 +1209,7 @@ function showLogin(errMsg = '') {
       ${msg ? `<p class="login__err" role="alert">${esc(msg)}</p>` : ''}
       <button class="btn btn--primary btn--block" type="submit" data-go>${signupMode ? 'Criar minha conta' : 'Entrar'}</button>
       <label class="consent consent--remember"><input type="checkbox" name="remember" ${rememberMe ? 'checked' : ''}><span class="consent__dot" aria-hidden="true">${icon('check', 14)}</span>
-        <span>Lembrar de mim neste celular</span></label>
+        <span>Lembrar de mim neste aparelho</span></label>
       <div class="login__links">${signupMode ? '' : '<button class="btn-text btn-text--sm" type="button" data-reset>Esqueci minha senha</button>'}</div>
       <div class="login__switch">${signupMode ? 'Já tem conta?' : 'Ainda não tem conta?'} <button class="btn-text btn-text--sm" type="button" data-mode>${signupMode ? 'Entrar' : 'Criar conta'}</button></div>
       <p class="login__pe">${icon('lock', 14)} Seus dados são só seus.${isStandalone() ? '' : ` <button type="button" data-installguide>${icon('download', 15)} Instalar o app</button>`}</p>

@@ -1,14 +1,13 @@
 {
-  "version": "4.4.0",
-  "build": "jv4fz3gv",
+  "version": "4.5.0",
+  "build": "oazx4oww",
   "date": "2026-12-15",
   "min": "2.58.5",
-  "title": "Lembra no computador",
+  "title": "Lembra no computador, completo",
   "notes": [
-    "No computador ou notebook o Lembra abre sozinho na versão de tela grande.",
-    "Menu à esquerda com Início, Calendário, Clientes e os módulos (Finanças, Remédios, Hábitos, Meu ciclo).",
-    "Busca no topo (Ctrl K) e calendário do mês com os próximos compromissos à direita.",
-    "No celular nada muda."
+    "Nova tela de entrada no computador: marca de um lado, formulário limpo do outro.",
+    "Início do computador vira um painel: resumo do dia, acesso rápido, clientes, notas e contas a pagar.",
+    "A tela de notificações não prende mais: fecha assim que você permite, ou se o navegador não liberar."
   ],
-  "builtAt": "2026-12-15T17:36:16.247Z"
+  "builtAt": "2026-12-16T01:46:11.006Z"
 }

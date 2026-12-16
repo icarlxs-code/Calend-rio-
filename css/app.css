@@ -5940,7 +5940,7 @@ html.is-nativo input, html.is-nativo textarea, html.is-nativo [contenteditable="
 .pcside, .pctop, .pcrail { display: none; }
 @media (min-width: 1100px) {
   body { background: var(--surface-2, var(--bg)); }
-  #app { max-width: none; display: grid; grid-template-columns: 252px minmax(0, 1fr) 340px; grid-template-rows: auto 1fr; column-gap: 28px; padding-right: 24px; box-shadow: none; background: transparent; }
+  #app:has(> .pcside) { max-width: none; display: grid; grid-template-columns: 252px minmax(0, 1fr) 340px; grid-template-rows: auto 1fr; column-gap: 28px; padding-right: 24px; box-shadow: none; background: transparent; }
   #app > .tabbar, #app > nav.tabbar { display: none !important; }
   #view .modo { display: none; }
   .view { grid-column: 2; grid-row: 2; width: 100%; max-width: 820px; justify-self: center; padding-bottom: 48px; min-width: 0; }
@@ -6000,4 +6000,58 @@ html.is-nativo input, html.is-nativo textarea, html.is-nativo [contenteditable="
   /* janelas que subiam de baixo viram janelas no meio da tela */
   .sheet-wrap { align-items: center; }
   .sheet { border-radius: 22px; max-height: min(86dvh, 860px); }
+}
+
+/* ---------- Painel do Início no computador ---------- */
+@media (min-width: 1100px) {
+  .view.is-pcinicio { max-width: 900px; }
+  .pcpainel { display: flex; flex-direction: column; gap: 18px; padding-top: 6px; }
+  .pcola { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 150px; }
+  .pcola__tx p { margin: 0; font-size: 15px; color: var(--text-2); }
+  .pcola__tx h1 { margin: 6px 0 4px; font-size: 40px; line-height: 1.05; font-weight: 800; letter-spacing: -.03em; color: var(--text); }
+  .pcola__tx h1 span { color: var(--accent); }
+  .pcola__tx small { font-size: 15px; color: var(--text-2); }
+  .pcola__snh { position: relative; width: 180px; height: 150px; flex: none; }
+  .pcola__snh .c3d { position: absolute; right: 10px; bottom: 0; }
+  .pcstats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .pcstat { position: relative; display: flex; align-items: center; gap: 12px; min-height: 84px; padding: 14px 14px; border-radius: 18px; text-align: left; color: var(--text); background: color-mix(in srgb, var(--c) 9%, var(--surface)); border: 1px solid color-mix(in srgb, var(--c) 22%, var(--line)); transition: transform .15s, box-shadow .15s; }
+  .pcstat:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--c) 70%, transparent); }
+  .pcstat__ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
+  .pcstat__tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .pcstat__tx small { font-size: 13px; font-weight: 600; color: var(--text-2); white-space: nowrap; }
+  .pcstat__tx b { font-size: 24px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; white-space: nowrap; }
+  .pcstat__tx b em { display: block; font-style: normal; font-size: 12.5px; font-weight: 600; letter-spacing: 0; color: var(--text-3); }
+  .pcstat__bar { display: block; height: 5px; margin-top: 4px; border-radius: 9px; background: color-mix(in srgb, var(--c) 18%, transparent); overflow: hidden; }
+  .pcstat__bar > i { display: block; height: 100%; border-radius: inherit; background: var(--c); }
+  .pcstat > .ic:last-child { color: var(--text-3); flex: none; }
+  .pcrap__g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+  .pcrap__i { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px 12px; border-radius: 16px; background: var(--surface-2); color: var(--text); transition: transform .15s, background .15s; }
+  .pcrap__i:hover { transform: translateY(-2px); background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); }
+  .pcrap__i b { font-size: 13.5px; font-weight: 700; }
+  .pcrap__ic { width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; color: #fff; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 78%, #fff), var(--c)); box-shadow: 0 8px 16px -8px var(--c); }
+  .pcduas { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  .pcbloco > header b, .pcrap > header b { display: flex; align-items: center; gap: 8px; }
+  .pcbloco > header b .ic { color: var(--accent); }
+  .pclink { display: inline-flex; align-items: center; gap: 2px; font-size: 13.5px; font-weight: 700; color: var(--accent); }
+  .pclinha { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 6px; border-radius: 12px; text-align: left; color: var(--text); }
+  .pclinha + .pclinha { border-top: 1px solid var(--line); border-radius: 0; }
+  .pclinha:hover { background: var(--surface-2); border-radius: 12px; }
+  .pclinha__ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+  .pclinha__logo { width: 36px; height: 36px; flex: none; display: grid; place-items: center; }
+  .pclinha__tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .pclinha__tx b { font-size: 14.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pclinha__tx small { font-size: 12.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pclinha strong { font-size: 14.5px; font-weight: 800; white-space: nowrap; }
+  .pclinha > .ic:last-child { color: var(--text-3); flex: none; }
+  .pctag { font-style: normal; font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 99px; }
+  .pctag--late { color: #E03131; background: color-mix(in srgb, #E03131 12%, transparent); }
+  .pcvazio { margin: 4px 2px 10px; font-size: 14px; color: var(--text-3); }
+  .pcbloco__add { width: 100%; margin-top: 8px; }
+  .pcsub { margin: 8px 0 -6px; font-size: 20px; font-weight: 800; color: var(--text); }
+  /* no Início do computador a saudação do celular sai (o painel já tem) */
+  .view.is-pcinicio > .hdr .hdr__row, .view.is-pcinicio > .phdr { display: none; }
+}
+@media (min-width: 1100px) and (max-width: 1380px) {
+  .pcrap__g { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pcstats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
