@@ -766,8 +766,8 @@ export function cartaoFinancas() {
   if (!r.L.length && !A.si) return `<button class="pfin" data-action="financas"><span class="pfin__ic">${icon('lbFinancas', 20)}</span><span class="pfin__b"><small>Financeiro</small><b>Organize seu dinheiro</b><span>Saldo, salário, contas e quanto pode gastar por dia</span></span>${icon('right', 18)}</button>`;
   return `<button class="pfin pfin--fin" data-action="financas">
     <span class="pfin__b"><small>${icon('bank', 12)} ${A.si ? 'Saldo nas contas' : 'Em mãos no mês'}</small><b>${oculto ? 'R$ •••••' : brl(A.base)}</b>
-    <span class="pfin__io"><i class="is-in">↑ ${oculto ? '•••' : brl(r.entra)}</i><i class="is-out">↓ ${oculto ? '•••' : brl(r.sai)}</i>${A.nivel ? `<i class="pfin__tag is-${A.nivel.k}">${esc(A.nivel.t)}</i>` : ''}</span>
-    <span>${A.atual && A.porDia ? `Livre: ${oculto ? '•••' : brl(A.livreDia || 0)}/dia` : `Falta pagar ${oculto ? '•••' : brl(r.aPagar)}`}${prox.length ? ` · ${prox.length} ${prox.length === 1 ? 'conta/entrada' : 'contas/entradas'} em 3 dias` : ''}</span></span>
+    <span class="pfin__io"><i class="is-in" title="Ainda vai entrar neste mês">↑ A receber ${oculto ? '•••' : brl(r.aReceber)}</i><i class="is-out" title="Ainda falta pagar neste mês">↓ A pagar ${oculto ? '•••' : brl(r.aPagar)}</i>${A.nivel ? `<i class="pfin__tag is-${A.nivel.k}">${esc(A.nivel.t)}</i>` : ''}</span>
+    <span>${A.atual && A.porDia ? `Livre hoje: ${oculto ? '•••' : brl(A.livreDia || 0)}/dia` : `Saldo previsto: ${oculto ? '•••' : brl(r.saldo)}`}${prox.length ? ` · ${prox.length} ${prox.length === 1 ? 'conta/entrada' : 'contas/entradas'} em 3 dias` : ''}</span></span>
     ${icon('right', 18)}
   </button>`;
 }
