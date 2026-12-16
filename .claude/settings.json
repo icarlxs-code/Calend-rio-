@@ -6,6 +6,25 @@
       "Bash(git push origin claude/ultima-alteracao-qq7tpg)",
       "Bash(git push -q origin claude/ultima-alteracao-qq7tpg)",
       "Bash(git push -u origin claude/ultima-alteracao-qq7tpg)"
+    ],
+    "deny": [
+      "Read(./functions/.env)",
+      "Read(./functions/.env.*)",
+      "Read(./**/.env)",
+      "Read(./**/.env.*)",
+      "Read(./**/.dev.vars)",
+      "Read(./**/*.keystore)",
+      "Read(./**/*.jks)",
+      "Read(./assinatura-play/**)",
+      "Read(./worker/deploy.txt)"
     ]
+  },
+  "extraKnownMarketplaces": {
+    "context-mode": {
+      "source": { "source": "github", "repo": "mksglu/context-mode" }
+    }
+  },
+  "enabledPlugins": {
+    "context-mode@context-mode": true
   }
 }
