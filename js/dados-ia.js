@@ -30,6 +30,9 @@ export function periodo(q, hoje, padrao = 'mes') {
   if (/(essa|esta|nessa|nesta) semana/.test(s)) { const w = D(hoje).getDay(); return { de: somaDias(hoje, -w), ate: somaDias(hoje, 6 - w), nome: 'nesta semana' }; }
   if (/mes passado|ultimo mes|mes anterior/.test(s)) { const mm = m === 1 ? 12 : m - 1, yy = m === 1 ? y - 1 : y; return mesInteiro(yy, mm, 'no mês passado'); }
   for (let i = 0; i < 12; i++) if (new RegExp(`\\b${MESES[i]}\\b`).test(s)) { const yy = /ano passado/.test(s) || i + 1 > m ? y - 1 : y; return mesInteiro(yy, i + 1, `em ${MESES[i].replace('marco', 'março')}`); }
+  if (/ano que vem|proximo ano|ano seguinte|no ano novo/.test(s)) return { de: `${y + 1}-01-01`, ate: `${y + 1}-12-31`, nome: `em ${y + 1}` };
+  if (/mes que vem|proximo mes|mes seguinte/.test(s)) { const mm = m === 12 ? 1 : m + 1, yy = m === 12 ? y + 1 : y; return mesInteiro(yy, mm, 'no mês que vem'); }
+  { const a = s.match(/\b(20\d\d)\b/); if (a && Number(a[1]) !== y) return { de: `${a[1]}-01-01`, ate: `${a[1]}-12-31`, nome: `em ${a[1]}` }; }
   if (/ano passado/.test(s)) return { de: `${y - 1}-01-01`, ate: `${y - 1}-12-31`, nome: `em ${y - 1}` };
   if (/(esse|este|neste|nesse|no) ano|\bano\b/.test(s)) return { de: `${y}-01-01`, ate: `${y}-12-31`, nome: 'este ano' };
   if (/(esse|este|neste|nesse|no) mes|\bmes\b/.test(s)) return mesInteiro(y, m, 'este mês');
@@ -106,8 +109,29 @@ const QFIN = /\b(gast\w*|despesa\w*|recebi|receb\w*|ganhei|ganho|entrou|entrad\w
 export function respondeFin(q, ctx) {
   const s = sem(q);
   const g = respondeGastar(s, ctx); if (g) return g;
-  if (!PERGUNTA.test(s) || !QFIN.test(s)) return null;
+  const pede = PERGUNTA.test(s) || /^(se |e se |me (diz|fala|mostra)|mostra|soma|junta)/.test(s) || /no total|ao todo/.test(s);
+  if (!pede || !(QFIN.test(s) || /\bganhos?\b|\bfix[oa]s?\b|salario/.test(s))) return null;
   const { hoje } = ctx;
+  // gastos fixos: "quais meus gastos fixos?", "quanto pago de fixo por mês?"
+  if (/\bfix[oa]s?\b|todo mes|por mes|mensa(l|is)/.test(s) && !/ganh|receb|salario|entrad/.test(s)) {
+    const mk = hoje.slice(0, 7), Fx = ctx.L.filter((x) => x.tipo === 'out' && x.fixo && x.date.startsWith(mk));
+    if (!Fx.length) return 'Você não tem conta que se repete todo mês anotada. Para anotar, crie a conta no Financeiro e escolha "Repetir: todo mês".';
+    const tot = Fx.reduce((t, x) => t + x.valor, 0);
+    return `Seus gastos fixos deste mês somam ${brl(tot)}:\n${Fx.slice(0, 12).map((x) => `• ${x.title}: ${brl(x.valor)} · dia ${Number(x.date.slice(8))}${x.done ? ' (pago)' : ''}`).join('\n')}\n\nNo ano isso dá uns ${brl(tot * 12)}.`;
+  }
+  // projeção: "quanto vou ter ano que vem?", "se juntar todos os meus ganhos ano que vem", "quanto vai sobrar no mês que vem?"
+  const Pj = periodo(q, hoje);
+  if (Pj.ate > hoje && !Pj.padrao && /vou ter|vai ter|vou ganhar|vai entrar|vou receber|juntar|somar|soma|total|ao todo|sobra\w*|ganhos?|dinheiro|economiz|guardar/.test(s)) {
+    const no2 = (x) => x.date >= (Pj.de < hoje ? hoje : Pj.de) && x.date <= Pj.ate;
+    const E = ctx.L.filter((x) => x.tipo === 'in' && no2(x)), S = ctx.L.filter((x) => x.tipo === 'out' && no2(x));
+    const te = E.reduce((t, x) => t + x.valor, 0), ts = S.reduce((t, x) => t + x.valor, 0);
+    if (!E.length && !S.length) return `Não tem nada anotado ${Pj.nome} ainda. Anote seu salário e suas contas com "Repetir: todo mês" no Financeiro que eu faço a conta do ano inteiro.`;
+    const por = {}; E.forEach((x) => { const k = x.fonte || x.title; por[k] = (por[k] || 0) + x.valor; });
+    const fontes = Object.entries(por).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `• ${k}: ${brl(v)}`);
+    const so = /ganh|receb|entrar|salario/.test(s) && !/sobra|ter\b|dinheiro/.test(s);
+    const saldo = te - ts, base = ctx.saldo != null && Pj.de <= somaDias(hoje, 1) ? ctx.saldo : null;
+    return `${cap1(Pj.nome)}, pelo que está anotado:\n• Vai entrar: ${brl(te)}\n• Vai sair em contas: ${brl(ts)}\n• ${saldo >= 0 ? 'Sobra' : 'Falta'}: ${brl(Math.abs(saldo))}${base != null ? ` (com o saldo de hoje, ${brl(base + saldo)})` : ''}${fontes.length ? `\n\n${so ? 'Seus ganhos' : 'De onde vem o dinheiro'}:\n${fontes.join('\n')}` : ''}\n\nSó conto o que está anotado: gasto do dia a dia que você ainda não lançou fica de fora.`;
+  }
   // "o que pago primeiro?"
   if (/primeiro|prioridade|ordem|devo pagar|qual (conta )?pago/.test(s) && ctx.plano) {
     const p = ctx.plano; if (!p.passos.length) return 'Não tem conta para pagar até o próximo dinheiro cair. 🎉';
@@ -143,6 +167,13 @@ export function respondeFin(q, ctx) {
     const por = {}; G.forEach((x) => { const k = x.fonte || x.title; por[k] = (por[k] || 0) + x.valor; });
     const top = Object.entries(por).sort((a, b) => b[1] - a[1]).slice(0, 5), tot = G.reduce((t, x) => t + x.valor, 0);
     return `${cap1(P.nome)} o que mais pesou foi:\n${top.map(([k, v]) => `• ${k}: ${brl(v)} (${Math.round((v / tot) * 100)}%)`).join('\n')}\n\nTotal gasto: ${brl(tot)}.`;
+  }
+  if (assunto && /quanto (eu )?(pago|e|custa|vem|da|fica|sai)\b|qual (o )?valor/.test(s) && !/gastei|paguei/.test(s)) {
+    const A = ctx.L.filter((x) => bate(x)).sort((a, b) => (a.date < b.date ? -1 : 1));
+    if (A.length) {
+      const prox = A.find((x) => !x.done && x.date >= hoje), ult = [...A].reverse().find((x) => x.done) || A[A.length - 1];
+      return `${ult.title}: ${brl((prox || ult).valor)}${(prox || ult).fixo ? ' por mês' : ''}.${prox ? ` A próxima vence dia ${dm(prox.date)}.` : ''}${ult.done && prox && ult.valor !== prox.valor ? ` A última foi ${brl(ult.valor)}.` : ''}`;
+    }
   }
   const quer = /receb|ganh|entrou|entrad|renda|lucro/.test(s) && !/gast|despesa|paguei/.test(s) ? 'in' : /gast|despesa|paguei|pago|saiu|torrei/.test(s) ? 'out' : null;
   if (!quer) return null;

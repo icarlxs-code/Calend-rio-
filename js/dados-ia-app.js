@@ -8,16 +8,16 @@ const ehEmprestimo = (q) => /empr[eé]stim|parcela|financiament|consignad/i.test
 const meses = (de, ate) => { const out = []; let k = de.slice(0, 7); while (k <= ate.slice(0, 7) && out.length < 30) { out.push(k); const [y, m] = k.split('-').map(Number); k = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`; } return out; };
 
 /** devolve { texto, desfaz? } quando é com os dados da pessoa; null quando não é */
-export async function respondeComDados(q) {
+export async function respondeComDados(q, { lancar = true } = {}) {
   const t = todayKey();
   // 1) lançar: "gastei 50 no mercado", "recebi pix de 150", "estorno de 30"
-  const l = !ehEmprestimo(q) && lancamentoDe(q, t);
+  const l = lancar && !ehEmprestimo(q) && lancamentoDe(q, t);
   if (l) return lanca(l, t);
   // 2) dinheiro
   const F = await import('./financas.js');
   const P = periodo(q, t);
   const de = [P.de, addDays(t, -31)].sort()[0], ate = [P.ate, addDays(t, 8)].sort()[1];
-  const L = meses(de, ate).flatMap((mk) => F.resumo(mk).L).map((x) => ({ tipo: x.tipo, title: x.title, date: x.date, valor: x.valor, done: !!x.done, fonte: x.fonte && !/^(conta|outro|outros)$/i.test(x.fonte) ? x.fonte : x.title }));
+  const L = meses(de, ate).flatMap((mk) => F.resumo(mk).L).map((x) => ({ tipo: x.tipo, title: x.title, date: x.date, valor: x.valor, done: !!x.done, fixo: !!(x.item && x.item.repeat && x.item.repeat !== 'none'), fonte: x.fonte && !/^(conta|outro|outros)$/i.test(x.fonte) ? x.fonte : x.title }));
   const fin = await (async () => {
     let E = null; const cer = () => E || (E = F.entradaCerebro());
     const { plano, simula } = await import('./fin-cerebro.js');
@@ -29,7 +29,42 @@ export async function respondeComDados(q) {
   const R = C.registrosCiclo();
   const cic = respondeCiclo(q, { hoje: t, ligado: C.cicloLigado(), inicios: C.iniciosCiclo(), dias: R.map((x) => ({ date: x.date, menstru: !!x.menstru, sintomas: x.sintomas || [], bem: !!x.bem })), prev: C.previsao(t), nomes: C.SINTOMAS });
   if (cic) return { texto: cic };
+  // 4) remédios
+  const rem = await respondeRemedios(q, t);
+  if (rem) return { texto: rem };
   return null;
+}
+
+/* ---------- remédios: "quais remédios eu tomo?", "já tomei hoje?", "que horas é a próxima dose?", "quando acaba?" ---------- */
+const semAc = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+async function respondeRemedios(q, t) {
+  const s = semAc(q);
+  if (!/remedio|dose|comprimido|pilula|capsula|medicamento|\btomei\b|\btomo\b|tomar/.test(s)) return null;
+  if (!/^\s*(quanto|quantos|quantas|qual|quais|quando|que hora|o que|oque|ja|eu ja|tenho|falta|me (diz|fala|mostra)|mostra)\b|\?\s*$/.test(s)) return null;
+  const { remedios } = await import('./remedios.js');
+  const C = await import('./remedios-calc.js');
+  const L = remedios().filter((r) => !r.pausado);
+  if (!L.length) return 'Você ainda não tem remédio anotado. Abra Meus remédios e toque em "Adicionar" que eu passo a acompanhar as doses.';
+  const alvo = L.filter((r) => semAc(r.nome).split(/\s+/).some((w) => w.length > 3 && s.includes(w)));
+  const R = alvo.length ? alvo : L;
+  const agora = new Date(), hm = `${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}`;
+  const ddm = (k) => `${Number(k.slice(8))}/${k.slice(5, 7)}`;
+  if (/acaba|estoque|repor|comprar|sobr|quantos (comprimidos|tem)/.test(s)) {
+    return R.map((r) => { const p = C.reposicao(r, t); return p ? `• ${r.nome}: dá para ${p.diasRestam} ${p.diasRestam === 1 ? 'dia' : 'dias'} (acaba por volta de ${ddm(p.acaba)})${p.repor ? '. Hora de comprar.' : ''}` : `• ${r.nome}: estoque não anotado`; }).join('\n');
+  }
+  if (/proxima|que hora|quando (tomo|devo|tenho)|falta tomar|ainda (tenho|falta)/.test(s)) {
+    const prox = [];
+    for (const r of R) { const d = [...C.dosesDoDia(r, t).filter((x) => !x.s && x.h >= hm).map((x) => ({ r, d: t, h: x.h })), ...C.dosesDoDia(r, addDays(t, 1)).map((x) => ({ r, d: addDays(t, 1), h: x.h }))][0]; if (d) prox.push(d); }
+    if (!prox.length) return 'Não tem dose prevista para hoje nem amanhã.';
+    prox.sort((a, b) => (a.d + a.h).localeCompare(b.d + b.h));
+    return prox.map((x) => `• ${x.r.nome}: ${x.d === t ? 'hoje' : 'amanhã'} às ${x.h}`).join('\n');
+  }
+  if (/tomei|tomou|esqueci|pulei|como (to|estou|anda)|aderencia/.test(s) && !/quais|que remedios/.test(s)) {
+    const linhas = R.map((r) => { const D = C.dosesDoDia(r, t); if (!D.length) return `• ${r.nome}: não tem dose hoje`; return `• ${r.nome}: ${D.map((x) => `${x.h} ${x.s === 'tomei' ? '✓ tomou' : x.s === 'pulei' ? 'pulou' : x.h <= hm ? 'não marcou' : 'ainda vai tomar'}`).join(', ')}`; });
+    const a = R.length === 1 ? C.aderencia(R[0], t, 30, hm) : null;
+    return `Hoje:\n${linhas.join('\n')}${a && a.pct != null ? `\n\nNos últimos 30 dias você tomou ${a.pct}% das doses.` : ''}`;
+  }
+  return `Seus remédios:\n${R.map((r) => `• ${r.nome}${r.dose ? ` (${r.dose})` : ''}: ${C.rotuloFreq(r)}, às ${C.horarios(r).join(', ')}`).join('\n')}`;
 }
 
 async function lanca(l, t) {
