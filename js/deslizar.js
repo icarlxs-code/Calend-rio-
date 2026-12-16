@@ -1,5 +1,5 @@
 /* Deslizar com o dedo, acompanhando o toque:
-   - na tela: passa para a aba do lado (a tela vizinha aparece junto, como páginas);
+   - na tela: DESLIGADO (as abas trocam só tocando no menu de baixo);
    - numa folha (conversa, mensagens, amigos, perfil): arrastar para a direita volta, como no iPhone.
    O que já tem o próprio gesto continua com ele: calendário, faixas que rolam de lado, linhas de conversa e bolhas. */
 import { topSheet, openSheets } from './components.js';
@@ -41,7 +41,8 @@ function comeca(e) {
     g = { ...base, tipo: 'folha', s, panel, fundo: panel.parentElement.querySelector('.sheet-backdrop'), w: innerWidth };
     return;
   }
-  const view = alvo.closest('#view');
+  return; // trocar de aba arrastando foi desligado: as abas mudam só tocando no menu de baixo
+  const view = alvo.closest('#view'); // eslint-disable-line no-unreachable
   if (!view || openSheets().length || document.querySelector('.paywall, .ficha, .ob, .guide, .nv, .stv, .spaceveil, .termsgate, .photogate, .avgate') || alvo.closest(JA_TEM) || rolaDeLado(alvo, view)) return;
   const L = abas.lista(), i = L.indexOf(abas.atual()); if (i < 0) return;
   g = { ...base, tipo: 'aba', view, w: innerWidth, ant: L[i - 1], prox: L[i + 1], lados: {} };
