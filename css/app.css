@@ -6152,3 +6152,13 @@ html.is-nativo input, html.is-nativo textarea, html.is-nativo [contenteditable="
 /* Hoje 4.17.1: o mascote descansando só espia do canto (antes cobria os círculos de "feito" da lista) */
 .snhbud[data-st="rest"][data-side="r"] { transform: translate3d(62%, 46%, 0) rotate(-18deg); }
 .snhbud[data-st="rest"][data-side="l"] { transform: translate3d(-62%, 46%, 0) rotate(18deg); }
+/* Agenda 4.17.2 (handbook: hierarquia e respiro): grade mais compacta, fim de semana mais suave,
+   hoje com anel quando não está escolhido, dia com coisa em negrito, troca do dia escolhido com transição */
+.pmonth__grid { row-gap: 0; }
+.pday { height: 46px; padding-top: 3px; }
+.pday__n { transition: background var(--td-fast, .25s) var(--td-ease, ease), color var(--td-fast, .25s) var(--td-ease, ease), transform var(--td-fast, .25s) var(--td-bounce, ease); }
+.pday.is-sel .pday__n { transform: scale(1.06); }
+.pday:nth-child(7n+1):not(.is-sel):not(.is-today) .pday__n, .pday:nth-child(7n):not(.is-sel):not(.is-today) .pday__n { color: var(--text-2); }
+.pday.is-today:not(.is-sel) .pday__n { box-shadow: inset 0 0 0 1.5px var(--brand, #FF6B1A); }
+.pday.has-it:not(.is-sel) .pday__n { font-weight: 800; }
+.pmonth__head strong { font-size: 17px; letter-spacing: -.01em; }

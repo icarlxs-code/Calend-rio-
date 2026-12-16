@@ -1,9 +1,11 @@
 {
-  "version": "4.17.1",
+  "version": "4.17.2",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Mascote não cobre mais a lista",
+  "title": "Agenda mais compacta",
   "notes": [
+    "Agenda: o mês ocupa menos espaço e a lista do dia aparece sem precisar rolar",
+    "Fim de semana em tom mais suave, hoje com um anel laranja e dias com compromisso em negrito",
     "No Hoje, o mascote descansando agora só espia do canto e não cobre mais o botão de marcar como feito",
     "Os seletores agora deslizam suavemente até a opção que você toca",
     "Avisos na parte de baixo sobem com mais suavidade",
