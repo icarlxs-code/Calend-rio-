@@ -1,12 +1,13 @@
 {
-  "version": "4.9.2",
-  "build": "26pqzuba",
+  "version": "4.9.3",
+  "build": "xv5as4kc",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Cartão do Dinheiro igual ao Financeiro",
+  "title": "Veja de onde vem o seu dinheiro",
   "notes": [
-    "O cartão Dinheiro mostra 'A receber' e 'A pagar' com os mesmos valores da tela do Financeiro",
-    "Os valores não quebram mais no meio do número"
+    "Análise do mês: nova parte 'De onde vem o dinheiro' mostra cada entrada e a origem (renda fixa, cliente do Trabalho ou lembrete)",
+    "Cliente do modo Trabalho pode deixar de contar no seu dinheiro pessoal (e voltar quando quiser)",
+    "Toque em 'Sobra do mês' para ver de onde vem cada valor"
   ],
-  "builtAt": "2026-12-16T14:07:52.308Z"
+  "builtAt": "2026-12-16T14:14:10.801Z"
 }

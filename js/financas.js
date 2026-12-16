@@ -183,10 +183,17 @@ function diasDe(p, mk) {
   else dias.push(dd(p.dia || 5));
   return [...new Set(dias)].filter((k) => !p.desde || k >= p.desde);
 }
+/* clientes do Trabalho que a pessoa escolheu NÃO contar no dinheiro pessoal */
+const finPrefs = () => personal.items.find((x) => x.id === 'fin-prefs') || null;
+const semEmp = () => new Set(finPrefs()?.semEmp || []);
+export function contaEmpresa(id, contar) {
+  const S = semEmp(); contar ? S.delete(id) : S.add(id);
+  return savePersonal({ ...(finPrefs() || {}), id: 'fin-prefs', kind: 'finprefs', semEmp: [...S] });
+}
 function recebimentosEmpresas(mk) {
-  const out = [];
+  const out = [], fora = semEmp();
   for (const c of store.state?.companies || []) {
-    const p = c.pagamento; if (!p || !(Number(p.valor) > 0)) continue;
+    const p = c.pagamento; if (!p || !(Number(p.valor) > 0) || fora.has(c.id)) continue;
     for (const k of diasDe(p, mk)) out.push({ tipo: 'in', id: `emp:${c.id}:${k}`, empresa: c, title: c.name, date: k, valor: Number(p.valor), done: (p.recebidos || []).includes(k), fonte: FREQS[p.freq] || 'Todo mês' });
   }
   for (const r of rendas()) {
@@ -582,9 +589,25 @@ function openAnalise(mk, depois) {
         <div><small>Saúde financeira</small><strong>${A.nivel.t}</strong><p>${A.nivel.d}</p></div></div>
         <div class="fin__met">
           <div><small>Da renda comprometida</small><b>${r.entra ? pct(Math.min(A.comp, 9.99)) : '—'}</b>${barra(Math.min(1, A.comp), A.comp > 0.9 ? 'is-out' : A.comp > 0.7 ? 'is-warn' : 'is-in')}<em>ideal: até 70%</em></div>
-          <div><small>Sobra do mês</small><b>${V(r.saldo)}</b><em>entra ${V(r.entra)} − sai ${V(r.sai)}</em></div>
+          <button class="fin__met-b fdv__ir" data-fdv><small>Sobra do mês</small><b>${V(r.saldo)}</b><em>entra ${V(r.entra)} − sai ${V(r.sai)}</em><em class="fdv__ver">De onde vem ${icon('right', 12)}</em></button>
         </div></section>` : ''}
       ${(() => { const C = checagens(); return `<section class="fin__card"><h3 class="fin__h">${icon('search', 15)} Pontos de atenção</h3>${C.length ? C.map((c) => `<div class="fz__al is-n${c.nivel}">${icon(c.ic, 18)}<div><b>${esc(c.titulo)}</b><small>${esc(c.texto)}</small></div></div>`).join('') : `<p class="fhelp">${icon('check', 13)} Conferi tudo: nada fora do lugar.</p>`}</section>`; })()}
+      ${(() => { // de onde vem cada real que entra: renda fixa, cliente do Trabalho ou lançamento/lembrete
+        const G = new Map();
+        r.L.filter((x) => x.tipo === 'in').forEach((x) => {
+          const k = x.empresa ? `e:${x.empresa.id}` : x.renda ? `r:${x.renda.id}` : `i:${x.id}`;
+          if (!G.has(k)) G.set(k, { k, x, nome: x.title || 'Entrada', orig: x.empresa ? 'Cliente do modo Trabalho' : x.renda ? 'Renda fixa' : 'Lançamento ou lembrete "A receber"', v: 0, n: 0 });
+          const g = G.get(k); g.v += x.valor; g.n++;
+        });
+        const L = [...G.values()].sort((a, b) => b.v - a.v);
+        const fora = (store.state?.companies || []).filter((c) => semEmp().has(c.id));
+        if (!L.length && !fora.length) return '';
+        return `<section class="fin__card fdv" id="fdv"><h3 class="fin__h">${icon('cash', 15)} De onde vem o dinheiro <b class="fdv__tot">${V(r.entra)}</b></h3>
+          <p class="fhelp">Tudo que entra neste mês. Se algo não é seu dinheiro pessoal, toque para corrigir.</p>
+          ${L.map((g) => `<div class="fdv__r"><span class="fdv__t"><b>${esc(g.nome)}</b><small>${esc(g.orig)}${g.n > 1 ? ` · ${g.n}× no mês` : ''}</small></span><b class="fdv__v">${V(g.v)}</b>
+            <span class="fdv__a">${g.x.empresa ? `<button data-sememp="${esc(g.x.empresa.id)}">Não contar aqui</button>` : g.x.renda ? `<button data-er="${esc(g.x.renda.id)}">Editar</button>` : g.x.item ? `<button data-ei="${esc(g.x.item.id)}">Editar ou apagar</button>` : ''}</span></div>`).join('')}
+          ${fora.length ? `<p class="fhelp">Não contados no dinheiro pessoal: ${fora.map((c) => `<button class="fdv__volta" data-comemp="${esc(c.id)}">${esc(c.name)} · voltar a contar</button>`).join(' ')}</p>` : ''}
+        </section>`; })()}
       ${A.atual ? `<button class="fz__analise" data-como>${tile('calcl', '#0E8C8A', 18)}<span><b>Livre: ${V(A.livreDia || 0)}/dia</b><small>ver a conta, seu ritmo e médias</small></span>${icon('right', 16)}</button>` : ''}
       ${A.porCat.length ? `<section class="fin__card"><h3 class="fin__h">${icon('chart', 15)} Para onde vai seu dinheiro</h3>${A.porCat.slice(0, 8).map((c) => `<div class="fin__cat">${tile(c.ic, corCat(c.k), 15)}<div><div class="fin__cat-t"><strong>${esc(c.nome)}</strong><b>${V(c.v)}</b></div><div class="fin__bar"><i style="width:${r.sai ? (c.v / r.sai) * 100 : 0}%;background:${corCat(c.k)}"></i></div></div><small>${r.sai ? pct(c.v / r.sai) : ''}</small></div>`).join('')}</section>` : ''}
       <section class="fin__card"><h3 class="fin__h">${icon('briefcase', 15)} Rendas fixas</h3>
@@ -593,14 +616,20 @@ function openAnalise(mk, depois) {
       </section>
     </div>`;
   };
+  let solta = null;
   openSheet({
-    className: 'sheet--tall', html: html(),
+    className: 'sheet--tall', html: html(), onClose: () => solta && solta(),
     onMount: (s) => {
       const re = () => setTimeout(() => { s.set(html()); bind(); depois && depois(); }, 200);
+      let tm; solta = personal.on(() => { clearTimeout(tm); tm = setTimeout(() => { if (s.el.isConnected) { s.set(html()); bind(); } }, 150); });
       const bind = () => {
         const c = s.el.querySelector('[data-como]'); if (c) c.onclick = () => openComoCalcula(mk);
         s.el.querySelectorAll('[data-er]').forEach((b) => (b.onclick = () => editarRenda(rendas().find((x) => x.id === b.dataset.er), re)));
         s.el.querySelector('[data-nr]').onclick = () => editarRenda(null, re);
+        const ir = s.el.querySelector('[data-fdv]'); if (ir) ir.onclick = () => s.el.querySelector('#fdv')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        s.el.querySelectorAll('[data-sememp]').forEach((b) => (b.onclick = () => { const c = (store.state?.companies || []).find((y) => y.id === b.dataset.sememp); contaEmpresa(b.dataset.sememp, false); toast(`${c?.name || 'Cliente'} não conta mais no seu dinheiro pessoal`); re(); }));
+        s.el.querySelectorAll('[data-comemp]').forEach((b) => (b.onclick = () => { contaEmpresa(b.dataset.comemp, true); toast('Voltou a contar'); re(); }));
+        s.el.querySelectorAll('[data-ei]').forEach((b) => (b.onclick = () => import('./views/personal.js').then((m) => m.openPersonalEditor(b.dataset.ei)).catch(() => {})));
       };
       bind();
     },
