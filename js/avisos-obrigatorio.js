@@ -99,12 +99,13 @@ function pinta() {
     }
   };
 }
-const ocupado = () => document.querySelector('.sheet-wrap.is-open, .ficha, .paywall, .ob, .guide, .termsgate, .photogate, .mustupd, .nv');
+const ocupado = () => document.querySelector('.sheet-wrap.is-open, .ficha, .paywall, .ob, .guide, .termsgate, .photogate, .mustupd, .nv, .gx, .iguide');
 /* chamada ao abrir e ao voltar para o app */
 export function exige() {
   if (w) { pinta(); return; }
   if (!falta()) return;
   if (ocupado()) { setTimeout(exige, 1500); return; }
+  try { window.__vez?.usei(); } catch { /* ok */ } // os avisos espontâneos ficam para a próxima abertura
   w = document.createElement('div'); w.className = 'avgate'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', 'avgate-t');
   document.body.append(w); document.body.classList.add('has-avgate'); pinta(); requestAnimationFrame(() => w && w.classList.add('is-in'));
 }

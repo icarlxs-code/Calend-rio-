@@ -83,7 +83,7 @@ function actionsCard(m, i) {
   </div>`;
 }
 /* Agenda ou nota? A pessoa escolhe antes de qualquer coisa ser guardada */
-const quandoTxt = (x) => `${x.repetir === 'monthly' ? `Todo dia ${x.diaMes || +String(x.data).slice(8)} · 1º ${dayLabel(x.data).toLowerCase()}` : x.repetir && x.repetir !== 'none' ? `${REPEATS[x.repetir] || 'Repete'} · desde ${dayLabel(x.data).toLowerCase()}` : dayLabel(x.data)}${x.hora ? ' às ' + fmtTime(x.hora) : ''}${Number(x.valor) > 0 ? ` · ${reaisTxt(x.valor)}` : ''}`;
+const quandoTxt = (x) => `${x.repetir === 'monthly' ? `Todo dia ${x.diaMes || +String(x.data).slice(8)} · 1º ${dayLabel(x.data).toLowerCase()}` : x.repetir === 'weekly' && Array.isArray(x.dias) && x.dias.length > 1 ? `Toda ${x.dias.map((d) => WD_SHORT[d].toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' e $1')}` : x.repetir && x.repetir !== 'none' ? `${REPEATS[x.repetir] || 'Repete'} · desde ${dayLabel(x.data).toLowerCase()}` : dayLabel(x.data)}${x.hora ? ' às ' + fmtTime(x.hora) : ''}${Number(x.valor) > 0 ? ` · ${reaisTxt(x.valor)}` : ''}`;
 function escolhaCard(m, i) {
   const x = m.escolha, st = m.escStatus || 'pergunta';
   if (st === 'feito') return `<div class="esco is-feito"><span class="esco__ok">${icon('check', 18)}</span><span class="esco__r"><b>${esc(m.escResult)}</b><small>${esc(x.titulo)}</small></span>${m.desfaz ? `<button class="btn-text btn-text--sm" data-esc-undo="${i}">Desfazer</button>` : ''}</div>`;
@@ -118,7 +118,7 @@ async function guarda(m, onde) {
     m.desfaz = { trab: novo.id };
   } else {
     const rep = x.repetir || 'none';
-    const it = savePersonal({ title: x.titulo, date: x.data, time: x.hora, cat: x.cat || guessCat(x.texto), repeat: rep, ...(rep === 'monthly' && x.diaMes ? { diaMes: x.diaMes } : {}), ...(Number(x.valor) > 0 ? { valor: Number(x.valor) } : {}), remind: 'auto' }); if (!it) return false;
+    const it = savePersonal({ title: x.titulo, date: x.data, time: x.hora, cat: x.cat || guessCat(x.texto), repeat: rep, ...(rep === 'monthly' && x.diaMes ? { diaMes: x.diaMes } : {}), ...(rep === 'weekly' && Array.isArray(x.dias) && x.dias.length > 1 ? { dias: x.dias } : {}), ...(Number(x.valor) > 0 ? { valor: Number(x.valor) } : {}), remind: 'auto' }); if (!it) return false;
     m.desfaz = { pessoal: it.id };
   }
   if (x.nota && personal.item(x.nota)) { const lt = removePersonal(x.nota, { via: 'assistente' }); m.notaLote = lt; } // a nota virou compromisso (fica na lixeira por 24 h)

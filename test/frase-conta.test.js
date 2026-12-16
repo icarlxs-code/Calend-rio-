@@ -76,7 +76,10 @@ test('frases do relatório: aluguel, cartão com valor, internet, conta única, 
   // o que já funcionava continua igual
   x = c('dentista amanhã às 15h'); assert.deepEqual([x.titulo, x.data, x.hora, x.repetir], ['Dentista', addDays(hoje, 1), '15:00', 'none']);
   // várias regras ou um período continuam indo para a IA; perguntas e mudanças também
-  for (const f of ['toda segunda e quarta academia', 'pagar dia 5 e dia 20', 'reunião de segunda a sexta às 9h', 'não', 'quanto eu gasto por mês?', 'muda o aluguel pra dia 12']) assert.equal(c(f), null, f);
+  // vários dias da semana numa regra só o app resolve sozinho (toda semana, nesses dias)
+  x = c('toda segunda e quarta academia'); assert.deepEqual([x.titulo, x.repetir, x.dias], ['Academia', 'weekly', [1, 3]]);
+  x = c('reunião de segunda a sexta às 9h'); assert.deepEqual([x.repetir, x.dias, x.hora], ['weekly', [1, 2, 3, 4, 5], '09:00']);
+  for (const f of ['pagar dia 5 e dia 20', 'inglês terça e quinta até dezembro', 'não', 'quanto eu gasto por mês?', 'muda o aluguel pra dia 12']) assert.equal(c(f), null, f);
 });
 
 test('guardado de verdade: repete todo mês no dia certo e o aviso diz o valor (inclusive na véspera)', async () => {

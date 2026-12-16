@@ -19,8 +19,8 @@ export function ajudante(raiz, form) {
     ok.hidden = true;
     if (v.length < 3) return;
     const tem = TEM_QUANDO.test(v) ? parseQuick(v) : null;
-    if (tem && tem.title && (tem.date !== form.date.value || (tem.time && tem.time !== form.time.value) || (tem.repeat !== 'none' && form.repeat && tem.repeat !== form.repeat.value) || (tem.valor && form.valor && !form.valor.value))) {
-      const quando = tem.repeat === 'monthly' ? `todo dia ${tem.diaMes}` : tem.repeat === 'weekly' ? `toda ${dayLabel(tem.date).split(' · ')[0].toLowerCase()}` : tem.repeat === 'daily' ? 'todo dia' : tem.date === todayKey() && !tem.time ? 'hoje' : dayLabel(tem.date).split(' · ')[0].toLowerCase();
+    if (tem && tem.title && (tem.date !== form.date.value || (tem.time && tem.time !== form.time.value) || (tem.repeat !== 'none' && form.repeat && tem.repeat !== form.repeat.value) || (Array.isArray(tem.dias) && tem.dias.length > 1) || (tem.valor && form.valor && !form.valor.value))) {
+      const quando = tem.repeat === 'monthly' ? `todo dia ${tem.diaMes}` : tem.repeat === 'weekly' && Array.isArray(tem.dias) && tem.dias.length > 1 ? `toda ${tem.dias.map((x) => ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][x]).join(', ').replace(/, ([^,]*)$/, ' e $1')}` : tem.repeat === 'weekly' ? `toda ${dayLabel(tem.date).split(' · ')[0].toLowerCase()}` : tem.repeat === 'daily' ? 'todo dia' : tem.date === todayKey() && !tem.time ? 'hoje' : dayLabel(tem.date).split(' · ')[0].toLowerCase();
       const alvo = `${quando}${tem.time ? ' às ' + fmtTime(tem.time) : ''}${tem.valor ? ` · ${reaisTxt(tem.valor)}` : ''}`;
       fala(`Entendi! Coloco para ${alvo}?`, 'feliz', 'sobrancelha');
       ok.textContent = `Colocar ${alvo}`; ok.hidden = false;
@@ -28,6 +28,7 @@ export function ajudante(raiz, form) {
         form.title.value = tem.title; form.date.value = tem.date; if (tem.time) form.time.value = tem.time;
         if (form.repeat && tem.repeat !== 'none') form.repeat.value = tem.repeat;
         if (tem.diaMes) form.dataset.diaMes = String(tem.diaMes);
+        if (tem.repeat === 'weekly' && Array.isArray(tem.dias) && tem.dias.length > 1) form.dispatchEvent(new CustomEvent('lembra:dias', { detail: tem.dias }));
         if (form.valor && tem.valor) form.valor.value = String(tem.valor).replace('.', ',');
         [form.title, form.date, form.time].forEach((i) => { i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); });
         ok.hidden = true; ultTema = -2; ult = '';

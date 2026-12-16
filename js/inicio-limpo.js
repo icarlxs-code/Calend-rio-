@@ -26,8 +26,8 @@ export const ajustesHtml = (esc) => `<section class="inicio-aj"><h2>O que aparec
 const KM = 'lembra.mudou.3.1';
 export function avisaMudou(tentativa = 0) {
   let visto = false; try { visto = localStorage.getItem(KM) === '1'; } catch { /* ok */ }
-  if (visto) return;
-  if (document.querySelector('.sheet-wrap.is-open, .ficha, .vficha, .termsgate, .paywall, .photogate, .intro:not(.is-gone)')) { if (tentativa < 12) setTimeout(() => avisaMudou(tentativa + 1), 4000); return; }
+  if (visto) return false;
+  if (document.querySelector('.sheet-wrap.is-open, .ficha, .vficha, .termsgate, .paywall, .photogate, .intro:not(.is-gone)')) { if (tentativa < 12) setTimeout(() => avisaMudou(tentativa + 1), 4000); return false; }
   try { localStorage.setItem(KM, '1'); } catch { /* ok */ }
   openSheet({ className: 'sheet--dialog', html: `<div class="dialog mudou"><h3>O Lembra mudou</h3>
     <ul><li>O Início agora mostra só o que importa: seus compromissos de hoje e um campo grande para anotar.</li>

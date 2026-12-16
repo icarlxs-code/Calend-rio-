@@ -450,7 +450,7 @@ function pumpMini() {
   const t = setTimeout(close, 3600);
   el.onclick = () => { clearTimeout(t); close(); import('./views/profile.js').then((m) => (b.level ? m.openProfilePage({ tab: 'niveis' }) : b.many ? m.openProfilePage({ tab: 'emblemas' }) : m.badgeDetail(b.id))).catch(() => {}); };
 }
-const busy = () => !!document.querySelector('.sheet-wrap.is-open, .ficha, .paywall, .ob, .guide, .photogate, .avgate, .termsgate, .okfx, .mustupd');
+const busy = () => !!document.querySelector('.sheet-wrap.is-open, .ficha, .paywall, .ob, .guide, .photogate, .avgate, .termsgate, .okfx, .mustupd, .iguide, [aria-modal="true"]');
 function pump() {
   if (showing || !queue.length) return;
   if (busy()) { setTimeout(pump, 1500); return; }
@@ -460,6 +460,12 @@ function pump() {
     const rest = badges.slice(2);
     rest.forEach((x) => queue.splice(queue.indexOf(x), 1));
     queue.push({ type: 'many', list: rest.map((x) => x.b) });
+  }
+  // boas-vindas das conquistas é um aviso espontâneo: entra na regra de uma janela por abertura
+  if (queue[0]?.type === 'welcome') {
+    const V = typeof window !== 'undefined' ? window.__vez : null;
+    if (V && V.esgotou()) { queue.shift(); setTimeout(pump, 50); return; }
+    if (V) V.usei();
   }
   showing = true;
   const it0 = queue.shift();

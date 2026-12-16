@@ -304,10 +304,10 @@ function renderLists() {
     <h2 class="psecao" data-busca-sec>Rotina</h2>
     <div class="pfins" data-busca-grupo>${cartaoHabitos()}</div>
     <h2 class="psecao" data-busca-sec>Listas e notas</h2>
-    <button class="pmemocard" data-busca-item data-k="nota anotação onde deixei" data-action="ptab" data-tab="p-notas"><span class="org3d org3d--notas" aria-hidden="true"></span>
+    <button class="pmemocard" data-busca-item data-k="nota anotação onde deixei" data-action="ptab" data-tab="p-notas"><span class="glist__ic pmemo__ic" style="--c:var(--c-nota, #CA8A04)" aria-hidden="true">${icon('note', 18)}</span>
       <span><strong>Notas</strong><small>${memos.length ? `Última: ${esc(memos[0].text.slice(0, 48))}` : 'O que você fez ou onde deixou as coisas, com dia e hora'}</small></span>${icon('right', 16)}</button>
     ${lists.length ? `<div class="pgrid">${lists.map(listCard).join('')}<button class="plistcard plistcard--new" data-action="p-newlist">${icon('plus', 22)}<strong>Nova lista</strong></button></div>`
-      : `<button class="plistvazio" data-action="p-newlist"><span class="org3d org3d--listas" aria-hidden="true"></span><span><b>Crie sua primeira lista</b><small>Mercado, coisas pra fazer, ideias, presentes… sem data.</small></span>${icon('plus', 20)}</button>`}
+      : `<button class="plistvazio" data-action="p-newlist"><span class="glist__ic pmemo__ic" style="--c:var(--c-lista, #2563EB)" aria-hidden="true">${icon('listcheck', 18)}</span><span><b>Crie sua primeira lista</b><small>Mercado, coisas pra fazer, ideias, presentes… sem data.</small></span>${icon('plus', 20)}</button>`}
     ${presets.length ? section('Começar rápido', `<div class="pchips">${presets.map((p) => `<button class="pchip" data-action="p-newlist" data-name="${esc(p.name)}" data-ic="${p.ic}">${tile(p.ic, LIST_ICONS[p.ic].g, 24)}${esc(p.name)}</button>`).join('')}<button class="pchip" data-action="p-newlist">${tile('plus', ['#B9B2C6', '#8A8296'], 24)}Outra</button></div>`) : ''}
     ${forYou()}
     <div style="height:28px"></div>
@@ -647,12 +647,12 @@ export function openPersonalEditor(id = null, preset = {}) {
     html: `${sheetHead(old ? 'Editar' : 'Anotar', { left: '<button class="btn-text" data-close>Cancelar</button>', right: '<button class="btn btn--primary btn--sm" data-save>Salvar</button>' })}
     <form class="form" onsubmit="return false">
       ${old?.levar?.length ? `<div data-llista>${levarLista(old.levar)}</div>` : ''}
-      ${old ? `<div class="abre" aria-hidden="true"><span class="abre__s">${sininho('feliz', { size: 122 })}</span></div>` : ajudanteHtml()}
+      <div class="fgroup"><label class="flabel" for="p-title" data-title-label>${d.cat === 'aniversario' ? 'De quem?' : 'O quê?'}</label><div class="ptitlerow"><span data-tprev>${itemTile(d, 38)}</span><input id="p-title" class="input" name="title" value="${esc(d.title)}" placeholder="${d.cat === 'aniversario' ? 'Ex.: Aniversário da Maria' : 'Ex.: Fazer cabelo, pagar conta de luz…'}" maxlength="120" autocomplete="off"></div></div>
+      ${old ? '' : ajudanteHtml()}
       ${old ? '' : printImportButton()}
       <div class="fgroup"><label class="flabel">Tipo</label><div class="pcats">
         ${Object.entries(CATS).map(([k, c]) => `<button type="button" class="pcat${d.cat === k ? ' is-on' : ''}" style="--pc:${c.color}" data-cat="${k}">${tile(c.ic, c.g, 30)}<span>${esc(c.label)}</span></button>`).join('')}
       </div></div>
-      <div class="fgroup"><label class="flabel" for="p-title" data-title-label>${d.cat === 'aniversario' ? 'De quem?' : 'O quê?'}</label><div class="ptitlerow"><span data-tprev>${itemTile(d, 38)}</span><input id="p-title" class="input" name="title" value="${esc(d.title)}" placeholder="${d.cat === 'aniversario' ? 'Ex.: Aniversário da Maria' : 'Ex.: Fazer cabelo, pagar conta de luz…'}" maxlength="120" autocomplete="off"></div></div>
       <div class="fgroup row2">
         <div><label class="flabel" for="p-date">Dia</label><input id="p-date" class="input" type="date" name="date" value="${d.date}"></div>
         <div><label class="flabel" for="p-time">Horário (opcional)</label><div class="pquando${d.time ? '' : ' is-vazio'}"><input id="p-time" class="input" type="time" name="time" value="${d.time || ''}" step="300"><span class="pquando__ph" aria-hidden="true">Sem horário</span></div></div>
@@ -662,6 +662,7 @@ export function openPersonalEditor(id = null, preset = {}) {
         <div><label class="flabel" for="p-valor">Valor (opcional)</label><input id="p-valor" class="input" name="valor" inputmode="numeric" autocomplete="off" placeholder="R$ 0,00" value="${d.valor ? `R$ ${Number(d.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ''}"></div>
         <div data-by ${d.cat === 'aniversario' ? '' : 'hidden'}><label class="flabel" for="p-year">Ano que nasceu</label><input id="p-year" class="input" type="number" inputmode="numeric" name="birthYear" value="${d.birthYear || ''}" placeholder="opcional" min="1900" max="2100"></div>
       </div>
+      <div class="fgroup pdias" data-pdias ${(d.repeat || 'none') === 'weekly' ? '' : 'hidden'}><span class="flabel">Em quais dias</span><div class="pdias__row" role="group" aria-label="Dias da semana">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((l, n) => `<button type="button" class="pdias__d${(Array.isArray(d.dias) && d.dias.length ? d.dias.includes(n) : fromKey(d.date || todayKey()).getDay() === n) ? ' is-on' : ''}" data-pdia="${n}" aria-pressed="${(Array.isArray(d.dias) && d.dias.length ? d.dias.includes(n) : fromKey(d.date || todayKey()).getDay() === n)}" aria-label="${['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][n]}">${l}</button>`).join('')}</div></div>
       ${fichaHtml()}
       ${ingressoHtml(d.ingresso, !!d.ingresso || ehIngresso(d.title))}
       ${juntosHtml(d)}
@@ -746,6 +747,17 @@ export function openPersonalEditor(id = null, preset = {}) {
         fx.redetecta(); mostraTipo(); reage((R) => R.reacaoTipo(d.cat, pron));
         prev();
       }));
+      const pdias = el.querySelector('[data-pdias]');
+      const diasOn = () => [...el.querySelectorAll('[data-pdia].is-on')].map((b) => +b.dataset.pdia);
+      const marcaDias = (lista) => el.querySelectorAll('[data-pdia]').forEach((b) => { const on = lista.includes(+b.dataset.pdia); b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); });
+      el.querySelectorAll('[data-pdia]').forEach((b) => b.addEventListener('click', () => {
+        const on = !b.classList.contains('is-on');
+        if (!on && diasOn().length === 1) return; // pelo menos um dia
+        b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on));
+      }));
+      form.repeat.addEventListener('change', () => { pdias.hidden = form.repeat.value !== 'weekly'; if (!pdias.hidden && !diasOn().length) marcaDias([fromKey(form.date.value || todayKey()).getDay()]); });
+      form.date.addEventListener('change', () => { if (pdias.hidden || diasOn().length !== 1 || !form.date.value) return; marcaDias([fromKey(form.date.value).getDay()]); });
+      form.addEventListener('lembra:dias', (e) => { form.repeat.value = 'weekly'; pdias.hidden = false; marcaDias(e.detail || []); });
       el.querySelector('[data-save]').onclick = () => {
         const title = form.title.value.trim();
         if (!title) { form.title.focus(); return toast('Escreva o que é'); }
@@ -754,8 +766,9 @@ export function openPersonalEditor(id = null, preset = {}) {
         // mensal: guarda o dia pedido (29–31 caem no último dia dos meses menores); se mudou o dia na data, vale o novo
         const pedido = Number(form.dataset.diaMes) || Number(d.diaMes) || 0, ult = new Date(+date.slice(0, 4), +date.slice(5, 7), 0).getDate();
         const diaMes = repeat === 'monthly' ? (pedido && Math.min(pedido, ult) === +date.slice(8) ? pedido : +date.slice(8)) : 0;
-        const { diaMes: _dm, valor: _v, ...resto } = d;
-        const ok = savePersonal({ ...resto, title, date, time: form.time.value || null, repeat, ...(diaMes ? { diaMes } : {}), ...(valor > 0 ? { valor } : {}), note: form.note.value.trim(), ficha: fx.valor(), ...((() => { const g = { filme: form.ing_filme.value.trim(), poster: form.ing_filme.value.trim() ? form.ing_poster.value : '', local: form.ing_local.value.trim(), sala: form.ing_sala.value.trim(), cadeira: [...form.querySelectorAll('[name=ing_seat]')].map((x) => x.value.trim().toUpperCase()).filter(Boolean).join(', '), cadeiras: [...form.querySelectorAll('[name=ing_seat]')].map((x) => x.value.trim().toUpperCase()).filter(Boolean), qtd: form.querySelectorAll('[name=ing_seat]').length, codigo: form.ing_cod.value.trim(), cid: form.ing_local.value.trim() ? form.ing_cid.value : '', tid: form.ing_local.value.trim() ? form.ing_tid.value : '' }; return [g.filme, g.local, g.sala, g.cadeira, g.codigo].some(Boolean) || g.qtd > 1 ? { ingresso: g } : { ingresso: null }; })()), levar: levarDe().map((x) => ({ ...x, ok: !!(d.levar || []).find((y) => y.t === x.t)?.ok })), birthYear: +form.birthYear.value || null, remind: form.remind.checked ? 'auto' : 'none' });
+        const dias = repeat === 'weekly' ? diasOn().sort((a, b) => a - b) : [];
+        const { diaMes: _dm, valor: _v, dias: _ds, ...resto } = d;
+        const ok = savePersonal({ ...resto, title, date, time: form.time.value || null, repeat, ...(diaMes ? { diaMes } : {}), ...(dias.length > 1 || (dias.length === 1 && dias[0] !== fromKey(date).getDay()) ? { dias } : {}), ...(valor > 0 ? { valor } : {}), note: form.note.value.trim(), ficha: fx.valor(), ...((() => { const g = { filme: form.ing_filme.value.trim(), poster: form.ing_filme.value.trim() ? form.ing_poster.value : '', local: form.ing_local.value.trim(), sala: form.ing_sala.value.trim(), cadeira: [...form.querySelectorAll('[name=ing_seat]')].map((x) => x.value.trim().toUpperCase()).filter(Boolean).join(', '), cadeiras: [...form.querySelectorAll('[name=ing_seat]')].map((x) => x.value.trim().toUpperCase()).filter(Boolean), qtd: form.querySelectorAll('[name=ing_seat]').length, codigo: form.ing_cod.value.trim(), cid: form.ing_local.value.trim() ? form.ing_cid.value : '', tid: form.ing_local.value.trim() ? form.ing_tid.value : '' }; return [g.filme, g.local, g.sala, g.cadeira, g.codigo].some(Boolean) || g.qtd > 1 ? { ingresso: g } : { ingresso: null }; })()), levar: levarDe().map((x) => ({ ...x, ok: !!(d.levar || []).find((y) => y.t === x.t)?.ok })), birthYear: +form.birthYear.value || null, remind: form.remind.checked ? 'auto' : 'none' });
         a.close();
         // tem valor: pergunta se desconta (ou soma) no Financeiro agora; uma vez por lembrete/dia
         if (ok && valor > 0 && !(old && Number(old.valor) === valor) && ok.cat !== 'pagar' && ok.cat !== 'receber') setTimeout(() => import('../financas.js').then((f) => f.perguntaSaldo({ k: `${ok.id}|${ok.date}`, tipo: 'out', valor, titulo: ok.title, feito: true })).catch(() => {}), 900);

@@ -88,6 +88,8 @@ export function avisoDados() {
     if (folha && existente.parentNode !== folha) folha.append(existente);
     return;
   }
+  // não aparece por cima de outra janela: espera a tela ficar livre (a faixa é pequena e não conta como aviso)
+  if (!folha && window.__vez?.ocupado()) { clearTimeout(avisoDados._t); avisoDados._t = setTimeout(avisoDados, 2500); return; }
   const w = document.createElement('div'); w.className = 'avdados'; w.setAttribute('role', 'region'); w.setAttribute('aria-label', 'Dados neste aparelho');
   w.innerHTML = '<p>Guardamos seu login e suas preferências neste aparelho. Sem cookies de publicidade. <a href="privacidade/" target="_blank" rel="noopener">Privacidade</a></p><button>Entendi</button>';
   w.querySelector('button').onclick = () => { try { localStorage.setItem('lembra.dados', '1'); } catch { /* ok */ } w.remove(); };

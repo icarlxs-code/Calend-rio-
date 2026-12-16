@@ -526,28 +526,14 @@ function puxaAtualiza() {
 }
 
 /* ---------- teclado: campo sobe acima do teclado e Enter vira "Próximo" / "Concluir" ---------- */
-const CAMPOS = 'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([disabled]), textarea:not([disabled]), select:not([disabled])';
-function proximoCampo(el) {
-  const caixa = el.closest('form, .sheet, .sheet-wrap, [role="dialog"], .ficha, #view') || document.body;
-  const lista = [...caixa.querySelectorAll(CAMPOS)].filter(visivel);
-  return lista[lista.indexOf(el) + 1] || null;
-}
 function teclado() {
+  // Enter/Próximo agora é o mesmo no app e no site (js/teclado.js); aqui fica só o campo subir acima do teclado
+  import('./teclado.js').then((T) => T.ligaTeclado()).catch(() => {});
   document.addEventListener('focusin', (e) => {
     const el = e.target;
     if (!el?.matches?.('input, textarea, [contenteditable="true"]')) return;
-    if (el.tagName === 'INPUT' && !el.hasAttribute('enterkeyhint')) {
-      const t = el.type;
-      el.setAttribute('enterkeyhint', t === 'search' ? 'search' : el.closest('[data-chat], .chat, .privado, .msgbar') ? 'send' : proximoCampo(el) ? 'next' : 'done');
-    }
     // espera o teclado abrir (a tela encolhe) e traz o campo para o meio
     setTimeout(() => { if (document.activeElement === el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 320);
-  });
-  document.addEventListener('keydown', (e) => {
-    const el = e.target;
-    if (e.key !== 'Enter' || el?.tagName !== 'INPUT' || el.getAttribute('enterkeyhint') !== 'next' || e.defaultPrevented) return;
-    const nx = proximoCampo(el);
-    if (nx) { e.preventDefault(); nx.focus(); }
   });
 }
 

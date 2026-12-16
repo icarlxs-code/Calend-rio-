@@ -131,6 +131,6 @@ export function limpaTitulo(t) {
   // "cartão vence" → "Pagar cartão"; "conta de luz que vence" → "Pagar conta de luz"
   const v = /^(.+?)\s(?:que\s)?(?:vence|venceu|vencimento)$/i.exec(s);
   if (v && !/^pag/i.test(v[1])) s = `pagar ${v[1]}`;
-  for (let i = 0; i < 3; i++) s = s.replace(/[\s:,.;-]+$|\s(?:no|na|às|as|de|para|pra|pro|dia|em|que|e|todo|toda|com|valor|vence|vencimento)$/i, '').trim();
+  for (let i = 0; i < 3; i++) s = s.replace(/[\s:,.;-]+$|\s(?:no|na|às|as|de|para|pra|pro|dia|em|que|e|todo|toda|com|valor|vence|vencimento|até|ate)$/i, '').trim();
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
 }
