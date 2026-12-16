@@ -1,10 +1,11 @@
 {
-  "version": "4.17.4",
-  "build": "a2k4qv4k",
+  "version": "4.17.5",
+  "build": "wnvhs3h4",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Ajustes mais limpos",
+  "title": "Telas revisadas: Hoje, Agenda, Ajustes e Trabalho",
   "notes": [
+    "Trabalho: dia sem atendimento agora mostra um cartão com dica para agendar",
     "Ajustes: a barrinha do Nível agora aparece direito e os atalhos ficam juntos num cartão só",
     "Ajustes: as opções de “O que aparece no Início” agora ficam num cartão, como o resto da tela",
     "Agenda: o mês ocupa menos espaço e a lista do dia aparece sem precisar rolar",
@@ -16,5 +17,5 @@
     "Marcar como feito ganha um check animado e os números sobem quando mudam",
     "No Perfil, o emblema da próxima conquista não fica mais por cima das outras opções"
   ],
-  "builtAt": "2026-12-16T17:52:08.395Z"
+  "builtAt": "2026-12-16T17:56:10.514Z"
 }
