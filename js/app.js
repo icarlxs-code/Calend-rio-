@@ -1602,7 +1602,8 @@ function startApp() {
     atualizar(); document.addEventListener('visibilitychange',atualizar); setInterval(atualizar,120000);
   });
   Promise.all([import('./financas.js'), import('./ciclo.js'), import('./remedios.js'), import('./meus-habitos.js')]).then(() => window.dispatchEvent(new Event('lembra:done'))).catch((e) => console.warn('financeiro', e)); // avisos de contas e "descontar do saldo?"
-  import('./stories.js').then((m) => m.ligaPuxar()).catch(() => {}); // puxar da esquerda abre a câmera do story
+  // arrastar da esquerda para abrir a câmera do story foi desligado (atrapalhava as ações de deslizar nas linhas)
+  import('./acoes-item.js').then((m) => m.ligaAcoesItem()).catch((e) => console.warn('ações', e)); // deslizar e segurar nas linhas da agenda
   import('./motion/auto.js').catch((e) => console.warn('animações', e));
   personal.onSaved = (b, a) => { if (a && a.origem === 'ritmo' && a.date < todayKey()) return; /* "já fiz" de um dia que passou: é registro, não conta como feito hoje */ if (a && (['renda', 'saldo', 'ciclo', 'movs', 'vida', 'cuidados', 'finImport', 'cicloConfirma', 'cicloMetodo', 'cicloConversa', 'cicloPilula', 'remedio', 'meuHabito'].includes(a.kind) || a.fin || Number(a.valor) > 0 || a.cat === 'pagar' || a.cat === 'receber')) return; /* dinheiro não vira foto/story nem XP */ import('./rank.js').then((r) => r.rankPersonal(b, a)); import('./game.js').then((gm) => gm.onPersonal(b, a)).catch(() => {}); };
   // conquistas: XP, níveis e emblemas (concluir, marcar, bilhetes); começa depois que a agenda carregou

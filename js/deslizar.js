@@ -6,7 +6,7 @@ import { topSheet, openSheets } from './components.js';
 
 const EASE = 'cubic-bezier(.22,.8,.26,1)', BORDA = 30;
 const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const JA_TEM = '[data-swipe], .daystrip, .snhbud, .pvsw, .crop__area, .bdet__stage, .vcard, [data-semdeslize], input, textarea, select, [contenteditable="true"], audio, video';
+const JA_TEM = '.prow, .protina__l, .pdest, .swb, [data-swipe], .daystrip, .snhbud, .pvsw, .crop__area, .bdet__stage, .vcard, [data-semdeslize], input, textarea, select, [contenteditable="true"], audio, video';
 /* está em cima de algo que rola de lado? (fica com a rolagem dele) */
 function rolaDeLado(n, ate) {
   for (; n && n !== ate && n !== document.body; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return true;
