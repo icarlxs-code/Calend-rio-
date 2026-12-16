@@ -6089,3 +6089,6 @@ html.is-nativo input, html.is-nativo textarea, html.is-nativo [contenteditable="
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+/* memória do Lembra */
+.mem__add { display: flex; gap: 8px; margin: 0 0 16px; } .mem__add .input { flex: 1; min-height: 44px; }
+.mem .list__row .btn--sm { min-height: 44px; flex: none; }
