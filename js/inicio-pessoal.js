@@ -9,6 +9,7 @@ const hm = (t) => (t ? t.replace(/^0/, '').replace(':00', 'h').replace(':', 'h')
 export function occursOn(it, day) {
   if (!it.date || day < it.date) return false;
   if (it.until && day > it.until) return false;
+  if (Array.isArray(it.pula) && it.pula.includes(day)) return false; // "apagar só esta" de uma repetição
   const r = it.repeat || 'none';
   if (r === 'none') return day === it.date;
   if (r === 'daily') return true;

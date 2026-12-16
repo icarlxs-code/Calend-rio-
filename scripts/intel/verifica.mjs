@@ -20,7 +20,9 @@ const fetches = arquivos.filter((f) => /\bfetch\(/.test(fs.readFileSync(`js/inte
 ok(fetches.join() === 'modelo.js', `só modelo.js busca arquivo (o próprio modelo, mesma origem): ${fetches.join(', ') || 'nenhum'}`);
 // 4) no modo local o chat não cai em outro caminho e não manda histórico local
 const a = fs.readFileSync('js/views/assistant.js', 'utf8');
-ok(/if \(localOn\(\)\) return enviaLocal\(q, a\);/.test(a), 'assistant.js: modo local é o primeiro e único roteador');
+ok(/if \(localOn\(\) && \(await enviaLocal\(q, a\)\)\) return;/.test(a), 'assistant.js: modo local é o primeiro roteador');
+ok(/if \(!temRascunho && \(r\.tipo === 'abster' \|\| r\.fora\)\) \{ redrawChat\(a\); return false; \}/.test(a), 'assistant.js: só passa adiante o que o motor não entendeu (sem prévia aberta)');
+ok(/localStorage\.getItem\(CHAVE\) !== '0'/.test(fs.readFileSync('js/intel/chat-local.js', 'utf8')), 'chat-local.js: ligado por padrão');
 ok(/chat\.filter\(\(m\) => !m\.error && !m\.local\)/.test(a), 'assistant.js: histórico remoto exclui mensagens locais');
 // 5) o documento de instruções não vai no pacote nem no cache
 const sw = fs.readFileSync('sw.js', 'utf8');

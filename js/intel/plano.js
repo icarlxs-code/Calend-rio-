@@ -154,8 +154,10 @@ function itemDoTrecho(prep, tr, d, rel, out) {
       return { ...base, tipo, titulo: t, valorCentavos: comValor.c, data, hora: tipo === 'conta' || tipo === 'previsao' ? null : null, recorrencia: rec ? { freq: rec.freq, diaMes: rec.diaMes ?? null } : null, fontes: { valor: 'explicito', data: dt.data ? dt.fonte : rec ? 'explicito' : 'padrao' } };
     }
   }
-  if (tr.dominio === 'saude' && tr.ato === 'relato' && !tr.negacao) {
-    const cand = (d.doses || []).filter((x) => x.data === (dt.data || rel.hoje) && !x.tomada && (!h || x.hora === h.min || (h.ambigua || []).includes(x.hora)));
+  const doRemedio = (d.doses || []).filter((x) => casa(x.remedio, tr.n) > 0); // "tomei a losartana": o nome do remédio basta
+  if ((tr.dominio === 'saude' || doRemedio.length) && tr.ato === 'relato' && !tr.negacao) {
+    let cand = (doRemedio.length ? doRemedio : d.doses || []).filter((x) => x.data === (dt.data || rel.hoje) && !x.tomada && (!h || x.hora === h.min || (h.ambigua || []).includes(x.hora)));
+    if (cand.length > 1) { const ja = cand.filter((x) => x.data < rel.hoje || x.hora <= rel.agoraMin + 60); if (ja.length === 1) cand = ja; } // "tomei a das 8" às 16h: a das 8 da manhã
     if (cand.length === 1) return { ...base, tipo: 'dose', titulo: `${cand[0].remedio} · dose das ${hhmm(cand[0].hora)}`, alvoId: cand[0].id, alvoVersao: cand[0].versao ?? null, data: cand[0].data, hora: cand[0].hora, fontes: { alvo: 'resolvido' } };
     if (cand.length > 1) { out.pergunta = { campo: 'alvo', texto: `Qual dose? ${cand.map((x) => `${x.remedio} às ${hhmm(x.hora)}`).join(' ou ')}`, opcoes: cand.map((x) => ({ id: x.id, texto: `${x.remedio} · ${hhmm(x.hora)}` })) }; return null; }
     out.leituras.push({ tipo: 'dose', texto: 'Não encontrei uma dose pendente nesse horário.' }); return null;
@@ -181,7 +183,11 @@ function itemDoTrecho(prep, tr, d, rel, out) {
 function alvos(tr, d, rel) {
   const dt = tr.datas.find((x) => x.tipo === 'data');
   const ks = chaves(tr.n).filter((w) => !/^(quatro|tres|dois|duas|cinco|todos|todas|seis|sete|oito)$/.test(w));
-  return (d.eventos || []).filter((e) => e.data >= rel.hoje && (!dt || e.data === dt.data || (e.serie && diaSemana(e.data) === diaSemana(dt.data))) && ks.some((w) => chaves(e.titulo).some((x) => x === w || x === w.replace(/s$/, '') || `${x}s` === w)));
+  const L = (d.eventos || []).filter((e) => e.data >= rel.hoje && (!dt || e.data === dt.data || (e.serie && diaSemana(e.data) === diaSemana(dt.data))) && ks.some((w) => chaves(e.titulo).some((x) => x === w || x === w.replace(/s$/, '') || `${x}s` === w)));
+  // uma repetição pode vir em várias datas: fica uma por item (a da data pedida, senão a mais próxima)
+  const por = new Map();
+  for (const e of [...L].sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0))) { const c = por.get(e.id); if (!c || (dt && e.data === dt.data && c.data !== dt.data)) por.set(e.id, e); }
+  return L.filter((e) => por.get(e.id) === e);
 }
 
 /* ---------- ponto de entrada ---------- */
@@ -221,7 +227,7 @@ export function interpreta(texto, estado, dados = {}) {
         const A = alvos(t, dados, rel);
         if (!A.length) { out.leituras.push({ tipo: 'nada', texto: 'Não encontrei esse compromisso salvo.' }); break; }
         const serie = A.filter((e) => e.serie);
-        if (serie.length && A.length === serie.length && serie.length === 1) { out.pergunta = { campo: 'escopo', texto: `"${serie[0].titulo}" se repete. Apagar só esta ocorrência (${dataCurta(serie[0].data)}), as próximas ou a série inteira?`, opcoes: [{ valor: 'ocorrencia', texto: 'Só esta' }, { valor: 'futuras', texto: 'Esta e as próximas' }, { valor: 'serie', texto: 'A série inteira' }] }; out.pendenteItem = { tipo: 'excluir', alvos: serie.map((e) => ({ id: e.id, versao: e.versao ?? null })), titulo: serie[0].titulo }; break; }
+        if (serie.length && A.length === serie.length && serie.length === 1) { out.pergunta = { campo: 'escopo', texto: `"${serie[0].titulo}" se repete. Apagar só esta ocorrência (${dataCurta(serie[0].data)}), as próximas ou a série inteira?`, opcoes: [{ valor: 'ocorrencia', texto: 'Só esta' }, { valor: 'futuras', texto: 'Esta e as próximas' }, { valor: 'serie', texto: 'A série inteira' }] }; out.pendenteItem = { tipo: 'excluir', alvos: serie.map((e) => ({ id: e.id, versao: e.versao ?? null, data: e.data })), titulo: serie[0].titulo, data: serie[0].data }; break; }
         out.itens.push({ id: novoId(), tipo: remarca ? 'remarcar' : 'excluir', titulo: A.length === 1 ? A[0].titulo : `${A.length} itens: ${A[0].titulo}`, alvos: A.map((e) => ({ id: e.id, versao: e.versao ?? null, titulo: e.titulo, data: e.data })), data: A[0].data, fontes: { alvo: 'resolvido' }, trecho: [prep.toks[t.i].s, prep.toks[t.j - 1].e] });
         break;
       }

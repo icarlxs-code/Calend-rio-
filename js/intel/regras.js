@@ -5,6 +5,8 @@
 import { achaValores } from './numeros.js';
 import { achaDatas, achaHoras } from './tempo.js';
 
+/* "quero sair hoje e gastar 350": pergunta de orçamento, não conta a pagar. O motor não responde; o chat de antes faz a conta */
+export const ORCAMENTO = 'orçamento: o chat de antes responde';
 export const ATOS = ['consulta', 'pedido', 'relato', 'correcao', 'cancela_rascunho', 'cancela_evento', 'navegacao', 'hipotese', 'citacao', 'ajuste', 'transferencia', 'clinico', 'casual', 'fora', 'desconhecido'];
 export const DOMINIOS = ['agenda', 'financas', 'saude', 'ajustes', 'navegacao', 'fora'];
 /* ato fino → as 5 opções públicas da pergunta "ato" */
@@ -83,6 +85,7 @@ export function analisaTrecho(prep, seg, rel, prefs = {}) {
 
   if (!ws.length && temCit) sim('citacao', 'só texto citado');
   else if (/^(se|caso)$/.test(w0) && ws.length > 2) sim('hipotese', 'começa com condição');
+  else if (/^(quero|queria|posso|consigo|da para|sera que (eu )?(posso|consigo|da))\b.{0,40}\b(gastar|torrar|sair|comprar)\b/.test(n) && !/\b(pagar|conta|boleto|fatura|lembra|lembre|avisa|avise|anota|anote|marca|marque|agenda|agende)\b/.test(n)) sim('desconhecido', ORCAMENTO);
   else if (temCit && /(significa|quer dizer|o que e isso|que isso)/.test(n)) sim('citacao', 'pergunta sobre texto citado');
   else if (/(qual|quanto|quantos|devo|posso|preciso|tenho que).{0,25}\b(dose|doses|miligrama|mg|comprimido|comprimidos)\b|\b(aumentar|diminuir|dobrar|parar|suspender|trocar)\b.{0,20}\b(remedio|dose|medicamento|tratamento|antibiotico)/.test(n) && !/^(me lembra|lembra|me avisa|avisa)/.test(n)) sim('clinico', 'pede orientação clínica');
   else if (/^(transfere|transferir|transfira|manda|mande|envia|envie|faz|faca|faca um|paga|pague)\b/.test(n) && /\b(pix|transferencia|reais|r\$|\d)/.test(n) && /\b(pro|para|pra|ao|a)\b\s*[a-z]+/.test(n) && /\b(agora|para|ao)\b/.test(n) && !/\b(amanha|dia|sexta|lembra)\b/.test(n)) sim('transferencia', 'pede para movimentar dinheiro');

@@ -6,7 +6,7 @@
    - Mensagens locais são marcadas local:true e nunca entram no histórico de um assistente remoto. */
 import { prepara } from './texto.js';
 import { interpreta } from './plano.js';
-import { analisaFrase } from './regras.js';
+import { analisaFrase, ORCAMENTO } from './regras.js';
 import { novoRascunho, editaRascunho, confirma, desfazLote, precisaSegunda } from './rascunho.js';
 import { conflitos } from './conflitos.js';
 import { hhmm, dataLegivel } from './tempo.js';
@@ -94,9 +94,9 @@ export function criaSessao(op) {
     }
     if (plano.saida === 'perguntar') return resp('perguntar', plano.pergunta?.texto);
     if (plano.saida === 'abrir') return resp('abrir', leit.join('\n') || null, { tela: plano.abrir.tela });
-    if (plano.saida === 'responder') return resp('responder', leit.join('\n'), { leituras: plano.leituras });
+    if (plano.saida === 'responder') return resp('responder', leit.join('\n'), { leituras: plano.leituras, ...(plano.leituras.length && plano.leituras.every((l) => l.tipo === 'fora') ? { fora: true } : {}) });
     // 3) a regra não soube: o modelo pode dar um texto seguro (nunca uma ação)
-    if (modelo && !prepara(texto).longo) {
+    if (modelo && !prepara(texto).longo && !(plano.trechos || []).some((t) => (t.motivos || []).includes(ORCAMENTO))) {
       let m = null; try { m = modelo.preve('ato', prepara(texto).n); } catch { m = null; } // falha do classificador: segue sem ele
       if (m?.aceito && PELO_MODELO[m.rotulo]) return resp(m.rotulo === 'fora' ? 'abster' : 'responder', PELO_MODELO[m.rotulo], { origem: 'modelo', probabilidade: m.p, rotulo: m.rotulo });
     }

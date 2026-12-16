@@ -1,5 +1,23 @@
 # Lembra Intelligence: relatório
 
+## Atualização 4.19.0 (16/12/2026): ligado para todo mundo
+- **Ligado por padrão.** Quem quiser desliga em Opções do assistente → "Entender no aparelho".
+- **O que o motor não entende segue para o chat de antes.** Isso vale para conhecimento geral e para perguntas de orçamento ("quero sair hoje e gastar 350"). Nada é gravado nem mostrado pelo motor nesses casos.
+- **Dose:** "tomei a losartana das 8" marca a dose no Meus remédios. Às 16h, ele entende que é a das 8 da manhã. Desfazer volta o remédio como estava.
+- **Repetição:**
+  - "só esta" pula aquela data (campo `pula`, lido por `occursOn`);
+  - "as próximas" encerra a série na véspera (`until`), ou apaga a série se for a primeira data;
+  - "a série inteira" vai para a lixeira.
+  - As datas pedidas ("do dia 24") são respeitadas.
+- **Convite:** usa os amigos do Lembra (Juntos). Desfazer manda de volta a lista de convidados anterior. Não testei de ponta a ponta, porque o teste não tem amigos nem servidor; o caso está coberto no teste do motor.
+- **Conflito de horário:** quando dois compromissos dos próximos 7 dias se sobrepõem, aparece uma vez no assistente, com "Ver o horário" e "Agora não".
+- **Testes:**
+  - app 509/509, servidor 305/305, `intel:verifica` com "Tudo certo";
+  - `test/intel-app.test.js` com 9 testes novos;
+  - navegador a 390 px, claro e escuro, sem internet: dose, só esta, as próximas e desfazer gravaram certo, sem nenhuma chamada externa.
+- Os números da avaliação (A/B/C) não mudaram.
+
+
 Data: 16/12/2026. Base: `946a5fc5` (4.18.0). Nada foi publicado: commit só local, sem push, deploy nem PR.
 
 ## Conversa real de teste (app empacotado, 390 px, sem internet)
