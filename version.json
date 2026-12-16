@@ -1,17 +1,18 @@
 {
-  "version": "4.21.1",
-  "build": "l72ninwk",
+  "version": "4.22.0",
+  "build": "shcmhmal",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Botão do assistente em orbe laranja",
+  "title": "Pergunta nunca vira lembrete",
   "notes": [
+    "Perguntas nunca mais viram lembrete: o assistente procura em tudo que está anotado (agenda, Financeiro, remédios, notas, listas e trabalho) e responde.",
+    "Com um lembrete esperando \"Confirmar\", as perguntas continuam sendo respondidas e a prévia fica como está.",
+    "Explica de onde veio cada valor (\"de onde você tirou…?\"), diz se uma conta já foi paga e entende \"confirmar\" escrito.",
     "O botão do assistente no topo virou uma esfera laranja acesa, com luz girando devagar por dentro e um brilho que respira.",
     "O assistente abre e fecha qualquer tela: Ajustes, Agenda, Notas, Listas, Financeiro, Meu ciclo, Remédios, Suporte, Lixeira, Perfil, Trabalho e mais.",
     "Cria notas, coloca itens nas listas e responde o que tem em cada lista e nas suas notas.",
     "Troca tema, liga avisos e o mascote, e explica onde fica cada ajuste. Funciona mesmo com uma prévia aberta.",
-    "A chuva do cartão do clima não fica mais parada: as gotas caem mesmo com \"Reduzir movimento\" ligado no iPhone.",
-    "O assistente agora responde perguntas sobre o seu dinheiro: quanto vai entrar e sobrar no ano ou no mês que vem, seus gastos fixos e quanto você paga de cada conta.",
-    "Também responde sobre remédios: quais você toma, se já tomou hoje, a próxima dose e quando o estoque acaba."
+    "A chuva do cartão do clima não fica mais parada: as gotas caem mesmo com \"Reduzir movimento\" ligado no iPhone."
   ],
-  "builtAt": "2026-12-16T21:21:21.855Z"
+  "builtAt": "2026-12-16T21:30:44.595Z"
 }
