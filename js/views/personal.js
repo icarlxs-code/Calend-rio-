@@ -265,6 +265,8 @@ function renderAgenda() {
   const start = toKey(new Date(y, m - 1, 1 - first.getDay()));
   const occ = occurrences(start, addDays(start, 41));
   const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i));
+  /* sem a última linha quando ela é toda do mês seguinte: sobra espaço para a lista do dia */
+  if (cells[35].slice(0, 7) !== mk) cells.length = 35;
   const dayList = occurrences(sel, sel);
   return `${header('Pessoal', 'Agenda', '', true)}
   <div class="page ppage">${seg}
@@ -273,7 +275,7 @@ function renderAgenda() {
       <div class="month__wd">${WD_LETTER.map((l) => `<span>${l}</span>`).join('')}</div>
       <div class="pmonth__grid">${cells.map((k) => {
         const de = occ.filter((o) => o.date === k);
-        return `<button class="pday${k.slice(0, 7) === mk ? '' : ' is-out'}${k === t ? ' is-today' : ''}${k === sel ? ' is-sel' : ''}" data-action="psel" data-k="${k}">
+        return `<button class="pday${k.slice(0, 7) === mk ? '' : ' is-out'}${de.length ? ' has-it' : ''}${k === t ? ' is-today' : ''}${k === sel ? ' is-sel' : ''}" data-action="psel" data-k="${k}">
           <span class="pday__n">${Number(k.slice(8))}</span>
           <span class="pday__dots">${de.slice(0, 4).map((o) => `<i style="background:${(CATS[o.item.cat] || CATS.lembrete).color}"></i>`).join('')}</span>
         </button>`;
