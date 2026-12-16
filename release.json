@@ -1,19 +1,11 @@
 {
-  "version": "4.17.5",
+  "version": "4.17.7",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Telas revisadas: Hoje, Agenda, Ajustes e Trabalho",
+  "title": "Clima no computador e chuva que cai de verdade",
   "notes": [
-    "Trabalho: dia sem atendimento agora mostra um cartão com dica para agendar",
-    "Ajustes: a barrinha do Nível agora aparece direito e os atalhos ficam juntos num cartão só",
-    "Ajustes: as opções de “O que aparece no Início” agora ficam num cartão, como o resto da tela",
-    "Agenda: o mês ocupa menos espaço e a lista do dia aparece sem precisar rolar",
-    "Fim de semana em tom mais suave, hoje com um anel laranja e dias com compromisso em negrito",
-    "No Hoje, o mascote descansando agora só espia do canto e não cobre mais o botão de marcar como feito",
-    "Os seletores agora deslizam suavemente até a opção que você toca",
-    "Avisos na parte de baixo sobem com mais suavidade",
-    "Janelas de confirmação abrem com um leve zoom",
-    "Marcar como feito ganha um check animado e os números sobem quando mudam",
-    "No Perfil, o emblema da próxima conquista não fica mais por cima das outras opções"
+    "No computador, o tempo de agora aparece num cartão no canto da tela, com o mascote.",
+    "A chuva do cartão do tempo não fica mais parada: se o vídeo travar, as gotas continuam caindo.",
+    "O assistente entende perguntas como \"quanto foi o ingresso\" e pedidos como \"quero ver minha retrospectiva\"."
   ]
 }

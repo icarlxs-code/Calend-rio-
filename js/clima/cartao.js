@@ -185,7 +185,22 @@ export function liga(raiz = document) {
   else if (E.modo === 'convite') import('../sininho.js').then((S) => { S.alive(); const el = card.querySelector('[data-snh]'); if (el && !matchMedia('(prefers-reduced-motion: reduce)').matches) S.vivo(el, { gestos: ['tchau', 'pisca', 'olhaLados'], cada: [4, 8] }); });
   transicaoFundo(card);
   const vid = card.querySelector('.clc__fundo video');
-  if (vid) { const on = () => vid.classList.add('is-on'); if (vid.readyState >= 3) on(); else vid.addEventListener('playing', on, { once: true }); vid.play().catch(() => {}); }
+  if (vid) {
+    // o vídeo só "vale" enquanto anda de verdade; se o celular não deixar tocar (economia de bateria) ou ele travar,
+    // ele some e as gotas animadas da cena aparecem no lugar (antes a chuva ficava congelada na capa)
+    const on = () => vid.classList.add('is-on'), off = () => vid.classList.remove('is-on');
+    vid.addEventListener('playing', on); ['pause', 'stalled', 'waiting', 'emptied', 'error'].forEach((n) => vid.addEventListener(n, off));
+    if (vid.readyState >= 3 && !vid.paused) on();
+    vid.play().catch(off);
+    let ult = -1;
+    const vigia = setInterval(() => {
+      if (!vid.isConnected) return clearInterval(vigia);
+      if (card.classList.contains('is-parado') || document.hidden) { ult = -1; return; }
+      if (vid.paused) { off(); vid.play().catch(off); ult = -1; return; }
+      if (ult >= 0 && Math.abs(vid.currentTime - ult) < 0.01) off(); else if (ult >= 0) on();
+      ult = vid.currentTime;
+    }, 1500);
+  }
   // fora da tela, a cena para (economiza bateria); volta sozinha quando aparece
   if ('IntersectionObserver' in window) { const io = new IntersectionObserver(([e]) => { if (!card.isConnected) return io.disconnect(); card.classList.toggle('is-parado', !e.isIntersecting); const v = card.querySelector('.clc__fundo video'); if (v) { if (e.isIntersecting && !document.hidden) v.play().catch(() => {}); else v.pause(); } }); io.observe(card); }
   card.onclick = (ev) => { const b = ev.target.closest('[data-clima-act]'); if (b) acao(b.dataset.climaAct, b); };
@@ -454,4 +469,30 @@ function transicaoFundo(card) {
     setTimeout(() => velho.remove(), 2200);
   }
   fundoVisto = arq;
+}
+
+/* ---------- computador: clima compacto no canto (coluna da direita) ----------
+   No celular nada muda: a coluna da direita só existe em tela larga. */
+export function mini(E = estado()) {
+  if (E.modo !== 'ok') return E.modo === 'convite' ? `<button class="clmini clmini--convite" data-clmini="gps"><span class="clmini__snh" aria-hidden="true">${sininho('acena', { size: 64 })}</span><span><b>Ver o tempo aqui</b><small>Toque para mostrar o clima da sua cidade</small></span></button>` : '';
+  const a = E.c.tempo.atual, d0 = E.c.tempo.dias?.[0] || {}, k = E.cen.k;
+  let fundo = ''; try { fundo = fundoDe(E); } catch { /* sem cenário: usa as cores */ }
+  const chove = ['chuva', 'pancadas', 'tempestade'].includes(k);
+  const noite = /noite/.test(fundo || '') || !!E.cen.noite;
+  return `<button class="clmini clima--${esc(k)}${noite ? ' is-noite' : ''}" data-clmini="detalhe" aria-label="Clima agora: ${esc(grau(a.t))}, ${esc(E.cen.rotulo)}. Ver previsão completa">
+    ${fundo ? `<img class="clmini__bg" src="media/clima/${esc(fundo)}.webp" alt="" decoding="async">` : ''}
+    ${chove ? `<i class="clmini__chuva${k === 'tempestade' ? ' is-forte' : ''}" aria-hidden="true"></i>` : ''}
+    <span class="clmini__txt"><small class="clmini__onde">${icon('mappin', 12)} ${esc(E.lugar?.cidade || 'Sua cidade')}</small>
+      <b class="clmini__t">${grau(a.t)}</b><span class="clmini__c">${esc(E.cen.rotulo)}</span>
+      <small class="clmini__mm">${Number.isFinite(d0.max) ? `Máx ${grau(d0.max)} · Mín ${grau(d0.min)}` : ''}${Number.isFinite(a.prob) && a.prob > 0 ? ` · chuva ${a.prob}%` : ''}</small></span>
+    <span class="clmini__snh" aria-hidden="true">${sininho(E.v?.mood || 'feliz', { size: 92 })}</span>
+    ${E.frase?.texto ? `<span class="clmini__frase">${esc(E.frase.texto)}</span>` : ''}
+  </button>`;
+}
+/** liga o clique do clima compacto (abre a previsão completa ou pede a localização) */
+export function ligaMini(el) {
+  if (!el || el.dataset.ok) return; el.dataset.ok = '1';
+  el.addEventListener('click', (ev) => { const b = ev.target.closest('[data-clmini]'); if (b) acao(b.dataset.clmini === 'gps' ? 'gps' : 'detalhe', b); });
+  if (estado().modo !== 'convite' && estado().modo !== 'fora') D.atualiza().catch(() => {});
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) import('../sininho.js').then((S) => { S.alive(); const m = el.querySelector('.clmini__snh [data-snh]'); if (m) S.vivo(m, { gestos: ['tchau', 'pisca', 'olhaLados'], cada: [5, 9] }); }).catch(() => {});
 }

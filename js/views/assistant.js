@@ -140,7 +140,23 @@ function ajusteCard(m, i) {
   </div>`;
 }
 /* botão que leva para a tela certa (Meus remédios, o ingresso, os ritmos…) e o "desfazer" do que o chat fez sozinho */
-const IR_TXT = { remedios: 'Abrir Meus remédios', lembrete: 'Ver ingresso', ritmo: 'Ver seus ritmos', atrasados: 'Resolver agora', notificar: 'Ativar neste celular', desabafo: 'Desabafar' };
+const IR_TXT = { retro: 'Ver retrospectiva', ranking: 'Abrir ranking', amigos: 'Abrir amigos', conquistas: 'Ver conquistas', perfil: 'Abrir perfil', remedios: 'Abrir Meus remédios', lembrete: 'Ver ingresso', ritmo: 'Ver seus ritmos', atrasados: 'Resolver agora', notificar: 'Ativar neste celular', desabafo: 'Desabafar' };
+/* abre a tela que a mensagem do assistente aponta (botão "Ver retrospectiva", "Abrir remédios"…) */
+const clicaAcao = (acao) => { const x = document.createElement('button'); x.dataset.action = acao; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); };
+async function vaiPara(m) {
+  if (!m || !m.ir) return;
+  if (m.ir === 'retro') { if (window.__retro?.abreRetro) window.__retro.abreRetro(); else clicaAcao('retro'); }
+  else if (m.ir === 'ranking') clicaAcao('ranking');
+  else if (m.ir === 'amigos') clicaAcao('friends');
+  else if (m.ir === 'perfil') clicaAcao('profile');
+  else if (m.ir === 'conquistas') { clicaAcao('profile'); setTimeout(() => document.querySelector('.sheet-wrap.is-open [data-tab="emblemas"]')?.click(), 700); }
+  else if (m.ir === 'remedios') (await import('../remedios.js')).openRemedios();
+  else if (m.ir === 'lembrete') (await import('./lembrete-ver.js')).openLembrete(m.irId, m.irD);
+  else if (m.ir === 'ritmo') (await import('../ritmo.js')).openRitmo();
+  else if (m.ir === 'atrasados') (await import('./atrasados.js')).openAtrasados();
+  else if (m.ir === 'desabafo') (await import('./vida.js')).escuta();
+  else if (m.ir === 'notificar') { const x = document.createElement('button'); x.dataset.action = 'notify-enable'; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }
+}
 const irHtml = (m, i) => `${m.ir && IR_TXT[m.ir] ? `<div class="msg__ir"><button class="btn btn--soft btn--sm" data-ir="${i}">${esc(IR_TXT[m.ir])} ›</button></div>` : ''}${m.feito ? `<div class="msg__ir"><button class="btn-text btn-text--sm" data-feito-undo="${i}">Desfazer</button></div>` : ''}`;
 const atalhos = () => [...presets(), sugestao()];
 const ERR = {
@@ -316,8 +332,20 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
           chat.push({ role: 'assistant', text: u ? (u.ajuste || u.feitoOk ? 'Desfeito: voltou como estava ✓' : u.actResult || 'Desfeito. Nada ficou guardado.') : 'Não tem nada pra desfazer agora.' }); saveChat(); redrawChat(a); return;
         }
         if (x0 && x0.intencao === 'qual') { chat.push({ role: 'user', text: q }, { role: 'assistant', text: `O que você quer ${/^desmarc/.test(x0.verbo) ? 'desmarcar' : /^cancel/.test(x0.verbo) ? 'cancelar' : 'tirar'}?` }); saveChat(); redrawChat(a); return; }
-        // cérebro local: entende pedidos (com erros de digitação, sinônimos, vários de uma vez) sem IA
+        // abrir uma tela ("quero ver minha retrospectiva") ou perguntar o que já foi anotado ("quanto foi o ingresso?"):
+        // responde ou abre; nunca vira "Quer que eu crie?"
         try {
+          const P = await import('../chat-pergunta.js');
+          const tela = P.telaPedida(q);
+          if (tela) { const m = { role: 'assistant', text: tela.texto, ir: tela.ir }; chat.push({ role: 'user', text: q }, m); saveChat(); redrawChat(a); setTimeout(() => vaiPara(m), 350); return; }
+          const itens = [...(personal.events || []), ...(store.state.events || [])];
+          const v = P.respondeValor(q, itens, { hoje: todayKey() });
+          if (v) { chat.push({ role: 'user', text: q }, { role: 'assistant', text: v.texto, ...(v.ir ? { ir: v.ir, irId: v.id || '', irD: v.date || '' } : {}) }); saveChat(); redrawChat(a); return; }
+        } catch (e) { console.warn('pergunta', e); }
+        // pergunta não vira cartão de criar: o cérebro local só entra quando é pedido
+        const soPergunta = ehConsulta(q);
+        // cérebro local: entende pedidos (com erros de digitação, sinônimos, vários de uma vez) sem IA
+        if (!soPergunta) try {
           const C = await import('../cerebro.js');
           let amigos = []; try { amigos = await (await import('../juntos.js')).meusAmigos(); } catch { /* sem amigos */ }
           const r = C.planeja(q, { hoje: todayKey(), agora: nowMin(), amigos });
@@ -387,7 +415,8 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
           return;
         }
         // coisa para guardar: pergunta o lugar (ou vai direto quando a pessoa já disse)
-        const x = ia ? null : x0;
+        const x = ia || soPergunta ? null : x0;
+        if (!ia && soPergunta) { chat.push({ role: 'user', text: q }, { role: 'assistant', text: 'Ainda não sei responder isso sozinho. Posso dizer o que você tem hoje, o que está atrasado, seus remédios, quanto custou algo que você anotou com valor, ou abrir a retrospectiva, o perfil, o ranking e os amigos.' }); saveChat(); redrawChat(a); return; }
         if (x) {
           const m = { role: 'assistant', text: x.dito ? 'Certo!' : 'Onde eu guardo isso?', escolha: x };
           chat.push({ role: 'user', text: q }, m);
@@ -553,15 +582,7 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
     el.querySelectorAll('[data-aj-no]').forEach((b) => (b.onclick = () => { const m = chat[+b.dataset.ajNo]; if (!m?.ajuste) return; m.ajuste.st = 'cancelado'; saveChat(); redrawChat(a); }));
     el.querySelectorAll('[data-aj-undo]').forEach((b) => (b.onclick = async () => { b.disabled = true; await desfazAj(chat[+b.dataset.ajUndo]); saveChat(); redrawChat(a); }));
     el.querySelectorAll('[data-feito-undo]').forEach((b) => (b.onclick = async () => { b.disabled = true; await desfazFeitoMsg(chat[+b.dataset.feitoUndo]); saveChat(); redrawChat(a); }));
-    el.querySelectorAll('[data-ir]').forEach((b) => (b.onclick = async () => {
-      const m = chat[+b.dataset.ir]; if (!m) return;
-      if (m.ir === 'remedios') (await import('../remedios.js')).openRemedios();
-      else if (m.ir === 'lembrete') (await import('./lembrete-ver.js')).openLembrete(m.irId, m.irD);
-      else if (m.ir === 'ritmo') (await import('../ritmo.js')).openRitmo();
-      else if (m.ir === 'atrasados') (await import('./atrasados.js')).openAtrasados();
-      else if (m.ir === 'desabafo') (await import('./vida.js')).escuta();
-      else if (m.ir === 'notificar') { const x = document.createElement('button'); x.dataset.action = 'notify-enable'; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }
-    }));
+    el.querySelectorAll('[data-ir]').forEach((b) => (b.onclick = () => vaiPara(chat[+b.dataset.ir])));
     const f = el.querySelector('[data-chatform]');
     const ta = f.q;
     ta.oninput = () => {

@@ -195,10 +195,23 @@ export function pcPainel(p) {
   </section>`;
 }
 
+/* clima atual no topo da coluna da direita (só no computador); se o clima falhar, a coluna segue sem ele */
+let climaOuve = false;
+function climaNoCanto(rail) {
+  import('./clima/cartao.js').then((C) => {
+    if (!rail.isConnected) return;
+    const html = C.mini(); if (!html) return;
+    const box = document.createElement('div'); box.className = 'pcrail__clima'; box.innerHTML = html;
+    rail.querySelector('.pcrail__clima')?.remove(); rail.prepend(box); C.ligaMini(box);
+    if (!climaOuve) { climaOuve = true; window.addEventListener('lembra:clima', () => { const r = document.querySelector('[data-pcrail]'); if (r) climaNoCanto(r); }); }
+  }).catch(() => {});
+}
+
 /* chamado a cada render: atualiza o calendário e marca o item do menu da tela aberta */
 export function pcAtualiza(p, aba) {
   const rail = document.querySelector('[data-pcrail]');
   if (rail) rail.innerHTML = (aba === 'mes' || aba === 'p-agenda' ? '' : calendario(p)) + proximos(p); // na tela de calendário não repete o mesmo mês do lado
+  if (rail) climaNoCanto(rail);
   document.querySelectorAll('.pcnav__i').forEach((b) => b.classList.toggle('is-on', !!aba && b.dataset.tab === aba));
   tenta(moveIndicador);
   // painel do Início: só no computador e só na aba Início
@@ -249,7 +262,7 @@ if (typeof document !== 'undefined') {
       const d = new Date(y, m - 1 + Number(t.dataset.pcmes), 1);
       pc.mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
       const p = document.documentElement.dataset.space === 'personal';
-      const rail = document.querySelector('[data-pcrail]'); if (rail) rail.innerHTML = calendario(p) + proximos(p);
+      const rail = document.querySelector('[data-pcrail]'); if (rail) { rail.innerHTML = calendario(p) + proximos(p); climaNoCanto(rail); }
     } else if (t.dataset.pcdia) abreDia(t.dataset.pcdia);
     else if (t.dataset.pcir) {
       const r = JSON.parse(t.dataset.pcir);
