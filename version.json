@@ -1,14 +1,13 @@
 {
-  "version": "4.5.1",
-  "build": "csuq4etu",
+  "version": "4.5.2",
+  "build": "wfkzz2mx",
   "date": "2026-12-15",
   "min": "2.58.5",
-  "title": "Notificações no computador sem travar",
+  "title": "Veja o que vem amanhã",
   "notes": [
+    "No Início do Trabalho aparece “Próximos dias”: amanhã e a semana, agrupados por dia, com horário.",
     "O passo “Ativar notificações” do começo não fica mais preso em “Aguardando permissão”: avança assim que o navegador libera.",
-    "Se as notificações já estão ligadas, o app não pede de novo.",
-    "Nova tela de entrada no computador: marca de um lado, formulário limpo do outro.",
-    "Início do computador vira um painel: resumo do dia, acesso rápido, clientes, notas e contas a pagar."
+    "Se as notificações já estão ligadas, o app não pede de novo."
   ],
-  "builtAt": "2026-12-16T01:50:08.012Z"
+  "builtAt": "2026-12-16T01:57:18.331Z"
 }

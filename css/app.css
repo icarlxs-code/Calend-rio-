@@ -6055,3 +6055,17 @@ html.is-nativo input, html.is-nativo textarea, html.is-nativo [contenteditable="
   .pcrap__g { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .pcstats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ---------- Início do Trabalho: próximos dias ---------- */
+.pro-prox { display: flex; flex-direction: column; gap: 10px; }
+.pro-prox__dia { display: flex; gap: 12px; align-items: flex-start; }
+.pro-prox__data { width: 58px; flex: none; display: flex; flex-direction: column; align-items: center; padding: 8px 0; border-radius: 14px; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent); }
+.pro-prox__data b { font-size: 20px; font-weight: 800; line-height: 1; }
+.pro-prox__data small { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin-top: 3px; }
+.pro-prox__itens { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.pro-prox__i { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 12px; border-radius: 14px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); text-align: left; color: var(--text); }
+.pro-prox__i > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pro-prox__i b { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pro-prox__i small { font-size: 13px; color: var(--text-3); }
+.pro-prox__i > .ic { color: var(--text-3); flex: none; }
+.pro-prox__cor { width: 4px; align-self: stretch; border-radius: 4px; background: var(--c); flex: none; }

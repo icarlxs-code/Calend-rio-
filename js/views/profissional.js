@@ -61,8 +61,25 @@ export function inicioDeAtendimentos(date) {
   return `${date === hoje ? cartaoPresenca() + cartaoVespera(hoje) : ''}
     <section class="block pro-hoje"><div class="pro-hoje__top"><h2 class="block__title">${date === hoje ? 'Hoje' : esc(dayLabel(date))}</h2>
       <button class="btn btn--primary btn--sm" data-action="new-whatsapp" data-date="${esc(date)}">${icon('plus', 16)} Agendar</button></div>
-      ${linhas || `<p class="pro-vazio">Nenhum atendimento ${date === hoje ? 'hoje' : 'neste dia'}.</p>`}
-    </section>`;
+      ${linhas || `<p class="pro-vazio">${date === hoje ? 'Nada para hoje. Aproveite!' : 'Nenhum atendimento neste dia.'}</p>`}
+    </section>${date === hoje ? proximosDias(hoje) : ''}`;
+}
+
+/* ---------- o que vem por aí: amanhã e os próximos dias, agrupados por dia ---------- */
+export function proximosDias(hoje = todayKey(), dias = 7, max = 6) {
+  const fim = addDays(hoje, dias);
+  const L = eventos().filter((e) => e.date > hoje && e.date <= fim && (ui.person === 'all' || !ui.person || (e.assignees || []).includes(ui.person)))
+    .sort((a, b) => (a.date + (a.time || '99')).localeCompare(b.date + (b.time || '99'))).slice(0, max);
+  if (!L.length) return '';
+  const nomeDia = (d) => (d === addDays(hoje, 1) ? 'Amanhã' : dayLabel(d));
+  const grupos = [];
+  for (const e of L) { const g = grupos[grupos.length - 1]; if (g && g.d === e.date) g.L.push(e); else grupos.push({ d: e.date, L: [e] }); }
+  return `<section class="block pro-prox"><div class="pro-hoje__top"><h2 class="block__title">${icon('calendar', 16)} Próximos dias</h2>
+      <button class="btn-text btn-text--sm" data-action="tab" data-tab="mes">Ver agenda</button></div>
+    ${grupos.map((g) => { const [, mm, dd] = g.d.split('-');
+      return `<div class="pro-prox__dia"><div class="pro-prox__data"><b>${dd}</b><small>${esc(nomeDia(g.d) === 'Amanhã' ? 'amanhã' : new Date(`${g.d}T12:00`).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''))}</small></div>
+        <div class="pro-prox__itens">${g.L.map((e) => `<button class="pro-prox__i" data-action="open-event" data-id="${esc(e.id)}"><i class="pro-prox__cor" style="--c:var(--t-${esc(e.type || 'outro')}, var(--accent))"></i><span><b>${esc(e.cliente?.nome || e.title || 'Compromisso')}</b><small>${e.time ? esc(fmtTime(e.time)) : 'Dia todo'}${e.cliente?.nome && e.title ? ` · ${esc(e.title)}` : ''}</small></span>${icon('right', 16)}</button>`).join('')}</div></div>`; }).join('')}
+  </section>`;
 }
 
 /* ---------- aba Clientes ---------- */
