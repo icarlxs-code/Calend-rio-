@@ -1,15 +1,14 @@
 {
-  "version": "4.6.0",
+  "version": "4.7.0",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Mais limpo, mais rápido de usar",
+  "title": "Pronto para a Google Play",
   "notes": [
-    "Visual mais sóbrio: cores lisas, sem degradês, e cada assunto com a sua cor (Finanças verde, Remédios azul-petróleo, Ciclo rosa).",
-    "Todas as abas mostram o nome embaixo do ícone, e a troca de página ficou suave.",
-    "Uma janela de cada vez: as mensagens do começo não aparecem mais umas em cima das outras.",
-    "Enter leva para o próximo campo, no celular e no computador.",
-    "“Toda semana” agora deixa escolher os dias: escreva “academia seg, qua e sex 7h” ou toque nos dias.",
-    "O app entende mais jeitos de escrever: “15hrs”, “3pm”, “daqui a 2 horas”, “semana que vem”, “em março”, “amanhã cedo”.",
-    "As atualizações voltam a instalar sozinhas no celular."
+    "O app não pede mais acesso a todas as suas fotos: você escolhe uma por uma",
+    "Planos anuais mostram o valor cobrado por ano em destaque, com renovação e como cancelar",
+    "Explicar com IA em Minha saúde agora pede uma permissão própria antes de enviar qualquer dado",
+    "Importar print pede a permissão da IA antes de ler a imagem",
+    "Toda resposta escrita pela IA tem o botão Denunciar",
+    "Política de privacidade atualizada (saúde, print, CPF e Google Play)"
   ]
 }

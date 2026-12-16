@@ -47,7 +47,7 @@ export async function abreNoticia(id, timeId = '') {
       <h1 class="nota__t">${esc(m.titulo)}</h1>
       ${m.descricao ? `<p class="nota__d">${esc(m.descricao)}</p>` : ''}
       ${m.imagem ? `<figure class="nota__fig"><img class="nota__img" src="${esc(m.imagem)}" alt="" loading="lazy"><figcaption>Foto: ${esc(m.fonte)}</figcaption></figure>` : ''}
-      ${m.ia && m.resumo[0] ? `<section class="nota__res"><b class="nota__selo"><span class="nota__dot"></span>O Lembra resumiu pra você</b><p>${esc(m.resumo[0])}</p></section>` : ''}
+      ${m.ia && m.resumo[0] ? `<section class="nota__res"><b class="nota__selo"><span class="nota__dot"></span>O Lembra resumiu pra você</b><p>${esc(m.resumo[0])}</p><button type="button" class="ia-report" data-ia-den aria-label="Denunciar este resumo da IA">Denunciar resumo</button></section>` : ''}
       <div class="nota__corpo">${(m.ia ? m.resumo.slice(1) : m.resumo).map((p) => `<p>${esc(p)}</p>`).join('')}</div>
       <p class="nota__fonte">Fonte: ${esc(m.fonte)}${m.link ? ` · <a href="${esc(m.link)}" target="_blank" rel="noopener">ler a matéria completa</a>` : ''}</p>
       <div class="nota__bts">
@@ -58,6 +58,7 @@ export async function abreNoticia(id, timeId = '') {
   const a = openSheet({ className: 'sheet--tall', html: html(), onMount: (x) => liga(x) });
   function liga(x) {
     const el = x.el; if (!m) return;
+    const den = el.querySelector('[data-ia-den]'); if (den) den.onclick = () => import('./ia-consent.js').then((C) => C.denunciaIa(m.resumo[0], 'futebol'));
     const texto = `${m.titulo}${m.link ? `\n${m.link}` : ''}\n\nVi no Lembra ⚽ meulembra.com.br`;
     el.querySelector('[data-zap]').onclick = () => window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
     el.querySelector('[data-share]').onclick = async () => { try { if (navigator.share) await navigator.share({ title: m.titulo, text: texto }); else { await navigator.clipboard.writeText(texto); toast('Copiado! É só colar onde quiser.'); } } catch { /* cancelou */ } };

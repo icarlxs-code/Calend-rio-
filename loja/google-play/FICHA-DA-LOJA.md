@@ -60,11 +60,9 @@ PRIVACIDADE EM PRIMEIRO LUGAR
 • Não vendemos dados e não mostramos anúncios.
 • Você baixa ou apaga tudo quando quiser, direto no app.
 • Feito de acordo com a LGPD.
-
-Até 31/12/2026 todos os recursos são gratuitos para todas as contas.
 ```
 
-> Revisar antes de publicar: a frase final sobre a gratuidade precisa ser atualizada (ou removida) depois de 31/12/2026.
+> Sem promoção, preço, "melhor", "nº 1", selo ou emoji no nome, nas capturas e nos textos (política de metadados da Google Play).
 
 ## Recursos gráficos
 
@@ -121,7 +119,8 @@ Perguntas gerais:
 - Coleta ou compartilha dados do usuário? **Sim.**
 - Todos os dados são criptografados em trânsito? **Sim** (HTTPS em tudo).
 - O usuário pode pedir a exclusão dos dados? **Sim** — no app (Ajustes → Privacidade e dados) e em https://meulembra.com.br/excluir-conta/.
-- Compartilhamento com terceiros: **Não** (Firebase/Google Cloud, Cloudflare, Stripe e o provedor de IA atuam como prestadores de serviço, o que a Play não conta como "compartilhamento").
+- Compartilhamento com terceiros: **Sim, marcar como compartilhado** o que vai para a inteligência artificial (Cloudflare Workers AI e Anthropic): o Google trata IA de terceiros como compartilhamento. Firebase/Google Cloud, Cloudflare (servidor), Stripe e Google Play atuam como prestadores de serviço.
+- Envio para IA: só com consentimento no app (tela "Inteligência artificial"; para saúde, uma permissão separada em "Explicar com IA").
 
 Dados coletados (todos **não vendidos**, **não usados para publicidade**):
 
@@ -130,17 +129,17 @@ Dados coletados (todos **não vendidos**, **não usados para publicidade**):
 | Informações pessoais → Nome | nome, apelido | Obrigatório | Funcionalidade do app, gerenciamento da conta |
 | Informações pessoais → Endereço de e-mail | e-mail do login | Obrigatório | Gerenciamento da conta, comunicação com o desenvolvedor |
 | Informações pessoais → Número de telefone | celular | Opcional | Funcionalidade (encontrar amigos) |
-| Informações pessoais → Outras informações | data de nascimento, profissão, cargo, local de trabalho, rotina | Parte obrigatória (nascimento), resto opcional | Funcionalidade, personalização |
+| Informações pessoais → Outras informações | CPF (um teste grátis por pessoa), data de nascimento, profissão, cargo, local de trabalho, rotina | Parte obrigatória (CPF e nascimento), resto opcional | Funcionalidade, gerenciamento da conta, prevenção de fraude |
 | Informações financeiras → Histórico de compras | plano comprado | Opcional | Funcionalidade, gerenciamento da conta |
 | Informações financeiras → Outras informações financeiras | gastos, entradas e contas que a pessoa digita | Opcional | Funcionalidade do app |
-| Saúde e condicionamento físico → Informações de saúde | ciclo menstrual, sintomas, método contraceptivo, consultas, remédios | Opcional | Funcionalidade do app |
+| Saúde e condicionamento físico → Informações de saúde | ciclo menstrual, sintomas, método contraceptivo, consultas, remédios | Opcional | Funcionalidade do app. **Compartilhado** com a IA só no "Explicar com IA", com permissão própria (resumo sem nome) |
 | Mensagens → Outras mensagens no app | mensagens privadas e comentários (apagados em 24 h) | Opcional | Funcionalidade do app |
-| Fotos e vídeos → Fotos | fotos de perfil, stories e mensagens | Opcional | Funcionalidade do app |
+| Fotos e vídeos → Fotos | fotos de perfil, stories e mensagens; imagem do Importar print | Opcional | Funcionalidade do app. A imagem do print é **compartilhada** com a IA e processada de forma temporária |
 | Arquivos de áudio → Gravações de voz | áudios de mensagens | Opcional | Funcionalidade do app |
 | Localização → Localização aproximada | ponto arredondado (~1 km) do "Perto de você" | Opcional (desligado por padrão) | Funcionalidade do app |
 | Contatos | apenas códigos SHA-256 dos números escolhidos, comparados e **não guardados** | Opcional | Funcionalidade (encontrar amigos). Marcar "processado de forma temporária" |
 | Atividade no app → Interações | telas e botões usados, contagens de uso | Obrigatório | Análise, funcionalidade |
-| Atividade no app → Outro conteúdo gerado pelo usuário | compromissos, listas, bilhetes, aniversários | Obrigatório | Funcionalidade do app |
+| Atividade no app → Outro conteúdo gerado pelo usuário | compromissos, listas, bilhetes, aniversários; perguntas ao assistente | Obrigatório | Funcionalidade do app. Perguntas ao assistente e títulos da agenda são **compartilhados** com a IA, só com consentimento |
 | Informações e desempenho do app → Registros de falhas / Diagnóstico | erros do app | Obrigatório | Análise |
 | IDs do dispositivo ou outros IDs | token de notificação (push) | Opcional | Funcionalidade (notificações) |
 
@@ -150,11 +149,14 @@ A senha não é coletada pelo Lembra (fica no Firebase Authentication) e os dado
 
 1. Criar a conta de desenvolvedor (US$ 25) — **só o Henrique**.
 2. Criar o app com o package `br.com.meulembra.app` e ativar o **Play App Signing**.
-3. Enviar `app-release-bundle.aab` para o teste interno (ver `ASSINATURA.md`).
+3. Enviar o `.aab` para a faixa de **teste fechado** (ver `ASSINATURA.md`). O teste interno serve só para conferir antes, mas **não conta** para os 14 dias.
 4. Copiar a impressão digital SHA-256 da **chave de assinatura do app** (Play Console → Configuração → Integridade do app) e adicioná-la ao `.well-known/assetlinks.json` (sem apagar a que já está lá). Sem isso, o app instalado pela Play abre com a barra de endereço do navegador.
 5. Ligar o Google Play Billing (ver abaixo) antes de vender planos dentro do app.
 6. Preencher ficha, classificação, público-alvo, declaração de saúde e segurança dos dados com o que está acima.
-7. Teste fechado com pelo menos 12 testadores por 14 dias (exigência da Play para contas pessoais novas) antes da produção.
+7. Teste fechado com pelo menos 12 testadores inscritos sem parar por 14 dias (a conta é pessoal: exigência da Play para contas pessoais criadas depois de 13/11/2023). Convidar **15 a 20 pessoas**: se o número cair abaixo de 12, quem entra no lugar começa a contar do zero. Cada testador precisa aceitar o convite, instalar e **abrir o app em vários dias**, entrando com o mesmo e-mail do Gmail usado no convite (o Painel do dono mostra os dias de uso por e-mail). Anotar tudo em `DIARIO-DO-TESTE.md`.
+8. Conta de demonstração para o revisor: criar uma conta com a ficha já preenchida (CPF de teste válido só para essa conta), liberar o acesso cortesia pelo Painel do dono e colocar e-mail e senha em Play Console → Acesso ao app. Nunca usar dados de pessoas reais.
+9. Rodar `npx cap sync android` e conferir o manifesto final no Android Studio (aba "Merged Manifest" do `AndroidManifest.xml`): não pode aparecer `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, `READ_MEDIA_VISUAL_USER_SELECTED` nem `READ_EXTERNAL_STORAGE`.
+10. Depois do primeiro envio, ler o **relatório de pré-lançamento** no Play Console (roda o app em celulares de verdade) e corrigir o que ele apontar.
 
 ## Pagamentos dentro do app (pendente)
 

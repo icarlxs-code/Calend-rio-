@@ -409,7 +409,7 @@ const actions = {
   },
   'ia-toggle': async () => {
     const m = await import('./ia-consent.js');
-    if (m.iaStatus() === true) { await m.setIa(false); toast('IA desativada: nada mais é enviado para ela'); }
+    if (m.iaStatus() === true) { await m.setIa(false); await m.setIaSaude(false); toast('IA desativada: nada mais é enviado para ela'); }
     else { localStorage.removeItem('lembra.iaConsent'); if (store.profile) store.profile.iaConsent = undefined; await m.pedeIa({ motivo: 'usar o assistente, arrumar títulos e escrever mensagens' }); }
     render();
   },

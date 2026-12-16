@@ -215,3 +215,11 @@ html, body { background: var(--bg) !important; }
 /* ---------- toque e leitura: alvos com pelo menos ~40 px e nenhuma letra abaixo de 10 px ---------- */
 .week__mes { padding-block: 9px !important; margin-block: -9px !important; }
 .wday__mo { font-size: 10px !important; letter-spacing: .02em; }
+
+/* botão visível de denunciar resposta da IA (política da Google Play para conteúdo gerado por IA) */
+.ia-report { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; margin-top: 6px; padding: 4px 8px; border: 0; border-radius: 999px; background: transparent; color: var(--text-3, #8a8a8a); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.ia-report:hover, .ia-report:focus-visible { background: rgba(127,127,127,.12); color: var(--text-2, #555); }
+.ia-report svg { width: 12px; height: 12px; }
+.msg .ia-report--msg { display: flex; margin: 6px 0 -2px; padding: 2px 0; }
+.sd3-ent__acts:empty { display: none; }
+.sd3-ent__acts { margin-top: 6px; }

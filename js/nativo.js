@@ -541,16 +541,16 @@ function teclado() {
 const LS_PERMS = 'lembra.nativo.permissoes.v1';
 const ITENS_PERM = [
   ['🔔', 'Notificações', 'para os lembretes tocarem na hora, mesmo com o app fechado'],
-  ['📍', 'Localização', 'para o clima do dia e o "Perto de você"'],
+  ['📍', 'Localização', 'aproximada, para o clima do dia e o "Perto de você"'],
   ['🎙️', 'Microfone', 'para mandar áudios nas mensagens (o Android pergunta na hora de gravar)'],
-  ['📷', 'Câmera e fotos', 'para sua foto de perfil, stories e anexos'],
+  ['📷', 'Câmera', 'para tirar sua foto de perfil e stories na hora (fotos da galeria você escolhe uma por uma, sem dar acesso a todas)'],
   ['👥', 'Contatos', 'para achar amigos que já usam o Lembra (só quando você pedir; os números são embaralhados no celular antes de sair dele)'],
   ['⏰', 'Alarmes e lembretes', 'para avisar no minuto exato'],
 ];
 export async function pedeTudo() {
   await pedePermissao({ semAviso: true });
   await new Promise((ok) => { try { navigator.geolocation.getCurrentPosition(() => ok(), () => ok(), { timeout: 15000, maximumAge: 600000 }); } catch { ok(); } });
-  try { const { Camera } = await mCam(); await Camera.requestPermissions({ permissions: ['camera', 'photos'] }); } catch { /* ok */ }
+  try { const { Camera } = await mCam(); await Camera.requestPermissions({ permissions: ['camera'] }); } catch { /* ok */ }
   try { const { Contacts } = await mCont(); await Contacts.requestPermissions(); } catch { /* ok */ }
   if (_perm === 'granted' && (await alarmeExato(false)) !== 'granted') await alarmeExato(true);
 }
