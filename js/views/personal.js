@@ -265,6 +265,8 @@ function renderAgenda() {
   const start = toKey(new Date(y, m - 1, 1 - first.getDay()));
   const occ = occurrences(start, addDays(start, 41));
   const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i));
+  /* sem a última linha quando ela é toda do mês seguinte: sobra espaço para a lista do dia */
+  if (cells[35].slice(0, 7) !== mk) cells.length = 35;
   const dayList = occurrences(sel, sel);
   return `${header('Pessoal', 'Agenda', '', true)}
   <div class="page ppage">${seg}
@@ -273,7 +275,7 @@ function renderAgenda() {
       <div class="month__wd">${WD_LETTER.map((l) => `<span>${l}</span>`).join('')}</div>
       <div class="pmonth__grid">${cells.map((k) => {
         const de = occ.filter((o) => o.date === k);
-        return `<button class="pday${k.slice(0, 7) === mk ? '' : ' is-out'}${k === t ? ' is-today' : ''}${k === sel ? ' is-sel' : ''}" data-action="psel" data-k="${k}">
+        return `<button class="pday${k.slice(0, 7) === mk ? '' : ' is-out'}${de.length ? ' has-it' : ''}${k === t ? ' is-today' : ''}${k === sel ? ' is-sel' : ''}" data-action="psel" data-k="${k}">
           <span class="pday__n">${Number(k.slice(8))}</span>
           <span class="pday__dots">${de.slice(0, 4).map((o) => `<i style="background:${(CATS[o.item.cat] || CATS.lembrete).color}"></i>`).join('')}</span>
         </button>`;
@@ -350,9 +352,7 @@ function renderPSettings() {
   <div class="page ppage">
     ${perfilHero({ pessoal: true, n: totals.events + totals.lists, nTxt: 'Anotações' })}
     ${buscaHtml('Buscar: avisos, tema, backup, conta…')}
-    <div class="glist"><button class="glist__row" data-action="space" data-space="work"><span class="glist__ic" style="--c:#1C1C1E">${icon('briefcase', 18)}</span><span class="glist__txt"><b>Ir para o Trabalho</b><small>${store.team.length > 1 ? (isMarketing() ? 'Agenda da dupla, empresas e clientes' : 'Agenda compartilhada da equipe') : isMarketing() ? 'Suas empresas e clientes' : 'Seus compromissos de trabalho'}</small></span>${icon('right', 16)}</button></div>
-
-    <div class="glist" data-busca-grupo><button class="glist__row" data-busca-item data-k="ferramentas financas finanças remedio remédio habito ciclo ritmo" data-action="ptab" data-tab="p-listas"><span class="glist__ic" style="--c:#17A35C">${icon('lbFinancas', 18)}</span><span class="glist__txt"><b>Finanças, remédios, ciclo e hábitos</b><small>Agora ficam todos juntos em Organizar</small></span>${icon('right', 16)}</button></div>
+    <div class="glist" data-busca-grupo><button class="glist__row" data-busca-item data-k="trabalho ir para o trabalho empresa equipe" data-action="space" data-space="work"><span class="glist__ic" style="--c:#1C1C1E">${icon('briefcase', 18)}</span><span class="glist__txt"><b>Ir para o Trabalho</b><small>${store.team.length > 1 ? (isMarketing() ? 'Agenda da dupla, empresas e clientes' : 'Agenda compartilhada da equipe') : isMarketing() ? 'Suas empresas e clientes' : 'Seus compromissos de trabalho'}</small></span>${icon('right', 16)}</button><button class="glist__row" data-busca-item data-k="ferramentas financas finanças remedio remédio habito ciclo ritmo" data-action="ptab" data-tab="p-listas"><span class="glist__ic" style="--c:#17A35C">${icon('lbFinancas', 18)}</span><span class="glist__txt"><b>Finanças, remédios, ciclo e hábitos</b><small>Agora ficam todos juntos em Organizar</small></span>${icon('right', 16)}</button></div>
     ${ajustesInicio(esc)}
     ${themeCard()}
 

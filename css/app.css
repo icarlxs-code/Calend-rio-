@@ -6114,3 +6114,64 @@ html.is-nativo input, html.is-nativo textarea, html.is-nativo [contenteditable="
 .rtv__sheet-b { display: flex; gap: 8px; margin-top: 10px; }
 .rtv__sheet-b button { flex: 1; min-height: 48px; border: 0; border-radius: 14px; background: #FFE2CE; color: #16161C; font: 800 15px/1 Nunito, system-ui, sans-serif; }
 .rtv__sheet-b [data-res] { background: #FF6B1A; }
+
+/* ===== Revisão visual 4.17 · tokens e movimentos do transitions.dev (Jakub Antalik) =====
+   durações: rápido 150 · 250 · médio 350 · curva "smooth-out" e "bounce" do repositório */
+:root {
+  --td-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --td-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --td-quick: 150ms; --td-fast: 250ms; --td-medium: 350ms;
+}
+/* 16 · tabs sliding: a pílula branca desliza até a opção tocada */
+.seg.has-pill { position: relative; isolation: isolate; }
+.seg__pill { position: absolute; left: 0; top: 0; z-index: -1; border-radius: 9px; background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04); pointer-events: none; transition: transform var(--td-fast) var(--td-ease), width var(--td-fast) var(--td-ease), opacity var(--td-quick) ease; }
+.seg.has-pill > .seg__btn.is-on { background: transparent; box-shadow: none; }
+.seg__btn { transition: color var(--td-fast) var(--td-ease); }
+.seg--status.has-pill > .seg__pill { display: none; }
+.seg--status.has-pill > .seg__btn.is-on.st-feito { background: var(--ok); }
+.seg--status.has-pill > .seg__btn.is-on.st-pronto { background: var(--tip); }
+/* 22 · toast: sobe 12px com leve desfoque e assenta */
+#toast { transform: translate(-50%, 12px) scale(0.98); filter: blur(2px); transition: opacity var(--td-fast) var(--td-ease), transform var(--td-medium) var(--td-ease), filter var(--td-fast) var(--td-ease); }
+#toast.is-on { transform: translate(-50%, 0) scale(1); filter: none; }
+/* 06 · modal: o diálogo entra de .96 para 1 */
+.sheet--dialog { transform: translateY(16px) scale(0.96); opacity: 0; transition: transform var(--td-medium) var(--td-bounce), opacity var(--td-fast) var(--td-ease) !important; }
+.sheet-wrap.is-open .sheet--dialog { transform: none; opacity: 1; }
+/* 25 · checkbox check e 36 · número que muda */
+.ecard__check, .prow__check { transition: background var(--td-fast) var(--td-ease), border-color var(--td-fast) var(--td-ease), transform var(--td-fast) var(--td-bounce); }
+.ecard.is-done .ecard__check svg, .prow.is-done .prow__check svg { animation: tdCheck var(--td-medium) var(--td-ease) both; }
+@keyframes tdCheck { from { stroke-dasharray: 24; stroke-dashoffset: 24; transform: scale(.6); } to { stroke-dasharray: 24; stroke-dashoffset: 0; transform: none; } }
+.td-num { display: inline-block; animation: tdNum var(--td-medium) var(--td-ease); }
+@keyframes tdNum { from { transform: translateY(6px); opacity: 0; filter: blur(2px); } to { transform: none; opacity: 1; filter: none; } }
+/* Perfil: o emblema "Próxima" ficava gigante por cima das linhas de baixo */
+.pf2__next .bart { --s: 44px !important; width: 44px !important; height: 44px !important; flex: none; }
+.pf2__next .bart img { width: 44px; height: 44px; }
+@media (prefers-reduced-motion: reduce) {
+  .seg__pill, #toast, .sheet--dialog { transition: opacity .15s linear !important; filter: none; }
+  .td-num, .ecard.is-done .ecard__check svg, .prow.is-done .prow__check svg { animation: none; }
+}
+/* Hoje 4.17.1: o mascote descansando só espia do canto (antes cobria os círculos de "feito" da lista) */
+.snhbud[data-st="rest"][data-side="r"] { transform: translate3d(62%, 46%, 0) rotate(-18deg); }
+.snhbud[data-st="rest"][data-side="l"] { transform: translate3d(-62%, 46%, 0) rotate(18deg); }
+/* Agenda 4.17.2 (handbook: hierarquia e respiro): grade mais compacta, fim de semana mais suave,
+   hoje com anel quando não está escolhido, dia com coisa em negrito, troca do dia escolhido com transição */
+.pmonth__grid { row-gap: 0; }
+.pday { height: 46px; padding-top: 3px; }
+.pday__n { transition: background var(--td-fast, .25s) var(--td-ease, ease), color var(--td-fast, .25s) var(--td-ease, ease), transform var(--td-fast, .25s) var(--td-bounce, ease); }
+.pday.is-sel .pday__n { transform: scale(1.06); }
+.pday:nth-child(7n+1):not(.is-sel):not(.is-today) .pday__n, .pday:nth-child(7n):not(.is-sel):not(.is-today) .pday__n { color: var(--text-2); }
+.pday.is-today:not(.is-sel) .pday__n { box-shadow: inset 0 0 0 1.5px var(--brand, #FF6B1A); }
+.pday.has-it:not(.is-sel) .pday__n { font-weight: 800; }
+.pmonth__head strong { font-size: 17px; letter-spacing: -.01em; }
+/* Ajustes 4.17.3: "O que aparece no Início" dentro de um cartão, como o resto da tela (antes ficava solto no fundo) */
+.inicio-aj { padding: 16px 18px 4px; border-radius: 18px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.inicio-aj h2 { font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
+.inicio-aj__l { padding-block: 12px; }
+.inicio-aj__l:last-of-type { border-bottom: 0; }
+/* Ajustes 4.17.4: barrinha do Nível visível no fundo claro (a trilha era branca translúcida) e atalhos num cartão só */
+.aj2__st .l-xp { height: 6px !important; background: color-mix(in srgb, var(--text) 12%, transparent) !important; }
+.aj2__st .l-xp > i { min-width: 6px !important; box-shadow: none !important; }
+/* Trabalho 4.17.5: dia vazio vira um cartão com ícone e dica, igual à Agenda */
+.pro-vazio { display: flex !important; align-items: center; gap: 14px; text-align: left !important; padding: 18px !important; margin: 8px 0 !important; border-radius: 18px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); color: var(--text) !important; }
+.pro-vazio__ic { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: color-mix(in srgb, var(--brand, #FF6B1A) 12%, transparent); color: var(--brand, #FF6B1A); }
+.pro-vazio b { display: block; font-size: 16px; font-weight: 750; }
+.pro-vazio small { display: block; margin-top: 2px; font-size: 14px; color: var(--text-2); }
