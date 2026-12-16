@@ -1,8 +1,8 @@
-const j = require(process.argv[2]); const out = {}; const sets = []; const tipos = {};
+const j = require(process.argv[2]); const hx = (n) => Math.round(n).toString(16).padStart(2, "0").toUpperCase(); const out = {}; const sets = []; const tipos = {};
 const conv = (o) => { const r = {}; for (const [k, v] of Object.entries(o)) {
   if (v && v.$value !== undefined) { let t = v.$type, val = v.$value;
     tipos[t] = (tipos[t] || 0) + 1;
-    if (t === 'color') {} else if (t === 'dimension') t = /radius|raio/i.test(k) ? 'borderRadius' : 'dimension';
+    if (t === "color") { const m = /^rgba\(([\d.]+),\s*([\d.]+),\s*([\d.]+),\s*([\d.]+)\)$/.exec(val); if (m) val = "#" + hx(m[1]) + hx(m[2]) + hx(m[3]) + hx(m[4] * 255); } else if (t === 'dimension') t = /radius|raio/i.test(k) ? 'borderRadius' : 'dimension';
     else if (t === 'fontFamily') t = 'fontFamilies'; else if (t === 'fontWeight') t = 'fontWeights';
     else if (t === 'number') {} else continue;
     if (typeof val !== 'string' && typeof val !== 'number') continue;

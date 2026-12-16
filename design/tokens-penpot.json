@@ -29,11 +29,11 @@
       "$type": "color"
     },
     "line": {
-      "$value": "rgba(17, 17, 22, 0.08)",
+      "$value": "#11111614",
       "$type": "color"
     },
     "line-2": {
-      "$value": "rgba(17, 17, 22, 0.14)",
+      "$value": "#11111624",
       "$type": "color"
     },
     "ink": {
@@ -101,11 +101,11 @@
       "$type": "color"
     },
     "blur-bg": {
-      "$value": "rgba(244, 244, 246, 0.82)",
+      "$value": "#F4F4F6D1",
       "$type": "color"
     },
     "tabbar-bg": {
-      "$value": "rgba(255, 255, 255, 0.86)",
+      "$value": "#FFFFFFDB",
       "$type": "color"
     },
     "radius": {
@@ -219,11 +219,11 @@
       "$type": "color"
     },
     "line": {
-      "$value": "rgba(255, 255, 255, 0.08)",
+      "$value": "#FFFFFF14",
       "$type": "color"
     },
     "line-2": {
-      "$value": "rgba(255, 255, 255, 0.16)",
+      "$value": "#FFFFFF29",
       "$type": "color"
     },
     "ink": {
@@ -243,7 +243,7 @@
       "$type": "color"
     },
     "ok-soft": {
-      "$value": "rgba(74, 222, 128, 0.12)",
+      "$value": "#4ADE801F",
       "$type": "color"
     },
     "warn": {
@@ -251,7 +251,7 @@
       "$type": "color"
     },
     "warn-soft": {
-      "$value": "rgba(251, 146, 60, 0.13)",
+      "$value": "#FB923C21",
       "$type": "color"
     },
     "danger": {
@@ -259,7 +259,7 @@
       "$type": "color"
     },
     "danger-soft": {
-      "$value": "rgba(248, 113, 113, 0.13)",
+      "$value": "#F8717121",
       "$type": "color"
     },
     "note": {
@@ -275,7 +275,7 @@
       "$type": "color"
     },
     "tip-soft": {
-      "$value": "rgba(129, 140, 248, 0.14)",
+      "$value": "#818CF824",
       "$type": "color"
     },
     "tip": {
@@ -283,7 +283,7 @@
       "$type": "color"
     },
     "prep-soft": {
-      "$value": "rgba(252, 176, 132, 0.14)",
+      "$value": "#FCB08424",
       "$type": "color"
     },
     "prep": {
@@ -291,11 +291,11 @@
       "$type": "color"
     },
     "blur-bg": {
-      "$value": "rgba(0, 0, 0, 0.78)",
+      "$value": "#000000C7",
       "$type": "color"
     },
     "tabbar-bg": {
-      "$value": "rgba(22, 22, 26, 0.86)",
+      "$value": "#16161ADB",
       "$type": "color"
     },
     "chat-bg": {
@@ -393,7 +393,7 @@
       "$type": "color"
     },
     "line": {
-      "$value": "rgba(120, 50, 10, 0.09)",
+      "$value": "#78320A17",
       "$type": "color"
     },
     "ink": {
@@ -409,11 +409,11 @@
       "$type": "color"
     },
     "blur-bg": {
-      "$value": "rgba(255, 248, 243, 0.84)",
+      "$value": "#FFF8F3D6",
       "$type": "color"
     },
     "tabbar-bg": {
-      "$value": "rgba(255, 255, 255, 0.88)",
+      "$value": "#FFFFFFE0",
       "$type": "color"
     }
   },
@@ -447,7 +447,7 @@
       "$type": "color"
     },
     "line": {
-      "$value": "rgba(255, 107, 26, 0.16)",
+      "$value": "#FF6B1A29",
       "$type": "color"
     },
     "ink": {
@@ -463,11 +463,11 @@
       "$type": "color"
     },
     "blur-bg": {
-      "$value": "rgba(0, 0, 0, 0.84)",
+      "$value": "#000000D6",
       "$type": "color"
     },
     "tabbar-bg": {
-      "$value": "rgba(15, 15, 16, 0.9)",
+      "$value": "#0F0F10E6",
       "$type": "color"
     }
   },
