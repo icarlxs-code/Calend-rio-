@@ -473,9 +473,8 @@ function transicaoFundo(card) {
 
 /* ---------- computador: clima compacto no canto (coluna da direita) ----------
    No celular nada muda: a coluna da direita só existe em tela larga. */
-const POSE = { chuva: 'pensa', pancadas: 'pensa', tempestade: 'bravo', neve: 'amor', nevoa: 'pensa', limpo: 'feliz', poucas: 'feliz', nublado: 'acena' };
 export function mini(E = estado()) {
-  if (E.modo !== 'ok') return E.modo === 'convite' ? `<button class="clmini clmini--convite" data-clmini="gps"><img class="clmini__snh" src="assets/mascot/3d/acena.webp" alt=""><span><b>Ver o tempo aqui</b><small>Toque para mostrar o clima da sua cidade</small></span></button>` : '';
+  if (E.modo !== 'ok') return E.modo === 'convite' ? `<button class="clmini clmini--convite" data-clmini="gps"><span class="clmini__snh" aria-hidden="true">${sininho('acena', { size: 64 })}</span><span><b>Ver o tempo aqui</b><small>Toque para mostrar o clima da sua cidade</small></span></button>` : '';
   const a = E.c.tempo.atual, d0 = E.c.tempo.dias?.[0] || {}, k = E.cen.k;
   let fundo = ''; try { fundo = fundoDe(E); } catch { /* sem cenário: usa as cores */ }
   const chove = ['chuva', 'pancadas', 'tempestade'].includes(k);
@@ -486,7 +485,7 @@ export function mini(E = estado()) {
     <span class="clmini__txt"><small class="clmini__onde">${icon('mappin', 12)} ${esc(E.lugar?.cidade || 'Sua cidade')}</small>
       <b class="clmini__t">${grau(a.t)}</b><span class="clmini__c">${esc(E.cen.rotulo)}</span>
       <small class="clmini__mm">${Number.isFinite(d0.max) ? `Máx ${grau(d0.max)} · Mín ${grau(d0.min)}` : ''}${Number.isFinite(a.prob) && a.prob > 0 ? ` · chuva ${a.prob}%` : ''}</small></span>
-    <img class="clmini__snh" src="assets/mascot/3d/${POSE[k] || 'feliz'}.webp" alt="" decoding="async">
+    <span class="clmini__snh" aria-hidden="true">${sininho(E.v?.mood || 'feliz', { size: 92 })}</span>
     ${E.frase?.texto ? `<span class="clmini__frase">${esc(E.frase.texto)}</span>` : ''}
   </button>`;
 }
@@ -495,4 +494,5 @@ export function ligaMini(el) {
   if (!el || el.dataset.ok) return; el.dataset.ok = '1';
   el.addEventListener('click', (ev) => { const b = ev.target.closest('[data-clmini]'); if (b) acao(b.dataset.clmini === 'gps' ? 'gps' : 'detalhe', b); });
   if (estado().modo !== 'convite' && estado().modo !== 'fora') D.atualiza().catch(() => {});
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) import('../sininho.js').then((S) => { S.alive(); const m = el.querySelector('.clmini__snh [data-snh]'); if (m) S.vivo(m, { gestos: ['tchau', 'pisca', 'olhaLados'], cada: [5, 9] }); }).catch(() => {});
 }
