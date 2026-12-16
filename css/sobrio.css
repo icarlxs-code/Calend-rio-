@@ -368,3 +368,8 @@ button, [data-action], a[href], label[for], summary, .chip, .seg__b { cursor: po
 .ffx__g h3 > span { display: flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; font-size: 16px; font-weight: 800; color: var(--text); }
 .ffx__all { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(229,72,77,.35); background: rgba(229,72,77,.08); color: #E5484D; font: 800 13px Nunito, system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
 .ffx .fh__row .fh__t { flex: 1; min-width: 0; }
+
+/* Cartão Dinheiro: cada valor numa pílula inteira (não quebra no meio do número) */
+.pfin__io i { white-space: nowrap; }
+#view .ppage .pfins > .pfin--fin .pfin__b { flex: 1 1 auto; min-width: 0; }
+#view .ppage .pfins > .pfin--fin .pfin__b > span.pfin__io { display: flex !important; flex-wrap: wrap !important; min-width: 0; max-width: 100%; }

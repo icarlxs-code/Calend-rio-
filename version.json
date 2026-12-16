@@ -1,13 +1,12 @@
 {
-  "version": "4.9.1",
-  "build": "45ucmczk",
+  "version": "4.9.2",
+  "build": "26pqzuba",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Apagar contas fixas",
+  "title": "Cartão do Dinheiro igual ao Financeiro",
   "notes": [
-    "Novo no Financeiro: 'Contas fixas' mostra todas as contas que se repetem",
-    "Apague uma conta fixa ou todas de um tipo de uma vez (ex.: todos os aluguéis), com desfazer",
-    "Ao apagar algo que se repete, o aviso diz que sai de todas as datas"
+    "O cartão Dinheiro mostra 'A receber' e 'A pagar' com os mesmos valores da tela do Financeiro",
+    "Os valores não quebram mais no meio do número"
   ],
-  "builtAt": "2026-12-16T13:54:46.367Z"
+  "builtAt": "2026-12-16T14:07:52.308Z"
 }
