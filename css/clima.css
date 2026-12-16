@@ -249,3 +249,37 @@
 .clc__fundo--sai video { opacity: 1 !important; }
 .clima__snh[data-corpo="esfrega"] .snh { animation-name: at-esfrega; animation-duration: 1.4s; animation-iteration-count: 2; }
 @keyframes at-esfrega { 0%,100% { rotate: 0deg; translate: 0; } 25% { rotate: -5deg; translate: -2px 0; } 75% { rotate: 5deg; translate: 2px 0; } }
+/* 4.17.7: com o vídeo rodando, ele é a chuva; parado ou bloqueado, as gotas animadas assumem (nada de chuva congelada) */
+.clc--img .clc__chuva, .clc--img .clc__neve { z-index: 2; }
+.clc--img:has(.clc__fundo video.is-on) .clc__chuva, .clc--img:has(.clc__fundo video.is-on) .clc__neve { display: none; }
+
+/* ===== Computador: clima atual no canto (topo da coluna da direita) ===== */
+.pcrail__clima { margin-bottom: 14px; }
+.clmini { position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr 92px; align-items: end; width: 100%; min-height: 156px; padding: 16px 12px 14px 18px; overflow: hidden; border: 0; border-radius: 22px; text-align: left; font: inherit; color: #fff; cursor: pointer;
+  background: linear-gradient(160deg, #5FA8E8, #2F6FB3); box-shadow: 0 10px 30px -12px rgba(20, 40, 80, .45); transition: transform .25s var(--td-ease, ease), box-shadow .25s var(--td-ease, ease); }
+.clmini:hover { transform: translateY(-2px); box-shadow: 0 16px 36px -14px rgba(20, 40, 80, .55); }
+.clmini:focus-visible { outline: 3px solid var(--brand, #FF6B1A); outline-offset: 2px; }
+.clmini.clima--chuva, .clmini.clima--pancadas { background: linear-gradient(160deg, #6E869E, #3E5469); }
+.clmini.clima--tempestade { background: linear-gradient(160deg, #3F4859, #1F2633); }
+.clmini.clima--nublado, .clmini.clima--nevoa { background: linear-gradient(160deg, #8EA3B8, #5D7287); }
+.clmini.is-noite { background: linear-gradient(160deg, #26305A, #111735); }
+.clmini__bg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 70% 50%; }
+.clmini::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(8, 14, 30, .55), rgba(8, 14, 30, .12) 70%); }
+.clmini__txt { display: grid; gap: 1px; min-width: 0; text-shadow: 0 1px 8px rgba(0, 0, 0, .35); }
+.clmini__onde { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.clmini__t { font-size: 46px; font-weight: 800; line-height: 1; letter-spacing: -.03em; margin-top: 6px; }
+.clmini__c { font-size: 15px; font-weight: 700; }
+.clmini__mm { font-size: 12px; font-weight: 600; opacity: .88; margin-top: 2px; }
+.clmini__snh { width: 92px; height: 92px; object-fit: contain; align-self: end; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .35)); animation: clmini-boia 4s ease-in-out infinite; }
+@keyframes clmini-boia { 50% { transform: translateY(-5px) rotate(-3deg); } }
+.clmini__frase { grid-column: 1 / -1; margin-top: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(10, 14, 28, .38); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font-size: 13px; font-weight: 600; line-height: 1.3; }
+.clmini__chuva { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: repeating-linear-gradient(104deg, transparent 0 18px, rgba(220, 235, 255, .38) 18px 19px, transparent 19.5px 38px) 0 0 / 100% 48px;
+  animation: clmini-chove .5s linear infinite; }
+.clmini__chuva.is-forte { animation-duration: .32s; }
+@keyframes clmini-chove { to { background-position: -12px 48px; } }
+.clmini--convite { grid-template-columns: 64px 1fr; align-items: center; gap: 12px; min-height: 0; padding: 14px; color: var(--text); background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.clmini--convite::before { display: none; }
+.clmini--convite .clmini__snh { width: 64px; height: 64px; animation: none; }
+.clmini--convite b { display: block; font-size: 15px; } .clmini--convite small { color: var(--text-2); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .clmini__snh, .clmini__chuva { animation: none; } .clmini:hover { transform: none; } }
