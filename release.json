@@ -1,22 +1,13 @@
 {
-  "version": "4.16.0",
+  "version": "4.17.0",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Retrospectiva 2026 animada, com som",
+  "title": "Movimentos mais suaves e Perfil arrumado",
   "notes": [
-    "Sua retrospectiva de 2026 agora é animada, com música e sons feitos só para ela",
-    "Toque para avançar ou voltar, segure para pausar e ligue ou desligue o som",
-    "Botão para ir direto ao resumo e rever do começo",
-    "Você escolhe o que aparece antes de compartilhar; saúde, remédios e contas ficam escondidos se você não marcar",
-    "Quem prefere menos movimento vê cada parte parada, sem animação",
-    "Tudo é montado no seu celular com o que você registrou; nada é inventado",
-    "Na tela de entrar, os olhos do Lembra seguem o mouse em tempo real e o corpo acompanha",
-    "Tela de entrar no computador: o Lembra grande, num fundo que destaca ele, olhando para o campo em que você digita e para o mouse",
-    "Lembretes de exemplo flutuando mostram o que o app faz",
-    "Início do computador com gráfico dos próximos 7 dias e resumo do dinheiro do mês",
-    "Janelas com cara de programa: botão X no canto, mais largas, e a tecla Esc fecha",
-    "No Calendário e na Agenda o mês não aparece mais repetido do lado",
-    "Ajustes com títulos iguais e opções agrupadas; Clientes em duas colunas",
-    "Início sem blocos repetidos e tudo alinhado na mesma margem"
+    "Os seletores agora deslizam suavemente até a opção que você toca",
+    "Avisos na parte de baixo sobem com mais suavidade",
+    "Janelas de confirmação abrem com um leve zoom",
+    "Marcar como feito ganha um check animado e os números sobem quando mudam",
+    "No Perfil, o emblema da próxima conquista não fica mais por cima das outras opções"
   ]
 }
