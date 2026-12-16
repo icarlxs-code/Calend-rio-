@@ -523,6 +523,14 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
       chat.push({ role: 'assistant', text: d.texto, local: true }); saveChat(); redrawChat(a); return true;
     }
     const temRascunho = !!s.rascunho && ['pronto', 'pergunta', 'aberto', 'parcial'].includes(s.rascunho.estado);
+    // pergunta sobre os próprios dados (dinheiro, contas fixas, ciclo, remédios): responde com o que está anotado, aqui no aparelho
+    if (!temRascunho) {
+      try {
+        const { respondeComDados } = await import('../dados-ia-app.js');
+        const d = await respondeComDados(q, { lancar: false });
+        if (d) { chat.push({ role: 'user', text: q, local: true }, { role: 'assistant', text: d.texto, local: true }); saveChat(); redrawChat(a); return true; }
+      } catch (e) { console.warn('dados', e?.message); }
+    }
     thinking = true; redrawChat(a);
     let r;
     try { r = await s.enviar(q); } catch (e) { console.warn('intel', e?.message); r = { tipo: 'abster' }; }

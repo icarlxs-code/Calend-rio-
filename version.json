@@ -1,18 +1,19 @@
 {
-  "version": "4.19.2",
-  "build": "3af5ul6x",
+  "version": "4.20.0",
+  "build": "w32axihk",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Capa do filme sempre aparece",
+  "title": "Assistente responde com os seus dados",
   "notes": [
+    "O assistente agora responde perguntas sobre o seu dinheiro: quanto vai entrar e sobrar no ano ou no mês que vem, seus gastos fixos e quanto você paga de cada conta.",
+    "Também responde sobre remédios: quais você toma, se já tomou hoje, a próxima dose e quando o estoque acaba.",
+    "Tudo é calculado no aparelho, com o que está anotado.",
     "A capa do filme no ingresso fica guardada no celular: aparece sempre, com ou sem internet.",
     "A abertura com o Lembra aparece toda vez que você abre o app, no celular e no computador. Toque na tela para pular.",
     "O assistente agora entende seus pedidos no próprio aparelho, mostra uma prévia e só salva quando você toca em Confirmar.",
     "Dá para corrigir conversando: \"a internet é 129,90\", \"o médico passou pras 4\", \"tira a moto\".",
     "\"Tomei a losartana das 8\" marca a dose no Meus remédios.",
-    "Lembrete que se repete: apague só um dia ou as próximas vezes.",
-    "\"Convide a Ana para o cinema\" manda o convite para a amiga do Lembra.",
-    "Ele avisa quando dois compromissos se encostam no horário."
+    "Lembrete que se repete: apague só um dia ou as próximas vezes."
   ],
-  "builtAt": "2026-12-16T20:58:48.581Z"
+  "builtAt": "2026-12-16T21:02:28.842Z"
 }
