@@ -1,22 +1,14 @@
 {
-  "version": "4.8.0",
-  "build": "5nc3q6wj",
+  "version": "4.9.0",
+  "build": "o5qaffgr",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Visual mais claro e organizado",
+  "title": "Início com a sua cara",
   "notes": [
-    "Títulos de tela maiores e seções com nome em negrito, fácil de achar cada parte",
-    "A aba em que você está fica destacada na barra de baixo",
-    "Filtros, busca e botões do topo com o mesmo jeito em todo o app",
-    "Números do perfil aparecem primeiro, com a legenda embaixo",
-    "Telas vazias sem caixas tracejadas",
-    "Seletor Clientes e Empresas arrumado",
-    "O app não pede mais acesso a todas as suas fotos: você escolhe uma por uma",
-    "Planos anuais mostram o valor cobrado por ano em destaque, com renovação e como cancelar",
-    "Explicar com IA em Minha saúde agora pede uma permissão própria antes de enviar qualquer dado",
-    "Importar print pede a permissão da IA antes de ler a imagem",
-    "Toda resposta escrita pela IA tem o botão Denunciar",
-    "Política de privacidade atualizada (saúde, print, CPF e Google Play)"
+    "Próximo compromisso aparece como um ingresso, com a capa do filme ou o ícone do tipo, o dia e a hora",
+    "Contas mostram na hora se estão atrasadas, vencem hoje ou quando vencem, com o valor e 'Ver conta'",
+    "Tudo que dá para tocar agora reage ao toque e mostra a seta ou o botão",
+    "Corrigido: 'conta de luz R$ 142,30' não vira mais dois lembretes"
   ],
-  "builtAt": "2026-12-16T13:10:33.272Z"
+  "builtAt": "2026-12-16T13:22:26.562Z"
 }

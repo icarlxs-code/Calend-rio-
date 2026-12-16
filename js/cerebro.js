@@ -262,7 +262,7 @@ function tituloDe(c, s, spans) {
 /* separa o pedido em pedaços (", ", " e ", ";", ".", "também", "depois") guardando a posição no texto */
 function divide(c) {
   const s = low(c), out = [];
-  const re = /\s+(?=(?:observac(?:ao|oes)|obs)\s*[:-])|\s*[;\n]\s*|[.!?]+\s+|\s*,\s*(?:e\s+)?(?:tambem\s+|depois\s+)?|\s+e\s+(?:tambem\s+|depois\s+|ai\s+)?|\s+(?:tambem|depois|alem disso|e ai)\s+(?=(?:marca|marque|agenda|agende|coloca|coloque|cria|crie|anota|anote|lembra|me lembra|bota|poe|adiciona|desativa|desative|ativa|ative|liga|ligue|desliga|desligue|muda|mude|troca|troque|tira|tire|quero|preciso))/g;
+  const re = /\s+(?=(?:observac(?:ao|oes)|obs)\s*[:-])|\s*[;\n]\s*|[.!?]+\s+|\s*,(?!(?<=\d,)\d)\s*(?:e\s+)?(?:tambem\s+|depois\s+)?|\s+e\s+(?:tambem\s+|depois\s+|ai\s+)?|\s+(?:tambem|depois|alem disso|e ai)\s+(?=(?:marca|marque|agenda|agende|coloca|coloque|cria|crie|anota|anote|lembra|me lembra|bota|poe|adiciona|desativa|desative|ativa|ative|liga|ligue|desliga|desligue|muda|mude|troca|troque|tira|tire|quero|preciso))/g;
   let i = 0, m;
   while ((m = re.exec(s))) { if (m.index > i) out.push({ c: c.slice(i, m.index), sep: m[0] }); i = m.index + m[0].length; if (!m[0].length) re.lastIndex++; }
   if (i < c.length) out.push({ c: c.slice(i), sep: '' });

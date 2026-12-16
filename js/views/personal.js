@@ -22,6 +22,7 @@ import { ajudante, ajudanteHtml } from '../ajudante.js';
 import { boneco3d, momento } from '../cena.js';
 import { postStory } from '../stories.js';
 import { itemLook, roupaDe } from '../itemicons.js';
+import { capaFilme } from '../filmes.js';
 import { roupa } from '../roupas.js';
 import { okFx } from '../okfx.js';
 import { printImportButton, bindPrintImport, fillPrintDraft } from './print-import.js';
@@ -170,6 +171,8 @@ function renderHome() {
   const b = balaoHoje(t, late, pending, today);
   const base = baseDoMascote(t, late, pending, today), d = disposicao(base);
   const essencial = essencialDaCasa(G, t);
+  const proxO = proximo ? { item: proximo.item, date: t } : (G.amanha[0] || G.semana[0] || null);
+  let proxCartao = ''; try { proxCartao = proxO ? cartaoProximo(proxO, t, agora) : ''; } catch (e) { console.warn('proximo', e); }
     return `
   ${header(`${icon('lock', 11)} Só você vê`, `${esc(greeting())}${firstName() ? ', ' + esc(firstName()) : ''}`, `${botaoMensagens()}<button class="iconbtn iconbtn--ai" data-action="assistant" aria-label="Assistente">${icon('sparkle', 19)}</button><button class="iconbtn iconbtn--me" data-action="profile" aria-label="Seu perfil e conquistas">${store.me ? meRing(store.me, 32) : icon('user', 20)}</button>`, true)}
   <div class="page ppage ppage--inicio">
@@ -181,9 +184,10 @@ function renderHome() {
         <input name="q" placeholder="Ex.: dentista amanhã às 15h" aria-label="O que eu te lembro?" autocomplete="off" enterkeyhint="send" maxlength="400">
         <button class="pquick__go" aria-label="Anotar">${icon('plus', 22)}</button>
       </form>
-      ${proximo ? `<button class="hero-add__prox" data-action="p-open" data-id="${esc(proximo.item.id)}" data-date="${t}"><small>${proximo.item.time && proximo.item.time >= agora ? 'Próximo' : 'Pendente hoje'}${proximo.item.time ? ' · ' + esc(fmtTime(proximo.item.time)) : ''}</small><strong>${esc(proximo.item.title || 'Lembrete')}</strong></button>` : `<p class="hero-add__vazio">${!personal.ready ? 'Carregando sua agenda…' : today.length ? 'Tudo feito por hoje.' : 'Nenhum compromisso hoje.'}</p>`}
+      ${proximo || proxCartao ? '' : `<p class="hero-add__vazio">${!personal.ready ? 'Carregando sua agenda…' : today.length ? 'Tudo feito por hoje.' : 'Nenhum compromisso hoje.'}</p>`}
     </section>
     ${introModo('pessoal')}
+    ${proxCartao}
     ${essencial}
     ${late.length ? section('<span style="color:var(--danger)">Ficou pra trás</span>', `<div class="plist">${late.slice(0, 3).map((it) => row(it, it.date, false, { showDate: true })).join('')}</div>`, `<button class="btn-text btn-text--sm" data-action="atrasados">${late.length > 3 ? `Ver os ${late.length}` : 'Resolver'} ›</button>`) : ''}
     ${grupo('Hoje', diaCurto(t), `${rotina(G.rotina)}${G.hoje.length ? `<div class="plist">${G.hoje.map((o) => row(o.item, o.date, o.done, o)).join('')}</div>` : G.rotina.length ? '' : calma('Nada por aqui. Escreva no campo acima ou toque num atalho.')}`)}
@@ -787,12 +791,36 @@ export function openPersonalEditor(id = null, preset = {}) {
 
 /* O essencial da casa na primeira tela: contas que vencem, remédios de hoje e o que foi combinado com outras pessoas.
    Tudo vem de dados que já existem; nada aqui grava nem muda nada. */
+/* Próximo compromisso em forma de ingresso: arte do tipo (o cartaz, se for cinema), o nome bem grande,
+   o botão "Ver detalhes" e o canhoto com o dia e a hora. Cores claras do próprio tipo, texto escuro. */
+const TIPO_ING = (t) => /teatro|pe[çc]a|musical/i.test(t) ? 'Teatro' : /show|concerto/i.test(t) ? 'Show' : /jogo|est[aá]dio/i.test(t) ? 'Jogo' : /stand.?up/i.test(t) ? 'Stand-up' : 'Cinema';
+function cartaoProximo(o, t, agora) {
+  const it = o.item, ing = it.ingresso || (/^cinema\b/i.test(it.title || '') ? {} : null);
+  const lk = !ing && it.cat !== 'aniversario' ? itemLook(it.title || '', it.note || '') : null;
+  const cat = CATS[it.cat] || CATS.lembrete;
+  const cor = ing ? '#6D4AFF' : (lk?.g?.[1] || cat.g[1]);
+  const tipo = ing ? TIPO_ING(`${it.title || ''} ${ing.local || ''}`) : (lk?.cat && CATS[lk.cat]?.label) || cat.label;
+  const titulo = ing?.filme || (ing ? String(it.title || '').replace(/^(cinema|teatro|show)\s*[:\-–]?\s*/i, '') : '') || it.title || 'Lembrete';
+  const dia = o.date === t ? 'Hoje' : o.date === addDays(t, 1) ? 'Amanhã' : diaCurto(o.date).replace(/^./, (c) => c.toUpperCase());
+  const hora = it.time ? fmtTime(it.time).replace(':', 'h') : 'Dia todo';
+  const passou = o.date === t && it.time && it.time < agora;
+  const arte = ing && ing.poster ? `<span class="tkt__arte tkt__arte--img">${capaFilme(titulo, ing.poster, 'tkt__img')}</span>`
+    : `<span class="tkt__arte" aria-hidden="true">${ing ? '🍿' : esc(lk?.emoji || cat.emoji || '📌')}</span>`;
+  const codigo = ing ? `<span class="tkt__bar" aria-hidden="true"></span>` : `<span class="tkt__ic" aria-hidden="true">${icon(lk?.ic || cat.ic || 'calendar', 22)}</span>`;
+  return `<section class="inicio-bloco"><h2>${passou ? 'Pendente hoje' : 'Próximo compromisso'}</h2>
+    <button class="tkt" style="--tk:${esc(cor)}" data-action="p-open" data-id="${esc(it.id)}" data-date="${esc(o.date)}" aria-label="${esc(tipo)}: ${esc(titulo)}, ${esc(dia)} ${esc(hora)}. Ver detalhes">
+      ${arte}
+      <span class="tkt__info"><small class="tkt__tipo">${esc(tipo)}</small><b class="tkt__t">${esc(titulo)}</b>${ing?.local ? `<small class="tkt__onde">${icon('mappin', 12)} ${esc(ing.local)}</small>` : ''}<span class="tkt__cta">Ver detalhes ${icon('right', 15)}</span></span>
+      <span class="tkt__stub"><small>${esc(dia)}</small><b>${esc(hora)}</b>${codigo}</span>
+    </button></section>`;
+}
 function essencialDaCasa(G, t) {
   let contas = '', rem = '', com = '';
   try {
     const atr = contasAtrasadas(), prox = contasProximas(3).filter((x) => x.tipo === 'out');
     const L = [...atr, ...prox].slice(0, 4);
-    if (L.length) contas = `<section class="inicio-bloco"><h2>Contas</h2><button class="inicio-bloco__lista" data-action="financas">${L.map((x) => `<span class="inicio-linha${x.date < t ? ' is-atraso' : ''}"><b>${esc(x.title || 'Conta')}</b><small>${x.date < t ? 'atrasada' : x.date === t ? 'hoje' : esc(diaCurto(x.date))}</small><i>${esc(brl(x.valor))}</i></span>`).join('')}</button></section>`;
+    if (L.length) contas = `<section class="inicio-bloco"><h2>Contas</h2><div class="cnt">${L.map((x) => { const atrasa = x.date < t, hoje = x.date === t, lk = itemLook(x.title || '', ''); const ic = lk ? tile(lk.ic, lk.g, 44) : tile('receipt', CATS.pagar.g, 44);
+      return `<button class="cnt__r${atrasa ? ' is-atraso' : ''}" data-action="financas" aria-label="${esc(x.title || 'Conta')}, ${esc(brl(x.valor))}, ${atrasa ? 'atrasada' : hoje ? 'vence hoje' : 'vence ' + esc(diaCurto(x.date))}. Ver conta">${ic}<span class="cnt__b"><b>${esc(x.title || 'Conta')}</b><i class="cnt__st cnt__st--${atrasa ? 'atraso' : hoje ? 'hoje' : 'prox'}">${atrasa ? 'Atrasada' : hoje ? 'Vence hoje' : 'Vence ' + esc(diaCurto(x.date))}</i></span><span class="cnt__v"><b>${esc(brl(x.valor))}</b><small>Ver conta ${icon('right', 13)}</small></span></button>`; }).join('')}</div></section>`;
   } catch (e) { console.warn('contas', e); }
   try { rem = cartaoRemedios(); } catch (e) { console.warn('remedios', e); }
   try {
