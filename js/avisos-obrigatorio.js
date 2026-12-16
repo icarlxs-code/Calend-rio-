@@ -81,9 +81,22 @@ function pinta() {
     // era isso que travava o iPhone, porque a conferência sempre falhava igual.
     // Quem instalar e abrir pelo ícone cai no 'pedir' (ou some, se já liberou).
     if (k === 'instalar') { dispensar(); return; }
-    if (k === 'pedir') { b.disabled = true; try { await Promise.race([push.enable(), new Promise((r) => setTimeout(r, 12e3))]); } catch { /* a permissão é o que vale */ } b.disabled = false; }
+    if (k === 'pedir') {
+      b.disabled = true;
+      // fecha assim que o navegador responder: não espera o cadastro do aparelho (que segue por trás)
+      const respondeu = new Promise((r) => { const t0 = Date.now(); const i = setInterval(() => { if (push.permission() !== 'default' || Date.now() - t0 > 12e3) { clearInterval(i); r(); } }, 250); });
+      try { await Promise.race([push.enable(), respondeu]); } catch { /* a permissão é o que vale */ }
+      if (b.isConnected) b.disabled = false;
+    }
     const era = k; pinta();
-    if (w && w.dataset.k === era) { err.textContent = 'Ainda não ligou. Toque em permitir para continuar.'; err.hidden = false; act(w.querySelector('[data-snh]'), 'nao'); }
+    if (w && w.dataset.k === era) {
+      // o navegador não ligou (no computador o Chrome às vezes só mostra um sininho cortado na barra de endereço):
+      // não prende ninguém aqui — fecha, e avisa onde ligar depois
+      dispensar();
+      import('./components.js').then((m) => m.toast(era === 'bloqueado'
+        ? 'Ainda estão bloqueadas. Dá para ligar depois pelo cadeado ao lado do endereço.'
+        : 'O navegador não ligou as notificações. Se aparecer um sininho na barra de endereço, clique nele e em Permitir.')).catch(() => {});
+    }
   };
 }
 const ocupado = () => document.querySelector('.sheet-wrap.is-open, .ficha, .paywall, .ob, .guide, .termsgate, .photogate, .mustupd, .nv');

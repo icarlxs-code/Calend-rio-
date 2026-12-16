@@ -2,9 +2,13 @@
    Aparece sozinha quando a tela é larga (computador/notebook, ≥ 1100 px); no celular nada muda,
    porque essas partes ficam escondidas pelo CSS. Os botões usam as mesmas ações do app. */
 import { store } from './store.js';
-import { personal } from './personal.js';
+import { personal, occurrences } from './personal.js';
+import { logo } from './components.js';
+import { levelInfo, offensive } from './game.js';
+import { proximos as finProximos, atrasadas as finAtrasadas, saldoAtual, brl } from './financas.js';
+import { boneco3d } from './cena.js';
 import { icon } from './icons.js';
-import { esc, todayKey, fmtTime } from './utils.js';
+import { esc, todayKey, fmtTime, addDays } from './utils.js';
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -90,11 +94,99 @@ function proximos(p) {
   </section>`;
 }
 
+
+/* ---------- Painel do Início no computador ---------- */
+const tenta = (f, d) => { try { return f(); } catch { return d; } };
+const TILE = (t, ic, cor, acao, d = {}) => `<button class="pcrap__i" ${attrs(acao, d)}><span class="pcrap__ic" style="--c:${cor}">${icon(ic, 24)}</span><b>${t}</b></button>`;
+const stat = (t, valor, sub, ic, cor, acao, d = {}, barra = null) => `<button class="pcstat" style="--c:${cor}" ${attrs(acao, d)}>
+  <span class="pcstat__ic">${icon(ic, 20)}</span><span class="pcstat__tx"><small>${t}</small><b>${valor}${sub ? ` <em>${sub}</em>` : ''}</b>${barra != null ? `<i class="pcstat__bar"><i style="width:${Math.max(4, Math.round(barra * 100))}%"></i></i>` : ''}</span>${icon('right', 16)}</button>`;
+
+function contasHtml() {
+  const t = todayKey();
+  const L = tenta(() => [...finAtrasadas(), ...finProximos(10).filter((x) => x.tipo === 'out')], []).slice(0, 5);
+  const linha = (x) => `<button class="pclinha" data-action="financas"><span class="pclinha__ic" style="--c:${x.date < t ? '#E03131' : '#E8590C'}">${icon('lbFinancas', 18)}</span><span class="pclinha__tx"><b>${esc(x.title)}</b><small>${x.date === t ? 'Vence hoje' : x.date < t ? 'Atrasada' : `Vence ${x.date.split('-').reverse().slice(0, 2).join('/')}`}</small></span>${x.date < t ? '<i class="pctag pctag--late">Atrasada</i>' : ''}<strong>${brl(x.valor)}</strong></button>`;
+  return `<section class="pccard pcbloco"><header><b>${icon('lbFinancas', 18)} Contas a pagar</b><button class="pclink" data-action="financas">Ver todas ${icon('right', 14)}</button></header>
+    ${L.length ? L.map(linha).join('') : '<p class="pcvazio">Nenhuma conta vencendo nos próximos dias.</p>'}
+    <button class="btn btn--soft pcbloco__add" data-action="financas">${icon('plus', 16)} Nova conta</button></section>`;
+}
+function clientesHtml() {
+  const t = todayKey();
+  const cs = (store.state?.companies || []).filter((c) => !c.deleted).slice(0, 5);
+  const prox = (c) => (store.state.events || []).filter((e) => !e.deleted && e.companyId === c.id && e.date >= t).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')))[0];
+  return `<section class="pccard pcbloco"><header><b>${icon('users', 18)} Clientes</b><button class="pclink" data-action="tab" data-tab="empresas">Ver todos ${icon('right', 14)}</button></header>
+    ${cs.length ? cs.map((c) => { const e = prox(c); return `<button class="pclinha" data-action="open-company" data-id="${esc(c.id)}"><span class="pclinha__logo">${tenta(() => logo(c, 36, 10), '')}</span><span class="pclinha__tx"><b>${esc(c.name)}</b><small>${e ? `${e.date === t ? 'Hoje' : e.date.split('-').reverse().slice(0, 2).join('/')}${e.time ? ` · ${fmtTime(e.time)}` : ''} · ${esc(e.title || '')}` : 'Nada agendado'}</small></span>${icon('right', 16)}</button>`; }).join('')
+      : '<p class="pcvazio">Cadastre seu primeiro cliente para organizar os atendimentos.</p>'}
+    <button class="btn btn--soft pcbloco__add" data-action="new-company">${icon('plus', 16)} Novo cliente</button></section>`;
+}
+function notasHtml() {
+  const m = (personal.memos || []).slice(0, 4);
+  return `<section class="pccard pcbloco"><header><b>${icon('note', 18)} Notas</b><button class="pclink" data-action="ptab" data-tab="p-notas">Ver todas ${icon('right', 14)}</button></header>
+    ${m.length ? m.map((x) => `<button class="pclinha" data-action="ptab" data-tab="p-notas"><span class="pclinha__ic" style="--c:#F59F00">${icon('note', 18)}</span><span class="pclinha__tx"><b>${esc(x.text.slice(0, 70))}</b><small>${esc((x.date || '').split('-').reverse().join('/'))}</small></span></button>`).join('')
+      : '<p class="pcvazio">O que você fez ou onde deixou as coisas, com dia e hora.</p>'}
+    <button class="btn btn--soft pcbloco__add" data-action="ptab" data-tab="p-notas">${icon('plus', 16)} Nova nota</button></section>`;
+}
+
+export function pcPainel(p) {
+  const t = todayKey(), agora = new Date();
+  const me = store.member?.(store.me);
+  const nome = esc(String(store.profile?.nickname || me?.name || '').split(' ')[0] || '');
+  const h = agora.getHours(), oi = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  const data = agora.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const L = tenta(levelInfo, null), o = tenta(offensive, { days: 0 });
+  let hoje = 0, feitos = 0, semana = 0;
+  if (p) {
+    const occ = tenta(() => occurrences(t, addDays(t, 6)), []);
+    hoje = occ.filter((x) => x.date === t).length; feitos = occ.filter((x) => x.date === t && x.done).length; semana = occ.length;
+  } else {
+    const ev = (store.state?.events || []).filter((e) => !e.deleted && e.date >= t && e.date <= addDays(t, 6));
+    hoje = ev.filter((e) => e.date === t).length; feitos = ev.filter((e) => e.date === t && (e.done || e.status === 'done')).length; semana = ev.length;
+  }
+  const saldo = tenta(saldoAtual, null);
+  const stats = [
+    saldo != null ? stat('Saldo nas contas', brl(saldo), '', 'lbFinancas', '#17A35C', 'financas')
+      : stat('Hoje', `${hoje}`, hoje === 1 ? 'item' : 'itens', 'today', '#E8590C', p ? 'ptab' : 'tab', { tab: p ? 'p-agenda' : 'hoje' }),
+    saldo != null ? stat('Hoje', `${feitos} de ${hoje}`, 'feitos', 'today', '#E8590C', p ? 'ptab' : 'tab', { tab: p ? 'p-agenda' : 'hoje' }, hoje ? feitos / hoje : 0)
+      : stat('Esta semana', `${semana}`, semana === 1 ? 'item' : 'itens', 'calendar', '#1C7ED6', p ? 'ptab' : 'tab', { tab: p ? 'p-agenda' : 'mes' }),
+    stat('Sequência', `${o.days || 0}`, (o.days || 0) === 1 ? 'dia' : 'dias', 'flame', '#F76707', 'profile'),
+    stat('Nível', `${L?.level ?? 1}`, '', 'crown', '#7048E8', 'profile', {}, L ? L.pct : 0),
+  ];
+  const rapido = p ? [
+    ...(window.__LEMBRA_NATIVO?.semCiclo ? [] : [['Meu ciclo', 'lbCiclo', '#D6336C', 'ciclo']]),
+    ['Remédios', 'lbRemedio', '#1C7ED6', 'remedios'], ['Hábitos', 'lbHabito', '#F76707', 'habitos'], ['Finanças', 'lbFinancas', '#2B8A3E', 'financas'],
+    ['Notas', 'note', '#F59F00', 'ptab', { tab: 'p-notas' }], ['Listas', 'grid', '#7048E8', 'ptab', { tab: 'p-listas' }], ['Agenda', 'calendar', '#0B7285', 'ptab', { tab: 'p-agenda' }],
+  ] : [
+    ['Calendário', 'calendar', '#1C7ED6', 'tab', { tab: 'mes' }], ['Clientes', 'users', '#7048E8', 'tab', { tab: 'empresas' }], ['Financeiro', 'lbFinancas', '#2B8A3E', 'financas'],
+    ['Remédios', 'lbRemedio', '#0B7285', 'remedios'], ['Hábitos', 'lbHabito', '#F76707', 'habitos'], ['Perfil', 'crown', '#D6336C', 'profile'], ['Ajustes', 'settings', '#495057', 'tab', { tab: 'ajustes' }],
+  ];
+  return `<section class="pcpainel" aria-label="Resumo do dia">
+    <div class="pcola"><div class="pcola__tx"><p>${data.charAt(0).toUpperCase() + data.slice(1)}</p><h1>${oi}${nome ? `, <span>${nome}</span>` : ''}</h1><small>${p ? 'Aqui está o resumo do seu dia pessoal.' : 'Aqui está o resumo do seu dia de trabalho.'}</small></div>
+      <div class="pcola__snh">${boneco3d('acena', 150)}</div></div>
+    <div class="pcstats">${stats.join('')}</div>
+    <section class="pccard pcrap"><header><b>Acesso rápido</b></header><div class="pcrap__g">${rapido.map(([t2, ic, c, a, d]) => TILE(t2, ic, c, a, d)).join('')}</div></section>
+    <div class="pcduas">${p ? notasHtml() : clientesHtml()}${contasHtml()}</div>
+    <h2 class="pcsub">${p ? 'Sua agenda' : 'Agenda de hoje'}</h2>
+  </section>`;
+}
+
 /* chamado a cada render: atualiza o calendário e marca o item do menu da tela aberta */
 export function pcAtualiza(p, aba) {
   const rail = document.querySelector('[data-pcrail]');
   if (rail) rail.innerHTML = calendario(p) + proximos(p);
   document.querySelectorAll('.pcnav__i').forEach((b) => b.classList.toggle('is-on', !!aba && b.dataset.tab === aba));
+  // painel do Início: só no computador e só na aba Início
+  const view = document.getElementById('view'); if (!view) return;
+  const inicio = aba === 'hoje' || aba === 'p-hoje';
+  const larga = typeof matchMedia === 'function' && matchMedia('(min-width: 1100px)').matches;
+  view.classList.toggle('is-pcinicio', inicio && larga);
+  const velho = view.querySelector(':scope > .pcpainel');
+  if (!inicio || !larga) { velho?.remove(); return; }
+  const novo = document.createElement('div'); novo.innerHTML = tenta(() => pcPainel(p), '');
+  const el = novo.firstElementChild; if (!el) return;
+  if (velho) velho.replaceWith(el); else view.prepend(el);
+}
+if (typeof window !== 'undefined' && typeof matchMedia === 'function') {
+  // trocou o tamanho da janela (celular ↔ computador): redesenha o painel
+  matchMedia('(min-width: 1100px)').addEventListener?.('change', () => { const p = document.documentElement.dataset.space === 'personal'; const on = document.querySelector('.pcnav__i.is-on'); pcAtualiza(p, on?.dataset.tab || (p ? 'p-hoje' : 'hoje')); });
 }
 
 /* dispara uma ação do app como se o botão dela tivesse sido tocado */
