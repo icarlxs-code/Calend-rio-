@@ -14,7 +14,7 @@ export function occursOn(it, day) {
   if (r === 'daily') return true;
   if (r === 'yearly') return day.slice(5) === it.date.slice(5);
   if (r === 'monthly') { const [y, m] = day.split('-').map(Number); return +day.slice(8) === Math.min(it.diaMes || +it.date.slice(8), new Date(y, m, 0).getDate()); }
-  if (r === 'weekly') return de(day).getDay() === de(it.date).getDay();
+  if (r === 'weekly') return Array.isArray(it.dias) && it.dias.length ? it.dias.includes(de(day).getDay()) : de(day).getDay() === de(it.date).getDay();
   if (r === 'biweekly') return Math.round((de(day) - de(it.date)) / 864e5) % 14 === 0;
   return false;
 }
@@ -24,7 +24,8 @@ export function selo(it) {
   const h = hm(it.time), d = it.date ? de(it.date) : null, w = d ? WD[d.getDay()] : '', n = it.diaMes || (it.date ? +it.date.slice(8) : 0);
   switch (it.repeat) {
     case 'daily': return `todo dia${h ? ` ${h}` : ''}`;
-    case 'weekly': return `${/o$|domingo|sábado/.test(w) ? 'todo' : 'toda'} ${w}${h ? ` ${h}` : ''}`;
+    case 'weekly': if (Array.isArray(it.dias) && it.dias.length > 1) { const n2 = it.dias.map((x) => WD[x].slice(0, 3)); return `${n2.slice(0, -1).join(', ')} e ${n2[n2.length - 1]}${h ? ` ${h}` : ''}`; }
+      return `${/o$|domingo|sábado/.test(w) ? 'todo' : 'toda'} ${w}${h ? ` ${h}` : ''}`;
     case 'biweekly': return `a cada 2 semanas · ${w.slice(0, 3)}${h ? ` ${h}` : ''}`;
     case 'monthly': return `todo dia ${n}${n > 28 ? ' (ou o último do mês)' : ''}${h ? ` · ${h}` : ''}`;
     case 'yearly': return `todo ano · ${it.date.slice(8)}/${it.date.slice(5, 7)}${h ? ` · ${h}` : ''}`;

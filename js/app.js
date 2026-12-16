@@ -10,6 +10,9 @@ setInterval(atualizaTemaDoDia, 60000);
 import { avisaApagado, openLixeira } from './lixeira.js';
 import { decoraAjustes } from './views/aj2.js';
 import { pcHtml, pcAtualiza } from './pc.js';
+import './vez.js'; // uma janela por vez (avisos espontâneos)
+import { ligaTeclado } from './teclado.js';
+ligaTeclado(); // Enter leva ao próximo campo
 import { ehRemedio, avisoRemedio } from '../functions/remedio.js';
 import { cena, momento, boneco3d, pose3d, aquece3d } from './cena.js';
 import { say } from './sininho.js';
@@ -1631,8 +1634,8 @@ function startApp() {
   // versão: confere se há nova ao voltar para o app (atualiza sozinho) e mostra as novidades uma vez
   import('./version.js').then((v) => {
     v.startVersionWatch();
-    const news = (n = 0) => (openSheets().length || document.querySelector('.ficha, .paywall, .ob, .guide, .photogate, .termsgate, .avgate') ? n < 30 && setTimeout(() => news(n + 1), 4000) : v.maybeShowWhatsNew());
-    setTimeout(news, 6000);
+    // novidades: só quando nenhuma outra janela estiver aberta e se ainda não apareceu outro aviso nesta abertura
+    setTimeout(() => import('./vez.js').then((V) => V.naVez(() => v.maybeShowWhatsNew(), { espera: 4000, tentativas: 30 })), 6000);
   }).catch(() => {});
   setTimeout(requirePhoto, 3500);
   setTimeout(() => import('./avisos-obrigatorio.js').then((m) => m.vigia()).catch((e) => console.warn('avisos', e)), 2500);
@@ -1756,7 +1759,7 @@ function startApp() {
       const t0 = Date.now(), oferece = () => (window.__comeco?.semNada() && store.mode === 'cloud' && store.solo && Date.now() - t0 < 90e3 ? setTimeout(oferece, 1500) : setTimeout(maybeOnboard, 1200));
       setTimeout(oferece, 400);
       if (store.solo) startBilling();
-      import('./inicio-limpo.js').then((m) => { setTimeout(() => { try { if (localStorage.getItem('lembra.calmo310') !== '1' && store.profile && !store.profile.notifPrefs?.calmo) { import('./notif-prefs.js').then((n) => n.salvaPadroesCalmos()); } localStorage.setItem('lembra.calmo310', '1'); } catch { /* ok */ } if (!store.profile?.comecoLeve) m.avisaMudou(); else try { localStorage.setItem('lembra.mudou.3.1', '1'); } catch { /* ok */ } }, 5000); }).catch(() => {});
+      import('./inicio-limpo.js').then((m) => { setTimeout(() => { try { if (localStorage.getItem('lembra.calmo310') !== '1' && store.profile && !store.profile.notifPrefs?.calmo) { import('./notif-prefs.js').then((n) => n.salvaPadroesCalmos()); } localStorage.setItem('lembra.calmo310', '1'); } catch { /* ok */ } if (!store.profile?.comecoLeve) import('./vez.js').then((V) => V.naVez(() => m.avisaMudou())); else try { localStorage.setItem('lembra.mudou.3.1', '1'); } catch { /* ok */ } }, 5000); }).catch(() => {});
     });
   // resumo de uso da conta (para o Painel do dono)
   if (store.mode === 'cloud') {
@@ -1766,11 +1769,8 @@ function startApp() {
     personal.on(reportSoon);
   }
   // aberto pelo navegador: ensina a colocar na tela inicial (quando nenhuma outra tela estiver aberta)
-  const tryInstall = (n = 0) => {
-    if (document.querySelector('.sheet-wrap.is-open, .spaceveil, .ob, .ficha, .paywall') && n < 20) return setTimeout(() => tryInstall(n + 1), 3000);
-    showInstallGuide();
-  };
-  setTimeout(tryInstall, 3500);
+  // uma janela por vez: espera as outras e só aparece se nenhum outro aviso apareceu nesta abertura
+  setTimeout(() => import('./vez.js').then((V) => V.naVez(() => showInstallGuide(), { espera: 3000, tentativas: 20 })), 9000);
   // atualiza o cadastro deste celular para notificações (se já tiver permissão)
   // avisos já liberados neste celular: o aparelho passa a avisar a conta que entrou (também conta nova)
   if (store.mode === 'cloud' && push.permission() === 'granted') { push.register().catch(() => {}); setTimeout(() => push.register().catch(() => {}), 20000); setTimeout(() => push.register().catch(() => {}), 90000); }

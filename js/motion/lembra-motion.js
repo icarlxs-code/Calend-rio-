@@ -59,7 +59,35 @@ const toca = (el, q, o) => { const a = el.animate(q, { easing: ENTRA, fill: 'bot
 function para() { clearTimeout(pendente); clearTimeout(fimT); pendente = 0; vivas.forEach((a) => { try { a.cancel(); } catch { /* ok */ } }); vivas = []; document.documentElement.classList.remove('lm-viajando'); }
 const ativa = () => document.querySelector('.tabbar .tabbar__btn.is-on');
 
+/* troca de aba sóbria (padrão desde a 4.6): a tela atual some rápido e a nova aparece num esmaecer curto,
+   como nos apps de agenda do iPhone e do Google. O pulo do mascote entre as abas fica guardado em
+   localStorage "lembra.mov.divertido" = "1". */
+const divertido = () => { try { return localStorage.getItem('lembra.mov.divertido') === '1'; } catch { return false; } };
+function trocaLimpa(aba, fazer, origem) {
+  const view = document.getElementById('view');
+  const de = ativa();
+  vez++; para(); ultimaAba = aba;
+  const alvo = document.querySelector(`.tabbar [data-tab="${aba}"]`) || origem || de;
+  if (alvo && alvo.closest('.tabbar')) document.querySelectorAll('.tabbar__btn').forEach((b) => b.classList.toggle('is-on', b === alvo));
+  if (view) toca(view, [{ opacity: 1 }, { opacity: 0 }], { duration: 70, easing: SAI });
+  pendente = setTimeout(() => {
+    pendente = 0;
+    const sai = vivas.filter((a) => a.effect && a.effect.target === view);
+    try { fazer(); } finally {
+      const nova = document.getElementById('view') || view;
+      if (nova) {
+        nova.querySelectorAll('.page').forEach((n) => { n.style.animation = 'none'; });
+        sai.forEach((a) => a.cancel());
+        toca(nova, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
+        const pg = nova.querySelector('.page');
+        if (pg) toca(pg, [{ transform: 'translate3d(0, 6px, 0)' }, { transform: 'translate3d(0, 0, 0)' }], { duration: 220, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
+      }
+    }
+  }, 70);
+}
+
 export function trocar(aba, fazer, origem) {
+  if (!divertido()) return trocaLimpa(aba, fazer, origem);
   const view = document.getElementById('view');
   const minha = ++vez, de = ativa(), dir = ORDEM.indexOf(aba) >= ORDEM.indexOf(ultimaAba || (de && de.dataset.tab)) ? 1 : -1;
   para(); ultimaAba = aba;

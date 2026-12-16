@@ -214,7 +214,9 @@ export function openEventEditor({ id = null, date = null, companyId = null, type
     btn.type = 'button'; btn.className = 'wa__atalho';
     btn.innerHTML = '<span>Cliente pediu pelo WhatsApp?</span><b>Achar horário livre →</b>';
     btn.onclick = () => { api.close(); abrirAtendimento({ revisar: openEventEditor }); };
-    api.el.querySelector('form')?.prepend(btn);
+    // atalho discreto logo abaixo de dia e horário (o título vem primeiro, como no calendário do celular)
+    const f = api.el.querySelector('form'), dh = f?.querySelector('.evdh');
+    if (dh) dh.after(btn); else f?.prepend(btn);
   }
   return api;
 }
@@ -240,12 +242,12 @@ function editorHtml(d, editing, rep) {
     right: `<button type="button" hidden data-save>Salvar</button>`,
   })}
   <form class="form form--fm" data-editor onsubmit="return false">
-    ${editing || (() => { try { return localStorage.getItem('lembra.ajd.ev') === '1'; } catch { return false; } })() ? '' : ajudanteHtml()}
-    ${editing ? '' : printImportButton()}
     <div class="fgroup">
       <label class="flabel" for="f-title">Título</label>
       <input id="f-title" class="input" name="title" value="${esc(d.title)}" placeholder="${esc(TYPES[d.type].placeholder)}" autocomplete="off" maxlength="120">
     </div>
+    ${editing || (() => { try { return localStorage.getItem('lembra.ajd.ev') === '1'; } catch { return false; } })() ? '' : ajudanteHtml()}
+    ${editing ? '' : printImportButton()}
     <div class="fgroup row2 evdh">
       <div><label class="flabel" for="f-date">${icon('calendar', 13)} Dia</label><label class="evdate"><span data-datetxt>${esc(diaCurto(d.date))}</span><input id="f-date" class="input" type="date" name="date" value="${d.date}" required aria-label="Dia"></label></div>
       <div><label class="flabel" for="f-time">${icon('clock', 13)} Horário</label><input id="f-time" class="input" type="time" name="time" value="${d.time || ''}" step="300"></div>

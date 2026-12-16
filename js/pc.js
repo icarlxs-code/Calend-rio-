@@ -130,7 +130,7 @@ export function pcPainel(p) {
   const t = todayKey(), agora = new Date();
   const me = store.member?.(store.me);
   const nome = esc(String(store.profile?.nickname || me?.name || '').split(' ')[0] || '');
-  const h = agora.getHours(), oi = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  const h = agora.getHours(), oi = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
   const data = agora.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const L = tenta(levelInfo, null), o = tenta(offensive, { days: 0 });
   let hoje = 0, feitos = 0, semana = 0;
