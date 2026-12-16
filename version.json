@@ -1,9 +1,9 @@
 {
-  "version": "4.13.0",
-  "build": "elczk4jw",
+  "version": "4.14.0",
+  "build": "jkhnosxv",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Movimentos mais suaves e botões mais fáceis de tocar",
+  "title": "O Lembra pode lembrar de você (só se você deixar)",
   "notes": [
     "Na tela de entrar, os olhos do Lembra seguem o mouse em tempo real e o corpo acompanha",
     "Tela de entrar no computador: o Lembra grande, num fundo que destaca ele, olhando para o campo em que você digita e para o mouse",
@@ -14,5 +14,5 @@
     "Ajustes com títulos iguais e opções agrupadas; Clientes em duas colunas",
     "Início sem blocos repetidos e tudo alinhado na mesma margem"
   ],
-  "builtAt": "2026-12-16T16:17:05.899Z"
+  "builtAt": "2026-12-16T16:30:21.946Z"
 }
