@@ -1,10 +1,11 @@
 {
-  "version": "4.19.1",
-  "build": "xg3kfdhb",
+  "version": "4.19.2",
+  "build": "3af5ul6x",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Abertura com o Lembra toda vez",
+  "title": "Capa do filme sempre aparece",
   "notes": [
+    "A capa do filme no ingresso fica guardada no celular: aparece sempre, com ou sem internet.",
     "A abertura com o Lembra aparece toda vez que você abre o app, no celular e no computador. Toque na tela para pular.",
     "O assistente agora entende seus pedidos no próprio aparelho, mostra uma prévia e só salva quando você toca em Confirmar.",
     "Dá para corrigir conversando: \"a internet é 129,90\", \"o médico passou pras 4\", \"tira a moto\".",
@@ -13,5 +14,5 @@
     "\"Convide a Ana para o cinema\" manda o convite para a amiga do Lembra.",
     "Ele avisa quando dois compromissos se encostam no horário."
   ],
-  "builtAt": "2026-12-16T20:51:56.109Z"
+  "builtAt": "2026-12-16T20:58:48.581Z"
 }

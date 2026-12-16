@@ -22,7 +22,7 @@ import { ajudante, ajudanteHtml } from '../ajudante.js';
 import { boneco3d, momento } from '../cena.js';
 import { postStory } from '../stories.js';
 import { itemLook, roupaDe } from '../itemicons.js';
-import { capaFilme } from '../filmes.js';
+import { capaFilme, guardaCartazes } from '../filmes.js';
 import { roupa } from '../roupas.js';
 import { okFx } from '../okfx.js';
 import { printImportButton, bindPrintImport, fillPrintDraft } from './print-import.js';
@@ -796,6 +796,7 @@ export function openPersonalEditor(id = null, preset = {}) {
    o botão "Ver detalhes" e o canhoto com o dia e a hora. Cores claras do próprio tipo, texto escuro. */
 const TIPO_ING = (t) => /teatro|pe[çc]a|musical/i.test(t) ? 'Teatro' : /show|concerto/i.test(t) ? 'Show' : /jogo|est[aá]dio/i.test(t) ? 'Jogo' : /stand.?up/i.test(t) ? 'Stand-up' : 'Cinema';
 function cartaoProximo(o, t, agora) {
+  try { guardaCartazes(personal.events.filter((x) => x.ingresso?.poster && (x.date || '') >= addDays(t, -1)).map((x) => x.ingresso.poster)); } catch { /* ok */ }
   const it = o.item, ing = it.ingresso || (/^cinema\b/i.test(it.title || '') ? {} : null);
   const lk = !ing && it.cat !== 'aniversario' ? itemLook(it.title || '', it.note || '') : null;
   const cat = CATS[it.cat] || CATS.lembrete;

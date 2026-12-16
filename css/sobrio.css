@@ -658,3 +658,7 @@ button, [data-action], a[href], label[for], summary, .chip, .seg__b { cursor: po
   .pgpage--financas .fz2-big > span:first-child { color: var(--text) !important; }
   .pgpage--financas .fz2-hero.is-neg .fz2-big > span:first-child { color: #E03131 !important; }
 }
+/* cartaz do ingresso: enquanto carrega (ou se não houver cópia no celular) aparece a pipoca, nunca um quadro vazio */
+.tkt__arte--img { position: relative; }
+.tkt__arte--img::before { content: '🍿'; position: absolute; left: 12px; top: 10px; width: 70px; height: 104px; display: grid; place-items: center; font-size: 34px; border-radius: 10px; background: color-mix(in srgb, var(--tk, #6D4AFF) 14%, #fff); }
+.tkt__img { position: relative; color: transparent; font-size: 0; }
