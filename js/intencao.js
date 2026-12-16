@@ -34,3 +34,14 @@ export const limpaResposta = (t) => String(t || '')
   .replace(/\s*\((?:a[cç][oõ]es|a pessoa)[^)]*\)\.?/gi, '')
   .replace(/\s*\[(?:sistema|a[cç][oõ]es)[^\]]*\]/gi, '')
   .trim();
+
+/** vale perguntar "Onde eu guardo isso?"? Só quando a frase parece algo para anotar: pedido, data/hora
+   ou uma tarefa no infinitivo ("comprar pão"). Conversa ("mas eu já paguei", "ok", "obrigado", "não") nunca. */
+export function valeGuardar(q) {
+  const t = sem(q).replace(/[?!.,;:]+/g, ' ').trim();
+  if (!t) return false;
+  if (/^(mas|mais|so que|e |ah|ahh|nao|n|sim|s|ok|okay|beleza|blz|ta|tá|certo|entendi|isso|obrigad|valeu|vlw|kk|haha|rs|eu ja|ja |eu nao|eu acho|acho que|pois|entao|tipo|nossa|serio|que isso|como assim|errado|ta errado)\b/.test(t)) return false;
+  if (PEDE.test(t)) return true;
+  if (/\b(hoje|amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo|semana que vem|mes que vem|dia \d|\d{1,2}h|\d{1,2}:\d\d|as \d|de manha|a tarde|a noite)\b/.test(t)) return true;
+  return /^[a-z]+(ar|er|ir)\b/.test(t) && t.split(' ').length >= 2;
+}
