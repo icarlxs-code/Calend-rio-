@@ -6069,3 +6069,23 @@ html.is-nativo input, html.is-nativo textarea, html.is-nativo [contenteditable="
 .pro-prox__i small { font-size: 13px; color: var(--text-3); }
 .pro-prox__i > .ic { color: var(--text-3); flex: none; }
 .pro-prox__cor { width: 4px; align-self: stretch; border-radius: 4px; background: var(--c); flex: none; }
+
+/* ===== Fase 4 — sistema central de movimento (ver DESIGN.md e design/tokens.json) ===== */
+:root {
+  --mv-micro: 80ms; --mv-rapido: 150ms; --mv-medio: 250ms; --mv-abrir: 380ms; --mv-fechar: 240ms;
+  --mv-sai: cubic-bezier(.22, 1, .36, 1); --mv-folha: cubic-bezier(.32, .72, 0, 1); --mv-entra: cubic-bezier(.4, 0, 1, 1);
+}
+/* fecha mais rápido do que abre (a folha some antes de o elemento ser removido, aos 280ms) */
+.sheet-wrap:not(.is-open) .sheet { transition-duration: var(--mv-fechar); transition-timing-function: var(--mv-entra); }
+.sheet-wrap:not(.is-open) .sheet-backdrop { transition-duration: var(--mv-fechar); }
+/* área de toque mínima de 44px sem mudar o desenho */
+.prim__x::before { content: ''; position: absolute; inset: -6px; }
+.week__mes { position: relative; }
+.week__mes::before { content: ''; position: absolute; inset: -10px -4px; }
+/* tremidinha de erro reutilizável */
+@keyframes mv-treme { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+.mv-treme { animation: mv-treme var(--mv-medio) var(--mv-sai); }
+/* quem pede menos movimento: tudo vira instantâneo, em todo o app */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
