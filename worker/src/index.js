@@ -239,6 +239,10 @@ const isAdmin = (env, me) => {
   return !!owner && me.verified === true && (me.email || '').toLowerCase() === owner;
 };
 /* Separa o texto da resposta das ações (<acoes>[...]</acoes>) que o app executa após confirmação */
+/* ferramentas que o assistente pode propor (estilo Hermes: lista fechada, nada de comando no servidor).
+   Toda ação vira um cartão que a PESSOA confirma no app, com desfazer; apagar pede confirmação extra. */
+export const ACOES_OK = new Set(['criar', 'post', 'concluir', 'mover', 'excluir', 'pessoal', 'anotacao', 'anotação', 'excluir_pessoal', 'bilhete']);
+export const ACOES_APAGAM = new Set(['excluir', 'excluir_pessoal']);
 export function splitActions(raw) {
   let text = String(raw || '');
   let actions = [];
@@ -250,6 +254,9 @@ export function splitActions(raw) {
     } catch { return { answer: 'Não consegui montar a ação. Pode repetir?', actions: [] }; }
     text = text.replace(m[0], '').trim();
   }
+  actions = actions.filter((a) => ACOES_OK.has(String(a.acao).trim().toLowerCase()));
+  const vistos = new Set(); actions = actions.filter((a) => { const k = JSON.stringify(a); if (vistos.has(k)) return false; vistos.add(k); return true; });
+  if (actions.filter((a) => ACOES_APAGAM.has(String(a.acao).trim().toLowerCase())).length > 1) actions = actions.map((a) => ({ ...a, confirmarDuasVezes: true }));
   return { answer: text.replace(/<\/?acoes>/gi, '').trim() || (actions.length ? 'Pronto, confira e confirme abaixo 👇' : ''), actions };
 }
 

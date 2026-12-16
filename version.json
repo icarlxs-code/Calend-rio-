@@ -1,9 +1,9 @@
 {
-  "version": "4.14.0",
-  "build": "jkhnosxv",
+  "version": "4.15.0",
+  "build": "ngnmeeav",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "O Lembra pode lembrar de você (só se você deixar)",
+  "title": "Assistente mais seguro: só faz o que você confirma",
   "notes": [
     "Na tela de entrar, os olhos do Lembra seguem o mouse em tempo real e o corpo acompanha",
     "Tela de entrar no computador: o Lembra grande, num fundo que destaca ele, olhando para o campo em que você digita e para o mouse",
@@ -14,5 +14,5 @@
     "Ajustes com títulos iguais e opções agrupadas; Clientes em duas colunas",
     "Início sem blocos repetidos e tudo alinhado na mesma margem"
   ],
-  "builtAt": "2026-12-16T16:30:21.946Z"
+  "builtAt": "2026-12-16T16:31:30.302Z"
 }
