@@ -373,3 +373,17 @@ button, [data-action], a[href], label[for], summary, .chip, .seg__b { cursor: po
 .pfin__io i { white-space: nowrap; }
 #view .ppage .pfins > .pfin--fin .pfin__b { flex: 1 1 auto; min-width: 0; }
 #view .ppage .pfins > .pfin--fin .pfin__b > span.pfin__io { display: flex !important; flex-wrap: wrap !important; min-width: 0; max-width: 100%; }
+
+/* Análise do mês: de onde vem o dinheiro (cada entrada com a origem e como corrigir) */
+.fdv__ir { cursor: pointer; }
+.fdv__ver { color: var(--brand) !important; font-weight: 800 !important; display: inline-flex; align-items: center; gap: 2px; }
+.fdv .fin__h { display: flex; align-items: center; gap: 6px; }
+.fdv__tot { margin-left: auto; color: var(--ok); font-variant-numeric: tabular-nums; }
+.fdv__r { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+.fdv__t { display: flex; flex-direction: column; min-width: 0; }
+.fdv__t b { font-size: 15px; font-weight: 800; }
+.fdv__t small { font-size: 12.5px; color: var(--muted); }
+.fdv__v { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ok); }
+.fdv__a { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+.fdv__a button, .fdv__volta { height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: 800 13.5px Nunito, system-ui, sans-serif; cursor: pointer; }
+.fdv__volta { margin: 6px 6px 0 0; }
