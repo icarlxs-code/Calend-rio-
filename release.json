@@ -1,11 +1,12 @@
 {
-  "version": "4.9.3",
+  "version": "4.10.0",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Veja de onde vem o seu dinheiro",
+  "title": "Deslize e segure nas suas tarefas",
   "notes": [
-    "Análise do mês: nova parte 'De onde vem o dinheiro' mostra cada entrada e a origem (renda fixa, cliente do Trabalho ou lembrete)",
-    "Cliente do modo Trabalho pode deixar de contar no seu dinheiro pessoal (e voltar quando quiser)",
-    "Toque em 'Sobra do mês' para ver de onde vem cada valor"
+    "Deslize um lembrete para a direita: marca como feito",
+    "Deslize para a esquerda: 'Amanhã' (ou 'Mais' quando se repete) e 'Apagar'",
+    "Segure o dedo num lembrete: feito, adiar 1 hora, passar para amanhã, outro dia, duplicar, editar e apagar",
+    "Arrastar da esquerda não abre mais a câmera"
   ]
 }

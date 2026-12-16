@@ -387,3 +387,20 @@ button, [data-action], a[href], label[for], summary, .chip, .seg__b { cursor: po
 .fdv__a { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
 .fdv__a button, .fdv__volta { height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: 800 13.5px Nunito, system-ui, sans-serif; cursor: pointer; }
 .fdv__volta { margin: 6px 6px 0 0; }
+
+/* Ações de deslizar nas linhas (direita = feito; esquerda = Amanhã/Mais e Apagar) */
+.prow.is-sw, .protina__l.is-sw, .pdest.is-sw { position: relative; z-index: 1; touch-action: pan-y; will-change: transform; }
+.swb { position: absolute; z-index: 0; display: flex; justify-content: space-between; align-items: stretch; border-radius: 16px; overflow: hidden; background: var(--surface-2); pointer-events: none; }
+.swb__ok { display: flex; align-items: center; gap: 8px; padding: 0 20px; color: #fff; background: #12A150; opacity: 0; transition: opacity .12s; font-weight: 800; }
+.swb.is-ok .swb__ok { opacity: .75; } .swb.is-pronto .swb__ok { opacity: 1; }
+.swb__dir { display: flex; margin-left: auto; pointer-events: auto; }
+.swb.is-ok .swb__dir { visibility: hidden; }
+.swb__b { width: 75px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; color: #fff; font: 800 12.5px Nunito, system-ui, sans-serif; cursor: pointer; }
+.swb__b--adia { background: #F08C00; } .swb__b--del { background: #E5484D; }
+/* menu de segurar */
+.amenu__h { display: flex; flex-direction: column; gap: 2px; padding: 4px 4px 12px; }
+.amenu__h b { font-size: 17px; font-weight: 800; } .amenu__h small { color: var(--muted); font-size: 13px; }
+.amenu__l { display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: var(--surface-2); margin-bottom: 12px; }
+.amenu__b { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--text); font: 700 15.5px Nunito, system-ui, sans-serif; text-align: left; cursor: pointer; }
+.amenu__b:first-child { border-top: 0; } .amenu__b:active { background: var(--line); }
+.amenu__b .ic { color: var(--brand); } .amenu__b.is-del, .amenu__b.is-del .ic { color: #E5484D; }
