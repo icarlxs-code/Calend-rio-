@@ -215,3 +215,85 @@ html, body { background: var(--bg) !important; }
 /* ---------- toque e leitura: alvos com pelo menos ~40 px e nenhuma letra abaixo de 10 px ---------- */
 .week__mes { padding-block: 9px !important; margin-block: -9px !important; }
 .wday__mo { font-size: 10px !important; letter-spacing: .02em; }
+
+/* botão visível de denunciar resposta da IA (política da Google Play para conteúdo gerado por IA) */
+.ia-report { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; margin-top: 6px; padding: 4px 8px; border: 0; border-radius: 999px; background: transparent; color: var(--text-3, #8a8a8a); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.ia-report:hover, .ia-report:focus-visible { background: rgba(127,127,127,.12); color: var(--text-2, #555); }
+.ia-report svg { width: 12px; height: 12px; }
+.msg .ia-report--msg { display: flex; margin: 6px 0 -2px; padding: 2px 0; }
+.sd3-ent__acts:empty { display: none; }
+.sd3-ent__acts { margin-top: 6px; }
+
+/* =====================================================================
+   Padrões dos apps de referência (Instagram, WhatsApp, Facebook, X, TikTok,
+   Spotify, Mercado Pago). O que cada um ensina e onde virou regra aqui:
+   1. Título da tela grande e pesado, à esquerda (WhatsApp "Conversas", TikTok):
+      a pessoa sabe onde está sem ler mais nada.
+   2. Seção com título em frase normal e negrito (Spotify "Estações recomendadas",
+      Mercado Pago "Empréstimos"), não rótulo pequeno em maiúsculas.
+   3. Cor da marca só no que é ação ou estado ativo (botão +, aba atual, filtro
+      ligado); o resto é preto, cinza e branco. Ativo = fundo levemente tingido
+      com a cor (WhatsApp "Todas", Facebook "Tudo", barra do Instagram).
+   4. Campo de busca e botões redondos do topo preenchidos de cinza, sem borda
+      (WhatsApp, Instagram, Mercado Pago): parecem tocáveis sem gritar.
+   5. Número primeiro, legenda pequena embaixo (Instagram "2.216 posts", TikTok).
+   6. Vazio é texto calmo, sem caixa tracejada (nenhuma referência usa tracejado).
+   7. Fileira de filtros em pílula, rolando de lado, com altura de toque de 36px+.
+   ===================================================================== */
+:root { --ref-fill: rgba(120, 120, 128, .12); --ref-fill-2: rgba(120, 120, 128, .18); }
+:root[data-theme="dark"] { --ref-fill: rgba(120, 120, 128, .24); --ref-fill-2: rgba(120, 120, 128, .32); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ref-fill: rgba(120, 120, 128, .24); --ref-fill-2: rgba(120, 120, 128, .32); } }
+
+/* 1. título da tela */
+.hdr h1, .phdr h1:not([id]) { font-size: 34px !important; line-height: 1.08; font-weight: 800; letter-spacing: -0.035em; }
+.hdr__eyebrow, .phdr__eyebrow { font-size: 13px; font-weight: 600; color: var(--text-3); text-transform: none; letter-spacing: 0; }
+
+/* 2. títulos de seção */
+.block__title { font-size: 20px !important; font-weight: 800 !important; color: var(--text) !important; text-transform: none !important; letter-spacing: -0.02em !important; padding-left: 0 !important; }
+.block__title small, .block__title .block__aside { font-size: 14px; font-weight: 600; color: var(--text-3); letter-spacing: 0; }
+
+/* seções do Organizar e do Início Pessoal */
+.psecao { font-size: 20px !important; font-weight: 800 !important; color: var(--text) !important; text-transform: none !important; letter-spacing: -0.02em !important; margin: 22px 0 10px !important; padding: 0 !important; }
+.psecao--1 { margin-top: 8px !important; }
+
+/* 3. barra de abas: a aba atual ganha a cápsula tingida */
+#app > .tabbar .tabbar__btn { border-radius: 22px; transition: background-color .18s ease, color .18s ease; }
+#app > .tabbar .tabbar__btn.is-on { background: var(--brand-soft) !important; color: var(--accent) !important; }
+#app > .tabbar .tabbar__btn.is-on > span { font-weight: 700; }
+
+/* 3. filtros em pílula */
+.chip { min-height: 36px; padding: 0 14px; border-radius: 999px; background: transparent; box-shadow: inset 0 0 0 1px var(--line-2, var(--line)); color: var(--text-2); font-weight: 600; }
+.chip.is-on { background: var(--brand-soft) !important; color: var(--accent) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 45%, transparent) !important; }
+.chip--co.is-on { background: color-mix(in srgb, var(--cc, var(--brand)) 16%, transparent) !important; color: var(--text) !important; box-shadow: inset 0 0 0 1px var(--cc, var(--brand)) !important; }
+
+/* 4. busca e botões redondos preenchidos */
+.busca, .fsearch { height: 46px; border-radius: 999px; background: var(--ref-fill) !important; border: 0 !important; box-shadow: none !important; padding: 0 16px; }
+.busca:focus-within, .fsearch:focus-within { box-shadow: 0 0 0 2px var(--brand) !important; }
+.hdr .iconbtn:not(.iconbtn--me):not(.iconbtn--sm), .phdr .iconbtn:not(.iconbtn--me):not(.iconbtn--sm) { width: 44px; height: 44px; border-radius: 50%; background: var(--ref-fill) !important; box-shadow: none !important; border: 0 !important; color: var(--text); }
+
+/* 5. números primeiro, legenda embaixo */
+.aj2__st { display: flex !important; flex-direction: column-reverse; justify-content: flex-end; gap: 2px; }
+.aj2__st > b { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.aj2__st > span { font-size: 13px; font-weight: 600; color: var(--text-3); }
+.aj2__st > .l-xp { order: -1; margin-top: 6px; }
+
+/* 6. vazio calmo, sem tracejado */
+.pcalma, .plistvazio, .fz__nada { border: 0 !important; background: var(--ref-fill) !important; border-radius: 16px !important; color: var(--text-2) !important; }
+.pro-vazio { color: var(--text-3); font-size: 15px; }
+
+/* listas: linha com respiro e divisória a partir do texto (WhatsApp, X) */
+.frow .frow__id b, .plist__t { font-weight: 700; }
+
+/* seletor em segmentos (Clientes | Empresas): o botão .seg__b não tinha estilo e os dois textos ficavam colados */
+.seg { display: grid !important; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; border-radius: 999px; background: var(--ref-fill) !important; border: 0 !important; }
+.seg__b { height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--text-2); font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
+.seg__b.is-on, .seg__btn.is-on { background: var(--surface) !important; color: var(--text) !important; box-shadow: 0 1px 3px rgba(0, 0, 0, .10) !important; }
+
+/* título de seção encostado no conteúdo que ele nomeia (proximidade, como no Spotify e no Mercado Pago) */
+.ppage .psecao { margin-bottom: -10px !important; }
+.ppage .psecao + * { margin-top: 0 !important; }
+.ppage .pfins { margin-bottom: 0 !important; }
+.ppage .pfins + .pfins { margin-top: -8px !important; }
+
+/* saudação do Início não é título de tela: um pouco menor, para caber numa linha ao lado dos botões */
+.hdr--hoje h1, .phdr:has(.phdr__eyebrow .ic) h1 { font-size: 26px !important; letter-spacing: -0.03em; }

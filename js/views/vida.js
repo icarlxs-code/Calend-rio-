@@ -117,24 +117,25 @@ const emergenciaHtml = () => `<div class="vida__sos" role="group" aria-label="Aj
 export function conversaDoPar({ resposta } = {}) {
   const v = vidaAtual(), pergunta = perguntaDoPar(v);
   if (!pergunta) return null;
-  let etapa = resposta === 'nao' ? 'conta' : resposta === 'sim' ? 'sim' : 'pergunta', texto = '', fala = '', perigo = null;
+  let etapa = resposta === 'nao' ? 'conta' : resposta === 'sim' ? 'sim' : 'pergunta', texto = '', fala = '', perigo = null, ia = false;
   const corpo = () => {
     if (etapa === 'pergunta') return `<p class="vida__fala">${esc(pergunta)}</p><div class="vida__bts"><button class="btn btn--primary" data-r="sim">Sim</button><button class="btn btn--soft" data-r="nao">Não</button></div>`;
     if (etapa === 'sim') return `<p class="vida__fala">${esc(RESPOSTA_SIM[Date.now() % RESPOSTA_SIM.length])}</p><button class="btn btn--primary btn--block" data-close>Valeu!</button>`;
     if (etapa === 'conta') return `<p class="vida__fala">Poxa… O que aconteceu? Pode me contar.</p><textarea class="input" name="t" rows="4" maxlength="600" placeholder="Escreva aqui…"></textarea><button class="btn btn--primary btn--block" data-env>Enviar</button>`;
     if (etapa === 'pensando') return '<div class="fx__load"><i></i><i></i><i></i></div>';
-    return `<p class="vida__fala">${esc(fala)}</p>${perigo ? emergenciaHtml() : ''}<p class="vida__fecho">${esc(FECHO)}</p><button class="btn btn--primary btn--block" data-close>Obrigado(a)</button>`;
+    return `<p class="vida__fala">${esc(fala)}</p>${ia ? denIa() : ''}${perigo ? emergenciaHtml() : ''}<p class="vida__fecho">${esc(FECHO)}</p><button class="btn btn--primary btn--block" data-close>Obrigado(a)</button>`;
   };
   const a = openSheet({ className: 'vidapapo', html: `${sheetHead('')}<div class="page page--sheet vida" data-corpo>${corpo()}</div>`, onMount: (x) => liga(x) });
   function redesenha() { const c = a.el.querySelector('[data-corpo]'); if (c) { c.innerHTML = corpo(); liga(a); } }
   function liga(x) {
+    ligaDenIa(x.el);
     x.el.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => { etapa = b.dataset.r === 'sim' ? 'sim' : 'conta'; redesenha(); }));
     const env = x.el.querySelector('[data-env]');
     if (env) env.onclick = async () => {
       texto = (x.el.querySelector('textarea[name="t"]').value || '').trim();
       if (!texto) return;
       perigo = risco(texto); etapa = 'pensando'; redesenha();
-      ({ fala, perigo } = await responde(texto, perigo));
+      ({ fala, perigo, ia = false } = await responde(texto, perigo));
       etapa = 'fim'; redesenha();
     };
   }
@@ -143,26 +144,30 @@ export function conversaDoPar({ resposta } = {}) {
 /** desabafo livre (vem do "como você tá?"): a pessoa escreve, o mascote responde curto. Nada fica guardado.
     Risco (se machucar, violência) mostra os números de ajuda na hora, sem depender da IA. */
 export function escuta({ fala = 'O que tá pesando? Pode me contar, fica só entre a gente.' } = {}) {
-  let etapa = 'conta', resp = '', perigo = null;
+  let etapa = 'conta', resp = '', perigo = null, ia = false;
   const corpo = () => {
     if (etapa === 'conta') return `<p class="vida__fala">${esc(fala)}</p><textarea class="input" name="t" rows="4" maxlength="600" placeholder="Escreva aqui…" aria-label="O que você quer contar"></textarea><button class="btn btn--primary btn--block" data-env>Enviar</button><p class="fhelp">${iaOk() ? 'Sua mensagem vai para a IA só para escrever a resposta e não fica guardada.' : 'A resposta é escrita aqui no seu celular. Nada fica guardado.'}</p>`;
     if (etapa === 'pensando') return '<div class="fx__load"><i></i><i></i><i></i></div>';
-    return `<p class="vida__fala">${esc(resp)}</p>${perigo ? emergenciaHtml() : `<a class="vida__cvv" href="tel:188">Se quiser conversar com uma pessoa agora: CVV, 188, 24h, de graça</a>`}<p class="vida__fecho">${esc(FECHO)}</p><button class="btn btn--primary btn--block" data-close>Obrigado(a)</button>`;
+    return `<p class="vida__fala">${esc(resp)}</p>${ia ? denIa() : ''}${perigo ? emergenciaHtml() : `<a class="vida__cvv" href="tel:188">Se quiser conversar com uma pessoa agora: CVV, 188, 24h, de graça</a>`}<p class="vida__fecho">${esc(FECHO)}</p><button class="btn btn--primary btn--block" data-close>Obrigado(a)</button>`;
   };
   const a = openSheet({ className: 'vidapapo', html: `${sheetHead('')}<div class="page page--sheet vida" data-corpo>${corpo()}</div>`, onMount: (x) => liga(x) });
   function liga(x) {
+    ligaDenIa(x.el);
     const env = x.el.querySelector('[data-env]');
     if (env) env.onclick = async () => {
       const texto = (x.el.querySelector('textarea[name="t"]').value || '').trim();
       if (!texto) return;
       perigo = risco(texto); etapa = 'pensando'; redesenha();
-      ({ fala: resp, perigo } = await responde(texto, perigo));
+      ({ fala: resp, perigo, ia = false } = await responde(texto, perigo));
       etapa = 'fim'; redesenha();
     };
   }
   function redesenha() { const c = a.el.querySelector('[data-corpo]'); if (c) { c.innerHTML = corpo(); liga(a); } }
   return a;
 }
+/* resposta escrita pela IA: botão visível de denunciar (política da Google Play) */
+const denIa = () => '<button type="button" class="ia-report" data-ia-den>Denunciar resposta</button>';
+function ligaDenIa(el) { const b = el.querySelector('[data-ia-den]'); if (b) b.onclick = () => import('../ia-consent.js').then((C) => C.denunciaIa(el.querySelector('.vida__fala')?.textContent || '', 'desabafo')); }
 /** a resposta: risco = resposta pronta (não depende da IA); senão a IA grátis, curtinha; sem IA, uma frase carinhosa */
 async function responde(texto, perigo) {
   if (perigo) return { fala: respostaDeRisco(perigo), perigo };
@@ -171,7 +176,7 @@ async function responde(texto, perigo) {
     if (store.mode === 'cloud' && server() && iaOk()) { // o texto só vai para a IA com a autorização da pessoa
       const r = await api('/desabafo', { ws: '', texto, vida: vidaAtual(), pronome: store.profile?.pronoun || '' });
       if (r && r.risco) return { fala: respostaDeRisco(r.risco), perigo: r.risco };
-      if (r && r.texto) return { fala: r.texto, perigo: null };
+      if (r && r.texto) return { fala: r.texto, perigo: null, ia: true };
     }
   } catch { /* sem internet: segue */ }
   return { fala: respostaReserva(texto, String(Date.now())), perigo: null };

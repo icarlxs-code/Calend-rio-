@@ -59,7 +59,7 @@ function openPrintImport(apply) {
       '<div class="form"><p>Escolha um print de conversa ou de ingresso. Recorte nomes, dados de saúde, de pagamento ou qualquer informação que não seja necessária. Ao tocar em Ler print, só essa imagem é processada pela IA da Cloudflare; sua agenda não é enviada.</p>' +
       '<div class="fgroup"><label for="print-import-file" class="flabel">Print ou imagem</label><input id="print-import-file" class="input" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"></div>' +
       '<p data-print-status role="status" aria-live="polite"></p><button type="button" class="btn btn--primary btn--block" data-print-read disabled>Ler print</button>' +
-      '<form data-print-review hidden><p>Confira o que foi encontrado. Isso é só um rascunho. Nada foi salvo.</p>' +
+      '<form data-print-review hidden data-ia-box><p>Confira o que foi encontrado. Isso é só um rascunho. Nada foi salvo. <span data-print-rep></span></p>' +
       '<div class="fgroup"><label class="flabel" for="print-import-title">Título</label><input class="input" id="print-import-title" name="title" maxlength="120" required placeholder="O que você quer lembrar?"></div>' +
       '<div class="fgroup row2"><div><label class="flabel" for="print-import-date">Dia</label><input class="input" id="print-import-date" name="date" type="date" min="1900-01-01" max="2199-12-31" required></div>' +
       '<div><label class="flabel" for="print-import-time">Hora (opcional)</label><input class="input" id="print-import-time" name="time" type="time"></div></div>' +
@@ -73,6 +73,10 @@ function openPrintImport(apply) {
       read.onclick = async () => {
         const picked = file.files?.[0];
         if (!picked || !sameOwner() || read.disabled) return;
+        // a imagem só vai para a IA com o consentimento (o mesmo do assistente, que cita o print)
+        const C = await import('../ia-consent.js');
+        if (!(await C.pedeIa({ motivo: 'ler o print' }))) { status.textContent = 'Sem a permissão da IA o print não é lido. Preencha o lembrete manualmente.'; return; }
+        if (a.closed || !sameOwner()) return;
         file.disabled = read.disabled = true;
         form.hidden = true;
         status.textContent = 'Lendo o print…';
@@ -91,6 +95,8 @@ function openPrintImport(apply) {
               : 'Encontrei este compromisso:';
           form.hidden = false;
           file.value = '';
+          const rep = a.el.querySelector('[data-print-rep]');
+          if (rep && (title.value || date.value)) { rep.innerHTML = C.denunciaIaHtml('print'); C.ligaDenunciaIa(rep, () => `${title.value} ${date.value} ${time.value}`); }
         } catch (e) {
           if (!a.closed && sameOwner()) status.textContent = e?.message || 'Não consegui ler esse print. Continue manualmente.';
         } finally {

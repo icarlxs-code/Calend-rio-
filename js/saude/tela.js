@@ -156,6 +156,7 @@ function hub() {
       <section class="sd3-ent">
         <p class="sd3-ent__ia" data-ia>${esc(resumoTexto(an, pontos.length, !!heroA))}</p>
         <small class="sd3-ent__f" data-iaf>${icon('sparkle', 12)} Organizado pelo Lembra · não é diagnóstico</small>
+        <div class="sd3-ent__acts" data-iaacts></div>
         ${pontos.length ? `<div class="sd3-ent__lista">${pontos.map((p, i) => `<button class="sd3-obs" data-pt="${i}" style="--c:${NIVEL[p.nivel].c}"><i class="sd3-obs__dot"></i><span><b>${esc(p.titulo)}</b><small>${NIVEL[p.nivel].txt}</small></span>${icon('right', 16)}</button>`).join('')}</div>` : ''}
         <button class="sd3-ger" data-gerencia>${icon('trash', 15)} Ver e apagar registros</button>
       </section>
@@ -759,9 +760,19 @@ function privacidade(hubSheet) {
 const IA_LS = 'lembra.sd.ent';
 let iaCache = null;
 const hash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+/* a explicação pela IA só acontece com a permissão própria para dados de saúde (pedida no toque em "Explicar com IA") */
 async function explicaIa(s) {
   try {
     const el = s.el.querySelector('[data-ia]'); if (!el || store.mode !== 'cloud' || !navigator.onLine) return;
+    const C = await import('../ia-consent.js');
+    const acts = s.el.querySelector('[data-iaacts]');
+    if (!C.iaSaudeOk()) {
+      if (acts && !acts.firstChild) {
+        acts.innerHTML = `<button type="button" class="btn-text" data-iaexp>${icon('sparkle', 13)} Explicar com IA</button>`;
+        acts.querySelector('[data-iaexp]').onclick = async () => { if (await C.pedeIaSaude()) { acts.innerHTML = ''; explicaIa(s); } };
+      }
+      return;
+    }
     const t = todayKey(), an = D.ve(t);
     if (an.alertas.some((a) => a.nivel === 'emergencia' || a.nivel === 'hoje')) return;
     const ativos = an.temporal.filter((x) => x.aberto && !String(x.sintoma).startsWith('outro:'));
@@ -781,6 +792,7 @@ async function explicaIa(s) {
     if (iaCache.t && !s.closed && s.el.contains(el)) {
       el.textContent = iaCache.t;
       const f = s.el.querySelector('[data-iaf]'); if (f) f.innerHTML = `${icon('sparkle', 12)} Explicado pela IA do Lembra a partir do que você registrou · não é diagnóstico`;
+      if (acts) { acts.innerHTML = C.denunciaIaHtml('saude'); C.ligaDenunciaIa(acts, () => el.textContent); }
     }
   } catch { /* sem IA: fica a frase do motor */ }
 }

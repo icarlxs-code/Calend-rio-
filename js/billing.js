@@ -129,18 +129,19 @@ export async function startTrialNow() {
 /* Tela de planos. blocking = sem plano ativo (não dá para fechar: o app fica bloqueado até começar o teste ou assinar).
    Tocar num plano só ESCOLHE; o pagamento abre no botão "Continuar". */
 const PLAN_INFO = {
-  essencial_mes: { tier: 'essencial', name: 'Essencial', price: 'R$ 12,90', per: '/mês', note: 'Cobrança mensal', cta: 'Assinar o Essencial · R$ 12,90/mês' },
-  essencial_ano: { tier: 'essencial', name: 'Essencial', price: 'R$ 9,99', per: '/mês', note: 'R$ 119,90 por ano', cta: 'Assinar o Essencial · R$ 119,90/ano' },
-  pro_mes: { tier: 'pro', name: 'Profissional', price: 'R$ 19,90', per: '/mês', note: 'Cobrança mensal', cta: 'Assinar o Profissional · R$ 19,90/mês' },
-  pro_ano: { tier: 'pro', name: 'Profissional', price: 'R$ 14,99', per: '/mês', note: 'R$ 179,90 por ano', cta: 'Assinar o Profissional · R$ 179,90/ano' },
+  essencial_mes: { tier: 'essencial', name: 'Essencial', price: 'R$ 12,90', per: '/mês', note: 'Cobrado todo mês, renova automaticamente', cta: 'Assinar o Essencial · R$ 12,90/mês' },
+  essencial_ano: { tier: 'essencial', name: 'Essencial', price: 'R$ 119,90', per: '/ano', note: 'Cobrado de uma vez, renova automaticamente todo ano. Equivale a R$ 9,99 por mês.', cta: 'Assinar o Essencial · R$ 119,90/ano' },
+  pro_mes: { tier: 'pro', name: 'Profissional', price: 'R$ 19,90', per: '/mês', note: 'Cobrado todo mês, renova automaticamente', cta: 'Assinar o Profissional · R$ 19,90/mês' },
+  pro_ano: { tier: 'pro', name: 'Profissional', price: 'R$ 179,90', per: '/ano', note: 'Cobrado de uma vez, renova automaticamente todo ano. Equivale a R$ 14,99 por mês.', cta: 'Assinar o Profissional · R$ 179,90/ano' },
   fundador: { tier: 'pro', name: 'Pioneiros', price: 'R$ 199', per: ' uma vez', note: 'Profissional para sempre', cta: 'Garantir minha vaga de Pioneiro · R$ 199' },
   // anual no Pix: paga uma vez, vale 12 meses (o Pix não renova sozinho)
-  essencial_ano_pix: { tier: 'essencial', name: 'Essencial', price: 'R$ 9,99', per: '/mês', note: 'R$ 119,90 no Pix, vale 12 meses', cta: 'Pagar com Pix · R$ 119,90 (12 meses)' },
-  pro_ano_pix: { tier: 'pro', name: 'Profissional', price: 'R$ 14,99', per: '/mês', note: 'R$ 179,90 no Pix, vale 12 meses', cta: 'Pagar com Pix · R$ 179,90 (12 meses)' },
+  essencial_ano_pix: { tier: 'essencial', name: 'Essencial', price: 'R$ 119,90', per: ' no Pix', note: 'Pago uma vez, vale 12 meses, não renova sozinho', cta: 'Pagar com Pix · R$ 119,90 (12 meses)' },
+  pro_ano_pix: { tier: 'pro', name: 'Profissional', price: 'R$ 179,90', per: ' no Pix', note: 'Pago uma vez, vale 12 meses, não renova sozinho', cta: 'Pagar com Pix · R$ 179,90 (12 meses)' },
 };
-/* quanto custa por dia e o preço "cheio" (mensal × 12) para comparar */
-const PER_DAY = { essencial_mes: 'R$ 0,43', essencial_ano: 'R$ 0,33', pro_mes: 'R$ 0,66', pro_ano: 'R$ 0,49' };
-const ANCHOR = { essencial_ano: 'R$ 12,90', pro_ano: 'R$ 19,90' };
+/* Política da Google Play: o que é cobrado de uma vez (o valor anual) é o número em destaque; nada de
+   preço por dia ou por mês maior que ele. Comparação com o mensal só em valor por ano, discreta. */
+const PER_DAY = {};
+const ANCHOR = { essencial_ano: 'R$ 154,80', pro_ano: 'R$ 238,80' };
 const COMPARE = [
   ['Agenda com a cara da sua profissão', true, true],
   ['Modo Pessoal: aniversários, contas e listas', true, true],
@@ -181,7 +182,7 @@ export function openPlans({ blocking = false } = {}) {
   const legal = () => {
     const k = finalPlan(), p = PLAN_INFO[k] || {}, ano = /_ano$/.test(k), mes = /_mes$/.test(k), pix = /_pix$/.test(k), v = { essencial_mes: 'R$ 12,90 por mês', essencial_ano: 'R$ 119,90 por ano', pro_mes: 'R$ 19,90 por mês', pro_ano: 'R$ 179,90 por ano', fundador: 'R$ 199, uma vez', essencial_ano_pix: 'R$ 119,90 no Pix', pro_ano_pix: 'R$ 179,90 no Pix' }[k] || '';
     const em = new Date(); em.setMonth(em.getMonth() + (ano ? 12 : 1));
-    return `<b>${esc(p.name || '')}: ${v}</b><span>${mes || ano ? `Renova sozinho no cartão em ${em.toLocaleDateString('pt-BR')}, pelo mesmo valor, até você cancelar.` : pix ? 'Vale 12 meses. O Pix não renova sozinho.' : 'Pagamento único. Profissional enquanto o Lembra existir. Intransferível.'}</span><span>Cancele quando quiser em Ajustes → Seu plano → Gerenciar.</span><span>7 dias para desistir, com devolução de tudo.${ano || pix ? ' Depois disso não há devolução proporcional: o acesso vai até o fim do período pago.' : ''}</span><span>Você recebe o recibo por e-mail. <a href="termos/" target="_blank" rel="noopener">Termos</a> e <a href="privacidade/" target="_blank" rel="noopener">Privacidade</a>.</span>${CONFIG.legalId && CONFIG.legalAddress ? `<small>Vendido por ${esc([CONFIG.legalName, CONFIG.legalId, CONFIG.legalAddress].filter(Boolean).join(" · "))}${CONFIG.supportEmail ? ` · ${esc(CONFIG.supportEmail)}` : ''}</small>` : ''}`;
+    return `<b>${esc(p.name || '')}: ${v}</b><span>${mes || ano ? `Você paga ${v.replace(/ por (mês|ano)$/, '')} agora. Renova automaticamente ${noApp ? 'pela Google Play' : 'no cartão'} em ${em.toLocaleDateString('pt-BR')}, pelo mesmo valor, até você cancelar.` : pix ? 'Vale 12 meses. O Pix não renova sozinho.' : 'Pagamento único. Profissional enquanto o Lembra existir. Intransferível.'}</span>${mes || ano ? `<span>${noApp ? 'Cancele quando quiser no app Google Play: toque na sua foto → Pagamentos e assinaturas → Assinaturas → Lembra → Cancelar assinatura. Cancele até 24 horas antes da renovação para não ser cobrado de novo.' : 'Cancele quando quiser em Ajustes → Seu plano → Gerenciar.'}</span>` : ''}<span>${noApp ? 'Reembolsos seguem as regras da Google Play.' : `7 dias para desistir, com devolução de tudo.${ano || pix ? ' Depois disso não há devolução proporcional: o acesso vai até o fim do período pago.' : ''}`}</span><span>Você recebe o recibo por e-mail. <a href="termos/" target="_blank" rel="noopener">Termos</a> e <a href="privacidade/" target="_blank" rel="noopener">Privacidade</a>.</span>${CONFIG.legalId && CONFIG.legalAddress ? `<small>Vendido por ${esc([CONFIG.legalName, CONFIG.legalId, CONFIG.legalAddress].filter(Boolean).join(" · "))}${CONFIG.supportEmail ? ` · ${esc(CONFIG.supportEmail)}` : ''}</small>` : ''}`;
   };
   const pintaLegal = () => { const n = document.querySelector('.paywall [data-legal]'); if (n) n.innerHTML = legal(); };
   const finalPlan = () => (!noApp && pm === 'pix' && /_ano$/.test(chosen) ? `${chosen}_pix` : chosen);
@@ -208,7 +209,7 @@ export function openPlans({ blocking = false } = {}) {
       ${COMPARE.map(([t, m, v]) => `<div class="cmp__row"><span>${esc(t)}</span>${tick(m)}${tick(v)}</div>`).join('')}
     </div>
     <div class="pw-legal" data-legal></div>
-    <div class="pw-guar"><span class="pw-guar__seal">${icon('shield', 22)}<b>7</b></span><div><b>Garantia de 7 dias</b><small>Não gostou? Devolvemos 100% do valor, sem perguntas.</small></div></div>
+    ${noApp ? '' : `<div class="pw-guar"><span class="pw-guar__seal">${icon('shield', 22)}<b>7</b></span><div><b>Garantia de 7 dias</b><small>Não gostou? Devolvemos 100% do valor, sem perguntas.</small></div></div>`}
     <div class="pw-team">
       <div class="pw-team__top"><span class="pw-team__faces"><i style="--c:#FF6B1A">A</i><i style="--c:#0E9F6E">B</i><i style="--c:#D9480F">C</i><i class="pw-team__plus">+</i></span><span class="pw-team__tag">Para quem trabalha com alguém</span></div>
       <h3>Sócio, equipe ou secretária esquecendo as coisas?</h3>
@@ -231,7 +232,7 @@ export function openPlans({ blocking = false } = {}) {
     </div>
     <div class="paywall__cta">
       <button class="pw-buy${canTrial ? ' pw-buy--alt' : ''}" data-buy></button>
-      <div class="pw-trust"><span>${icon('lock', 11)} Pagamento seguro</span><span>${icon('check', 11)} Cancele quando quiser</span><span>${icon('shield', 11)} Garantia de 7 dias</span></div>
+      <div class="pw-trust"><span>${icon('lock', 11)} Pagamento seguro</span><span>${icon('check', 11)} Cancele quando quiser</span>${noApp ? '' : `<span>${icon('shield', 11)} Garantia de 7 dias</span>`}</div>
     </div>
   </div>`;
   document.body.appendChild(w); setTimeout(pintaLegal, 0); w.addEventListener('click', () => setTimeout(pintaLegal, 0));
@@ -245,7 +246,7 @@ export function openPlans({ blocking = false } = {}) {
       ${p.tier === 'pro' ? `<span class="plan__tag">${yearly ? 'Melhor escolha' : 'Mais escolhido'}</span>` : cur ? '<span class="plan__tag plan__tag--cur">Seu plano</span>' : ''}
       <span class="plan__radio" aria-hidden="true">${icon('check', 13)}</span>
       <span class="plan__name">${p.name}</span>
-      ${ANCHOR[k] ? `<span class="plan__was"><s>${ANCHOR[k]}</s> no mensal</span>` : ''}
+      ${ANCHOR[k] ? `<span class="plan__was">No mensal seriam <s>${ANCHOR[k]}</s> por ano</span>` : ''}
       <span class="plan__price"><b>${p.price}</b>${p.per}</span>
       ${PER_DAY[k] ? `<span class="plan__day">${p.tier === 'pro' ? icon('sparkles', 12) + ' ' : ''}Só ${PER_DAY[k]} por dia</span>` : ''}
       <span class="plan__note">${p.note}</span>

@@ -179,7 +179,7 @@ function chatHtml() {
       ${pend.map((i) => `<div class="acard__row">${icon('calendar', 14)}<span>${esc(chat[i].text.slice(0, 160))}</span></div>`).join('')}
       <div class="acard__btns"><button class="btn btn--primary btn--sm" data-redo>Fazer agora</button><button class="btn btn--soft btn--sm" data-redo-skip>Ignorar</button></div></div>` : ''}
     <div class="chat" aria-live="polite">
-      ${true ? `<p class="ia__aviso">IA pode errar · nada muda sem você confirmar</p>` : ''}${chat.length ? chat.map((m, i) => `<div class="msg msg--${m.role}${m.error ? ' msg--err' : ''}" data-i="${i}">${md(m.text)}${m.chips ? `<span class="msg__chips">${m.chips.map((c) => `<i>${esc(c)}</i>`).join('')}</span>` : ''}</div>${m.escolha ? escolhaCard(m, i) : ''}${m.actions && m.actions.length ? actionsCard(m, i) : ''}${m.ajuste ? ajusteCard(m, i) : ''}${irHtml(m, i)}`).join('')
+      ${true ? `<p class="ia__aviso">IA pode errar · nada muda sem você confirmar</p>` : ''}${chat.length ? chat.map((m, i) => `<div class="msg msg--${m.role}${m.error ? ' msg--err' : ''}" data-i="${i}">${md(m.text)}${m.chips ? `<span class="msg__chips">${m.chips.map((c) => `<i>${esc(c)}</i>`).join('')}</span>` : ''}${m.role === 'assistant' && !m.error && m.text ? `<button type="button" class="ia-report ia-report--msg" data-den="${i}" aria-label="Denunciar esta resposta da IA">${icon('flag', 12)} Denunciar</button>` : ''}</div>${m.escolha ? escolhaCard(m, i) : ''}${m.actions && m.actions.length ? actionsCard(m, i) : ''}${m.ajuste ? ajusteCard(m, i) : ''}${irHtml(m, i)}`).join('')
         : `<div class="assist-oi">${sininho('acena', { size: 132 })}<b>Oi! Como posso ajudar?</b><p>Peça do seu jeito: “dentista amanhã às 15h”, “o que tenho sexta?”, “tomei o remédio”.</p><p>Também mudo ajustes: “tema escuro”, “me chama de Ju”, “desliga a água”, “meu time é o Vasco”.</p></div>`}
       ${thinking ? `<div class="msg msg--assistant msg--typing"><i></i><i></i><i></i></div>` : ''}
     </div>
@@ -488,6 +488,7 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
     a.send = send;
     const el = a.el;
     el.querySelectorAll('[data-preset]').forEach((b) => (b.onclick = () => { const p = atalhos()[+b.dataset.preset]; if (!p.escreve) return send(p.q); const t = el.querySelector('[data-chatform]').q; t.value = p.escreve; t.focus(); t.setSelectionRange(t.value.length, t.value.length); }));
+    el.querySelectorAll('[data-den]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); denuncia(+b.dataset.den); }));
     el.querySelectorAll('.msg--assistant[data-i]').forEach((n) => { let t = 0; n.addEventListener('pointerdown', () => { t = setTimeout(() => denuncia(+n.dataset.i), 650); }); ['pointerup', 'pointermove', 'pointercancel', 'pointerleave'].forEach((e) => n.addEventListener(e, () => clearTimeout(t))); });
     el.querySelectorAll('[data-act-ok]').forEach((b) => (b.onclick = async () => {
       const m = chat[+b.dataset.actOk];
