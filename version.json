@@ -1,10 +1,11 @@
 {
-  "version": "4.17.2",
-  "build": "762honva",
+  "version": "4.17.3",
+  "build": "qlcv3tvq",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Agenda mais compacta",
+  "title": "Ajustes organizados",
   "notes": [
+    "Ajustes: as opções de “O que aparece no Início” agora ficam num cartão, como o resto da tela",
     "Agenda: o mês ocupa menos espaço e a lista do dia aparece sem precisar rolar",
     "Fim de semana em tom mais suave, hoje com um anel laranja e dias com compromisso em negrito",
     "No Hoje, o mascote descansando agora só espia do canto e não cobre mais o botão de marcar como feito",
@@ -14,5 +15,5 @@
     "Marcar como feito ganha um check animado e os números sobem quando mudam",
     "No Perfil, o emblema da próxima conquista não fica mais por cima das outras opções"
   ],
-  "builtAt": "2026-12-16T17:41:40.805Z"
+  "builtAt": "2026-12-16T17:45:35.671Z"
 }
