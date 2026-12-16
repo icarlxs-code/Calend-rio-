@@ -1,12 +1,9 @@
 {
-  "version": "4.10.0",
+  "version": "4.10.1",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Deslize e segure nas suas tarefas",
+  "title": "Abas só pelo menu",
   "notes": [
-    "Deslize um lembrete para a direita: marca como feito",
-    "Deslize para a esquerda: 'Amanhã' (ou 'Mais' quando se repete) e 'Apagar'",
-    "Segure o dedo num lembrete: feito, adiar 1 hora, passar para amanhã, outro dia, duplicar, editar e apagar",
-    "Arrastar da esquerda não abre mais a câmera"
+    "As abas trocam só tocando no menu de baixo; arrastar para o lado não muda mais de página"
   ]
 }
