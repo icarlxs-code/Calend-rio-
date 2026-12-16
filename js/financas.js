@@ -516,7 +516,7 @@ export function openFinancas() {
   };
   let solta = null;
   openSheet({
-    className: 'sheet--tall',
+    className: 'sheet--tall sheet--pagina', pagina: 'financas',
     html: html(),
     onClose: () => solta && solta(),
     onMount: (s) => {

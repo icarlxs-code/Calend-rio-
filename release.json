@@ -1,11 +1,13 @@
 {
-  "version": "4.17.7",
+  "version": "4.18.0",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Clima no computador e chuva que cai de verdade",
+  "title": "Páginas próprias no computador",
   "notes": [
-    "No computador, o tempo de agora aparece num cartão no canto da tela, com o mascote.",
-    "A chuva do cartão do tempo não fica mais parada: se o vídeo travar, as gotas continuam caindo.",
-    "O assistente entende perguntas como \"quanto foi o ingresso\" e pedidos como \"quero ver minha retrospectiva\"."
+    "No computador, Finanças, Remédios, Hábitos e Meu ciclo abrem como página própria, não mais como janela.",
+    "Cada página tem um topo com a cor do módulo, ilustração, resumo em números e o botão principal.",
+    "Conteúdo em duas colunas: o principal à esquerda e o apoio à direita.",
+    "Os cartões pretos do ciclo e do saldo viraram cartões claros na cor do módulo.",
+    "Números grandes não vazam mais dos cartões do painel."
   ]
 }

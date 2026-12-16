@@ -88,7 +88,7 @@ export function openRemedios(foco = null) {
     </div>`;
   };
   openSheet({
-    className: 'sheet--tall',
+    className: 'sheet--tall sheet--pagina', pagina: 'remedios',
     html: html(),
     onMount: (s) => {
       const re = () => setTimeout(() => { s.set(html()); bind(); }, 120);

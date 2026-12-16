@@ -48,7 +48,7 @@ export function openHabitos() {
     </div>`;
   };
   openSheet({
-    className: 'sheet--tall',
+    className: 'sheet--tall sheet--pagina', pagina: 'habitos',
     html: html(),
     onMount: (s) => {
       const re = () => setTimeout(() => { s.set(html()); bind(); }, 120);
