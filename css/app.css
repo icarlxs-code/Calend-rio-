@@ -6167,3 +6167,6 @@ html.is-nativo input, html.is-nativo textarea, html.is-nativo [contenteditable="
 .inicio-aj h2 { font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
 .inicio-aj__l { padding-block: 12px; }
 .inicio-aj__l:last-of-type { border-bottom: 0; }
+/* Ajustes 4.17.4: barrinha do Nível visível no fundo claro (a trilha era branca translúcida) e atalhos num cartão só */
+.aj2__st .l-xp { height: 6px !important; background: color-mix(in srgb, var(--text) 12%, transparent) !important; }
+.aj2__st .l-xp > i { min-width: 6px !important; box-shadow: none !important; }

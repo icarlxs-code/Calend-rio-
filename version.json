@@ -1,10 +1,11 @@
 {
-  "version": "4.17.3",
-  "build": "qlcv3tvq",
+  "version": "4.17.4",
+  "build": "a2k4qv4k",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Ajustes organizados",
+  "title": "Ajustes mais limpos",
   "notes": [
+    "Ajustes: a barrinha do Nível agora aparece direito e os atalhos ficam juntos num cartão só",
     "Ajustes: as opções de “O que aparece no Início” agora ficam num cartão, como o resto da tela",
     "Agenda: o mês ocupa menos espaço e a lista do dia aparece sem precisar rolar",
     "Fim de semana em tom mais suave, hoje com um anel laranja e dias com compromisso em negrito",
@@ -15,5 +16,5 @@
     "Marcar como feito ganha um check animado e os números sobem quando mudam",
     "No Perfil, o emblema da próxima conquista não fica mais por cima das outras opções"
   ],
-  "builtAt": "2026-12-16T17:45:35.671Z"
+  "builtAt": "2026-12-16T17:52:08.395Z"
 }
