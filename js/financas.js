@@ -486,6 +486,7 @@ export function openFinancas() {
 
       <section class="fz__sec">
         <h3><span>${icon('receipt', 16)} Contas do mês</span><b class="is-out">${V(r.aPagar)} <small>a pagar</small></b></h3>
+        ${contasFixas().length ? `<button class="ffx__abre" data-fixas>${icon('calendar', 16)}<span>Contas fixas <small>${contasFixas().length} · ver, editar e apagar</small></span>${icon('right', 16)}</button>` : ''}
         ${cPend.length ? (() => { // na ordem certa de pagar, com a etiqueta "pode pagar / aperta / não dá"
           const T = { da: ['is-da', 'pode pagar'], aperta: ['is-aperta', 'aperta'], falta: ['is-falta', 'não dá'], depois: ['is-espera', 'próximo dinheiro'] };
           const pos = new Map(A.atual ? ord.map((o, i) => [`${o.x.id}|${o.x.date}`, [i, o.st]]) : []);
@@ -536,6 +537,7 @@ export function openFinancas() {
         on('[data-sim]', () => import('./fin-auto.js').then((m) => m.abreSimula()));
         on('[data-auto]', () => import('./fin-auto.js').then((m) => m.abreAuto(re)));
         on('[data-hist]', () => openHistorico(re));
+        on('[data-fixas]', () => openFixas(re));
         on('[data-disp]', (b) => { dispensa(b.dataset.disp); toast('Ok, não aviso mais disso'); desenha(); });
         on('[data-vp]', () => { verPagas = !verPagas; desenha(); });
         on('[data-vr]', () => { verRecebidas = !verRecebidas; desenha(); });
@@ -964,6 +966,63 @@ export function openHistorico(depois) {
           if (!(await confirmDialog({ title: 'Zerar todo o Financeiro?', text: 'Saldo, lançamentos, rendas e movimentos saem. Você pode desfazer logo em seguida ou pela lixeira em até 24 h.', ok: 'Zerar tudo', danger: true }))) return;
           const z = zeraFinanceiro(); lembra('zerar tudo', z.desfaz); toast(`Financeiro zerado (${z.n} itens). Vamos recadastrar?`);
           s.close(); setTimeout(() => editarSaldo(depois), 350);
+        });
+      };
+      bind();
+    },
+  });
+}
+/* ---------- CONTAS FIXAS: ver todas as que se repetem e apagar uma ou todas de um tipo (ex.: todos os aluguéis) ---------- */
+const chaveFixa = (t) => String(t || 'Conta').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/r\$\s*[\d.,]+/g, '').replace(/\s+/g, ' ').trim() || 'conta';
+export function contasFixas() {
+  return personal.items.filter((x) => x && !x.kind && x.repeat && x.repeat !== 'none' && !ehReceita(x) && (x.cat === 'pagar' || (x.fin === 'out' && Number(x.valor) > 0)));
+}
+export function gruposFixas() {
+  const G = new Map();
+  contasFixas().forEach((x) => { const k = chaveFixa(x.title); if (!G.has(k)) G.set(k, { k, nome: x.title || 'Conta', L: [] }); G.get(k).L.push(x); });
+  return [...G.values()].map((g) => ({ ...g, total: g.L.reduce((a, x) => a + (Number(x.valor) || 0), 0), L: g.L.sort((a, b) => (a.date < b.date ? -1 : 1)) })).sort((a, b) => b.L.length - a.L.length || a.nome.localeCompare(b.nome));
+}
+/* apaga várias contas fixas de uma vez (vão para a lixeira juntas); devolve a função que desfaz */
+export function apagaFixas(ids) {
+  const lote = novoLote(); ids.forEach((id) => removePersonal(id, { via: 'financeiro', lote }));
+  return () => restorePersonal(ids);
+}
+const REP_TXT = { daily: 'todo dia', weekly: 'toda semana', biweekly: 'a cada 2 semanas', monthly: 'todo mês', yearly: 'todo ano' };
+export function openFixas(depois) {
+  const desfazer = [];
+  const html = () => {
+    const G = gruposFixas();
+    return `${sheetHead('Contas fixas', { left: '<button class="btn-text" data-close>Fechar</button>' })}
+    <div class="page page--sheet fz fh ffx">
+      ${desfazer.length ? `<button class="fh__undo" data-undo>${icon('refresh', 18)}<span>Desfazer: <b>${esc(desfazer[desfazer.length - 1].txt)}</b></span></button>` : ''}
+      <p class="fhelp">As contas que se repetem. Apagar uma conta fixa tira ela de <b>todos os meses</b>. Fica na lixeira por 24 h e dá para desfazer.</p>
+      ${G.length ? G.map((g) => { const { ic, c } = icDe({ tipo: 'out', finCat: g.L[0].finCat, item: g.L[0] }); return `<section class="fz__sec ffx__g">
+        <h3><span>${tile(ic, c, 16)} ${esc(g.nome)}</span>${g.L.length > 1 ? `<button class="ffx__all" data-xg="${esc(g.k)}">${icon('trash', 14)} Apagar ${g.L.length === 2 ? 'as 2' : `todas (${g.L.length})`}</button>` : ''}</h3>
+        ${g.L.map((x) => `<div class="fh__row"><div class="fh__t"><b>${esc(x.title || 'Conta')}</b><small>${esc(REP_TXT[x.repeat] || 'repete')}${x.repeat === 'monthly' ? `, dia ${Number(x.diaMes || String(x.date).slice(8))}` : ''}</small></div><b class="fh__v is-out">${Number(x.valor) > 0 ? `−${brl(x.valor)}` : ''}</b><div class="fh__a"><button data-ed="${esc(x.id)}">Editar</button><button class="is-del" data-x="${esc(x.id)}">Apagar</button></div></div>`).join('')}
+      </section>`; }).join('') : `<p class="fz__nada">Nenhuma conta fixa. Para criar, use <b>Conta fixa</b> no Financeiro.</p>`}
+    </div>`;
+  };
+  let solta = null;
+  openSheet({
+    className: 'sheet--tall', html: html(), onClose: () => { solta && solta(); depois && depois(); },
+    onMount: (s) => {
+      let tm; solta = personal.on(() => { clearTimeout(tm); tm = setTimeout(() => { if (s.el.isConnected) desenha(); }, 120); });
+      const desenha = () => { s.set(html()); bind(); };
+      const on = (q, f) => s.el.querySelectorAll(q).forEach((b) => (b.onclick = (e) => { e.stopPropagation(); f(b); }));
+      const bind = () => {
+        on('[data-undo]', () => { const u = desfazer.pop(); if (u) { u.fn(); toast('Desfeito ✓'); } desenha(); });
+        on('[data-ed]', (b) => import('./views/personal.js').then((m) => m.openPersonalEditor(b.dataset.ed)).catch(() => {}));
+        on('[data-x]', async (b) => {
+          const it = personal.items.find((x) => x.id === b.dataset.x); if (!it) return;
+          const { confirmDialog } = await import('./components.js');
+          if (!(await confirmDialog({ title: `Apagar ${it.title || 'esta conta'}?`, text: 'Sai de todos os meses. Dá para desfazer.', ok: 'Apagar', danger: true }))) return;
+          desfazer.push({ txt: `apagar ${it.title || 'conta'}`, fn: apagaFixas([it.id]) }); toast('Conta fixa apagada'); desenha();
+        });
+        on('[data-xg]', async (b) => {
+          const g = gruposFixas().find((y) => y.k === b.dataset.xg); if (!g) return;
+          const { confirmDialog } = await import('./components.js');
+          if (!(await confirmDialog({ title: `Apagar ${g.L.length === 2 ? 'as 2 contas' : `as ${g.L.length} contas`} "${g.nome}"?`, text: 'Todas saem de todos os meses. Dá para desfazer.', ok: 'Apagar todas', danger: true }))) return;
+          desfazer.push({ txt: `apagar ${g.L.length} × ${g.nome}`, fn: apagaFixas(g.L.map((x) => x.id)) }); toast(`${g.L.length} contas apagadas`); desenha();
         });
       };
       bind();

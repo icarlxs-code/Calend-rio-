@@ -635,7 +635,8 @@ export async function apagaItem(it) {
   const copia = !!(it.junto && it.junto.owner && it.junto.owner !== store.user?.uid);
   const dono = !copia && (it.junto?.pessoas || []).some((p) => !p.eu && p.st !== 'nao');
   const text = copia ? `${it.title}\nVocê sai do evento e quem organizou fica sabendo.` : dono ? `${it.title}\nO evento é cancelado pra todo mundo que ia.` : it.title;
-  if (!(await confirmDialog({ title: copia ? 'Sair e apagar?' : 'Apagar?', text, ok: 'Apagar', danger: true }))) return false;
+  const rep = it.repeat && it.repeat !== 'none' && !copia && !dono;
+  if (!(await confirmDialog({ title: copia ? 'Sair e apagar?' : 'Apagar?', text, ok: 'Apagar', danger: true, ...(rep ? { text: `${it.title}\nSe repete: sai de todas as datas, não só desta. Dá para desfazer.` } : {}) }))) return false;
   if (it.junto) (copia ? saiDa : cancela)(it);
   avisaApagado(removePersonal(it.id), 'Apagado');
   return true;
