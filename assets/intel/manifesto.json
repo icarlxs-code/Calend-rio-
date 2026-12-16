@@ -1,0 +1,87 @@
+{
+ "formato": "lembra-intel-modelo/1",
+ "versao": "1.0.0+1ec06357",
+ "arquivo": "modelo.json",
+ "bytes": 252368,
+ "sha256Arquivo": "167ac40023d12bb33912dfb6b3b4f3d77bdc0856f360d3d21d811d85f6ce77c4",
+ "checksumPesos": "1ec06357cde5a4eae094e60ab4cd7abb2b48e3afa3be7c6e4d48d03ce4d72da9",
+ "D": 8192,
+ "hiper": {
+  "epocas": 25,
+  "lr": 0.03,
+  "l2": 0.00001,
+  "otimizador": "adam",
+  "ngramas": "palavras 1-2, letras 3-5",
+  "hashing": "FNV-1a 32 bits com sinal"
+ },
+ "semente": 7,
+ "dados": {
+  "sha256_16": "ff073cc704ee6c6b",
+  "esquema": "lembra-intel-dados/1",
+  "semente": 7,
+  "porFamilia": 80,
+  "familias": 54,
+  "exemplos": 3140,
+  "removidasEntreParticoes": 20,
+  "particoes": {
+   "treino": {
+    "familias": 33,
+    "exemplos": 1842
+   },
+   "validacao": {
+    "familias": 3,
+    "exemplos": 258
+   },
+   "calibracao": {
+    "familias": 3,
+    "exemplos": 288
+   },
+   "teste": {
+    "familias": 15,
+    "exemplos": 752
+   }
+  }
+ },
+ "comando": "node scripts/intel/gera-dados.mjs --semente 7 --por-familia 80 && node scripts/intel/treina.mjs --D 8192 --epocas 25 --semente 7",
+ "tarefas": {
+  "ato": {
+   "rotulos": [
+    "ajuste",
+    "cancela_evento",
+    "cancela_rascunho",
+    "casual",
+    "citacao",
+    "clinico",
+    "consulta",
+    "correcao",
+    "desconhecido",
+    "fora",
+    "hipotese",
+    "navegacao",
+    "pedido",
+    "relato",
+    "transferencia"
+   ],
+   "temperatura": 1.3,
+   "limiar": 0.9,
+   "margem": 0.1,
+   "nllCalibracao": 0.9723
+  },
+  "dominio": {
+   "rotulos": [
+    "agenda",
+    "ajustes",
+    "financas",
+    "fora",
+    "navegacao",
+    "nenhum",
+    "saude"
+   ],
+   "temperatura": 0.75,
+   "limiar": 0.9,
+   "margem": 0.1,
+   "nllCalibracao": 0.2033
+  }
+ },
+ "segundosTreino": 6
+}

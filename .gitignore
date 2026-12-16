@@ -18,3 +18,4 @@ grok-imagens/
 *.jks
 assinatura-play/
 out/
+dist-intel/

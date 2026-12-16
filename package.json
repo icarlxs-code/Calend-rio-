@@ -4,7 +4,11 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --experimental-test-module-mocks --test-force-exit --test test/*.test.js"
+    "test": "node --experimental-test-module-mocks --test-force-exit --test test/*.test.js",
+    "intel:dados": "node scripts/intel/gera-dados.mjs --saida dist-intel/dados.json",
+    "intel:treina": "node scripts/intel/treina.mjs --dados dist-intel/dados.json",
+    "intel:avalia": "node scripts/intel/avalia.mjs --dados dist-intel/dados.json",
+    "intel:verifica": "node scripts/intel/verifica.mjs"
   },
   "dependencies": {
     "@capacitor-community/contacts": "8.0.0",
