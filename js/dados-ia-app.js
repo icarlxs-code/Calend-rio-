@@ -17,7 +17,7 @@ export async function respondeComDados(q, { lancar = true } = {}) {
   const F = await import('./financas.js');
   const P = periodo(q, t);
   const de = [P.de, addDays(t, -31)].sort()[0], ate = [P.ate, addDays(t, 8)].sort()[1];
-  const L = meses(de, ate).flatMap((mk) => F.resumo(mk).L).map((x) => ({ tipo: x.tipo, title: x.title, date: x.date, valor: x.valor, done: !!x.done, fixo: !!(x.item && x.item.repeat && x.item.repeat !== 'none'), fonte: x.fonte && !/^(conta|outro|outros)$/i.test(x.fonte) ? x.fonte : x.title }));
+  const L = meses(de, ate).flatMap((mk) => F.resumo(mk).L).map((x) => ({ tipo: x.tipo, title: x.title, date: x.date, valor: x.valor, done: !!x.done, fixo: !!(x.item && x.item.repeat && x.item.repeat !== 'none'), rep: x.item?.repeat || '', fonte: x.fonte && !/^(conta|outro|outros)$/i.test(x.fonte) ? x.fonte : x.title }));
   const fin = await (async () => {
     let E = null; const cer = () => E || (E = F.entradaCerebro());
     const { plano, simula } = await import('./fin-cerebro.js');

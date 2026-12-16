@@ -57,7 +57,7 @@ export function entende(q, { listas = [] } = {}) {
   m = s.match(/^(?:adiciona|adicione|adicionar|coloca|coloque|bota|poe|põe|inclui|acrescenta|anota|poe)\s+(.+?)\s+(?:na|a|em|pra|para)\s+(?:minha\s+)?lista(?:\s+(?:de|do|da)\s+(.+))?$/);
   if (m) { const l = acha(listas, m[2] || ''); return { tipo: 'item', itens: m[1].split(/\s*(?:,| e )\s*/).filter(Boolean), lista: l, nomeLista: m[2] || '' }; }
   // consultas de notas e listas
-  if (/\b(quais|qual|o que|oque|me (diz|fala|mostra)|mostra|lista)\b.*\b(notas?|anotei|anotac\w*)\b|^o que (eu )?anotei/.test(s) && !/lista/.test(s)) return { tipo: 'ver_notas' };
+  if (/\b(quais|qual|o que|oque|me (diz|fala|mostra)|mostra|lista)\b.*\b(notas?|anotei|anotac\w*)\b|^o que (eu )?anotei|^quantas notas/.test(s) && !/lista/.test(s)) return { tipo: 'ver_notas' };
   m = s.match(/\b(?:o que tem|oque tem|que tem|quais itens|o que falta|o que ta|o que esta)\b.*\blista(?:\s+(?:de|do|da)\s+(.+))?$/);
   if (m) return { tipo: 'ver_lista', lista: acha(listas, m[1] || ''), nomeLista: m[1] || '' };
   if (/\b(quais|qual)\b.*\b(minhas|as) listas\b|^minhas listas$/.test(s) && !/^(abre|abrir|mostra)/.test(s)) return { tipo: 'listas' };

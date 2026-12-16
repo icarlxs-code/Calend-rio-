@@ -531,6 +531,10 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
         if (c) { chat.push({ role: 'user', text: q, local: true }); const t = await K.executa(c); chat.push({ role: 'assistant', text: t, local: true }); saveChat(); redrawChat(a); return true; }
       } catch (e) { console.warn('comandos', e?.message); }
     }
+    // "de onde você tirou…", "por que…", "quando é o dentista?", "onde deixei…": explica com o item anotado
+    if (/^\s*(de onde|da onde|por que|porque|pq|quando (e|é|vai ser|sera|será) (o|a|os|as|meu|minha)|onde (eu )?(deixei|guardei|coloquei|botei|anotei))\b/i.test(q)) {
+      try { const t = await (await import('../busca-dados.js')).responde(q); if (t) { chat.push({ role: 'user', text: q, local: true }, { role: 'assistant', text: t, local: true }); saveChat(); redrawChat(a); return true; } } catch { /* ok */ }
+    }
     // pergunta sobre os próprios dados (dinheiro, contas fixas, ciclo, remédios): responde com o que está anotado, aqui no aparelho
     {
       try {
@@ -554,11 +558,36 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
         }
       } catch (e) { console.warn('chat-sinc', e?.message); }
     }
+    // PERGUNTA NUNCA VIRA LEMBRETE: sem prévia aberta, uma pergunta é respondida com o que está anotado (busca em tudo);
+    // o motor só entra para perguntas que ele mesmo responde (já paguei? que horas é?…) e o que ele quiser criar é descartado
+    const pergunta = ehConsulta(q) && !/^(sim|nao|não|ok|pode|isso|confirma)/i.test(q.trim());
+    // "confirmar"/"salva" escrito com uma prévia aberta = tocar em Confirmar
+    if (temRascunho && /^(confirmar|confirma|confirmo|pode salvar|salva|salvar|pode confirmar|ok pode salvar)[.!]?$/i.test(q.trim())) {
+      const alvo = abertos().slice(-1)[0];
+      if (alvo) { const b = document.querySelector(`[data-in-ok="${chat.indexOf(alvo)}"]`); if (b) { chat.push({ role: 'user', text: q, local: true }); saveChat(); b.click(); return true; } }
+    }
+    // pergunta com prévia aberta: responde e deixa a prévia como está
+    if (temRascunho && pergunta) {
+      let t = null; try { t = await (await import('../busca-dados.js')).responde(q); } catch { /* ok */ }
+      if (!t) { const { chaves } = await import('../busca-dados.js'); const k = chaves(q); t = k.pal.length || k.nums.length ? `Procurei em tudo que está anotado e não achei nada sobre "${k.pal.concat(k.nums.map(String)).slice(0, 4).join(' ')}". A prévia de cima continua esperando você.` : 'A prévia de cima continua esperando: toque em Confirmar ou Cancelar.'; }
+      chat.push({ role: 'user', text: q, local: true }, { role: 'assistant', text: t, local: true }); saveChat(); redrawChat(a); return true;
+    }
     thinking = true; redrawChat(a);
     let r;
     try { r = await s.enviar(q); } catch (e) { console.warn('intel', e?.message); r = { tipo: 'abster' }; }
     thinking = false;
     if (r.tipo === 'obsoleto') { redrawChat(a); return true; }
+    if (pergunta && !temRascunho && (r.cartao || r.tipo === 'abster' || r.fora || /^Não encontrei/.test(r.texto || ''))) {
+      if (r.cartao) { try { await s.cancelar(); } catch { /* ok */ } }
+      let t = null; try { t = await (await import('../busca-dados.js')).responde(q); } catch (e) { console.warn('busca', e?.message); }
+      if (!t && r.texto && !r.cartao) t = r.texto;
+      if (!t) {
+        const { chaves } = await import('../busca-dados.js'); const k = chaves(q);
+        if (!k.pal.length && !k.nums.length) { redrawChat(a); return false; } // pergunta geral ("como você funciona?"): o fluxo de antes responde
+        t = `Procurei em tudo que está anotado (agenda, Financeiro, remédios, notas, listas e trabalho) e não achei nada sobre "${k.pal.concat(k.nums.map(String)).slice(0, 4).join(' ')}". Se quiser, me diga de outro jeito ou peça para eu anotar.`;
+      }
+      chat.push({ role: 'user', text: q, local: true }, { role: 'assistant', text: t, local: true }); saveChat(); redrawChat(a); return true;
+    }
     // não entendeu (ou é assunto de fora do app) e não há prévia aberta: o fluxo de antes responde
     if (!temRascunho && (r.tipo === 'abster' || r.fora)) { redrawChat(a); return false; }
     chat.push({ role: 'user', text: q, local: true });

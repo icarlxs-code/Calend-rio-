@@ -168,11 +168,21 @@ export function respondeFin(q, ctx) {
     const top = Object.entries(por).sort((a, b) => b[1] - a[1]).slice(0, 5), tot = G.reduce((t, x) => t + x.valor, 0);
     return `${cap1(P.nome)} o que mais pesou foi:\n${top.map(([k, v]) => `• ${k}: ${brl(v)} (${Math.round((v / tot) * 100)}%)`).join('\n')}\n\nTotal gasto: ${brl(tot)}.`;
   }
+  const alvoP = assunto || ((s.match(/\b(?:paguei|paga|pago|recebi|caiu)\s+(?:a |o |as |os )?(?:conta (?:de |da |do )?)?([a-z0-9 ]{3,30}?)\s*(?:\?|$|esse|este|desse|deste)/) || [])[1] || '').trim();
+  if (alvoP && /\b(ja paguei|paguei|ta paga|esta paga|foi paga|ja recebi|recebi|caiu)\b/.test(s) && !/quanto/.test(s)) {
+    const bateP = (x) => sem(`${x.title} ${x.fonte || ''}`).includes(alvoP.replace(/s$/, ''));
+    const A = ctx.L.filter((x) => bateP(x) && x.date <= somaDias(hoje, 31)).sort((a, b) => (a.date < b.date ? -1 : 1));
+    if (A.length) {
+      const ab = A.filter((x) => !x.done && x.date <= somaDias(hoje, 31))[0], pg = [...A].reverse().find((x) => x.done);
+      if (ab && (!pg || ab.date <= hoje || !pg)) return `${ab.title} (${brl(ab.valor)}) ainda não está ${ab.tipo === 'in' ? 'recebida' : 'paga'}: ${ab.date < hoje ? `venceu dia ${dm(ab.date)}` : ab.date === hoje ? 'vence hoje' : `vence dia ${dm(ab.date)}`}.${pg ? ` A anterior foi ${ab.tipo === 'in' ? 'recebida' : 'paga'} (${dm(pg.date)}).` : ''}`;
+      if (pg) return `Sim: ${pg.title} (${brl(pg.valor)}) de ${dm(pg.date)} está marcada como ${pg.tipo === 'in' ? 'recebida' : 'paga'} ✓`;
+    }
+  }
   if (assunto && /quanto (eu )?(pago|e|custa|vem|da|fica|sai)\b|qual (o )?valor/.test(s) && !/gastei|paguei/.test(s)) {
     const A = ctx.L.filter((x) => bate(x)).sort((a, b) => (a.date < b.date ? -1 : 1));
     if (A.length) {
       const prox = A.find((x) => !x.done && x.date >= hoje), ult = [...A].reverse().find((x) => x.done) || A[A.length - 1];
-      return `${ult.title}: ${brl((prox || ult).valor)}${(prox || ult).fixo ? ' por mês' : ''}.${prox ? ` A próxima vence dia ${dm(prox.date)}.` : ''}${ult.done && prox && ult.valor !== prox.valor ? ` A última foi ${brl(ult.valor)}.` : ''}`;
+      return `${ult.title}: ${brl((prox || ult).valor)}${(prox || ult).fixo ? ` ${{ daily: 'por dia', weekly: 'por semana', biweekly: 'a cada 2 semanas', monthly: 'por mês', yearly: 'por ano' }[(prox || ult).rep] || 'por mês'}` : ''}.${prox ? ` ${prox.tipo === 'in' ? 'A próxima entra' : 'A próxima vence'} dia ${dm(prox.date)}.` : ''}${ult.done && prox && ult.valor !== prox.valor ? ` A última foi ${brl(ult.valor)}.` : ''}`;
     }
   }
   const quer = /receb|ganh|entrou|entrad|renda|lucro/.test(s) && !/gast|despesa|paguei/.test(s) ? 'in' : /gast|despesa|paguei|pago|saiu|torrei/.test(s) ? 'out' : null;
@@ -223,7 +233,7 @@ function respondeGastar(s, ctx) {
 }
 
 /* ---------- perguntas do ciclo ---------- */
-const QCIC = /\b(menstru\w*|regra|desceu|desce|ciclo|fertil|ovul\w*|atrasad\w*|sintoma\w*|colica\w*|tpm|escape\w*|sangr\w*|fluxo)\b/;
+const QCIC = /\b(menstru\w*|regra|desceu|desce|ciclo|fertil|ovul\w*|(?:estou|to|tô|ta|esta) atrasad\w*|sintoma\w*|colica\w*|tpm|escape\w*|sangr\w*|fluxo)\b/;
 /**
  * respondeCiclo(q, { hoje, ligado, inicios: ['YYYY-MM-DD'], dias: [{date, menstru, sintomas, bem}], prev, nomes: { colica: 'Cólica', … } })
  */
