@@ -1,12 +1,12 @@
 {
-  "version": "4.3.0",
+  "version": "4.4.0",
   "date": "2026-12-15",
   "min": "2.58.5",
-  "title": "Tudo mais fácil de achar",
+  "title": "Lembra no computador",
   "notes": [
-    "Organizar junta tudo do Pessoal: Dinheiro, Saúde (remédios, ciclo, ritmos), Rotina e Listas.",
-    "Ajustes ficou só com configurações, separado em Ferramentas e Ajuda.",
-    "Campo Buscar no topo: digite “remédio”, “avisos” ou “backup” e vá direto.",
-    "Nenhuma pergunta abre sozinha por cima enquanto você mexe."
+    "No computador ou notebook o Lembra abre sozinho na versão de tela grande.",
+    "Menu à esquerda com Início, Calendário, Clientes e os módulos (Finanças, Remédios, Hábitos, Meu ciclo).",
+    "Busca no topo (Ctrl K) e calendário do mês com os próximos compromissos à direita.",
+    "No celular nada muda."
   ]
 }

@@ -9,6 +9,7 @@ setInterval(atualizaTemaDoDia, 60000);
 /* Inicialização, navegação e ações globais */
 import { avisaApagado, openLixeira } from './lixeira.js';
 import { decoraAjustes } from './views/aj2.js';
+import { pcHtml, pcAtualiza } from './pc.js';
 import { ehRemedio, avisoRemedio } from '../functions/remedio.js';
 import { cena, momento, boneco3d, pose3d, aquece3d } from './cena.js';
 import { say } from './sininho.js';
@@ -74,6 +75,7 @@ function shell() {
   document.documentElement.dataset.space = personalMode ? 'personal' : 'work';
   applySpaceMeta(personalMode);
   root.innerHTML = `
+    ${pcHtml(personalMode)}
     <main id="view" class="view"></main>
     <nav class="tabbar" aria-label="Navegação">
       ${personalMode ? personalTabbar() : `
@@ -237,6 +239,7 @@ function render() {
   const assinatura = `${hasAccess() ? 1 : 0}|${trialBanner()}|${novoHtml}`;
   if (assinatura === view.__sig && view.firstElementChild) {
     document.querySelectorAll('.tabbar__btn').forEach((b) => b.classList.toggle('is-on', b.dataset.tab === (personalMode ? (ui.ptab === 'p-notas' ? 'p-listas' : ui.ptab || 'p-hoje') : ui.tab)));
+    pcAtualiza(personalMode, personalMode ? ui.ptab || 'p-hoje' : ui.tab);
     return;
   }
   // só o topo mudou (anel de XP, bolinha de aviso): troca só o topo, o resto da tela fica parado
@@ -263,6 +266,7 @@ function render() {
   bindSwipes();
   bindStrip(view);
   dicaFab();
+  pcAtualiza(personalMode, personalMode ? ui.ptab || 'p-hoje' : ui.tab);
   if (store.user && !window.__snhTried) { window.__snhTried = 1; import('./mascote.js').then((m) => m.start()).catch(() => {}); setTimeout(() => import('./cache.js').then((m) => m.aqueceEmblemas()), 6000); }
   // stories dos amigos no topo do Hoje (Trabalho e Pessoal), como no Instagram/WhatsApp
   if (store.user && store.mode === 'cloud' && (personalMode ? (ui.ptab || 'p-hoje') === 'p-hoje' : ui.tab === 'hoje')) {
