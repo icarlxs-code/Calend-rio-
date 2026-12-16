@@ -1,19 +1,17 @@
 {
-  "version": "4.20.0",
-  "build": "w32axihk",
+  "version": "4.20.1",
+  "build": "xnr6rhlq",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Assistente responde com os seus dados",
+  "title": "Chuva do clima cai de verdade",
   "notes": [
+    "A chuva do cartão do clima não fica mais parada: as gotas caem mesmo com \"Reduzir movimento\" ligado no iPhone.",
     "O assistente agora responde perguntas sobre o seu dinheiro: quanto vai entrar e sobrar no ano ou no mês que vem, seus gastos fixos e quanto você paga de cada conta.",
     "Também responde sobre remédios: quais você toma, se já tomou hoje, a próxima dose e quando o estoque acaba.",
     "Tudo é calculado no aparelho, com o que está anotado.",
     "A capa do filme no ingresso fica guardada no celular: aparece sempre, com ou sem internet.",
     "A abertura com o Lembra aparece toda vez que você abre o app, no celular e no computador. Toque na tela para pular.",
-    "O assistente agora entende seus pedidos no próprio aparelho, mostra uma prévia e só salva quando você toca em Confirmar.",
-    "Dá para corrigir conversando: \"a internet é 129,90\", \"o médico passou pras 4\", \"tira a moto\".",
-    "\"Tomei a losartana das 8\" marca a dose no Meus remédios.",
-    "Lembrete que se repete: apague só um dia ou as próximas vezes."
+    "O assistente agora entende seus pedidos no próprio aparelho, mostra uma prévia e só salva quando você toca em Confirmar."
   ],
-  "builtAt": "2026-12-16T21:02:28.842Z"
+  "builtAt": "2026-12-16T21:04:09.594Z"
 }

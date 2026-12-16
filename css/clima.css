@@ -62,6 +62,8 @@
 @keyframes clc-onda { 0%, 100% { opacity: 0; transform: translateY(0) scaleX(.8); } 50% { opacity: 1; transform: translateY(-8px) scaleX(1); } }
 .clima.is-parado .clc *, .clima.is-parado .clc { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) { .clc *, .clc { animation-play-state: paused !important; } .clima.is-novo { animation: none; } }
+/* 4.20.1: chuva e neve caem SEMPRE quando o cartão está na tela, mesmo com "Reduzir movimento" ligado no iPhone (antes ficavam congeladas) */
+@media (prefers-reduced-motion: reduce) { .clima:not(.is-parado) .clc__chuva i, .clima:not(.is-parado) .clc__neve i { animation-play-state: running !important; } }
 
 /* topo: lugar e atualização */
 .clima__topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 12px 0 14px; position: relative; z-index: 2; }
