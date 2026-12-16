@@ -10,6 +10,7 @@ import { boneco3d } from './cena.js';
 import { icon } from './icons.js';
 import { esc, todayKey, fmtTime, addDays } from './utils.js';
 import { entraPagina, moveIndicador } from './pc-movimento.js';
+import { arrumaPagina } from './pc-paginas.js';
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -196,11 +197,18 @@ export function pcPainel(p) {
 }
 
 /* chamado a cada render: atualiza o calendário e marca o item do menu da tela aberta */
+/* menu lateral: com uma página de módulo aberta (Finanças, Remédios, Hábitos, Meu ciclo) ela fica marcada; senão, a aba */
+function marcaMenu() {
+  const pag = [...document.querySelectorAll('#sheets .sheet-wrap--pagina')].filter((w) => !w.dataset.fechando).pop()?.dataset.pagina;
+  document.documentElement.classList.toggle('pc-pagina', !!pag);
+  document.querySelectorAll('.pcnav__i').forEach((b) => b.classList.toggle('is-on', pag ? b.dataset.action === pag : !!pc.aba && b.dataset.tab === pc.aba));
+  tenta(moveIndicador);
+}
 export function pcAtualiza(p, aba) {
   const rail = document.querySelector('[data-pcrail]');
   if (rail) rail.innerHTML = (aba === 'mes' || aba === 'p-agenda' ? '' : calendario(p)) + proximos(p); // na tela de calendário não repete o mesmo mês do lado
-  document.querySelectorAll('.pcnav__i').forEach((b) => b.classList.toggle('is-on', !!aba && b.dataset.tab === aba));
-  tenta(moveIndicador);
+  pc.aba = aba;
+  marcaMenu();
   // painel do Início: só no computador e só na aba Início
   const view = document.getElementById('view'); if (!view) return;
   queueMicrotask(() => tenta(() => entraPagina(view, `${p ? 'p' : 'w'}:${aba}`)));
@@ -241,6 +249,14 @@ function abreDia(k) {
 }
 
 if (typeof document !== 'undefined') {
+  /* páginas de módulo: trocar pelo menu fecha a página aberta (como trocar de aba) e o menu acompanha */
+  document.addEventListener('click', (e) => {
+    const nav = e.target.closest?.('.pcnav__i, .pcside__eu, .pcside__esp button, .pcbusca__i');
+    if (!nav) return;
+    document.querySelectorAll('#sheets .sheet-wrap--pagina').forEach((w) => { if (w.dataset.pagina !== nav.dataset.action) { w.dataset.fechando = '1'; w.querySelector('.sheet-backdrop')?.click(); } });
+  }, true);
+  const liga = () => { const sh = document.getElementById('sheets'); if (!sh) return setTimeout(liga, 300); new MutationObserver(() => { document.querySelectorAll('#sheets .sheet-wrap--pagina:not(.is-open)').forEach((w) => { if (w.dataset.aberta) w.dataset.fechando = '1'; }); document.querySelectorAll('#sheets .sheet-wrap--pagina').forEach((w) => { if (w.classList.contains('is-open')) w.dataset.aberta = '1'; if (!w.dataset.fechando) arrumaPagina(w); }); marcaMenu(); }).observe(sh, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); };
+  liga();
   document.addEventListener('click', (e) => {
     const t = e.target.closest?.('[data-pcmes], [data-pcdia], [data-pcir]');
     if (!t) { if (!e.target.closest?.('.pctop')) { const r = document.querySelector('[data-pcres]'); if (r) r.hidden = true; } return; }

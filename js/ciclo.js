@@ -314,7 +314,7 @@ export function openCiclo() {
     </div>`;
   };
   openSheet({
-    className: 'sheet--tall',
+    className: 'sheet--tall sheet--pagina', pagina: 'ciclo',
     html: html(),
     onMount: (s) => {
       const re = () => setTimeout(() => { s.set(html()); bind(); }, 150);

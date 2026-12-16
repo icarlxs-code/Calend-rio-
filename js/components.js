@@ -133,10 +133,11 @@ if (typeof document !== 'undefined') document.addEventListener('keydown', (e) =>
   if (!w) return;
   e.preventDefault(); w.querySelector('.sheet-backdrop')?.click();
 });
-export function openSheet({ html, onMount, className = '', onClose }) {
+export function openSheet({ html, onMount, className = '', onClose, pagina = '' }) {
   const root = document.getElementById('sheets');
   const wrap = document.createElement('div');
-  wrap.className = 'sheet-wrap';
+  wrap.className = `sheet-wrap${pagina ? ' sheet-wrap--pagina' : ''}`;
+  if (pagina) wrap.dataset.pagina = pagina; // no computador vira página própria (ver pc.js e sobrio.css)
   wrap.innerHTML = `<div class="sheet-backdrop" data-close></div>
     <section class="sheet ${className}" role="dialog" aria-modal="true">
       <div class="sheet__grab" data-grab><span></span></div>

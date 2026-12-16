@@ -585,3 +585,72 @@ button, [data-action], a[href], label[for], summary, .chip, .seg__b { cursor: po
 @media (min-width: 1100px) {
   :root[data-theme="dark"] .login--novo .login__cena { --lp-bg: #1E1814; --lp-tx: #FFFFFF; --lp-tx2: #CDBBAE; --lp-chip: #2B231D; --lp-chao: #33281F; --lp-borda: #3A2E25; }
 }
+
+/* ===== Computador: Finanças, Remédios, Hábitos e Meu ciclo abrem como PÁGINA própria (não janela por cima) =====
+   Ocupa toda a área à direita do menu, abaixo da busca; o menu lateral marca o módulo aberto; "Voltar" no topo. */
+@media (min-width: 1100px) {
+  .sheet-wrap--pagina { left: 252px; top: 74px; align-items: stretch; justify-content: stretch; }
+  .sheet-wrap--pagina > .sheet-backdrop { background: var(--surface-2, var(--bg)) !important; opacity: 1 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; cursor: default; }
+  .sheet-wrap--pagina > .sheet { width: 100% !important; max-width: none !important; height: 100% !important; max-height: none !important; min-height: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: var(--surface-2, var(--bg)) !important; transform: none !important; opacity: 0; transition: opacity .18s ease !important; }
+  .sheet-wrap--pagina.is-open > .sheet { opacity: 1; }
+  .sheet-wrap--pagina .sheet__inner { padding: 0 max(28px, calc((100% - 940px) / 2)) 56px; }
+  .sheet-wrap--pagina .sheet__head { margin: 0 0 6px; padding: 10px 0 12px; border-bottom: 1px solid var(--line); background: var(--surface-2, var(--bg)); }
+  .sheet-wrap--pagina .sheet__head-l .btn-text[data-close] { width: auto; height: 36px; padding: 0 16px 0 12px; border-radius: 99px; font-size: 0; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+  .sheet-wrap--pagina .sheet__head-l .btn-text[data-close]::before { content: '‹  Voltar'; position: static; width: auto; height: auto; margin: 0; transform: none; background: none; font-size: 15px; font-weight: 700; color: var(--text); white-space: pre; }
+  .sheet-wrap--pagina .sheet__head-l .btn-text[data-close]::after { display: none; }
+  .sheet-wrap--pagina .sheet__head-l .btn-text[data-close]:hover { background: var(--surface); box-shadow: 0 0 0 1px var(--accent); }
+  .sheet-wrap--pagina > .sheet > .sheet__x { top: 12px; right: max(28px, calc((100% - 940px) / 2)); }
+  .sheet-wrap--pagina .sheet:not(:has(.sheet__head [data-close])) .sheet__head { padding-right: 52px; }
+  /* página aberta: a coluna da direita e o painel não aparecem por baixo */
+  html.pc-pagina .pcrail { visibility: hidden; }
+
+  /* painel: valores grandes nunca saem do cartão; cabeçalhos de cartão não quebram */
+  .pcstat__tx b { font-size: clamp(17px, 1.55vw, 24px); overflow: hidden; text-overflow: ellipsis; }
+  .pccard > header { gap: 10px; }
+  .pccard > header b { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .pclink { white-space: nowrap; flex: none; }
+  .pcduas { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .pclinha strong, .pcdin__io b, .pcdin__saldo strong { font-variant-numeric: tabular-nums; }
+}
+
+/* ===== 4.13 · Computador: página própria de cada módulo (topo com cor + 2 colunas) ===== */
+@media (min-width: 1100px) {
+  .pgpage { --mt: color-mix(in srgb, var(--m) 9%, var(--surface, #fff)); --mb: color-mix(in srgb, var(--m) 22%, transparent); padding-top: 22px !important; }
+  .pgpage > .sd3-top:not(.fz2-top), .pgpage > .sec-capa { display: none !important; }
+  .pghero { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 28px; align-items: center; background: var(--mt); border: 1px solid var(--mb); border-radius: 24px; padding: 30px 32px; margin: 0 0 22px; }
+  .pghero__tx { min-width: 0; }
+  .pghero__eye { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; color: var(--m); letter-spacing: .01em; }
+  .pghero__eye i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--m); color: #fff; font-style: normal; }
+  .pghero__eye small { font-weight: 600; color: var(--muted, #868E96); font-size: 12px; }
+  .pghero h1 { font-size: 30px; line-height: 1.15; margin: 12px 0 6px; letter-spacing: -.02em; color: var(--text); }
+  .pghero p { margin: 0; color: var(--muted, #6b6b6b); font-size: 15px; max-width: 56ch; }
+  .pghero__n { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 22px; }
+  .pghero__n span { display: flex; flex-direction: column; gap: 4px; min-width: 0; background: var(--surface, #fff); border: 1px solid var(--line, rgba(0,0,0,.07)); border-radius: 16px; padding: 14px 16px; }
+  .pghero__n b { font-size: clamp(18px, 1.6vw, 24px); font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .pghero__n small { font-size: 12.5px; color: var(--muted, #868E96); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pghero__cta { margin-top: 20px; display: inline-flex; align-items: center; gap: 8px; background: var(--m); color: #fff; border: 0; border-radius: 14px; padding: 12px 20px; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; transition: transform .15s ease, filter .15s ease; }
+  .pghero__cta:hover { filter: brightness(1.06); transform: translateY(-1px); }
+  .pghero__art { margin: 0; width: 230px; height: 230px; border-radius: 50%; background: color-mix(in srgb, var(--m) 16%, var(--surface, #fff)); display: grid; place-items: center; overflow: hidden; }
+  .pghero__art img { width: 190px; height: 190px; object-fit: contain; }
+  .pgcols { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .pgcols--uma { grid-template-columns: minmax(0, 1fr); }
+  .pgcol { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .pgcol > * { margin-top: 0 !important; margin-bottom: 0 !important; }
+  .pgcol > h3 { margin-bottom: -4px !important; color: var(--text); }
+  .pgpage .sec-vazio, .pgpage .sec-como, .pgpage .sec-priv, .pgpage .cv, .pgpage .cz4-list, .pgpage .cz2-cal { background: var(--surface, #fff); border: 1px solid var(--line, rgba(0,0,0,.07)); border-radius: 20px; }
+  .pgpage .sec-cta { border-color: var(--mb) !important; }
+  .pgpage .sec-cta svg, .pgpage .sd3__h { color: var(--m); }
+  /* ciclo: o cartão preto vira um cartão claro com a cor do módulo */
+  .pgpage--ciclo .cz3-hero { background: var(--mt) !important; color: var(--text) !important; border: 1px solid var(--mb); box-shadow: none !important; }
+  .pgpage--ciclo .cz3-hero * { color: inherit; }
+  .pgpage--ciclo .cz3-hero small, .pgpage--ciclo .cz3-hero p { color: var(--muted, #6b6b6b) !important; }
+  .pgpage--ciclo .cz3-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+@media (min-width: 1100px) {
+  .pgpage .sec-cta { background: var(--m) !important; border-color: var(--m) !important; color: #fff !important; }
+  .pgpage .sec-cta svg { color: var(--m); }
+  .pgpage--financas .fz2-hero { background: var(--mt) !important; color: var(--text) !important; border: 1px solid var(--mb); box-shadow: none !important; }
+  .pgpage--financas .fz2-hero * { color: inherit; }
+  .pgpage--financas .fz2-hero .btn, .pgpage--financas .fz2-hero button { background: var(--surface, #fff) !important; border: 1px solid var(--mb) !important; }
+  .pgpage--financas .fz2-hero b, .pgpage--financas .fz2-hero strong, .pgpage--financas .fz2-hero [class*="eye"], .pgpage--financas .fz2-hero small:first-child { color: var(--m) !important; }
+}

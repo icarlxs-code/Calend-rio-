@@ -1,18 +1,15 @@
 {
-  "version": "4.12.2",
-  "build": "3a46ybwj",
+  "version": "4.13.0",
+  "build": "sdu4qrx7",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Computador organizado e o Lembra de volta na entrada",
+  "title": "Páginas próprias no computador",
   "notes": [
-    "Na tela de entrar, os olhos do Lembra seguem o mouse em tempo real e o corpo acompanha",
-    "Tela de entrar no computador: o Lembra grande, num fundo que destaca ele, olhando para o campo em que você digita e para o mouse",
-    "Lembretes de exemplo flutuando mostram o que o app faz",
-    "Início do computador com gráfico dos próximos 7 dias e resumo do dinheiro do mês",
-    "Janelas com cara de programa: botão X no canto, mais largas, e a tecla Esc fecha",
-    "No Calendário e na Agenda o mês não aparece mais repetido do lado",
-    "Ajustes com títulos iguais e opções agrupadas; Clientes em duas colunas",
-    "Início sem blocos repetidos e tudo alinhado na mesma margem"
+    "No computador, Finanças, Remédios, Hábitos e Meu ciclo abrem como página própria, não mais como janela.",
+    "Cada página tem um topo com a cor do módulo, ilustração, resumo em números e o botão principal.",
+    "Conteúdo em duas colunas: o principal à esquerda e o apoio à direita.",
+    "Os cartões pretos do ciclo e do saldo viraram cartões claros na cor do módulo.",
+    "Números grandes não vazam mais dos cartões do painel."
   ],
-  "builtAt": "2026-12-16T15:42:29.375Z"
+  "builtAt": "2026-12-16T18:38:43.805Z"
 }
