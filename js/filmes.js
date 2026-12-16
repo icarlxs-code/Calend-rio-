@@ -58,7 +58,12 @@ export function corDoCartaz(poster) {
 }
 
 const ehPoster = (u) => /^https:\/\/(image\.tmdb\.org|ingresso-a\.akamaihd\.net)\//.test(u || '');
-export const capaFilme = (t, poster, cls = '') => (ehPoster(poster) ? `<img class="${cls}" src="${esc(poster)}" alt="Cartaz de ${esc(t)}" loading="lazy" data-sem="${esc(t)}">` : capaNome({ t }));
+export const capaFilme = (t, poster, cls = '') => (ehPoster(poster) ? `<img class="${cls}" src="${esc(poster)}" alt="Cartaz de ${esc(t)}" decoding="async" data-sem="${esc(t)}">` : capaNome({ t }));
+/** baixa os cartazes dos próximos ingressos para o celular (o service worker guarda): a capa aparece mesmo sem internet */
+const jaPedi = new Set();
+export function guardaCartazes(urls = []) {
+  for (const u of urls) { if (!ehPoster(u) || jaPedi.has(u)) continue; jaPedi.add(u); try { fetch(u, { mode: 'no-cors' }).catch(() => jaPedi.delete(u)); } catch { /* ok */ } }
+}
 
 /* liga o campo "Filme": cartazes para escolher; depois de escolher, vira um cartão com o cartaz e "Trocar" */
 export function ligaFilmes(box, input, aoEscolher, { sel, posterInput, aoTom } = {}) {
