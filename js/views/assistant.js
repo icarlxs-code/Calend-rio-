@@ -523,13 +523,36 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
       chat.push({ role: 'assistant', text: d.texto, local: true }); saveChat(); redrawChat(a); return true;
     }
     const temRascunho = !!s.rascunho && ['pronto', 'pergunta', 'aberto', 'parcial'].includes(s.rascunho.estado);
+    // comandos do app (abrir/fechar telas, notas, listas, suporte, trabalho): antes de tudo, nunca viram lembrete
+    // (valem também com uma prévia aberta: a prévia fica guardada como está)
+    {
+      try {
+        const K = await import('../comandos.js'); const c = K.entende(q, { listas: personal.lists });
+        if (c) { chat.push({ role: 'user', text: q, local: true }); const t = await K.executa(c); chat.push({ role: 'assistant', text: t, local: true }); saveChat(); redrawChat(a); return true; }
+      } catch (e) { console.warn('comandos', e?.message); }
+    }
     // pergunta sobre os próprios dados (dinheiro, contas fixas, ciclo, remédios): responde com o que está anotado, aqui no aparelho
-    if (!temRascunho) {
+    {
       try {
         const { respondeComDados } = await import('../dados-ia-app.js');
         const d = await respondeComDados(q, { lancar: false });
         if (d) { chat.push({ role: 'user', text: q, local: true }, { role: 'assistant', text: d.texto, local: true }); saveChat(); redrawChat(a); return true; }
       } catch (e) { console.warn('dados', e?.message); }
+    }
+    // ajustes ("tema escuro", "desliga o mascote", "me chama de Ju"), humor e perguntas da agenda/ritmos/cinema: o chat sincronizado
+    if (!/\b(me lembr|lembre|marca|marque|agenda|agende|anota|anote|cria|crie|adiciona|coloca)\b/i.test(q)) {
+      try {
+        const S = await import('../chat-sinc.js');
+        const r = await S.responde(q);
+        if (r && !(temRascunho && r.tipo === 'feito')) {
+          chat.push({ role: 'user', text: q, local: true });
+          if (r.tipo === 'ajuste') chat.push({ role: 'assistant', text: r.card.opcoes ? r.card.titulo : 'Posso mudar?', ajuste: { aj: r.aj, titulo: r.card.titulo, detalhe: r.card.detalhe || '', opcoes: r.card.opcoes || null, feito: r.card.feito || '', st: 'pendente' } });
+          else if (r.tipo === 'humor') { const h = await S.registraHumorChat(r.k); chat.push({ role: 'assistant', text: `${h.texto}${h.cvv ? '\n\nSe quiser conversar com uma pessoa agora: **CVV 188**, 24h e de graça.' : ''}`, ...(h.desabafar ? { ir: 'desabafo' } : {}) }); }
+          else if (r.tipo === 'feito') { chat.push({ role: 'assistant', text: r.texto, feito: r.desfaz }); okFx({ title: 'Anotado!' }); }
+          else chat.push({ role: 'assistant', text: r.texto, ...(r.ir ? { ir: r.ir, irId: r.id || '', irD: r.date || '' } : {}) });
+          saveChat(); redrawChat(a); return true;
+        }
+      } catch (e) { console.warn('chat-sinc', e?.message); }
     }
     thinking = true; redrawChat(a);
     let r;

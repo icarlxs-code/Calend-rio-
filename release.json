@@ -1,15 +1,16 @@
 {
-  "version": "4.20.1",
+  "version": "4.21.0",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Chuva do clima cai de verdade",
+  "title": "Assistente mexe no app inteiro",
   "notes": [
+    "O assistente abre e fecha qualquer tela: Ajustes, Agenda, Notas, Listas, Financeiro, Meu ciclo, Remédios, Suporte, Lixeira, Perfil, Trabalho e mais.",
+    "Cria notas, coloca itens nas listas e responde o que tem em cada lista e nas suas notas.",
+    "Troca tema, liga avisos e o mascote, e explica onde fica cada ajuste. Funciona mesmo com uma prévia aberta.",
     "A chuva do cartão do clima não fica mais parada: as gotas caem mesmo com \"Reduzir movimento\" ligado no iPhone.",
     "O assistente agora responde perguntas sobre o seu dinheiro: quanto vai entrar e sobrar no ano ou no mês que vem, seus gastos fixos e quanto você paga de cada conta.",
     "Também responde sobre remédios: quais você toma, se já tomou hoje, a próxima dose e quando o estoque acaba.",
     "Tudo é calculado no aparelho, com o que está anotado.",
-    "A capa do filme no ingresso fica guardada no celular: aparece sempre, com ou sem internet.",
-    "A abertura com o Lembra aparece toda vez que você abre o app, no celular e no computador. Toque na tela para pular.",
-    "O assistente agora entende seus pedidos no próprio aparelho, mostra uma prévia e só salva quando você toca em Confirmar."
+    "A capa do filme no ingresso fica guardada no celular: aparece sempre, com ou sem internet."
   ]
 }
