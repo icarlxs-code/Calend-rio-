@@ -1,14 +1,17 @@
 {
-  "version": "4.11.0",
-  "build": "7k23yoy5",
+  "version": "4.12.0",
+  "build": "wgspj6oj",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Computador com movimento de programa",
+  "title": "Computador organizado",
   "notes": [
+    "Início do computador com gráfico dos próximos 7 dias e resumo do dinheiro do mês",
+    "Janelas com cara de programa: botão X no canto, mais largas, e a tecla Esc fecha",
+    "No Calendário e na Agenda o mês não aparece mais repetido do lado",
+    "Ajustes com títulos iguais e opções agrupadas; Clientes em duas colunas",
+    "Início sem blocos repetidos e tudo alinhado na mesma margem",
     "No computador, a página nova entra deslizando e os cartões aparecem em cascata",
-    "A marcação do menu lateral desliza até o item escolhido",
-    "Janelas abrem crescendo do meio e fecham encolhendo",
-    "Cartões, botões e dias do calendário reagem ao passar o mouse e ao clicar"
+    "A marcação do menu lateral desliza até o item escolhido"
   ],
-  "builtAt": "2026-12-16T15:16:56.459Z"
+  "builtAt": "2026-12-16T15:32:44.800Z"
 }

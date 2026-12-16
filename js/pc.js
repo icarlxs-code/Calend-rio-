@@ -5,7 +5,7 @@ import { store } from './store.js';
 import { personal, occurrences } from './personal.js';
 import { logo } from './components.js';
 import { levelInfo, offensive } from './game.js';
-import { proximos as finProximos, atrasadas as finAtrasadas, saldoAtual, brl } from './financas.js';
+import { proximos as finProximos, atrasadas as finAtrasadas, saldoAtual, brl, resumo as finResumo } from './financas.js';
 import { boneco3d } from './cena.js';
 import { icon } from './icons.js';
 import { esc, todayKey, fmtTime, addDays } from './utils.js';
@@ -127,6 +127,31 @@ function notasHtml() {
     <button class="btn btn--soft pcbloco__add" data-action="ptab" data-tab="p-notas">${icon('plus', 16)} Nova nota</button></section>`;
 }
 
+/* semana em barras: quantos compromissos em cada um dos próximos 7 dias (o de hoje em destaque, a parte feita mais escura) */
+const WDS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+function semanaHtml(p) {
+  const t = todayKey(), dias = Array.from({ length: 7 }, (_, i) => addDays(t, i));
+  const conta = {}; const feito = {};
+  if (p) tenta(() => occurrences(t, addDays(t, 6)), []).forEach((o) => { conta[o.date] = (conta[o.date] || 0) + 1; if (o.done) feito[o.date] = (feito[o.date] || 0) + 1; });
+  else (store.state?.events || []).filter((e) => !e.deleted && e.date >= t && e.date <= addDays(t, 6)).forEach((e) => { conta[e.date] = (conta[e.date] || 0) + 1; if (e.done || e.status === 'done') feito[e.date] = (feito[e.date] || 0) + 1; });
+  const max = Math.max(1, ...dias.map((d) => conta[d] || 0)), total = dias.reduce((a, d) => a + (conta[d] || 0), 0);
+  const cheio = dias.reduce((a, d) => ((conta[d] || 0) > (conta[a] || 0) ? d : a), dias[0]);
+  return `<section class="pccard pcsem"><header><b>${icon('chart', 18)} Próximos 7 dias</b><small>${total} ${total === 1 ? 'compromisso' : 'compromissos'}${max > 1 ? ` · mais cheio: ${WDS[new Date(`${cheio}T12:00`).getDay()].toLowerCase()}` : ''}</small></header>
+    <div class="pcsem__g">${dias.map((d) => { const n = conta[d] || 0, f = feito[d] || 0, dt = new Date(`${d}T12:00`);
+      return `<button class="pcsem__d${d === t ? ' is-hoje' : ''}" data-pcdia="${d}" aria-label="${WDS[dt.getDay()]} ${dt.getDate()}: ${n} ${n === 1 ? 'compromisso' : 'compromissos'}">
+        <span class="pcsem__n">${n || ''}</span><span class="pcsem__bar"><i style="--h:${n ? Math.max(10, Math.round((n / max) * 100)) : 4}%"><em style="--f:${n ? Math.round((f / n) * 100) : 0}%"></em></i></span>
+        <small>${d === t ? 'Hoje' : WDS[dt.getDay()]}</small><b>${dt.getDate()}</b></button>`; }).join('')}</div></section>`;
+}
+/* dinheiro do mês: o mesmo cálculo do Financeiro (a receber, a pagar e quanto já foi pago) */
+function dinheiroHtml() {
+  const r = tenta(() => finResumo(), null), saldo = tenta(saldoAtual, null);
+  if (!r || (!r.L.length && saldo == null)) return `<section class="pccard pcdin"><header><b>${icon('lbFinancas', 18)} Dinheiro do mês</b></header><p class="pcvazio">Informe seu saldo e suas contas para ver quanto sobra.</p><button class="btn btn--soft pcbloco__add" data-action="financas">${icon('plus', 16)} Abrir Financeiro</button></section>`;
+  const pago = r.sai ? Math.round((r.pago / r.sai) * 100) : 0;
+  return `<button class="pccard pcdin" data-action="financas"><header><b>${icon('lbFinancas', 18)} Dinheiro do mês</b>${icon('right', 16)}</header>
+    ${saldo != null ? `<div class="pcdin__saldo"><small>Saldo nas contas</small><strong>${brl(saldo)}</strong></div>` : ''}
+    <div class="pcdin__io"><span><small>A receber</small><b class="is-in">${brl(r.aReceber)}</b></span><span><small>A pagar</small><b class="is-out">${brl(r.aPagar)}</b></span></div>
+    <div class="pcdin__bar" aria-label="${pago}% das contas do mês pagas"><i style="width:${pago}%"></i></div><small class="pcdin__leg">${pago}% das contas do mês já pagas</small></button>`;
+}
 export function pcPainel(p) {
   const t = todayKey(), agora = new Date();
   const me = store.member?.(store.me);
@@ -164,6 +189,7 @@ export function pcPainel(p) {
       <div class="pcola__snh">${boneco3d('acena', 150)}</div></div>
     <div class="pcstats">${stats.join('')}</div>
     <section class="pccard pcrap"><header><b>Acesso rápido</b></header><div class="pcrap__g">${rapido.map(([t2, ic, c, a, d]) => TILE(t2, ic, c, a, d)).join('')}</div></section>
+    <div class="pcgraf">${semanaHtml(p)}${dinheiroHtml()}</div>
     <div class="pcduas">${p ? notasHtml() : clientesHtml()}${contasHtml()}</div>
     <h2 class="pcsub">${p ? 'Sua agenda' : 'Agenda de hoje'}</h2>
   </section>`;
@@ -172,7 +198,7 @@ export function pcPainel(p) {
 /* chamado a cada render: atualiza o calendário e marca o item do menu da tela aberta */
 export function pcAtualiza(p, aba) {
   const rail = document.querySelector('[data-pcrail]');
-  if (rail) rail.innerHTML = calendario(p) + proximos(p);
+  if (rail) rail.innerHTML = (aba === 'mes' || aba === 'p-agenda' ? '' : calendario(p)) + proximos(p); // na tela de calendário não repete o mesmo mês do lado
   document.querySelectorAll('.pcnav__i').forEach((b) => b.classList.toggle('is-on', !!aba && b.dataset.tab === aba));
   tenta(moveIndicador);
   // painel do Início: só no computador e só na aba Início
