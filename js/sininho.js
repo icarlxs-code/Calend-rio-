@@ -824,6 +824,17 @@ class Rig {
     }
   }
   /* olha para um ponto da tela (o toque da pessoa, um botão) */
+  /* acompanhar ao vivo (mouse se mexendo): olhos e um leve tombo do corpo vão atrás do ponteiro a cada quadro,
+     sem somar inclinação e sem atrapalhar gestos; com os olhos "ocupados" pelo humor (ex.: tapando os olhos) não segue */
+  segue(x, y) {
+    if ((EMO[this.mood] || {}).look) return;
+    const r = this.el.getBoundingClientRect(); if (!r.width) return;
+    if (this.sleeping) this.wake();
+    const dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height * 0.42), d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / (r.width * 0.9));
+    this.s.px.t = (dx / d) * 22 * k; this.s.py.t = (dy / d) * 15 * k;
+    this.s.lean.t = (EMO[this.mood]?.lean || 0) + Math.max(-2.2, Math.min(2.2, dx / 260));
+    this.next.idle = this.t + 2.5;
+  }
   lookAt(x, y, hold = 1.4) {
     const r = this.el.getBoundingClientRect(); if (!r.width) return;
     if (this.sleeping) this.wake();
@@ -1724,6 +1735,7 @@ export function luz(el, cfg) {
 }
 export function act(el, name, opt) { withRig(el, (r) => r.act(name, opt)); }
 export function lookAt(el, x, y, hold) { withRig(el, (r) => r.lookAt(x, y, hold)); }
+export function segue(el, x, y) { withRig(el, (r) => r.segue(x, y)); }
 export const GESTOS = ['revira', 'tchau', 'pulo', 'riso', 'nao', 'sim', 'pop', 'pensa', 'boceja', 'timido', 'pisca', 'olhaLados', 'dor', 'cinico', 'maoBoca', 'susto', 'coca', 'balanca', 'sobrancelha', 'aponta', 'apontaEsq', 'cocaOlho', 'queixo', 'cruza', 'biceps'];
 
 /* balão do app: o texto aparece digitado; aqui o Sininho não fala (a voz só existe nas novidades, em voz-novidades.js),

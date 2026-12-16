@@ -15,7 +15,7 @@ import { ligaTeclado } from './teclado.js';
 ligaTeclado(); // Enter leva ao próximo campo
 import { ehRemedio, avisoRemedio } from '../functions/remedio.js';
 import { cena, momento, boneco3d, pose3d, aquece3d } from './cena.js';
-import { say, lookAt } from './sininho.js';
+import { say, lookAt, segue } from './sininho.js';
 import { brand } from './brand.js';
 import { syncCoach } from './coach.js';
 import { polishSoon } from './polish.js';
@@ -1236,11 +1236,14 @@ function showLogin(errMsg = '') {
   /* no computador ele acompanha a pessoa: olha para o campo em que ela está digitando e para onde o mouse vai */
   const snh = bon?.querySelector('[data-snh]');
   if (snh && matchMedia('(min-width: 1100px)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    let foco = 0, ult = 0;
+    let foco = 0;
     const olhaCampo = (i, hold = 2.6) => { const r = i.getBoundingClientRect(); if (r.width) lookAt(snh, r.left + Math.min(r.width - 10, 24 + i.value.length * 8), r.top + r.height / 2, hold); };
     f.addEventListener('focusin', (e) => { if (e.target.matches('input.input')) { foco = Date.now(); olhaCampo(e.target); } });
     f.addEventListener('input', (e) => { if (e.target.matches('input.input') && !(e.target.type === 'password')) { foco = Date.now(); olhaCampo(e.target, 1.6); } });
-    root.querySelector('.login').addEventListener('pointermove', (e) => { const t = Date.now(); if (t - ult < 120 || t - foco < 1800) return; ult = t; lookAt(snh, e.clientX, e.clientY, 0.9); }, { passive: true });
+    // olhos ao vivo: um cálculo por quadro (requestAnimationFrame), seguindo o mouse em tempo real
+    let mx = 0, my = 0, pend = false;
+    const quadro = () => { pend = false; if (!snh.isConnected) return; if (Date.now() - foco > 900) segue(snh, mx, my); };
+    root.querySelector('.login').addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; if (!pend) { pend = true; requestAnimationFrame(quadro); } }, { passive: true });
   }
   const senhaBoa = (v) => [v.length >= 8, /[A-Za-zÀ-ÿ]/.test(v), /\d/.test(v)];
   const escuta = (c, ev, fn) => { const i = f.elements[c]; if (i) i.addEventListener(ev, () => fn(i)); };

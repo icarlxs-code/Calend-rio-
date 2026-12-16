@@ -1,10 +1,11 @@
 {
-  "version": "4.12.1",
-  "build": "htclkexo",
+  "version": "4.12.2",
+  "build": "3a46ybwj",
   "date": "2026-12-16",
   "min": "2.58.5",
   "title": "Computador organizado e o Lembra de volta na entrada",
   "notes": [
+    "Na tela de entrar, os olhos do Lembra seguem o mouse em tempo real e o corpo acompanha",
     "Tela de entrar no computador: o Lembra grande, num fundo que destaca ele, olhando para o campo em que você digita e para o mouse",
     "Lembretes de exemplo flutuando mostram o que o app faz",
     "Início do computador com gráfico dos próximos 7 dias e resumo do dinheiro do mês",
@@ -13,5 +14,5 @@
     "Ajustes com títulos iguais e opções agrupadas; Clientes em duas colunas",
     "Início sem blocos repetidos e tudo alinhado na mesma margem"
   ],
-  "builtAt": "2026-12-16T15:36:11.896Z"
+  "builtAt": "2026-12-16T15:42:29.375Z"
 }
