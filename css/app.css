@@ -1215,6 +1215,27 @@ html:not(.intro-done) .tabbar { opacity: 0; }
 .acard__row.is-bad { color: var(--danger); }
 .acard__btns { display: flex; gap: 8px; }
 .acard__res { color: var(--text-3); font-size: 12px; }
+/* Lembra Intelligence: prévia local (um cartão só, editável) */
+.icard { margin: 2px 0 8px; padding: 12px 12px 10px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); border: 1px solid var(--line-2); display: flex; flex-direction: column; gap: 2px; max-width: 94%; }
+.icard__dia { font-size: 15px; font-weight: 800; color: var(--text); margin: 2px 0 4px; }
+.icard__dia:not(:first-child) { margin-top: 10px; }
+.icard__row { display: flex; align-items: center; gap: 8px; min-height: 44px; border-top: 1px solid var(--line); }
+.icard__dia + .icard__row { border-top: 0; }
+.icard__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.icard__t b { font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
+.icard__t small { font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.icard__rm { flex: none; width: 44px; height: 44px; margin-right: -8px; display: grid; place-items: center; border: 0; background: none; color: var(--text-3); border-radius: 12px; cursor: pointer; }
+.icard__rm:hover, .icard__rm:focus-visible { color: var(--danger); background: var(--surface-2, rgba(0,0,0,.04)); }
+.icard__q { margin: 6px 0 0; font-size: 14px; font-weight: 650; color: var(--text); }
+.icard__btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.icard__btns .btn { min-height: 44px; }
+.icard__btns .btn--primary { flex: 1 1 100%; }
+.icard__btns .btn--soft { flex: 1 1 0; }
+.icard__btns--mem { max-width: 94%; margin: 0 0 8px; }
+.icard.is-fim { flex-direction: row; align-items: center; gap: 8px; padding: 10px 12px; box-shadow: none; }
+.icard.is-fim small { color: var(--text-3); font-size: 13px; }
+.icard.is-fim b { flex: 1; font-size: 14px; }
+.icard__ok { color: var(--ok); display: grid; place-items: center; }
 .notifyrow { background: var(--surface); border-radius: 14px; margin-top: 8px; } .notifyrow > span { display: flex; flex-direction: column; gap: 2px; text-align: left; } .notifyrow b { display: inline-flex; align-items: center; gap: 6px; } .notifyrow small { color: var(--text-3); font-size: 12px; }
 .notifyrow > span { flex: 1; align-items: flex-start; } .notifyrow b { justify-content: flex-start; }
 .netgrid { display: flex; gap: 8px; overflow-x: auto; margin: 0; padding: 2px 0 4px; scrollbar-width: none; max-width: 100%; }

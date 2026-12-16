@@ -43,10 +43,27 @@ let chatDono = null, chat = [];
 /** garante que a conversa carregada é a da conta que está usando o app agora */
 function garanteChat() { const u = dono(); if (u !== chatDono) { chatDono = u; chat = leChat(u); } }
 let thinking = false;
+/* Lembra Intelligence: modo local (teste). Ligado, a mensagem passa só pelo motor do aparelho (js/intel/) */
+const localOn = () => { try { if (/[?&]intel=1\b/.test(location.search)) localStorage.setItem('lembra.intel.local', '1'); return localStorage.getItem('lembra.intel.local') === '1'; } catch { return false; } };
+const IR_LOCAL = { retrospectiva: 'retro', remedios: 'remedios', perfil: 'perfil', ranking: 'ranking', amigos: 'amigos', conquistas: 'conquistas', financas: 'financas' };
+/* cartão único da prévia local: data legível, linhas com hora/valor, Confirmar N itens · Editar · Cancelar */
+function intelCard(m, i) {
+  const x = m.intel, c = x.cartao;
+  if (x.st === 'feito') return `<div class="icard is-fim"><span class="icard__ok">${icon('check', 17)}</span><b>${esc(x.res || 'Salvo')}</b>${x.undo ? `<button class="btn-text btn-text--sm" data-in-undo="${i}">Desfazer</button>` : ''}</div>`;
+  if (x.st === 'trocado') return ''; // a prévia nova logo abaixo já é a que vale
+  if (x.st !== 'aberto') return `<div class="icard is-fim"><small>${esc({ cancelado: 'Prévia descartada. Nada foi salvo.', desfeito: 'Desfeito. Voltou como estava.', velho: 'Prévia antiga: não vale mais.' }[x.st] || '')}</small></div>`;
+  const n = c.total;
+  return `<div class="icard" role="group" aria-label="Prévia: ${n} ${n === 1 ? 'item' : 'itens'}">
+    ${c.grupos.map((g) => `<div class="icard__dia">${esc(g.titulo)}</div>${g.itens.map((it) => `<div class="icard__row"><span class="icard__t"><b>${esc(it.titulo)}</b><small>${[it.valor, it.rotulo, it.repete, it.hora].filter(Boolean).map(esc).join(' · ')}</small></span><button class="icard__rm" data-in-rm="${i}" data-id="${esc(it.id)}" aria-label="Tirar ${esc(it.titulo)}">${icon('x', 16)}</button></div>`).join('')}`).join('')}
+    ${c.pergunta ? `<p class="icard__q">${esc(c.pergunta.texto)}</p>` : ''}
+    <div class="icard__btns">${c.pergunta ? '' : `<button class="btn btn--primary" data-in-ok="${i}">${c.segunda ? 'Confirmar' : `Confirmar ${n} ${n === 1 ? 'item' : 'itens'}`}</button>`}<button class="btn btn--soft" data-in-ed="${i}">Editar</button><button class="btn btn--soft" data-in-no="${i}">Cancelar</button></div>
+  </div>`;
+}
 /* Resposta dentro do app só se o servidor tiver chave da Anthropic; senão, abre o Claude com o login normal */
 let inAppChat = false;
 (async () => {
   try {
+    if (localOn()) return; // modo local: nem pergunta ao servidor se o chat remoto existe
     const { server } = await import('../avisos.js');
     if (server()) inAppChat = !!(await (await fetch(server() + '/health')).json()).chat;
   } catch { /* fica no modo "abrir no Claude" */ }
@@ -140,7 +157,7 @@ function ajusteCard(m, i) {
   </div>`;
 }
 /* botão que leva para a tela certa (Meus remédios, o ingresso, os ritmos…) e o "desfazer" do que o chat fez sozinho */
-const IR_TXT = { retro: 'Ver retrospectiva', ranking: 'Abrir ranking', amigos: 'Abrir amigos', conquistas: 'Ver conquistas', perfil: 'Abrir perfil', remedios: 'Abrir Meus remédios', lembrete: 'Ver ingresso', ritmo: 'Ver seus ritmos', atrasados: 'Resolver agora', notificar: 'Ativar neste celular', desabafo: 'Desabafar' };
+const IR_TXT = { financas: 'Abrir Finanças', retro: 'Ver retrospectiva', ranking: 'Abrir ranking', amigos: 'Abrir amigos', conquistas: 'Ver conquistas', perfil: 'Abrir perfil', remedios: 'Abrir Meus remédios', lembrete: 'Ver ingresso', ritmo: 'Ver seus ritmos', atrasados: 'Resolver agora', notificar: 'Ativar neste celular', desabafo: 'Desabafar' };
 /* abre a tela que a mensagem do assistente aponta (botão "Ver retrospectiva", "Abrir remédios"…) */
 const clicaAcao = (acao) => { const x = document.createElement('button'); x.dataset.action = acao; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); };
 async function vaiPara(m) {
@@ -151,6 +168,7 @@ async function vaiPara(m) {
   else if (m.ir === 'perfil') clicaAcao('profile');
   else if (m.ir === 'conquistas') { clicaAcao('profile'); setTimeout(() => document.querySelector('.sheet-wrap.is-open [data-tab="emblemas"]')?.click(), 700); }
   else if (m.ir === 'remedios') (await import('../remedios.js')).openRemedios();
+  else if (m.ir === 'financas') (await import('../financas.js')).openFinancas();
   else if (m.ir === 'lembrete') (await import('./lembrete-ver.js')).openLembrete(m.irId, m.irD);
   else if (m.ir === 'ritmo') (await import('../ritmo.js')).openRitmo();
   else if (m.ir === 'atrasados') (await import('./atrasados.js')).openAtrasados();
@@ -181,7 +199,7 @@ const ORDER = /\b(marc|coloc|agend|cri[ae]|lan[cç]|cadastr|inclu|adicion|bota|p
 function pendingOrders() {
   const out = [];
   chat.forEach((m, i) => {
-    if (m.role !== 'user' || m.redone || chat[i + 1]?.escolha || chat[i + 1]?.desfaz || !ORDER.test(m.text || '') || ehConsulta(m.text || '')) return;
+    if (m.local || m.role !== 'user' || m.redone || chat[i + 1]?.escolha || chat[i + 1]?.desfaz || !ORDER.test(m.text || '') || ehConsulta(m.text || '')) return;
     const next = chat[i + 1];
     if (next && next.role === 'assistant' && !next.error && Array.isArray(next.actions)) return; // já veio com ações
     out.push(i);
@@ -195,7 +213,7 @@ function chatHtml() {
       ${pend.map((i) => `<div class="acard__row">${icon('calendar', 14)}<span>${esc(chat[i].text.slice(0, 160))}</span></div>`).join('')}
       <div class="acard__btns"><button class="btn btn--primary btn--sm" data-redo>Fazer agora</button><button class="btn btn--soft btn--sm" data-redo-skip>Ignorar</button></div></div>` : ''}
     <div class="chat" aria-live="polite">
-      ${true ? `<p class="ia__aviso">IA pode errar · nada muda sem você confirmar</p>` : ''}${chat.length ? chat.map((m, i) => `<div class="msg msg--${m.role}${m.error ? ' msg--err' : ''}" data-i="${i}">${md(m.text)}${m.chips ? `<span class="msg__chips">${m.chips.map((c) => `<i>${esc(c)}</i>`).join('')}</span>` : ''}${m.role === 'assistant' && !m.error && m.text ? `<button type="button" class="ia-report ia-report--msg" data-den="${i}" aria-label="Denunciar esta resposta da IA">${icon('flag', 12)} Denunciar</button>` : ''}</div>${m.escolha ? escolhaCard(m, i) : ''}${m.actions && m.actions.length ? actionsCard(m, i) : ''}${m.ajuste ? ajusteCard(m, i) : ''}${irHtml(m, i)}`).join('')
+      ${true ? `<p class="ia__aviso">IA pode errar · nada muda sem você confirmar</p>` : ''}${chat.length ? chat.map((m, i) => `<div class="msg msg--${m.role}${m.error ? ' msg--err' : ''}" data-i="${i}">${md(m.text)}${m.chips ? `<span class="msg__chips">${m.chips.map((c) => `<i>${esc(c)}</i>`).join('')}</span>` : ''}${m.role === 'assistant' && !m.error && !m.local && m.text ? `<button type="button" class="ia-report ia-report--msg" data-den="${i}" aria-label="Denunciar esta resposta da IA">${icon('flag', 12)} Denunciar</button>` : ''}</div>${m.escolha ? escolhaCard(m, i) : ''}${m.actions && m.actions.length ? actionsCard(m, i) : ''}${m.ajuste ? ajusteCard(m, i) : ''}${m.intel ? intelCard(m, i) : ''}${m.intelMem === 'pendente' ? `<div class="icard__btns icard__btns--mem"><button class="btn btn--primary btn--sm" data-in-mem="${i}" data-v="1">Guardar</button><button class="btn btn--soft btn--sm" data-in-mem="${i}" data-v="0">Agora não</button></div>` : ''}${irHtml(m, i)}`).join('')
         : `<div class="assist-oi">${sininho('acena', { size: 132 })}<b>Oi! Como posso ajudar?</b><p>Peça do seu jeito: “dentista amanhã às 15h”, “o que tenho sexta?”, “tomei o remédio”.</p><p>Também mudo ajustes: “tema escuro”, “me chama de Ju”, “desliga a água”, “meu time é o Vasco”.</p></div>`}
       ${thinking ? `<div class="msg msg--assistant msg--typing"><i></i><i></i><i></i></div>` : ''}
     </div>
@@ -204,7 +222,7 @@ function chatHtml() {
       <textarea class="input" rows="1" name="q" placeholder="Pergunte ou peça…" aria-label="Mensagem para o assistente" ${thinking ? 'disabled' : ''}></textarea>
       <button class="iconbtn iconbtn--accent" type="submit" aria-label="Enviar" ${thinking ? 'disabled' : ''}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
     </form>
-    ${inAppChat ? '' : '<button class="btn-text btn-text--sm" data-extclaude>Abrir no app do Claude</button>'}</div>
+    ${inAppChat || localOn() ? '' : '<button class="btn-text btn-text--sm" data-extclaude>Abrir no app do Claude</button>'}</div>
   </section>`;
 }
 
@@ -324,6 +342,7 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
       const send = async (q) => {
         q = (q || '').trim();
         if (!q || thinking) return;
+        if (localOn()) return enviaLocal(q, a);
         // "desfaz" / "volta como estava": o último que o assistente fez nesta conversa
         const x0 = entende(q, ui.space === 'personal' ? 'personal' : 'work');
         if (x0 && x0.intencao === 'desfazer') {
@@ -438,7 +457,7 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
           redrawChat(a);
           return;
         }
-        const history = chat.filter((m) => !m.error).map((m) => ({ role: m.role, text: m.text + (m.escolha ? ` (${m.escolha.titulo}: ${m.escStatus === 'feito' ? m.escResult : 'ainda não guardado'})` : '') + (m.actions?.length ? (m.actStatus === 'done' ? ' [ações confirmadas e feitas na agenda]' : m.actStatus === 'cancelled' ? ' [a pessoa cancelou essas ações]' : ' [ações aguardando confirmação]') : '') }));
+        const history = chat.filter((m) => !m.error && !m.local).map((m) => ({ role: m.role, text: m.text + (m.escolha ? ` (${m.escolha.titulo}: ${m.escStatus === 'feito' ? m.escResult : 'ainda não guardado'})` : '') + (m.actions?.length ? (m.actStatus === 'done' ? ' [ações confirmadas e feitas na agenda]' : m.actStatus === 'cancelled' ? ' [a pessoa cancelou essas ações]' : ' [ações aguardando confirmação]') : '') }));
         chat.push({ role: 'user', text: q });
         thinking = true;
         redrawChat(a);
@@ -481,13 +500,85 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
   });
   /* ⋯ do cabeçalho */
   function opcoes(a) {
-    const o = openSheet({ className: 'sheet--solid', html: `${sheetHead('Assistente', { left: '<button class="btn-text" data-close>Fechar</button>' })}<div class="page page--sheet"><div class="agroup"><button class="frow" data-o="an">${icon('today', 18)}<span class="frow__id"><b>Análise da agenda</b><small>Conflitos, tempo livre e melhores horários</small></span></button><button class="frow" data-o="ia">${icon('sparkle', 18)}<span class="frow__id"><b>Ajustes de IA</b></span></button>${chat.length ? `<button class="frow is-danger" data-o="li">${icon('trash', 18)}<span class="frow__id"><b>Limpar conversa</b><small>Sua agenda não muda</small></span></button>` : ''}</div></div>`, onMount: (x) => x.el.querySelectorAll('[data-o]').forEach((b) => (b.onclick = async () => { o.close(); const k = b.dataset.o; if (k === 'an') { modo = 'analise'; a.set(html()); } if (k === 'ia') (await import('../ia-consent.js')).pedeIa({ motivo: 'usar o assistente' }); if (k === 'li' && (await confirmDialog({ title: 'Limpar a conversa?', text: 'Só as mensagens daqui. Sua agenda não muda.', ok: 'Limpar' }))) { chat = []; saveChat(); redrawChat(a); } })) });
+    const o = openSheet({ className: 'sheet--solid', html: `${sheetHead('Assistente', { left: '<button class="btn-text" data-close>Fechar</button>' })}<div class="page page--sheet"><div class="agroup"><button class="frow" data-o="an">${icon('today', 18)}<span class="frow__id"><b>Análise da agenda</b><small>Conflitos, tempo livre e melhores horários</small></span></button><button class="frow" data-o="ia">${icon('sparkle', 18)}<span class="frow__id"><b>Ajustes de IA</b></span></button><button class="frow" data-o="lo" role="switch" aria-checked="${localOn()}">${icon('bulb', 18)}<span class="frow__id"><b>Assistente local (teste)</b><small>${localOn() ? 'Ligado: entende e monta a prévia no aparelho, sem internet' : 'Desligado: o assistente funciona como antes'}</small></span></button>${chat.length ? `<button class="frow is-danger" data-o="li">${icon('trash', 18)}<span class="frow__id"><b>Limpar conversa</b><small>Sua agenda não muda</small></span></button>` : ''}</div></div>`, onMount: (x) => x.el.querySelectorAll('[data-o]').forEach((b) => (b.onclick = async () => { o.close(); const k = b.dataset.o; if (k === 'an') { modo = 'analise'; a.set(html()); } if (k === 'ia') (await import('../ia-consent.js')).pedeIa({ motivo: 'usar o assistente' }); if (k === 'lo') { const L = await import('../intel/chat-local.js'); L.ligaLocal(!localOn()); toast(localOn() ? 'Assistente local ligado (teste)' : 'Assistente local desligado'); } if (k === 'li' && (await confirmDialog({ title: 'Limpar a conversa?', text: 'Só as mensagens daqui. Sua agenda não muda.', ok: 'Limpar' }))) { chat = []; saveChat(); redrawChat(a); } })) });
   }
   async function denuncia(i) {
     const m = chat[i]; if (!m || m.role !== 'assistant' || m.error) return;
     if (!(await confirmDialog({ title: 'Denunciar esta resposta?', text: 'O começo do texto vai para a nossa revisão.', ok: 'Denunciar' }))) return;
     try { const { api } = await import('../avisos.js'); await api('/friends/report', { ws: '', owner: 'ia', id: '', motivo: `Resposta da IA: ${String(m.text).slice(0, 150)}` }); } catch { /* ok */ }
     toast('Obrigado! Vamos revisar essa resposta.');
+  }
+  const abertos = (exceto) => chat.filter((m) => m !== exceto && m.intel && m.intel.st === 'aberto');
+  async function enviaLocal(q, a) {
+    const L = await import('../intel/chat-local.js'); const s = L.sessaoLocal();
+    chat.push({ role: 'user', text: q, local: true });
+    if (/^(desfaz|desfazer|desfaça|desfaca|volta como estava|voltar como estava)\b/i.test(q)) {
+      const alvo = [...chat].reverse().find((m) => m.intel?.st === 'feito' && m.intel.undo);
+      const d = alvo ? await s.desfazer() : { ok: false, texto: 'Não tem nada pra desfazer agora.' };
+      if (alvo && d.ok) { alvo.intel.st = 'desfeito'; alvo.intel.undo = false; }
+      chat.push({ role: 'assistant', text: d.texto, local: true }); saveChat(); redrawChat(a); return;
+    }
+    thinking = true; redrawChat(a);
+    let r;
+    try { r = await s.enviar(q); } catch (e) { console.warn('intel', e?.message); r = { tipo: 'abster', texto: 'Não consegui entender agora. Pode escrever de outro jeito?' }; }
+    thinking = false;
+    if (r.tipo === 'obsoleto') { redrawChat(a); return; }
+    const m = { role: 'assistant', text: r.texto || (r.cartao ? (r.cartao.pergunta ? '' : 'Confira antes de salvar:') : 'Pronto.'), local: true };
+    if (r.cartao) { abertos().forEach((x) => { x.intel.st = 'trocado'; }); m.intel = { lote: r.cartao.lote, token: r.cartao.token, cartao: r.cartao, st: 'aberto' }; }
+    if (r.tipo === 'descartar') abertos().forEach((x) => { x.intel.st = 'cancelado'; });
+    if (r.memoria) m.intelMem = 'pendente';
+    if (r.tipo === 'abrir' && IR_LOCAL[r.tela]) { m.ir = IR_LOCAL[r.tela]; if (!m.text || m.text === 'Pronto.') m.text = 'Toque para abrir:'; }
+    chat.push(m); saveChat(); redrawChat(a);
+  }
+  function bindLocal(a) {
+    const el = a.el;
+    const atual = (i) => { const m = chat[i]; if (!m?.intel || m.intel.st !== 'aberto') return null; return m; };
+    el.querySelectorAll('[data-in-ok]').forEach((b) => (b.onclick = async () => {
+      const m = atual(+b.dataset.inOk); if (!m || b.disabled) return; b.disabled = true;
+      const s = (await import('../intel/chat-local.js')).sessaoLocal();
+      if (!s.cartao || s.cartao.lote !== m.intel.lote || s.cartao.token !== m.intel.token) { m.intel.st = 'velho'; saveChat(); redrawChat(a); toast('Essa prévia não vale mais. Escreva de novo.'); return; }
+      let res = await s.confirmar({ token: m.intel.token });
+      if (res.motivo === 'segunda') {
+        const n = (s.rascunho?.itens || []).reduce((k, it) => k + (it.alvos || []).length, 0);
+        if (!(await confirmDialog({ title: `Apagar ${n} ${n === 1 ? 'item' : 'itens'}?`, text: 'Vão para a lixeira por 24 horas.', ok: 'Apagar' }))) { b.disabled = false; return; }
+        res = await s.confirmar({ token: m.intel.token, segunda: true });
+      }
+      if (res.ok || res.estado === 'parcial') {
+        const f = res.feitos.length, t = f + res.falhas.length;
+        m.intel.st = res.ok ? 'feito' : 'aberto'; m.intel.undo = f > 0;
+        m.intel.res = res.ok ? `Salvo: ${f} ${f === 1 ? 'item' : 'itens'}` : `${f} de ${t} salvos. Toque em Confirmar para tentar o que faltou.`;
+        if (!res.ok) { m.intel.cartao = s.cartao || m.intel.cartao; m.intel.token = s.cartao?.token ?? m.intel.token; toast(m.intel.res, { ms: 5000 }); }
+        else { okFx({ title: 'Salvo!' }); toast(m.intel.res, { action: 'Desfazer', ms: 10000, onAction: () => desfazLocal(m, a) }); }
+      } else {
+        if (res.motivo === 'mudou' || res.motivo === 'versao' || res.motivo === 'conta' || res.motivo === 'expirado' || res.motivo === 'inexistente') m.intel.st = 'velho';
+        toast(res.texto || 'Nada foi salvo.');
+      }
+      saveChat(); redrawChat(a);
+    }));
+    el.querySelectorAll('[data-in-no]').forEach((b) => (b.onclick = async () => {
+      const m = atual(+b.dataset.inNo); if (!m) return;
+      (await import('../intel/chat-local.js')).sessaoLocal().cancelar(); m.intel.st = 'cancelado'; saveChat(); redrawChat(a);
+    }));
+    el.querySelectorAll('[data-in-rm]').forEach((b) => (b.onclick = async () => {
+      const m = atual(+b.dataset.inRm); if (!m) return;
+      const s = (await import('../intel/chat-local.js')).sessaoLocal();
+      const r = s.removerItem(b.dataset.id, m.intel.token);
+      if (r.cartao) Object.assign(m.intel, { cartao: r.cartao, token: r.cartao.token }); else { m.intel.st = r.tipo === 'descartar' ? 'cancelado' : 'velho'; }
+      saveChat(); redrawChat(a);
+    }));
+    el.querySelectorAll('[data-in-ed]').forEach((b) => (b.onclick = () => { const t = el.querySelector('[data-chatform]').q; t.placeholder = 'Ex.: a internet é 129,90 · tira o segundo · às 16h'; t.focus(); }));
+    el.querySelectorAll('[data-in-undo]').forEach((b) => (b.onclick = () => { b.disabled = true; desfazLocal(chat[+b.dataset.inUndo], a); }));
+    el.querySelectorAll('[data-in-mem]').forEach((b) => (b.onclick = async () => {
+      const m = chat[+b.dataset.inMem]; if (!m || m.intelMem !== 'pendente') return;
+      const r = (await import('../intel/chat-local.js')).sessaoLocal().preferencia(b.dataset.v === '1');
+      m.intelMem = 'ok'; chat.push({ role: 'assistant', text: r.texto || 'Ok.', local: true }); saveChat(); redrawChat(a);
+    }));
+  }
+  async function desfazLocal(m, a) {
+    if (!m?.intel?.undo) return;
+    const d = await (await import('../intel/chat-local.js')).sessaoLocal().desfazer();
+    if (d.ok) { m.intel.st = 'desfeito'; m.intel.undo = false; }
+    toast(d.texto); saveChat(); if (a && !a.closed) redrawChat(a);
   }
   function redrawChat(a) {
     const box = a.el.querySelector('[data-chat]');
@@ -516,6 +607,7 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
   function bindChat(a, send) {
     a.send = send;
     const el = a.el;
+    bindLocal(a);
     el.querySelectorAll('[data-preset]').forEach((b) => (b.onclick = () => { const p = atalhos()[+b.dataset.preset]; if (!p.escreve) return send(p.q); const t = el.querySelector('[data-chatform]').q; t.value = p.escreve; t.focus(); t.setSelectionRange(t.value.length, t.value.length); }));
     el.querySelectorAll('[data-den]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); denuncia(+b.dataset.den); }));
     el.querySelectorAll('.msg--assistant[data-i]').forEach((n) => { let t = 0; n.addEventListener('pointerdown', () => { t = setTimeout(() => denuncia(+n.dataset.i), 650); }); ['pointerup', 'pointermove', 'pointercancel', 'pointerleave'].forEach((e) => n.addEventListener(e, () => clearTimeout(t))); });

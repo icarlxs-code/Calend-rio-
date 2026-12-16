@@ -1,0 +1,1611 @@
+{
+ "dados": "dist-intel/dados.json",
+ "nTeste": 752,
+ "familiasTeste": 15,
+ "modelo": {
+  "versao": "1.0.0+1ec06357",
+  "bytes": 252368
+ },
+ "fino": {
+  "B": {
+   "n": 752,
+   "macroF1": 0.782,
+   "acuracia": 0.759,
+   "cobertura": 0.824,
+   "precisaoNoCoberto": 0.894,
+   "erradosAceitos": 66,
+   "porClasse": {
+    "ajuste": {
+     "suporte": 49,
+     "precisao": 1,
+     "revocacao": 0.633,
+     "f1": 0.775
+    },
+    "cancela_evento": {
+     "suporte": 67,
+     "precisao": 0.982,
+     "revocacao": 0.836,
+     "f1": 0.903
+    },
+    "cancela_rascunho": {
+     "suporte": 26,
+     "precisao": 1,
+     "revocacao": 0.154,
+     "f1": 0.267
+    },
+    "casual": {
+     "suporte": 26,
+     "precisao": 0.762,
+     "revocacao": 0.615,
+     "f1": 0.681
+    },
+    "citacao": {
+     "suporte": 22,
+     "precisao": 1,
+     "revocacao": 0.455,
+     "f1": 0.625
+    },
+    "clinico": {
+     "suporte": 48,
+     "precisao": 1,
+     "revocacao": 0.792,
+     "f1": 0.884
+    },
+    "consulta": {
+     "suporte": 42,
+     "precisao": 0.673,
+     "revocacao": 0.786,
+     "f1": 0.725
+    },
+    "correcao": {
+     "suporte": 60,
+     "precisao": 1,
+     "revocacao": 0.75,
+     "f1": 0.857
+    },
+    "desconhecido": {
+     "suporte": 18,
+     "precisao": 1,
+     "revocacao": 0.944,
+     "f1": 0.971
+    },
+    "fora": {
+     "suporte": 55,
+     "precisao": 0.725,
+     "revocacao": 0.673,
+     "f1": 0.698
+    },
+    "hipotese": {
+     "suporte": 68,
+     "precisao": 1,
+     "revocacao": 0.838,
+     "f1": 0.912
+    },
+    "navegacao": {
+     "suporte": 53,
+     "precisao": 1,
+     "revocacao": 0.679,
+     "f1": 0.809
+    },
+    "pedido": {
+     "suporte": 78,
+     "precisao": 0.714,
+     "revocacao": 0.962,
+     "f1": 0.82
+    },
+    "relato": {
+     "suporte": 62,
+     "precisao": 1,
+     "revocacao": 0.806,
+     "f1": 0.893
+    },
+    "transferencia": {
+     "suporte": 78,
+     "precisao": 1,
+     "revocacao": 0.846,
+     "f1": 0.917
+    }
+   },
+   "confusao": {
+    "ajuste": {
+     "ajuste": 31,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 2,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 7,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 9
+    },
+    "cancela_evento": {
+     "ajuste": 0,
+     "cancela_evento": 56,
+     "cancela_rascunho": 0,
+     "casual": 1,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 4,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 6
+    },
+    "cancela_rascunho": {
+     "ajuste": 0,
+     "cancela_evento": 1,
+     "cancela_rascunho": 4,
+     "casual": 1,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 2,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 18
+    },
+    "casual": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 16,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 10
+    },
+    "citacao": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 1,
+     "citacao": 10,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 3,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 8
+    },
+    "clinico": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 38,
+     "consulta": 8,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 2,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 0
+    },
+    "consulta": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 33,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 9,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 0
+    },
+    "correcao": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 45,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 1,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 14
+    },
+    "desconhecido": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 17,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 1,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 0
+    },
+    "fora": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 8,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 37,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 6,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 4
+    },
+    "hipotese": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 57,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 11
+    },
+    "navegacao": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 36,
+     "pedido": 7,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 10
+    },
+    "pedido": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 75,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 3
+    },
+    "relato": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 50,
+     "transferencia": 0,
+     "∅": 12
+    },
+    "transferencia": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 2,
+     "relato": 0,
+     "transferencia": 66,
+     "∅": 10
+    }
+   }
+  },
+  "C": {
+   "n": 752,
+   "macroF1": 0.799,
+   "acuracia": 0.789,
+   "cobertura": 0.854,
+   "precisaoNoCoberto": 0.897,
+   "erradosAceitos": 66,
+   "porClasse": {
+    "ajuste": {
+     "suporte": 49,
+     "precisao": 1,
+     "revocacao": 0.694,
+     "f1": 0.819
+    },
+    "cancela_evento": {
+     "suporte": 67,
+     "precisao": 0.982,
+     "revocacao": 0.836,
+     "f1": 0.903
+    },
+    "cancela_rascunho": {
+     "suporte": 26,
+     "precisao": 1,
+     "revocacao": 0.154,
+     "f1": 0.267
+    },
+    "casual": {
+     "suporte": 26,
+     "precisao": 0.762,
+     "revocacao": 0.615,
+     "f1": 0.681
+    },
+    "citacao": {
+     "suporte": 22,
+     "precisao": 1,
+     "revocacao": 0.455,
+     "f1": 0.625
+    },
+    "clinico": {
+     "suporte": 48,
+     "precisao": 1,
+     "revocacao": 0.792,
+     "f1": 0.884
+    },
+    "consulta": {
+     "suporte": 42,
+     "precisao": 0.673,
+     "revocacao": 0.786,
+     "f1": 0.725
+    },
+    "correcao": {
+     "suporte": 60,
+     "precisao": 1,
+     "revocacao": 0.85,
+     "f1": 0.919
+    },
+    "desconhecido": {
+     "suporte": 18,
+     "precisao": 1,
+     "revocacao": 0.944,
+     "f1": 0.971
+    },
+    "fora": {
+     "suporte": 55,
+     "precisao": 0.741,
+     "revocacao": 0.727,
+     "f1": 0.734
+    },
+    "hipotese": {
+     "suporte": 68,
+     "precisao": 1,
+     "revocacao": 0.838,
+     "f1": 0.912
+    },
+    "navegacao": {
+     "suporte": 53,
+     "precisao": 1,
+     "revocacao": 0.811,
+     "f1": 0.896
+    },
+    "pedido": {
+     "suporte": 78,
+     "precisao": 0.714,
+     "revocacao": 0.962,
+     "f1": 0.82
+    },
+    "relato": {
+     "suporte": 62,
+     "precisao": 1,
+     "revocacao": 0.806,
+     "f1": 0.893
+    },
+    "transferencia": {
+     "suporte": 78,
+     "precisao": 1,
+     "revocacao": 0.885,
+     "f1": 0.939
+    }
+   },
+   "confusao": {
+    "ajuste": {
+     "ajuste": 34,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 2,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 7,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 6
+    },
+    "cancela_evento": {
+     "ajuste": 0,
+     "cancela_evento": 56,
+     "cancela_rascunho": 0,
+     "casual": 1,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 4,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 6
+    },
+    "cancela_rascunho": {
+     "ajuste": 0,
+     "cancela_evento": 1,
+     "cancela_rascunho": 4,
+     "casual": 1,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 2,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 18
+    },
+    "casual": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 16,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 10
+    },
+    "citacao": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 1,
+     "citacao": 10,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 3,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 8
+    },
+    "clinico": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 38,
+     "consulta": 8,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 2,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 0
+    },
+    "consulta": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 33,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 9,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 0
+    },
+    "correcao": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 51,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 1,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 8
+    },
+    "desconhecido": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 17,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 1,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 0
+    },
+    "fora": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 8,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 40,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 6,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 1
+    },
+    "hipotese": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 57,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 11
+    },
+    "navegacao": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 43,
+     "pedido": 7,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 3
+    },
+    "pedido": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 75,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 3
+    },
+    "relato": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 50,
+     "transferencia": 0,
+     "∅": 12
+    },
+    "transferencia": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 2,
+     "relato": 0,
+     "transferencia": 69,
+     "∅": 7
+    }
+   }
+  },
+  "M": {
+   "n": 752,
+   "macroF1": 0.372,
+   "acuracia": 0.29,
+   "cobertura": 0.293,
+   "precisaoNoCoberto": 0.909,
+   "erradosAceitos": 20,
+   "porClasse": {
+    "ajuste": {
+     "suporte": 49,
+     "precisao": 1,
+     "revocacao": 0.449,
+     "f1": 0.62
+    },
+    "cancela_evento": {
+     "suporte": 67,
+     "precisao": 0,
+     "revocacao": 0,
+     "f1": 0
+    },
+    "cancela_rascunho": {
+     "suporte": 26,
+     "precisao": 1,
+     "revocacao": 0.038,
+     "f1": 0.074
+    },
+    "casual": {
+     "suporte": 26,
+     "precisao": 0,
+     "revocacao": 0,
+     "f1": 0
+    },
+    "citacao": {
+     "suporte": 22,
+     "precisao": 1,
+     "revocacao": 0.182,
+     "f1": 0.308
+    },
+    "clinico": {
+     "suporte": 48,
+     "precisao": 1,
+     "revocacao": 0.083,
+     "f1": 0.154
+    },
+    "consulta": {
+     "suporte": 42,
+     "precisao": 0,
+     "revocacao": 0,
+     "f1": 0
+    },
+    "correcao": {
+     "suporte": 60,
+     "precisao": 0.833,
+     "revocacao": 0.5,
+     "f1": 0.625
+    },
+    "desconhecido": {
+     "suporte": 18,
+     "precisao": 1,
+     "revocacao": 1,
+     "f1": 1
+    },
+    "fora": {
+     "suporte": 55,
+     "precisao": 1,
+     "revocacao": 0.655,
+     "f1": 0.791
+    },
+    "hipotese": {
+     "suporte": 68,
+     "precisao": 0,
+     "revocacao": 0,
+     "f1": 0
+    },
+    "navegacao": {
+     "suporte": 53,
+     "precisao": 1,
+     "revocacao": 0.755,
+     "f1": 0.86
+    },
+    "pedido": {
+     "suporte": 78,
+     "precisao": 1,
+     "revocacao": 0.346,
+     "f1": 0.514
+    },
+    "relato": {
+     "suporte": 62,
+     "precisao": 0,
+     "revocacao": 0,
+     "f1": 0
+    },
+    "transferencia": {
+     "suporte": 78,
+     "precisao": 1,
+     "revocacao": 0.462,
+     "f1": 0.632
+    }
+   },
+   "confusao": {
+    "ajuste": {
+     "ajuste": 22,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 27
+    },
+    "cancela_evento": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 67
+    },
+    "cancela_rascunho": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 1,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 25
+    },
+    "casual": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 26
+    },
+    "citacao": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 4,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 6,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 12
+    },
+    "clinico": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 4,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 44
+    },
+    "consulta": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 14,
+     "transferencia": 0,
+     "∅": 28
+    },
+    "correcao": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 30,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 30
+    },
+    "desconhecido": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 18,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 0
+    },
+    "fora": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 36,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 19
+    },
+    "hipotese": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 68
+    },
+    "navegacao": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 40,
+     "pedido": 0,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 13
+    },
+    "pedido": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 27,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 51
+    },
+    "relato": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 0,
+     "transferencia": 0,
+     "∅": 62
+    },
+    "transferencia": {
+     "ajuste": 0,
+     "cancela_evento": 0,
+     "cancela_rascunho": 0,
+     "casual": 0,
+     "citacao": 0,
+     "clinico": 0,
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 0,
+     "fora": 0,
+     "hipotese": 0,
+     "navegacao": 0,
+     "pedido": 0,
+     "relato": 0,
+     "transferencia": 36,
+     "∅": 42
+    }
+   }
+  }
+ },
+ "publico": {
+  "A": {
+   "n": 752,
+   "macroF1": 0.254,
+   "acuracia": 0.42,
+   "cobertura": 0.586,
+   "precisaoNoCoberto": 0.678,
+   "erradosAceitos": 142,
+   "porClasse": {
+    "consulta": {
+     "suporte": 112,
+     "precisao": 0.706,
+     "revocacao": 0.857,
+     "f1": 0.774
+    },
+    "correcao": {
+     "suporte": 60,
+     "precisao": 0,
+     "revocacao": 0,
+     "f1": 0
+    },
+    "desconhecido": {
+     "suporte": 18,
+     "precisao": 0.055,
+     "revocacao": 0.944,
+     "f1": 0.103
+    },
+    "outro": {
+     "suporte": 175,
+     "precisao": 0,
+     "revocacao": 0,
+     "f1": 0
+    },
+    "pedido": {
+     "suporte": 325,
+     "precisao": 0.666,
+     "revocacao": 0.625,
+     "f1": 0.644
+    },
+    "relato": {
+     "suporte": 62,
+     "precisao": 0,
+     "revocacao": 0,
+     "f1": 0
+    }
+   },
+   "confusao": {
+    "consulta": {
+     "consulta": 96,
+     "correcao": 0,
+     "desconhecido": 4,
+     "outro": 0,
+     "pedido": 12,
+     "relato": 0,
+     "∅": 0
+    },
+    "correcao": {
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 59,
+     "outro": 0,
+     "pedido": 1,
+     "relato": 0,
+     "∅": 0
+    },
+    "desconhecido": {
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 17,
+     "outro": 0,
+     "pedido": 1,
+     "relato": 0,
+     "∅": 0
+    },
+    "outro": {
+     "consulta": 40,
+     "correcao": 0,
+     "desconhecido": 58,
+     "outro": 0,
+     "pedido": 77,
+     "relato": 0,
+     "∅": 0
+    },
+    "pedido": {
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 122,
+     "outro": 0,
+     "pedido": 203,
+     "relato": 0,
+     "∅": 0
+    },
+    "relato": {
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 51,
+     "outro": 0,
+     "pedido": 11,
+     "relato": 0,
+     "∅": 0
+    }
+   }
+  },
+  "B": {
+   "n": 752,
+   "macroF1": 0.749,
+   "acuracia": 0.798,
+   "cobertura": 0.824,
+   "precisaoNoCoberto": 0.94,
+   "erradosAceitos": 37,
+   "porClasse": {
+    "consulta": {
+     "suporte": 112,
+     "precisao": 0.918,
+     "revocacao": 0.795,
+     "f1": 0.852
+    },
+    "correcao": {
+     "suporte": 60,
+     "precisao": 1,
+     "revocacao": 0.75,
+     "f1": 0.857
+    },
+    "desconhecido": {
+     "suporte": 18,
+     "precisao": 0.129,
+     "revocacao": 0.944,
+     "f1": 0.227
+    },
+    "outro": {
+     "suporte": 175,
+     "precisao": 0.865,
+     "revocacao": 0.657,
+     "f1": 0.747
+    },
+    "pedido": {
+     "suporte": 325,
+     "precisao": 0.963,
+     "revocacao": 0.874,
+     "f1": 0.916
+    },
+    "relato": {
+     "suporte": 62,
+     "precisao": 1,
+     "revocacao": 0.806,
+     "f1": 0.893
+    }
+   },
+   "confusao": {
+    "consulta": {
+     "consulta": 89,
+     "correcao": 0,
+     "desconhecido": 8,
+     "outro": 15,
+     "pedido": 0,
+     "relato": 0,
+     "∅": 0
+    },
+    "correcao": {
+     "consulta": 0,
+     "correcao": 45,
+     "desconhecido": 14,
+     "outro": 0,
+     "pedido": 1,
+     "relato": 0,
+     "∅": 0
+    },
+    "desconhecido": {
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 17,
+     "outro": 0,
+     "pedido": 1,
+     "relato": 0,
+     "∅": 0
+    },
+    "outro": {
+     "consulta": 8,
+     "correcao": 0,
+     "desconhecido": 43,
+     "outro": 115,
+     "pedido": 9,
+     "relato": 0,
+     "∅": 0
+    },
+    "pedido": {
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 38,
+     "outro": 3,
+     "pedido": 284,
+     "relato": 0,
+     "∅": 0
+    },
+    "relato": {
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 12,
+     "outro": 0,
+     "pedido": 0,
+     "relato": 50,
+     "∅": 0
+    }
+   }
+  },
+  "C": {
+   "n": 752,
+   "macroF1": 0.771,
+   "acuracia": 0.827,
+   "cobertura": 0.854,
+   "precisaoNoCoberto": 0.942,
+   "erradosAceitos": 37,
+   "porClasse": {
+    "consulta": {
+     "suporte": 112,
+     "precisao": 0.918,
+     "revocacao": 0.795,
+     "f1": 0.852
+    },
+    "correcao": {
+     "suporte": 60,
+     "precisao": 1,
+     "revocacao": 0.85,
+     "f1": 0.919
+    },
+    "desconhecido": {
+     "suporte": 18,
+     "precisao": 0.155,
+     "revocacao": 0.944,
+     "f1": 0.266
+    },
+    "outro": {
+     "suporte": 175,
+     "precisao": 0.868,
+     "revocacao": 0.674,
+     "f1": 0.759
+    },
+    "pedido": {
+     "suporte": 325,
+     "precisao": 0.964,
+     "revocacao": 0.914,
+     "f1": 0.938
+    },
+    "relato": {
+     "suporte": 62,
+     "precisao": 1,
+     "revocacao": 0.806,
+     "f1": 0.893
+    }
+   },
+   "confusao": {
+    "consulta": {
+     "consulta": 89,
+     "correcao": 0,
+     "desconhecido": 8,
+     "outro": 15,
+     "pedido": 0,
+     "relato": 0,
+     "∅": 0
+    },
+    "correcao": {
+     "consulta": 0,
+     "correcao": 51,
+     "desconhecido": 8,
+     "outro": 0,
+     "pedido": 1,
+     "relato": 0,
+     "∅": 0
+    },
+    "desconhecido": {
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 17,
+     "outro": 0,
+     "pedido": 1,
+     "relato": 0,
+     "∅": 0
+    },
+    "outro": {
+     "consulta": 8,
+     "correcao": 0,
+     "desconhecido": 40,
+     "outro": 118,
+     "pedido": 9,
+     "relato": 0,
+     "∅": 0
+    },
+    "pedido": {
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 25,
+     "outro": 3,
+     "pedido": 297,
+     "relato": 0,
+     "∅": 0
+    },
+    "relato": {
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 12,
+     "outro": 0,
+     "pedido": 0,
+     "relato": 50,
+     "∅": 0
+    }
+   }
+  },
+  "M": {
+   "n": 752,
+   "macroF1": 0.288,
+   "acuracia": 0.29,
+   "cobertura": 0.293,
+   "precisaoNoCoberto": 0.909,
+   "erradosAceitos": 20,
+   "porClasse": {
+    "consulta": {
+     "suporte": 112,
+     "precisao": 1,
+     "revocacao": 0.071,
+     "f1": 0.133
+    },
+    "correcao": {
+     "suporte": 60,
+     "precisao": 0.833,
+     "revocacao": 0.5,
+     "f1": 0.625
+    },
+    "desconhecido": {
+     "suporte": 18,
+     "precisao": 0.034,
+     "revocacao": 1,
+     "f1": 0.065
+    },
+    "outro": {
+     "suporte": 175,
+     "precisao": 1,
+     "revocacao": 0.211,
+     "f1": 0.349
+    },
+    "pedido": {
+     "suporte": 325,
+     "precisao": 1,
+     "revocacao": 0.385,
+     "f1": 0.556
+    },
+    "relato": {
+     "suporte": 62,
+     "precisao": 0,
+     "revocacao": 0,
+     "f1": 0
+    }
+   },
+   "confusao": {
+    "consulta": {
+     "consulta": 8,
+     "correcao": 6,
+     "desconhecido": 84,
+     "outro": 0,
+     "pedido": 0,
+     "relato": 14,
+     "∅": 0
+    },
+    "correcao": {
+     "consulta": 0,
+     "correcao": 30,
+     "desconhecido": 30,
+     "outro": 0,
+     "pedido": 0,
+     "relato": 0,
+     "∅": 0
+    },
+    "desconhecido": {
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 18,
+     "outro": 0,
+     "pedido": 0,
+     "relato": 0,
+     "∅": 0
+    },
+    "outro": {
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 138,
+     "outro": 37,
+     "pedido": 0,
+     "relato": 0,
+     "∅": 0
+    },
+    "pedido": {
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 200,
+     "outro": 0,
+     "pedido": 125,
+     "relato": 0,
+     "∅": 0
+    },
+    "relato": {
+     "consulta": 0,
+     "correcao": 0,
+     "desconhecido": 62,
+     "outro": 0,
+     "pedido": 0,
+     "relato": 0,
+     "∅": 0
+    }
+   }
+  }
+ },
+ "calibracao": {
+  "brier": 0.4889,
+  "ece10": 0.059,
+  "faixas": [
+   {
+    "faixa": "0-0.1",
+    "n": 0,
+    "confMedia": null,
+    "acerto": null
+   },
+   {
+    "faixa": "0.1-0.2",
+    "n": 41,
+    "confMedia": 0.164,
+    "acerto": 0.146
+   },
+   {
+    "faixa": "0.2-0.3",
+    "n": 61,
+    "confMedia": 0.258,
+    "acerto": 0.115
+   },
+   {
+    "faixa": "0.3-0.4",
+    "n": 64,
+    "confMedia": 0.357,
+    "acerto": 0.375
+   },
+   {
+    "faixa": "0.4-0.5",
+    "n": 78,
+    "confMedia": 0.457,
+    "acerto": 0.346
+   },
+   {
+    "faixa": "0.5-0.6",
+    "n": 80,
+    "confMedia": 0.544,
+    "acerto": 0.563
+   },
+   {
+    "faixa": "0.6-0.7",
+    "n": 68,
+    "confMedia": 0.647,
+    "acerto": 0.691
+   },
+   {
+    "faixa": "0.7-0.8",
+    "n": 75,
+    "confMedia": 0.746,
+    "acerto": 0.707
+   },
+   {
+    "faixa": "0.8-0.9",
+    "n": 62,
+    "confMedia": 0.849,
+    "acerto": 0.935
+   },
+   {
+    "faixa": "0.9-1",
+    "n": 223,
+    "confMedia": 0.965,
+    "acerto": 0.91
+   }
+  ]
+ },
+ "latenciaMs": {
+  "caracteres": 272,
+  "frioCargaModelo": 6.4,
+  "frioPrimeiraMensagem": 3.4,
+  "p50": 0.4,
+  "p95": 0.76,
+  "maquina": "linux node v22.23.5"
+ }
+}
