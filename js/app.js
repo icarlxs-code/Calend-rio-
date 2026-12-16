@@ -15,7 +15,7 @@ import { ligaTeclado } from './teclado.js';
 ligaTeclado(); // Enter leva ao próximo campo
 import { ehRemedio, avisoRemedio } from '../functions/remedio.js';
 import { cena, momento, boneco3d, pose3d, aquece3d } from './cena.js';
-import { say } from './sininho.js';
+import { say, lookAt } from './sininho.js';
 import { brand } from './brand.js';
 import { syncCoach } from './coach.js';
 import { polishSoon } from './polish.js';
@@ -1184,6 +1184,7 @@ function showLogin(errMsg = '') {
   <div class="login login--novo${showLogin.ja ? '' : ' login--entra'}">
     <div class="login__cena">${cena()}<div class="login__marca">${brand('palavra', { h: 34, alt: esc(CONFIG.appName), on: momento() === 'noite' ? 'dark' : 'light' })}</div>${boneco3d(msg ? 'pensa' : 'acena', 172)}<p class="login__fala" role="status"></p>
       <div class="login__pc" aria-hidden="true">
+        <div class="login__pcmarca">${brand('palavra', { h: 40, alt: '' })}</div>
         <p class="login__pctag">${icon('sparkles', 15)} Agenda, rotina e dinheiro num só lugar</p>
         <h2>Organize sua rotina e nunca mais esqueça o que importa.</h2>
         <ul>
@@ -1192,6 +1193,11 @@ function showLogin(errMsg = '') {
           <li>${icon('lbFinancas', 18)}<span><b>Contas, remédios e hábitos</b> sempre em dia</span></li>
         </ul>
         <p class="login__pcpe">${icon('lock', 14)} Seus dados são só seus · LGPD</p>
+      </div>
+      <div class="login__palco" aria-hidden="true"><i class="login__chao"></i>
+        <span class="login__nota login__nota--1"><i style="--c:#2F9E44">${icon('check', 14)}</i><span><b>Remédio das 8h</b><small>Tomado</small></span></span>
+        <span class="login__nota login__nota--2"><i style="--c:#1C7ED6">${icon('calendar', 14)}</i><span><b>Dentista</b><small>Amanhã · 15h</small></span></span>
+        <span class="login__nota login__nota--3"><i style="--c:#E8590C">${icon('bell', 14)}</i><span><b>Conta de luz</b><small>Vence sexta · R$ 142,30</small></span></span>
       </div></div>
     <div class="login__folha">
     <h1 class="login__hook">${signupMode ? 'Crie sua conta grátis' : 'Que bom ter você aqui'}</h1>
@@ -1227,6 +1233,15 @@ function showLogin(errMsg = '') {
   const diz = (t, pose) => { if (!bal || bal._u === t) return; bal._u = t; pose3d(bon, pose); say(null, t, { bubble: bal, speed: 18 }); };
   if (msg) { const p0 = { triste: 'triste', desconfiado: 'pensa', acena: 'acena', feliz: 'joia' }; import('./guia.js').then(({ falaDoErro }) => { const l = falaDoErro(msg); setTimeout(() => diz(l.t, p0[l.m] || 'pensa'), 200); import('./sfx.js').then((m) => m.ui('erro')); }).catch(() => {}); }
   else setTimeout(() => diz((ocasiao().tema && ocasiao().fala) || (signupMode ? 'Oi! Eu sou o Lembra. Você vive, eu lembro 🔔' : 'Voltou! Eu já tava com saudade 🧡'), 'acena'), 520);
+  /* no computador ele acompanha a pessoa: olha para o campo em que ela está digitando e para onde o mouse vai */
+  const snh = bon?.querySelector('[data-snh]');
+  if (snh && matchMedia('(min-width: 1100px)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let foco = 0, ult = 0;
+    const olhaCampo = (i, hold = 2.6) => { const r = i.getBoundingClientRect(); if (r.width) lookAt(snh, r.left + Math.min(r.width - 10, 24 + i.value.length * 8), r.top + r.height / 2, hold); };
+    f.addEventListener('focusin', (e) => { if (e.target.matches('input.input')) { foco = Date.now(); olhaCampo(e.target); } });
+    f.addEventListener('input', (e) => { if (e.target.matches('input.input') && !(e.target.type === 'password')) { foco = Date.now(); olhaCampo(e.target, 1.6); } });
+    root.querySelector('.login').addEventListener('pointermove', (e) => { const t = Date.now(); if (t - ult < 120 || t - foco < 1800) return; ult = t; lookAt(snh, e.clientX, e.clientY, 0.9); }, { passive: true });
+  }
   const senhaBoa = (v) => [v.length >= 8, /[A-Za-zÀ-ÿ]/.test(v), /\d/.test(v)];
   const escuta = (c, ev, fn) => { const i = f.elements[c]; if (i) i.addEventListener(ev, () => fn(i)); };
   escuta('name', 'focus', () => diz('Como eu te chamo?', 'aponta'));

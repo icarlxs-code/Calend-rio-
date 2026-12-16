@@ -1,17 +1,17 @@
 {
-  "version": "4.12.0",
-  "build": "wgspj6oj",
+  "version": "4.12.1",
+  "build": "htclkexo",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Computador organizado",
+  "title": "Computador organizado e o Lembra de volta na entrada",
   "notes": [
+    "Tela de entrar no computador: o Lembra grande, num fundo que destaca ele, olhando para o campo em que você digita e para o mouse",
+    "Lembretes de exemplo flutuando mostram o que o app faz",
     "Início do computador com gráfico dos próximos 7 dias e resumo do dinheiro do mês",
     "Janelas com cara de programa: botão X no canto, mais largas, e a tecla Esc fecha",
     "No Calendário e na Agenda o mês não aparece mais repetido do lado",
     "Ajustes com títulos iguais e opções agrupadas; Clientes em duas colunas",
-    "Início sem blocos repetidos e tudo alinhado na mesma margem",
-    "No computador, a página nova entra deslizando e os cartões aparecem em cascata",
-    "A marcação do menu lateral desliza até o item escolhido"
+    "Início sem blocos repetidos e tudo alinhado na mesma margem"
   ],
-  "builtAt": "2026-12-16T15:32:44.800Z"
+  "builtAt": "2026-12-16T15:36:11.896Z"
 }
