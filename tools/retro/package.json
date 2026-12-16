@@ -1,0 +1,13 @@
+{
+  "name": "lembra-retro-tools",
+  "private": true,
+  "type": "module",
+  "description": "Exportação e revisão da Retrospectiva do Lembra (usa o mesmo motor de js/retro).",
+  "scripts": {
+    "sheet": "node render.mjs --sheet",
+    "draft": "node render.mjs --video ../../out/retro/draft.mp4 --draft",
+    "video": "node render.mjs --video ../../out/retro/retrospectiva.mp4",
+    "qa": "node qa.mjs"
+  },
+  "dependencies": { "@napi-rs/canvas": "0.1.80" }
+}

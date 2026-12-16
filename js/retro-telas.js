@@ -64,8 +64,18 @@ async function compartilha(s) {
 }
 const podeComp = () => { if (!isTeen()) return true; try { return localStorage.getItem('lembra.retroComp') === '1'; } catch { return false; } };
 let aberta = null;
+/** versão animada (mesmo motor do vídeo); se algo falhar no aparelho, cai nas telas clássicas abaixo */
 export async function abreRetro(ano = 2026) {
   if (aberta || !pode()) return; usaDono(store.user?.uid || '');
+  try {
+    const [pl, retro, per, game] = await Promise.all([import('./retro/player.js'), import('./retro.js'), import('./personal.js'), import('./game.js').catch(() => null)]);
+    aberta = true;
+    await pl.abrePlayer(await pl.entradaLocal(ano, { store, personal: per.personal?.items || [], game, retro }), { aoFechar: () => { aberta = null; } });
+    return;
+  } catch (e) { aberta = null; console.warn('retro animada', e); document.querySelector('.rtv')?.remove(); }
+  return abreClassica(ano);
+}
+async function abreClassica(ano) {
   const T = telas(ano); let i = 0, vez = 0;
   const w = document.createElement('div'); w.className = 'rt'; w.tabIndex = -1; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'Retrospectiva 2026');
   w.innerHTML = `<div class="rt__bars">${T.map(() => '<i><b></b></i>').join('')}</div><button class="rt__x" data-x aria-label="Fechar">${icon('x', 26)}</button><div class="rt__palco"><div class="rt__art"><div data-art></div><span class="rt__snh">${sininho('feliz', { size: 250 })}</span></div></div><button class="rt__z rt__z--l" data-l aria-label="Voltar"></button><button class="rt__z rt__z--r" data-r aria-label="Próxima"></button><div class="rt__pe">${isTeen() ? '' : ''}<button class="btn btn--soft" data-c>${icon('share', 20)} Compartilhar</button></div>`;

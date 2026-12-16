@@ -1,18 +1,22 @@
 {
-  "version": "4.15.0",
-  "build": "ngnmeeav",
+  "version": "4.16.0",
+  "build": "pyisuest",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Assistente mais seguro: só faz o que você confirma",
+  "title": "Retrospectiva 2026 animada, com som",
   "notes": [
+    "Sua retrospectiva de 2026 agora é animada, com música e sons feitos só para ela",
+    "Toque para avançar ou voltar, segure para pausar e ligue ou desligue o som",
+    "Botão para ir direto ao resumo e rever do começo",
+    "Você escolhe o que aparece antes de compartilhar; saúde, remédios e contas ficam escondidos se você não marcar",
+    "Quem prefere menos movimento vê cada parte parada, sem animação",
+    "Tudo é montado no seu celular com o que você registrou; nada é inventado",
     "Na tela de entrar, os olhos do Lembra seguem o mouse em tempo real e o corpo acompanha",
     "Tela de entrar no computador: o Lembra grande, num fundo que destaca ele, olhando para o campo em que você digita e para o mouse",
     "Lembretes de exemplo flutuando mostram o que o app faz",
     "Início do computador com gráfico dos próximos 7 dias e resumo do dinheiro do mês",
     "Janelas com cara de programa: botão X no canto, mais largas, e a tecla Esc fecha",
-    "No Calendário e na Agenda o mês não aparece mais repetido do lado",
-    "Ajustes com títulos iguais e opções agrupadas; Clientes em duas colunas",
-    "Início sem blocos repetidos e tudo alinhado na mesma margem"
+    "No Calendário e na Agenda o mês não aparece mais repetido do lado"
   ],
-  "builtAt": "2026-12-16T16:31:30.302Z"
+  "builtAt": "2026-12-16T17:17:07.374Z"
 }
