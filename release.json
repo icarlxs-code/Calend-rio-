@@ -1,9 +1,10 @@
 {
-  "version": "4.17.4",
+  "version": "4.17.5",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Ajustes mais limpos",
+  "title": "Telas revisadas: Hoje, Agenda, Ajustes e Trabalho",
   "notes": [
+    "Trabalho: dia sem atendimento agora mostra um cartão com dica para agendar",
     "Ajustes: a barrinha do Nível agora aparece direito e os atalhos ficam juntos num cartão só",
     "Ajustes: as opções de “O que aparece no Início” agora ficam num cartão, como o resto da tela",
     "Agenda: o mês ocupa menos espaço e a lista do dia aparece sem precisar rolar",

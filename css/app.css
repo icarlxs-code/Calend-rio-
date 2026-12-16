@@ -6170,3 +6170,8 @@ html.is-nativo input, html.is-nativo textarea, html.is-nativo [contenteditable="
 /* Ajustes 4.17.4: barrinha do Nível visível no fundo claro (a trilha era branca translúcida) e atalhos num cartão só */
 .aj2__st .l-xp { height: 6px !important; background: color-mix(in srgb, var(--text) 12%, transparent) !important; }
 .aj2__st .l-xp > i { min-width: 6px !important; box-shadow: none !important; }
+/* Trabalho 4.17.5: dia vazio vira um cartão com ícone e dica, igual à Agenda */
+.pro-vazio { display: flex !important; align-items: center; gap: 14px; text-align: left !important; padding: 18px !important; margin: 8px 0 !important; border-radius: 18px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); color: var(--text) !important; }
+.pro-vazio__ic { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: color-mix(in srgb, var(--brand, #FF6B1A) 12%, transparent); color: var(--brand, #FF6B1A); }
+.pro-vazio b { display: block; font-size: 16px; font-weight: 750; }
+.pro-vazio small { display: block; margin-top: 2px; font-size: 14px; color: var(--text-2); }
