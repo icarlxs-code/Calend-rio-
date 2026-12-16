@@ -357,3 +357,14 @@ button, [data-action], a[href], label[for], summary, .chip, .seg__b { cursor: po
 /* links de texto ("Ver tudo ›", "Abrir dia ›") com a cor de ação, para não parecerem rótulo */
 .btn-text { color: var(--accent); font-weight: 700; }
 .btn-text.is-danger, .btn-text--danger { color: var(--danger); }
+
+/* Financeiro: atalho e tela de contas fixas (apagar uma ou todas de um tipo) */
+.ffx__abre { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+.ffx__abre > .ic:first-child { color: var(--brand); }
+.ffx__abre span { flex: 1; display: flex; flex-direction: column; font-weight: 700; font-size: 15px; }
+.ffx__abre small { font-weight: 500; font-size: 13px; color: var(--muted); }
+.ffx__abre:active { transform: scale(.98); }
+.ffx__g h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ffx__g h3 > span { display: flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; font-size: 16px; font-weight: 800; color: var(--text); }
+.ffx__all { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(229,72,77,.35); background: rgba(229,72,77,.08); color: #E5484D; font: 800 13px Nunito, system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+.ffx .fh__row .fh__t { flex: 1; min-width: 0; }

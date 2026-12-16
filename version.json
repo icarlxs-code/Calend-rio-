@@ -1,14 +1,13 @@
 {
-  "version": "4.9.0",
-  "build": "o5qaffgr",
+  "version": "4.9.1",
+  "build": "45ucmczk",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Início com a sua cara",
+  "title": "Apagar contas fixas",
   "notes": [
-    "Próximo compromisso aparece como um ingresso, com a capa do filme ou o ícone do tipo, o dia e a hora",
-    "Contas mostram na hora se estão atrasadas, vencem hoje ou quando vencem, com o valor e 'Ver conta'",
-    "Tudo que dá para tocar agora reage ao toque e mostra a seta ou o botão",
-    "Corrigido: 'conta de luz R$ 142,30' não vira mais dois lembretes"
+    "Novo no Financeiro: 'Contas fixas' mostra todas as contas que se repetem",
+    "Apague uma conta fixa ou todas de um tipo de uma vez (ex.: todos os aluguéis), com desfazer",
+    "Ao apagar algo que se repete, o aviso diz que sai de todas as datas"
   ],
-  "builtAt": "2026-12-16T13:22:26.562Z"
+  "builtAt": "2026-12-16T13:54:46.367Z"
 }
