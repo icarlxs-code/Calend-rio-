@@ -9,6 +9,7 @@ import { proximos as finProximos, atrasadas as finAtrasadas, saldoAtual, brl } f
 import { boneco3d } from './cena.js';
 import { icon } from './icons.js';
 import { esc, todayKey, fmtTime, addDays } from './utils.js';
+import { entraPagina, moveIndicador } from './pc-movimento.js';
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -173,8 +174,10 @@ export function pcAtualiza(p, aba) {
   const rail = document.querySelector('[data-pcrail]');
   if (rail) rail.innerHTML = calendario(p) + proximos(p);
   document.querySelectorAll('.pcnav__i').forEach((b) => b.classList.toggle('is-on', !!aba && b.dataset.tab === aba));
+  tenta(moveIndicador);
   // painel do Início: só no computador e só na aba Início
   const view = document.getElementById('view'); if (!view) return;
+  queueMicrotask(() => tenta(() => entraPagina(view, `${p ? 'p' : 'w'}:${aba}`)));
   const inicio = aba === 'hoje' || aba === 'p-hoje';
   const larga = typeof matchMedia === 'function' && matchMedia('(min-width: 1100px)').matches;
   view.classList.toggle('is-pcinicio', inicio && larga);

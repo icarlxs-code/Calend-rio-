@@ -1,11 +1,14 @@
 {
-  "version": "4.10.1",
-  "build": "635opeta",
+  "version": "4.11.0",
+  "build": "7k23yoy5",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Abas só pelo menu",
+  "title": "Computador com movimento de programa",
   "notes": [
-    "As abas trocam só tocando no menu de baixo; arrastar para o lado não muda mais de página"
+    "No computador, a página nova entra deslizando e os cartões aparecem em cascata",
+    "A marcação do menu lateral desliza até o item escolhido",
+    "Janelas abrem crescendo do meio e fecham encolhendo",
+    "Cartões, botões e dias do calendário reagem ao passar o mouse e ao clicar"
   ],
-  "builtAt": "2026-12-16T14:41:04.170Z"
+  "builtAt": "2026-12-16T15:16:56.459Z"
 }
