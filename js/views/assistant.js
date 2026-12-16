@@ -43,8 +43,8 @@ let chatDono = null, chat = [];
 /** garante que a conversa carregada é a da conta que está usando o app agora */
 function garanteChat() { const u = dono(); if (u !== chatDono) { chatDono = u; chat = leChat(u); } }
 let thinking = false;
-/* Lembra Intelligence: modo local (teste). Ligado, a mensagem passa só pelo motor do aparelho (js/intel/) */
-const localOn = () => { try { if (/[?&]intel=1\b/.test(location.search)) localStorage.setItem('lembra.intel.local', '1'); return localStorage.getItem('lembra.intel.local') === '1'; } catch { return false; } };
+/* Lembra Intelligence: modo local, ligado por padrão. O que o motor do aparelho entende fica só nele; o resto segue o fluxo de antes */
+const localOn = () => { try { if (/[?&]intel=1\b/.test(location.search)) localStorage.setItem('lembra.intel.local', '1'); return localStorage.getItem('lembra.intel.local') !== '0'; } catch { return true; } };
 const IR_LOCAL = { retrospectiva: 'retro', remedios: 'remedios', perfil: 'perfil', ranking: 'ranking', amigos: 'amigos', conquistas: 'conquistas', financas: 'financas' };
 /* cartão único da prévia local: data legível, linhas com hora/valor, Confirmar N itens · Editar · Cancelar */
 function intelCard(m, i) {
@@ -175,7 +175,7 @@ async function vaiPara(m) {
   else if (m.ir === 'desabafo') (await import('./vida.js')).escuta();
   else if (m.ir === 'notificar') { const x = document.createElement('button'); x.dataset.action = 'notify-enable'; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }
 }
-const irHtml = (m, i) => `${m.ir && IR_TXT[m.ir] ? `<div class="msg__ir"><button class="btn btn--soft btn--sm" data-ir="${i}">${esc(IR_TXT[m.ir])} ›</button></div>` : ''}${m.feito ? `<div class="msg__ir"><button class="btn-text btn-text--sm" data-feito-undo="${i}">Desfazer</button></div>` : ''}`;
+const irHtml = (m, i) => `${m.ir && IR_TXT[m.ir] ? `<div class="msg__ir"><button class="btn btn--soft btn--sm" data-ir="${i}">${esc(m.irTxt || IR_TXT[m.ir])} ›</button>${m.conflito && !m.conflitoFim ? `<button class="btn-text btn-text--sm" data-in-cf="${i}">Agora não</button>` : ''}</div>` : ''}${m.feito ? `<div class="msg__ir"><button class="btn-text btn-text--sm" data-feito-undo="${i}">Desfazer</button></div>` : ''}`;
 const atalhos = () => [...presets(), sugestao()];
 const ERR = {
   'functions/failed-precondition': null, // usa a mensagem do servidor
@@ -258,7 +258,7 @@ export function weekProblems(person = 'all') {
 export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {}) {
   garanteChat();
   const pro = hasPro();
-  let modo = '';
+  let modo = '', conflitoOlhado = false;
   const st = { type: 'feed', date: ui.date >= todayKey() ? ui.date : todayKey(), q: '' };
   const html = () => {
     const t = todayKey();
@@ -332,6 +332,7 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
       /* a conversa abre de onde parou (na última mensagem), não lá em cima */
       const aoFim = () => { if (modo === 'analise') return; [el.querySelector('.chat'), el.querySelector('.sheet__inner')].forEach((c) => { if (c && c.scrollHeight > c.clientHeight) c.scrollTop = c.scrollHeight; }); };
       aoFim(); requestAnimationFrame(aoFim); setTimeout(aoFim, 350); setTimeout(aoFim, 900);
+      if (localOn() && !conflitoOlhado) { conflitoOlhado = true; import('../intel/chat-local.js').then((L) => { const c = L.conflitoNovo(); if (!c || chat.some((m) => m.conflito === c.id)) return; chat.push({ role: 'assistant', text: c.texto, local: true, conflito: c.id, ir: 'lembrete', irId: c.b, irD: c.data, irTxt: 'Ver o horário' }); saveChat(); redrawChat(a); }).catch(() => {}); }
       if (modo === 'analise' && pro) el.querySelector('[data-f="type"]').onchange = (e) => { st.type = e.target.value; a.set(html()); };
       if (modo === 'analise' && pro) el.querySelector('[data-f="date"]').onchange = (e) => { if (e.target.value) { st.date = e.target.value; a.set(html()); } };
       el.querySelectorAll('[data-new]').forEach((b) => (b.onclick = async () => {
@@ -342,7 +343,7 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
       const send = async (q) => {
         q = (q || '').trim();
         if (!q || thinking) return;
-        if (localOn()) return enviaLocal(q, a);
+        if (localOn() && (await enviaLocal(q, a))) return;
         // "desfaz" / "volta como estava": o último que o assistente fez nesta conversa
         const x0 = entende(q, ui.space === 'personal' ? 'personal' : 'work');
         if (x0 && x0.intencao === 'desfazer') {
@@ -500,7 +501,7 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
   });
   /* ⋯ do cabeçalho */
   function opcoes(a) {
-    const o = openSheet({ className: 'sheet--solid', html: `${sheetHead('Assistente', { left: '<button class="btn-text" data-close>Fechar</button>' })}<div class="page page--sheet"><div class="agroup"><button class="frow" data-o="an">${icon('today', 18)}<span class="frow__id"><b>Análise da agenda</b><small>Conflitos, tempo livre e melhores horários</small></span></button><button class="frow" data-o="ia">${icon('sparkle', 18)}<span class="frow__id"><b>Ajustes de IA</b></span></button><button class="frow" data-o="lo" role="switch" aria-checked="${localOn()}">${icon('bulb', 18)}<span class="frow__id"><b>Assistente local (teste)</b><small>${localOn() ? 'Ligado: entende e monta a prévia no aparelho, sem internet' : 'Desligado: o assistente funciona como antes'}</small></span></button>${chat.length ? `<button class="frow is-danger" data-o="li">${icon('trash', 18)}<span class="frow__id"><b>Limpar conversa</b><small>Sua agenda não muda</small></span></button>` : ''}</div></div>`, onMount: (x) => x.el.querySelectorAll('[data-o]').forEach((b) => (b.onclick = async () => { o.close(); const k = b.dataset.o; if (k === 'an') { modo = 'analise'; a.set(html()); } if (k === 'ia') (await import('../ia-consent.js')).pedeIa({ motivo: 'usar o assistente' }); if (k === 'lo') { const L = await import('../intel/chat-local.js'); L.ligaLocal(!localOn()); toast(localOn() ? 'Assistente local ligado (teste)' : 'Assistente local desligado'); } if (k === 'li' && (await confirmDialog({ title: 'Limpar a conversa?', text: 'Só as mensagens daqui. Sua agenda não muda.', ok: 'Limpar' }))) { chat = []; saveChat(); redrawChat(a); } })) });
+    const o = openSheet({ className: 'sheet--solid', html: `${sheetHead('Assistente', { left: '<button class="btn-text" data-close>Fechar</button>' })}<div class="page page--sheet"><div class="agroup"><button class="frow" data-o="an">${icon('today', 18)}<span class="frow__id"><b>Análise da agenda</b><small>Conflitos, tempo livre e melhores horários</small></span></button><button class="frow" data-o="ia">${icon('sparkle', 18)}<span class="frow__id"><b>Ajustes de IA</b></span></button><button class="frow" data-o="lo" role="switch" aria-checked="${localOn()}">${icon('bulb', 18)}<span class="frow__id"><b>Entender no aparelho</b><small>${localOn() ? 'Ligado: entende e monta a prévia no aparelho, sem internet' : 'Desligado: o assistente funciona como antes'}</small></span></button>${chat.length ? `<button class="frow is-danger" data-o="li">${icon('trash', 18)}<span class="frow__id"><b>Limpar conversa</b><small>Sua agenda não muda</small></span></button>` : ''}</div></div>`, onMount: (x) => x.el.querySelectorAll('[data-o]').forEach((b) => (b.onclick = async () => { o.close(); const k = b.dataset.o; if (k === 'an') { modo = 'analise'; a.set(html()); } if (k === 'ia') (await import('../ia-consent.js')).pedeIa({ motivo: 'usar o assistente' }); if (k === 'lo') { const L = await import('../intel/chat-local.js'); L.ligaLocal(!localOn()); toast(localOn() ? 'Entender no aparelho: ligado' : 'Entender no aparelho: desligado'); } if (k === 'li' && (await confirmDialog({ title: 'Limpar a conversa?', text: 'Só as mensagens daqui. Sua agenda não muda.', ok: 'Limpar' }))) { chat = []; saveChat(); redrawChat(a); } })) });
   }
   async function denuncia(i) {
     const m = chat[i]; if (!m || m.role !== 'assistant' || m.error) return;
@@ -510,25 +511,32 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
   }
   const abertos = (exceto) => chat.filter((m) => m !== exceto && m.intel && m.intel.st === 'aberto');
   async function enviaLocal(q, a) {
+    /* devolve true quando o motor do aparelho resolveu; false = segue o fluxo de antes (nada foi gravado nem mostrado) */
     const L = await import('../intel/chat-local.js'); const s = L.sessaoLocal();
-    chat.push({ role: 'user', text: q, local: true });
     if (/^(desfaz|desfazer|desfaça|desfaca|volta como estava|voltar como estava)\b/i.test(q)) {
       const alvo = [...chat].reverse().find((m) => m.intel?.st === 'feito' && m.intel.undo);
-      const d = alvo ? await s.desfazer() : { ok: false, texto: 'Não tem nada pra desfazer agora.' };
-      if (alvo && d.ok) { alvo.intel.st = 'desfeito'; alvo.intel.undo = false; }
-      chat.push({ role: 'assistant', text: d.texto, local: true }); saveChat(); redrawChat(a); return;
+      const ultimoLocal = [...chat].reverse().find((m) => m.role === 'assistant' && (m.undo || m.ajuste || m.feito || m.escStatus || m.intel));
+      if (!alvo || ultimoLocal !== alvo) return false; // o último feito foi pelo fluxo de antes: ele desfaz
+      chat.push({ role: 'user', text: q, local: true });
+      const d = await s.desfazer();
+      if (d.ok) { alvo.intel.st = 'desfeito'; alvo.intel.undo = false; }
+      chat.push({ role: 'assistant', text: d.texto, local: true }); saveChat(); redrawChat(a); return true;
     }
+    const temRascunho = !!s.rascunho && ['pronto', 'pergunta', 'aberto', 'parcial'].includes(s.rascunho.estado);
     thinking = true; redrawChat(a);
     let r;
-    try { r = await s.enviar(q); } catch (e) { console.warn('intel', e?.message); r = { tipo: 'abster', texto: 'Não consegui entender agora. Pode escrever de outro jeito?' }; }
+    try { r = await s.enviar(q); } catch (e) { console.warn('intel', e?.message); r = { tipo: 'abster' }; }
     thinking = false;
-    if (r.tipo === 'obsoleto') { redrawChat(a); return; }
+    if (r.tipo === 'obsoleto') { redrawChat(a); return true; }
+    // não entendeu (ou é assunto de fora do app) e não há prévia aberta: o fluxo de antes responde
+    if (!temRascunho && (r.tipo === 'abster' || r.fora)) { redrawChat(a); return false; }
+    chat.push({ role: 'user', text: q, local: true });
     const m = { role: 'assistant', text: r.texto || (r.cartao ? (r.cartao.pergunta ? '' : 'Confira antes de salvar:') : 'Pronto.'), local: true };
     if (r.cartao) { abertos().forEach((x) => { x.intel.st = 'trocado'; }); m.intel = { lote: r.cartao.lote, token: r.cartao.token, cartao: r.cartao, st: 'aberto' }; }
     if (r.tipo === 'descartar') abertos().forEach((x) => { x.intel.st = 'cancelado'; });
     if (r.memoria) m.intelMem = 'pendente';
     if (r.tipo === 'abrir' && IR_LOCAL[r.tela]) { m.ir = IR_LOCAL[r.tela]; if (!m.text || m.text === 'Pronto.') m.text = 'Toque para abrir:'; }
-    chat.push(m); saveChat(); redrawChat(a);
+    chat.push(m); saveChat(); redrawChat(a); return true;
   }
   function bindLocal(a) {
     const el = a.el;
@@ -540,7 +548,8 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
       let res = await s.confirmar({ token: m.intel.token });
       if (res.motivo === 'segunda') {
         const n = (s.rascunho?.itens || []).reduce((k, it) => k + (it.alvos || []).length, 0);
-        if (!(await confirmDialog({ title: `Apagar ${n} ${n === 1 ? 'item' : 'itens'}?`, text: 'Vão para a lixeira por 24 horas.', ok: 'Apagar' }))) { b.disabled = false; return; }
+        const fut = (s.rascunho?.itens || []).some((it) => it.escopo === 'futuras'), ser = (s.rascunho?.itens || []).some((it) => it.escopo === 'serie');
+        if (!(await confirmDialog({ title: fut ? 'Apagar as próximas repetições?' : ser ? 'Apagar a repetição inteira?' : `Apagar ${n} ${n === 1 ? 'item' : 'itens'}?`, text: fut ? 'As datas que já passaram ficam como estão.' : 'Vão para a lixeira por 24 horas.', ok: 'Apagar' }))) { b.disabled = false; return; }
         res = await s.confirmar({ token: m.intel.token, segunda: true });
       }
       if (res.ok || res.estado === 'parcial') {
@@ -568,6 +577,7 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
     }));
     el.querySelectorAll('[data-in-ed]').forEach((b) => (b.onclick = () => { const t = el.querySelector('[data-chatform]').q; t.placeholder = 'Ex.: a internet é 129,90 · tira o segundo · às 16h'; t.focus(); }));
     el.querySelectorAll('[data-in-undo]').forEach((b) => (b.onclick = () => { b.disabled = true; desfazLocal(chat[+b.dataset.inUndo], a); }));
+    el.querySelectorAll('[data-in-cf]').forEach((b) => (b.onclick = () => { const m = chat[+b.dataset.inCf]; if (!m) return; m.conflitoFim = true; m.ir = null; saveChat(); redrawChat(a); }));
     el.querySelectorAll('[data-in-mem]').forEach((b) => (b.onclick = async () => {
       const m = chat[+b.dataset.inMem]; if (!m || m.intelMem !== 'pendente') return;
       const r = (await import('../intel/chat-local.js')).sessaoLocal().preferencia(b.dataset.v === '1');

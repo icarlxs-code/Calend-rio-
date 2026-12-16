@@ -20,6 +20,8 @@ const ST = { dono: 'organizou', ok: 'vai', pend: 'convidado', nao: 'não vai' };
 
 /* ---------- amigos (para escolher) ---------- */
 let amigos = { at: 0, l: [] };
+/** amigos já carregados (síncrono, para o assistente do aparelho) */
+export const amigosGuardados = () => amigos.l;
 export async function meusAmigos(forca = false) {
   if (!podeSocial()) return [];
   if (!forca && Date.now() - amigos.at < 5 * 60e3 && amigos.l.length) return amigos.l;

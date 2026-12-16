@@ -1602,10 +1602,10 @@
  },
  "latenciaMs": {
   "caracteres": 272,
-  "frioCargaModelo": 6.4,
+  "frioCargaModelo": 8.2,
   "frioPrimeiraMensagem": 3.4,
-  "p50": 0.4,
-  "p95": 0.76,
+  "p50": 0.45,
+  "p95": 0.73,
   "maquina": "linux node v22.23.5"
  }
 }

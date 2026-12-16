@@ -1,13 +1,14 @@
 {
-  "version": "4.18.0",
+  "version": "4.19.0",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Páginas próprias no computador",
+  "title": "Assistente que entende no aparelho",
   "notes": [
-    "No computador, Finanças, Remédios, Hábitos e Meu ciclo abrem como página própria, não mais como janela.",
-    "Cada página tem um topo com a cor do módulo, ilustração, resumo em números e o botão principal.",
-    "Conteúdo em duas colunas: o principal à esquerda e o apoio à direita.",
-    "Os cartões pretos do ciclo e do saldo viraram cartões claros na cor do módulo.",
-    "Números grandes não vazam mais dos cartões do painel."
+    "O assistente agora entende seus pedidos no próprio aparelho, mostra uma prévia e só salva quando você toca em Confirmar.",
+    "Dá para corrigir conversando: \"a internet é 129,90\", \"o médico passou pras 4\", \"tira a moto\".",
+    "\"Tomei a losartana das 8\" marca a dose no Meus remédios.",
+    "Lembrete que se repete: apague só um dia ou as próximas vezes.",
+    "\"Convide a Ana para o cinema\" manda o convite para a amiga do Lembra.",
+    "Ele avisa quando dois compromissos se encostam no horário."
   ]
 }
