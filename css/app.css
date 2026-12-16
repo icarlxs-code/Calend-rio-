@@ -6069,3 +6069,109 @@ html.is-nativo input, html.is-nativo textarea, html.is-nativo [contenteditable="
 .pro-prox__i small { font-size: 13px; color: var(--text-3); }
 .pro-prox__i > .ic { color: var(--text-3); flex: none; }
 .pro-prox__cor { width: 4px; align-self: stretch; border-radius: 4px; background: var(--c); flex: none; }
+
+/* ===== Fase 4 — sistema central de movimento (ver DESIGN.md e design/tokens.json) ===== */
+:root {
+  --mv-micro: 80ms; --mv-rapido: 150ms; --mv-medio: 250ms; --mv-abrir: 380ms; --mv-fechar: 240ms;
+  --mv-sai: cubic-bezier(.22, 1, .36, 1); --mv-folha: cubic-bezier(.32, .72, 0, 1); --mv-entra: cubic-bezier(.4, 0, 1, 1);
+}
+/* fecha mais rápido do que abre (a folha some antes de o elemento ser removido, aos 280ms) */
+.sheet-wrap:not(.is-open) .sheet { transition-duration: var(--mv-fechar); transition-timing-function: var(--mv-entra); }
+.sheet-wrap:not(.is-open) .sheet-backdrop { transition-duration: var(--mv-fechar); }
+/* área de toque mínima de 44px sem mudar o desenho */
+.prim__x::before { content: ''; position: absolute; inset: -6px; }
+.week__mes { position: relative; }
+.week__mes::before { content: ''; position: absolute; inset: -10px -4px; }
+/* tremidinha de erro reutilizável */
+@keyframes mv-treme { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+.mv-treme { animation: mv-treme var(--mv-medio) var(--mv-sai); }
+/* quem pede menos movimento: tudo vira instantâneo, em todo o app */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+/* memória do Lembra */
+.mem__add { display: flex; gap: 8px; margin: 0 0 16px; } .mem__add .input { flex: 1; min-height: 44px; }
+.mem .list__row .btn--sm { min-height: 44px; flex: none; }
+
+/* Retrospectiva animada (js/retro/player.js): arte 9:16 inteira na tela, controles fora da arte */
+.rtv { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; background: #0B0B0F; color: #FFF8F3; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.rtv__cv { display: block; border-radius: 0; }
+.rtv__bars { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 12px; right: 12px; display: flex; gap: 4px; z-index: 2; pointer-events: none; }
+.rtv__bars i { flex: 1; height: 3px; border-radius: 3px; background: rgba(255,248,243,.28); overflow: hidden; }
+.rtv__bars b { display: block; height: 100%; width: 0; background: #FFF8F3; }
+.rtv__topo { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 20px); right: 10px; display: flex; gap: 6px; z-index: 3; }
+.rtv__pe { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); left: 0; right: 0; display: flex; justify-content: center; gap: 8px; z-index: 3; flex-wrap: wrap; padding: 0 12px; }
+.rtv__topo button, .rtv__pe button { min-height: 44px; min-width: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: rgba(22,22,28,.72); color: #FFF8F3; font: 800 15px/1 Nunito, system-ui, sans-serif; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.rtv__pe [data-comp] { background: #FF6B1A; color: #16161C; }
+.rtv button:focus-visible { outline: 3px solid #FFB37A; outline-offset: 2px; }
+.rtv__z { position: absolute; top: 14%; bottom: 14%; width: 34%; border: 0; background: transparent; z-index: 1; }
+.rtv__z--l { left: 0; } .rtv__z--r { right: 0; width: 66%; }
+.rtv__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.rtv__sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9100; background: #FFF8F3; color: #16161C; border-radius: 24px 24px 0 0; padding: 20px 20px calc(env(safe-area-inset-bottom, 0px) + 16px); display: grid; gap: 4px; max-height: 80vh; overflow: auto; }
+.rtv__sheet h3 { margin: 0 0 8px; font: 900 20px/1.2 Nunito, system-ui, sans-serif; }
+.rtv__sheet label { display: flex; align-items: center; gap: 12px; min-height: 44px; font: 700 16px/1.2 Nunito, system-ui, sans-serif; }
+.rtv__sheet input { width: 22px; height: 22px; accent-color: #E85A0C; }
+.rtv__sheet-b { display: flex; gap: 8px; margin-top: 10px; }
+.rtv__sheet-b button { flex: 1; min-height: 48px; border: 0; border-radius: 14px; background: #FFE2CE; color: #16161C; font: 800 15px/1 Nunito, system-ui, sans-serif; }
+.rtv__sheet-b [data-res] { background: #FF6B1A; }
+
+/* ===== Revisão visual 4.17 · tokens e movimentos do transitions.dev (Jakub Antalik) =====
+   durações: rápido 150 · 250 · médio 350 · curva "smooth-out" e "bounce" do repositório */
+:root {
+  --td-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --td-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --td-quick: 150ms; --td-fast: 250ms; --td-medium: 350ms;
+}
+/* 16 · tabs sliding: a pílula branca desliza até a opção tocada */
+.seg.has-pill { position: relative; isolation: isolate; }
+.seg__pill { position: absolute; left: 0; top: 0; z-index: -1; border-radius: 9px; background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04); pointer-events: none; transition: transform var(--td-fast) var(--td-ease), width var(--td-fast) var(--td-ease), opacity var(--td-quick) ease; }
+.seg.has-pill > .seg__btn.is-on { background: transparent; box-shadow: none; }
+.seg__btn { transition: color var(--td-fast) var(--td-ease); }
+.seg--status.has-pill > .seg__pill { display: none; }
+.seg--status.has-pill > .seg__btn.is-on.st-feito { background: var(--ok); }
+.seg--status.has-pill > .seg__btn.is-on.st-pronto { background: var(--tip); }
+/* 22 · toast: sobe 12px com leve desfoque e assenta */
+#toast { transform: translate(-50%, 12px) scale(0.98); filter: blur(2px); transition: opacity var(--td-fast) var(--td-ease), transform var(--td-medium) var(--td-ease), filter var(--td-fast) var(--td-ease); }
+#toast.is-on { transform: translate(-50%, 0) scale(1); filter: none; }
+/* 06 · modal: o diálogo entra de .96 para 1 */
+.sheet--dialog { transform: translateY(16px) scale(0.96); opacity: 0; transition: transform var(--td-medium) var(--td-bounce), opacity var(--td-fast) var(--td-ease) !important; }
+.sheet-wrap.is-open .sheet--dialog { transform: none; opacity: 1; }
+/* 25 · checkbox check e 36 · número que muda */
+.ecard__check, .prow__check { transition: background var(--td-fast) var(--td-ease), border-color var(--td-fast) var(--td-ease), transform var(--td-fast) var(--td-bounce); }
+.ecard.is-done .ecard__check svg, .prow.is-done .prow__check svg { animation: tdCheck var(--td-medium) var(--td-ease) both; }
+@keyframes tdCheck { from { stroke-dasharray: 24; stroke-dashoffset: 24; transform: scale(.6); } to { stroke-dasharray: 24; stroke-dashoffset: 0; transform: none; } }
+.td-num { display: inline-block; animation: tdNum var(--td-medium) var(--td-ease); }
+@keyframes tdNum { from { transform: translateY(6px); opacity: 0; filter: blur(2px); } to { transform: none; opacity: 1; filter: none; } }
+/* Perfil: o emblema "Próxima" ficava gigante por cima das linhas de baixo */
+.pf2__next .bart { --s: 44px !important; width: 44px !important; height: 44px !important; flex: none; }
+.pf2__next .bart img { width: 44px; height: 44px; }
+@media (prefers-reduced-motion: reduce) {
+  .seg__pill, #toast, .sheet--dialog { transition: opacity .15s linear !important; filter: none; }
+  .td-num, .ecard.is-done .ecard__check svg, .prow.is-done .prow__check svg { animation: none; }
+}
+/* Hoje 4.17.1: o mascote descansando só espia do canto (antes cobria os círculos de "feito" da lista) */
+.snhbud[data-st="rest"][data-side="r"] { transform: translate3d(62%, 46%, 0) rotate(-18deg); }
+.snhbud[data-st="rest"][data-side="l"] { transform: translate3d(-62%, 46%, 0) rotate(18deg); }
+/* Agenda 4.17.2 (handbook: hierarquia e respiro): grade mais compacta, fim de semana mais suave,
+   hoje com anel quando não está escolhido, dia com coisa em negrito, troca do dia escolhido com transição */
+.pmonth__grid { row-gap: 0; }
+.pday { height: 46px; padding-top: 3px; }
+.pday__n { transition: background var(--td-fast, .25s) var(--td-ease, ease), color var(--td-fast, .25s) var(--td-ease, ease), transform var(--td-fast, .25s) var(--td-bounce, ease); }
+.pday.is-sel .pday__n { transform: scale(1.06); }
+.pday:nth-child(7n+1):not(.is-sel):not(.is-today) .pday__n, .pday:nth-child(7n):not(.is-sel):not(.is-today) .pday__n { color: var(--text-2); }
+.pday.is-today:not(.is-sel) .pday__n { box-shadow: inset 0 0 0 1.5px var(--brand, #FF6B1A); }
+.pday.has-it:not(.is-sel) .pday__n { font-weight: 800; }
+.pmonth__head strong { font-size: 17px; letter-spacing: -.01em; }
+/* Ajustes 4.17.3: "O que aparece no Início" dentro de um cartão, como o resto da tela (antes ficava solto no fundo) */
+.inicio-aj { padding: 16px 18px 4px; border-radius: 18px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.inicio-aj h2 { font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
+.inicio-aj__l { padding-block: 12px; }
+.inicio-aj__l:last-of-type { border-bottom: 0; }
+/* Ajustes 4.17.4: barrinha do Nível visível no fundo claro (a trilha era branca translúcida) e atalhos num cartão só */
+.aj2__st .l-xp { height: 6px !important; background: color-mix(in srgb, var(--text) 12%, transparent) !important; }
+.aj2__st .l-xp > i { min-width: 6px !important; box-shadow: none !important; }
+/* Trabalho 4.17.5: dia vazio vira um cartão com ícone e dica, igual à Agenda */
+.pro-vazio { display: flex !important; align-items: center; gap: 14px; text-align: left !important; padding: 18px !important; margin: 8px 0 !important; border-radius: 18px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); color: var(--text) !important; }
+.pro-vazio__ic { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: color-mix(in srgb, var(--brand, #FF6B1A) 12%, transparent); color: var(--brand, #FF6B1A); }
+.pro-vazio b { display: block; font-size: 16px; font-weight: 750; }
+.pro-vazio small { display: block; margin-top: 2px; font-size: 14px; color: var(--text-2); }

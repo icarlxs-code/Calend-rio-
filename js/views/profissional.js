@@ -61,7 +61,7 @@ export function inicioDeAtendimentos(date) {
   return `${date === hoje ? cartaoPresenca() + cartaoVespera(hoje) : ''}
     <section class="block pro-hoje"><div class="pro-hoje__top"><h2 class="block__title">${date === hoje ? 'Hoje' : esc(dayLabel(date))}</h2>
       <button class="btn btn--primary btn--sm" data-action="new-whatsapp" data-date="${esc(date)}">${icon('plus', 16)} Agendar</button></div>
-      ${linhas || `<p class="pro-vazio">${date === hoje ? 'Nada para hoje. Aproveite!' : 'Nenhum atendimento neste dia.'}</p>`}
+      ${linhas || `<div class="pro-vazio"><span class="pro-vazio__ic">${icon(date === hoje ? 'sparkles' : 'calendar', 22)}</span><span><b>${date === hoje ? 'Nada para hoje' : 'Nenhum atendimento neste dia'}</b><small>${date === hoje ? 'Dia livre. Toque no + para agendar.' : 'Toque no + para agendar aqui.'}</small></span></div>`}
     </section>${date === hoje ? proximosDias(hoje) : ''}`;
 }
 

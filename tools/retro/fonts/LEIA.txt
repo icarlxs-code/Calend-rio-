@@ -1,0 +1,2 @@
+Nunito (c) The Nunito Project Authors — SIL Open Font License 1.1 (https://openfontlicense.org).
+Instâncias estáticas 400/600/800/900 geradas da fonte variável com fontTools, só para a exportação em Node.

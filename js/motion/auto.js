@@ -63,3 +63,31 @@ if (raiz) new MutationObserver(() => {
 const antes = (el) => (pronto() ? LM.antes(el) : null);
 const concluir = (s) => { if (s) LM.concluir(s).catch(() => {}); };
 window.__motion = { direto: LM.direto, pronto, antes, concluir, trocar, mundo, chuva: (...a) => LM.chuva(...a), agendado: LM.agendado, guardar, excluido: sai('excluido'), adiado: sai('adiado'), concluido, voarXp };
+
+/* ---- transitions.dev (16 · tabs sliding / 36 · number change) ----
+   Pílula que desliza entre as opções dos seletores (Hoje/Semana, Mês/Aniversários…)
+   e número que "sobe" quando muda. Só enfeita: sem a pílula, o botão ativo continua pintado. */
+const SEGS = '.seg';
+function pilula(seg) {
+  const on = seg.querySelector('.is-on, [aria-pressed="true"], [aria-selected="true"]');
+  let p = seg.querySelector(':scope > .seg__pill');
+  if (!on) { if (p) p.style.opacity = '0'; return; }
+  if (!p) { p = document.createElement('i'); p.className = 'seg__pill'; p.setAttribute('aria-hidden', 'true'); seg.prepend(p); seg.classList.add('has-pill'); p.dataset.novo = '1'; }
+  const x = on.offsetLeft, w = on.offsetWidth, y = on.offsetTop, h = on.offsetHeight;
+  if (p.dataset.novo || LM.reduzido()) { p.style.transition = 'none'; delete p.dataset.novo; requestAnimationFrame(() => { p.style.transition = ''; }); }
+  p.style.opacity = '1'; p.style.width = `${w}px`; p.style.height = `${h}px`; p.style.transform = `translate(${x}px, ${y}px)`;
+}
+const numeros = new WeakMap();
+function confere(raiz) {
+  raiz.querySelectorAll?.(SEGS).forEach(pilula);
+  raiz.querySelectorAll?.('.pf2__stats b, .rnk__n, [data-num]').forEach((n) => {
+    const v = n.textContent, a = numeros.get(n);
+    if (a !== undefined && a !== v && !LM.reduzido()) { n.classList.remove('td-num'); void n.offsetWidth; n.classList.add('td-num'); }
+    numeros.set(n, v);
+  });
+}
+let fila = 0;
+new MutationObserver(() => { cancelAnimationFrame(fila); fila = requestAnimationFrame(() => confere(document)); })
+  .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-pressed', 'aria-selected'] });
+addEventListener('resize', () => confere(document), { passive: true });
+confere(document);

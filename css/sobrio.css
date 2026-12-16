@@ -654,3 +654,7 @@ button, [data-action], a[href], label[for], summary, .chip, .seg__b { cursor: po
   .pgpage--financas .fz2-hero .btn, .pgpage--financas .fz2-hero button { background: var(--surface, #fff) !important; border: 1px solid var(--mb) !important; }
   .pgpage--financas .fz2-hero b, .pgpage--financas .fz2-hero strong, .pgpage--financas .fz2-hero [class*="eye"], .pgpage--financas .fz2-hero small:first-child { color: var(--m) !important; }
 }
+@media (min-width: 1100px) {
+  .pgpage--financas .fz2-big > span:first-child { color: var(--text) !important; }
+  .pgpage--financas .fz2-hero.is-neg .fz2-big > span:first-child { color: #E03131 !important; }
+}

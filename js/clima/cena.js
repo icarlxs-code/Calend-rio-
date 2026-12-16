@@ -97,7 +97,7 @@ export function tema(cen) {
 /** a cena inteira para o cenário */
 export function cenaClima(cen, fundo = '') {
   const k = cen?.k || 'nublado', noite = !!cen?.noite;
-  if (fundo) { const vid = VIDEO.has(fundo); const extra = vid ? '' : k === 'neve' ? flocos(22) : ['chuva', 'pancadas'].includes(k) ? gotas(cen.intens === 'forte' ? 34 : 20, cen.intens === 'forte') : k === 'tempestade' ? gotas(30, true) + '<i class="clc__flash"></i>' : noite ? estrelas() : ''; return `<div class="clc clc--img clc--${tema(cen).replace(' ', ' clc--')}" aria-hidden="true">${fundoHtml(fundo)}${extra}<i class="clc__veu"></i></div>`; }
+  if (fundo) { const vid = VIDEO.has(fundo); const extra = k === 'neve' ? flocos(22) : ['chuva', 'pancadas'].includes(k) ? gotas(cen.intens === 'forte' ? 34 : 20, cen.intens === 'forte') : k === 'tempestade' ? gotas(30, true) + '<i class="clc__flash"></i>' : noite ? estrelas() : ''; return `<div class="clc clc--img clc--${tema(cen).replace(' ', ' clc--')}" aria-hidden="true">${fundoHtml(fundo)}${extra}<i class="clc__veu"></i></div>`; }
   const sol = !noite && ['sol', 'parcial', 'calor'].includes(k), lua = noite && ['sol', 'parcial', 'nublado', 'frio', 'calor'].includes(k);
   const camadas = [];
   if (noite) camadas.push(estrelas());
