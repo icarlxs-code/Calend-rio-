@@ -6149,3 +6149,6 @@ html.is-nativo input, html.is-nativo textarea, html.is-nativo [contenteditable="
   .seg__pill, #toast, .sheet--dialog { transition: opacity .15s linear !important; filter: none; }
   .td-num, .ecard.is-done .ecard__check svg, .prow.is-done .prow__check svg { animation: none; }
 }
+/* Hoje 4.17.1: o mascote descansando só espia do canto (antes cobria os círculos de "feito" da lista) */
+.snhbud[data-st="rest"][data-side="r"] { transform: translate3d(62%, 46%, 0) rotate(-18deg); }
+.snhbud[data-st="rest"][data-side="l"] { transform: translate3d(-62%, 46%, 0) rotate(18deg); }

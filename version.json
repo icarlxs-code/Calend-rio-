@@ -1,15 +1,16 @@
 {
-  "version": "4.17.0",
-  "build": "55htbt3f",
+  "version": "4.17.1",
+  "build": "he6hxwgm",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Movimentos mais suaves e Perfil arrumado",
+  "title": "Mascote não cobre mais a lista",
   "notes": [
+    "No Hoje, o mascote descansando agora só espia do canto e não cobre mais o botão de marcar como feito",
     "Os seletores agora deslizam suavemente até a opção que você toca",
     "Avisos na parte de baixo sobem com mais suavidade",
     "Janelas de confirmação abrem com um leve zoom",
     "Marcar como feito ganha um check animado e os números sobem quando mudam",
     "No Perfil, o emblema da próxima conquista não fica mais por cima das outras opções"
   ],
-  "builtAt": "2026-12-16T17:34:23.867Z"
+  "builtAt": "2026-12-16T17:38:42.650Z"
 }
