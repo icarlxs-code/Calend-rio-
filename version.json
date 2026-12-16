@@ -1,13 +1,14 @@
 {
-  "version": "4.5.0",
-  "build": "oazx4oww",
+  "version": "4.5.1",
+  "build": "csuq4etu",
   "date": "2026-12-15",
   "min": "2.58.5",
-  "title": "Lembra no computador, completo",
+  "title": "Notificações no computador sem travar",
   "notes": [
+    "O passo “Ativar notificações” do começo não fica mais preso em “Aguardando permissão”: avança assim que o navegador libera.",
+    "Se as notificações já estão ligadas, o app não pede de novo.",
     "Nova tela de entrada no computador: marca de um lado, formulário limpo do outro.",
-    "Início do computador vira um painel: resumo do dia, acesso rápido, clientes, notas e contas a pagar.",
-    "A tela de notificações não prende mais: fecha assim que você permite, ou se o navegador não liberar."
+    "Início do computador vira um painel: resumo do dia, acesso rápido, clientes, notas e contas a pagar."
   ],
-  "builtAt": "2026-12-16T01:46:11.006Z"
+  "builtAt": "2026-12-16T01:50:08.012Z"
 }
