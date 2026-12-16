@@ -54,7 +54,8 @@ export function logo(company, size = 36, radius = null) {
   if (company.logo) {
     return `<span class="logo logo--img" style="--s:${size}px;--r:${r}px"><img src="${esc(company.logo)}" alt=""></span>`;
   }
-  return `<span class="logo" style="--s:${size}px;--r:${r}px;background:${company.color};color:${textOn(company.color)}">${esc(initials(company.name))}</span>`;
+  const cor = company.color || '#868E96'; // empresa sem cor (dados antigos): cinza, nunca um quadrado vazio
+  return `<span class="logo" style="--s:${size}px;--r:${r}px;background:${cor};color:${textOn(cor)}">${esc(initials(company.name))}</span>`;
 }
 
 export function typeBadge(type, { solid = false } = {}) {
@@ -125,6 +126,13 @@ export function emptyState(title, text, actionHtml = '', mood = 'acena') {
 
 /* ---------- Folhas (bottom sheets) ---------- */
 const sheets = [];
+/* Esc fecha a janela de cima (teclado do computador) */
+if (typeof document !== 'undefined') document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || e.defaultPrevented) return;
+  const w = [...document.querySelectorAll('#sheets .sheet-wrap.is-open')].pop();
+  if (!w) return;
+  e.preventDefault(); w.querySelector('.sheet-backdrop')?.click();
+});
 export function openSheet({ html, onMount, className = '', onClose }) {
   const root = document.getElementById('sheets');
   const wrap = document.createElement('div');
@@ -132,6 +140,7 @@ export function openSheet({ html, onMount, className = '', onClose }) {
   wrap.innerHTML = `<div class="sheet-backdrop" data-close></div>
     <section class="sheet ${className}" role="dialog" aria-modal="true">
       <div class="sheet__grab" data-grab><span></span></div>
+      <button type="button" class="sheet__x" data-close aria-label="Fechar">${icon('x', 18)}</button>
       <div class="sheet__inner"></div>
     </section>`;
   root.appendChild(wrap);

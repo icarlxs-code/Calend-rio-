@@ -404,3 +404,133 @@ button, [data-action], a[href], label[for], summary, .chip, .seg__b { cursor: po
 .amenu__b { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--text); font: 700 15.5px Nunito, system-ui, sans-serif; text-align: left; cursor: pointer; }
 .amenu__b:first-child { border-top: 0; } .amenu__b:active { background: var(--line); }
 .amenu__b .ic { color: var(--brand); } .amenu__b.is-del, .amenu__b.is-del .ic { color: #E5484D; }
+
+/* =====================================================================
+   Computador: movimento de programa instalado (macOS/Windows 11).
+   Curvas curtas e decididas, nada pulando: janelas abrem crescendo do meio,
+   a pílula do menu desliza até o item, cartões sobem um pouco ao passar o mouse.
+   ===================================================================== */
+@media (min-width: 1100px) {
+  /* menu lateral: pílula que desliza */
+  .pcside { position: sticky; }
+  .pcnav__ind { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 12px; background: var(--press); pointer-events: none; opacity: 0;
+    transition: transform .34s cubic-bezier(.2,.85,.25,1.05), width .34s cubic-bezier(.2,.85,.25,1), height .34s cubic-bezier(.2,.85,.25,1), opacity .2s; will-change: transform; }
+  .pcnav, .pcside__esp, .pcside__fim, .pcside__eu, .pcside__logo, .pcside__t { position: relative; z-index: 1; }
+  .pcnav__i { transition: color .18s ease, background-color .18s ease; }
+  #app .pcnav__i.is-on, #app .pcnav__i[aria-current="page"] { background: transparent !important; }
+  .pcnav__i:not(.is-on):hover { background: var(--ref-fill, rgba(120,120,128,.12)) !important; }
+  .pcnav__i .ic { transition: transform .25s cubic-bezier(.2,.85,.25,1.2); }
+  .pcnav__i:hover .ic { transform: translateX(2px); }
+  .pcnav__i:active .ic { transform: scale(.9); }
+
+  /* janelas: crescem do meio com leve mola e somem encolhendo (fundo escurece junto) */
+  .sheet { transform: translate3d(0, 14px, 0) scale(.965); opacity: 0;
+    transition: transform .3s cubic-bezier(.2,.9,.25,1.08), opacity .2s ease !important;
+    box-shadow: 0 24px 70px rgba(0,0,0,.22), 0 2px 8px rgba(0,0,0,.08) !important; }
+  .sheet-wrap.is-open .sheet { transform: none; opacity: 1; }
+  .sheet-wrap:not(.is-open) .sheet { transition: transform .2s cubic-bezier(.4,0,1,1), opacity .18s ease !important; }
+  .sheet-backdrop { transition: opacity .24s ease !important; }
+
+  /* cartões e linhas: sobem 2 px e ganham sombra suave ao passar o mouse; afundam ao clicar */
+  .pcstat, .pcrap__i, .pclinha, .pcprox__i, .pccard, .pcbloco, .prow, .glist__row, .pfin, .tkt, .cnt__r, .pdest, .fz__row {
+    transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease, background-color .18s ease; }
+  .pcstat:hover, .pcrap__i:hover, .tkt:hover, .pfin:hover, .pdest:hover { transform: translate3d(0,-2px,0); box-shadow: 0 10px 28px rgba(0,0,0,.10) !important; }
+  .pclinha:hover, .pcprox__i:hover, .prow:hover, .glist__row:hover, .cnt__r:hover, .fz__row:hover { background-color: var(--ref-fill, rgba(120,120,128,.08)); }
+  .pcrap__ic { transition: transform .28s cubic-bezier(.2,.85,.25,1.3); }
+  .pcrap__i:hover .pcrap__ic { transform: scale(1.08) rotate(-3deg); }
+  .pcstat:active, .pcrap__i:active, .tkt:active, .pfin:active, .pdest:active { transform: scale(.985); transition-duration: .08s; }
+
+  /* botões: brilho e afundar curtos */
+  .btn { transition: transform .14s ease, filter .18s ease, background-color .18s ease, box-shadow .18s ease; }
+  .btn:hover { filter: brightness(1.05); }
+  .btn--primary:hover { box-shadow: 0 6px 18px color-mix(in srgb, var(--brand) 35%, transparent); }
+  .btn:active { transform: scale(.97); }
+
+  /* calendário da direita: dia acende ao passar o mouse */
+  .pccal__d { transition: background-color .15s ease, transform .15s ease, color .15s ease; }
+  .pccal__d:hover { background: var(--ref-fill, rgba(120,120,128,.14)); transform: scale(1.08); }
+
+  /* busca: o campo abre um pouco e ganha anel ao focar */
+  .pcbusca { transition: box-shadow .2s ease, background-color .2s ease, max-width .3s cubic-bezier(.2,.8,.2,1); }
+  .pcbusca:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 28%, transparent); }
+  .pcbusca__res:not([hidden]) { animation: pcCai .2s cubic-bezier(.2,.8,.2,1); }
+
+  /* aviso de baixo: sobe com mola */
+  #toast { transition: opacity .2s ease, transform .32s cubic-bezier(.2,.9,.25,1.15) !important; }
+}
+@keyframes pcCai { from { opacity: 0; transform: translate3d(0,-6px,0) scale(.98); } to { opacity: 1; transform: none; } }
+@media (min-width: 1100px) and (prefers-reduced-motion: reduce) {
+  .pcnav__ind, .sheet, .sheet-backdrop, .pcstat, .pcrap__i, .pcrap__ic, .btn, .pccal__d, #toast { transition: none !important; animation: none !important; }
+  .pcstat:hover, .pcrap__i:hover, .tkt:hover, .pfin:hover, .pdest:hover, .pcrap__i:hover .pcrap__ic, .pccal__d:hover { transform: none; }
+}
+
+/* ===== 4.12 Computador organizado: painel, janelas e telas no padrão de programa ===== */
+.sheet__x { display: none; }
+@media (min-width: 1100px) {
+  /* painel alinhado com o resto da página e sem repetir o que já está nele */
+  .view.is-pcinicio > .pcpainel { padding-inline: var(--gutter); }
+  .view.is-pcinicio .inicio-bloco:has(> .cnt) { display: none; }
+  .view.is-pcinicio .hero-add h1 { display: none; }
+  .pccard > header small { font-size: 13px; font-weight: 600; color: var(--text-3); }
+  .pcsem > header b, .pcdin > header b { display: flex; align-items: center; gap: 8px; }
+  .pcsem > header b .ic, .pcdin > header b .ic { color: var(--accent); }
+  .pcgraf { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+  .pcsem__g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; height: 176px; }
+  .pcsem__d { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; padding: 6px 0; border-radius: 12px; color: var(--text-2); }
+  .pcsem__d:hover { background: var(--surface-2); }
+  .pcsem__n { min-height: 16px; font-size: 12.5px; font-weight: 800; color: var(--text); }
+  .pcsem__bar { flex: 1; width: 26px; display: flex; align-items: flex-end; border-radius: 8px; background: var(--surface-2); overflow: hidden; }
+  .pcsem__bar i { width: 100%; height: var(--h); display: flex; align-items: flex-end; border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--accent) 32%, var(--surface)); }
+  .pcsem__bar em { display: block; width: 100%; height: var(--f); background: var(--accent); }
+  .pcsem__d small { font-size: 12px; font-weight: 700; }
+  .pcsem__d b { font-size: 14px; font-weight: 800; color: var(--text); line-height: 1; }
+  .pcsem__d.is-hoje small, .pcsem__d.is-hoje b { color: var(--accent); }
+  .pcdin { display: flex; flex-direction: column; width: 100%; text-align: left; color: var(--text); }
+  .pcdin > header > .ic { color: var(--text-3); }
+  .pcdin__saldo small { display: block; font-size: 13px; font-weight: 600; color: var(--text-2); }
+  .pcdin__saldo strong { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+  .pcdin__io { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 14px; }
+  .pcdin__io span { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+  .pcdin__io small { font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+  .pcdin__io b { font-size: 16px; font-weight: 800; white-space: nowrap; }
+  .pcdin__io .is-in { color: #2B8A3E; } .pcdin__io .is-out { color: #E03131; }
+  .pcdin__bar { height: 8px; margin-top: auto; border-radius: 9px; background: var(--surface-2); overflow: hidden; }
+  .pcdin__bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+  .pcdin__leg { margin-top: 6px; font-size: 12.5px; color: var(--text-3); }
+
+  /* janelas: cara de janela de programa (sem a alça do celular, com X e mais largas quando são telas inteiras) */
+  .sheet__grab { display: none !important; }
+  .sheet--tall { height: auto; min-height: min(560px, 80dvh); width: min(820px, 92vw); max-width: none; }
+  .sheet { border: 1px solid var(--line); box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .35); }
+  .sheet__head { padding: 14px 18px 12px; border-bottom: 1px solid var(--line); }
+  .sheet__head h2 { font-size: 18px; font-weight: 800; }
+  .sheet__head-l .btn-text[data-close] { width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 0; color: transparent; background: var(--surface-2); position: relative; }
+  .sheet__head-l .btn-text[data-close]::before, .sheet__head-l .btn-text[data-close]::after { content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 2px; margin: -1px 0 0 -7px; border-radius: 2px; background: var(--text-2); transform: rotate(45deg); }
+  .sheet__head-l .btn-text[data-close]::after { transform: rotate(-45deg); }
+  .sheet__head-l .btn-text[data-close]:hover { background: var(--line); }
+  .sheet:not(:has(.sheet__head [data-close])) > .sheet__x { display: grid; place-items: center; position: absolute; top: 12px; right: 12px; z-index: 8; width: 34px; height: 34px; border-radius: 50%; color: var(--text-2); background: var(--surface-2); }
+  .sheet__x:hover { background: var(--line); color: var(--text); }
+  .sheet:not(:has(.sheet__head [data-close])) .sheet__head { padding-right: 60px; } /* abre espaço para o X quando a janela não tem botão de fechar no topo */
+  #view .ppage .plistvazio { background: var(--surface) !important; }
+  .sheet--dialog > .sheet__inner { padding-top: 18px; }
+
+  .sheet .pcats, .sheet .pcats:has(> .pcat) { flex-wrap: wrap !important; overflow: visible; margin: 0; padding: 0; } /* no computador os tipos cabem todos, sem rolar de lado */
+  /* Ajustes: títulos de seção iguais e opções do Início dentro de um cartão */
+  .accg__t { margin: 22px 2px 8px; font-size: 18px; font-weight: 800; letter-spacing: -.01em; text-transform: none; color: var(--text); }
+  .block__title--fixo { font-size: 18px; font-weight: 800; letter-spacing: -.01em; text-transform: none; }
+  .inicio-aj { margin-top: 18px; padding: 16px 18px 6px; border-radius: 18px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+  .inicio-aj h2 { font-size: 18px; font-weight: 800; }
+  .inicio-aj__l:last-child { border-bottom: 0; }
+
+  /* Organizar: todos os cartões com a mesma altura, fundo e borda */
+  #view .ppage .pfin, #view .ppage .glist__row, #view .ppage .pmemocard, #view .ppage .plistvazio { min-height: 76px; border-radius: 16px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+  #view .ppage .glist { gap: 10px; background: transparent; box-shadow: none; }
+  #view .ppage .pfins + .glist { margin-top: 10px; }
+
+  /* Clientes em grade de duas colunas */
+  .colist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .colist > .cocard { margin: 0; }
+}
+@media (min-width: 1100px) and (max-width: 1380px) { .pcgraf { grid-template-columns: 1fr; } }
+/* Ajustes: o título das opções que abrem tinha perdido o respiro da esquerda (ícone colado na borda) */
+.acc > .block__title { padding: 10px 14px !important; font-size: 16px !important; }
