@@ -12,7 +12,7 @@ import { planAction, congela, mudou, executa, desfaz, quantosApaga, pedeSegunda 
 import { avisaApagado, listaHtml } from '../lixeira.js';
 import { novoLote } from '../lixeira-core.js';
 import { entende } from '../destino.js';
-import { ehConsulta, jaTem, limpaResposta } from '../intencao.js';
+import { ehConsulta, jaTem, limpaResposta, valeGuardar } from '../intencao.js';
 import { entendeConta, respostaConta } from '../contas.js';
 import { personal, savePersonal, removePersonal, addMemo, guessCat, REPEATS } from '../personal.js';
 import { reaisTxt, proximoDiaDoMes } from '../frase-conta.js';
@@ -437,6 +437,7 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
         // coisa para guardar: pergunta o lugar (ou vai direto quando a pessoa já disse)
         const x = ia || soPergunta ? null : x0;
         if (!ia && soPergunta) { chat.push({ role: 'user', text: q }, { role: 'assistant', text: 'Ainda não sei responder isso sozinho. Posso dizer o que você tem hoje, o que está atrasado, seus remédios, quanto custou algo que você anotou com valor, ou abrir a retrospectiva, o perfil, o ranking e os amigos.' }); saveChat(); redrawChat(a); return; }
+        if (x && !x.dito && !valeGuardar(q)) { chat.push({ role: 'user', text: q }, { role: 'assistant', text: 'Não entendi o que você quer que eu faça. Pode me dizer de outro jeito? Ex.: "já paguei a parcela da moto", "o que tenho amanhã?" ou "me lembra de pagar a luz dia 10".' }); saveChat(); redrawChat(a); return; }
         if (x) {
           const m = { role: 'assistant', text: x.dito ? 'Certo!' : 'Onde eu guardo isso?', escolha: x };
           chat.push({ role: 'user', text: q }, m);
@@ -482,7 +483,7 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
             return;
           }
           const so = actions.length === 1 ? actions[0] : null;
-          if (so && /^(pessoal|anota[cç][aã]o|bilhete)$/i.test(so.acao || '') && (!so.repetir || so.repetir === 'none') && !so.datas && !so.data) { // sem dia: pergunta se é agenda ou nota; com dia, é agenda
+          if (so && valeGuardar(q) && /^(pessoal|anota[cç][aã]o|bilhete)$/i.test(so.acao || '') && (!so.repetir || so.repetir === 'none') && !so.datas && !so.data) { // sem dia: pergunta se é agenda ou nota; com dia, é agenda
             const e2 = entende(q.slice(0, 160).replace(/\?+$/, ''), 'personal') || {};
             chat.push({ role: 'assistant', text: text || 'Onde eu guardo isso?', escolha: { texto: so.texto || so.titulo || q, titulo: so.titulo || e2.titulo || so.texto || q, data: so.data || e2.data || null, hora: so.inicio || so.hora || e2.hora || null, cat: so.categoria, espaco: 'personal' } });
             thinking = false; saveChat(); redrawChat(a);
@@ -513,6 +514,24 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
   async function enviaLocal(q, a) {
     /* devolve true quando o motor do aparelho resolveu; false = segue o fluxo de antes (nada foi gravado nem mostrado) */
     const L = await import('../intel/chat-local.js'); const s = L.sessaoLocal();
+    // "mas eu já paguei" / "recebi" logo depois de o assistente mostrar contas: marca a conta que ele acabou de mostrar
+    {
+      const ult = [...chat].reverse().find((m) => m.role === 'assistant' && m.pagoUndo && !m.pagoDesfeito);
+      if (ult && /^(desfaz|desfazer|desfaça|desfaca|volta como estava)\b/i.test(q.trim())) {
+        const { personal: P2, toggleDone } = await import('../personal.js');
+        for (const u of ult.pagoUndo) { const it = P2.items.find((y) => y.id === u.id); if (it) toggleDone(it, u.date); }
+        ult.pagoDesfeito = true; chat.push({ role: 'user', text: q, local: true }, { role: 'assistant', text: 'Desfeito: voltou a ficar em aberto.', local: true }); saveChat(); redrawChat(a); window.__calRender && window.__calRender(); return true;
+      }
+      if (/^(obrigad[oa]|obg|valeu|vlw|brigad[oa]|muito obrigad[oa])[!. ]*$/i.test(q.trim())) { chat.push({ role: 'user', text: q, local: true }, { role: 'assistant', text: 'De nada! 💛 Tô aqui pro que precisar.', local: true }); saveChat(); redrawChat(a); return true; }
+      const J = await import('../ja-paguei.js');
+      const jp = J.entende(q);
+      if (jp) {
+        const prev = [...chat].reverse().find((m) => m.role === 'assistant' && m.text)?.text || '';
+        const r = await J.executa(jp, prev);
+        chat.push({ role: 'user', text: q, local: true }, { role: 'assistant', text: r.texto, local: true, ...(r.undo ? { pagoUndo: r.undo } : {}) });
+        saveChat(); redrawChat(a); if (r.undo) { okFx({ title: jp.tipo === 'in' ? 'Recebido!' : 'Pago!' }); window.__calRender && window.__calRender(); } return true;
+      }
+    }
     if (/^(desfaz|desfazer|desfaça|desfaca|volta como estava|voltar como estava)\b/i.test(q)) {
       const alvo = [...chat].reverse().find((m) => m.intel?.st === 'feito' && m.intel.undo);
       const ultimoLocal = [...chat].reverse().find((m) => m.role === 'assistant' && (m.undo || m.ajuste || m.feito || m.escStatus || m.intel));

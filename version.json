@@ -1,18 +1,18 @@
 {
-  "version": "4.22.0",
-  "build": "shcmhmal",
+  "version": "4.22.1",
+  "build": "lno662cj",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Pergunta nunca vira lembrete",
+  "title": "\"Já paguei\" marca a conta certa",
   "notes": [
+    "\"Mas eu já paguei\" marca como paga a conta que o assistente acabou de mostrar (se forem várias, ele pergunta qual). Diga \"desfaz\" para voltar.",
+    "\"Já paguei a parcela da moto\" e \"recebi o salário\" também funcionam.",
+    "Conversa como \"ok\", \"obrigado\" ou \"tá errado\" nunca mais vira \"Onde eu guardo isso?\".",
     "Perguntas nunca mais viram lembrete: o assistente procura em tudo que está anotado (agenda, Financeiro, remédios, notas, listas e trabalho) e responde.",
     "Com um lembrete esperando \"Confirmar\", as perguntas continuam sendo respondidas e a prévia fica como está.",
     "Explica de onde veio cada valor (\"de onde você tirou…?\"), diz se uma conta já foi paga e entende \"confirmar\" escrito.",
     "O botão do assistente no topo virou uma esfera laranja acesa, com luz girando devagar por dentro e um brilho que respira.",
-    "O assistente abre e fecha qualquer tela: Ajustes, Agenda, Notas, Listas, Financeiro, Meu ciclo, Remédios, Suporte, Lixeira, Perfil, Trabalho e mais.",
-    "Cria notas, coloca itens nas listas e responde o que tem em cada lista e nas suas notas.",
-    "Troca tema, liga avisos e o mascote, e explica onde fica cada ajuste. Funciona mesmo com uma prévia aberta.",
-    "A chuva do cartão do clima não fica mais parada: as gotas caem mesmo com \"Reduzir movimento\" ligado no iPhone."
+    "O assistente abre e fecha qualquer tela: Ajustes, Agenda, Notas, Listas, Financeiro, Meu ciclo, Remédios, Suporte, Lixeira, Perfil, Trabalho e mais."
   ],
-  "builtAt": "2026-12-16T21:30:44.595Z"
+  "builtAt": "2026-12-16T21:40:46.701Z"
 }
