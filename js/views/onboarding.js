@@ -131,6 +131,8 @@ function show(steps) {
       go(i + 1);
     };
     const en = card.querySelector('[data-enable]');
+    if (en && push.permission() === 'granted') { en.outerHTML = `<button class="btn btn--primary btn--block" data-next>Continuar</button>`; msg('Notificações já estão ligadas neste aparelho.', 'ok'); bind(); return; }
+    if (en && push.permission() === 'denied') { msg('As notificações estão bloqueadas neste navegador. Dá para ligar depois pelo cadeado ao lado do endereço.', 'warn'); en.outerHTML = `<button class="btn btn--primary btn--block" data-next>Continuar</button>`; bind(); return; }
     if (en) en.onclick = async () => {
       localStorage.setItem(LS_ASKED, String(Date.now()));
       if (push.needsInstall()) {
@@ -142,12 +144,15 @@ function show(steps) {
       }
       en.disabled = true;
       en.innerHTML = 'Aguardando permissão…';
-      const r = await push.enable().catch(() => ({ ok: false, reason: 'error' }));
+      // não espera o cadastro do aparelho (no computador ele pode demorar ou nunca responder): basta o navegador liberar
+      const liberou = new Promise((res) => { const t0 = Date.now(); const iv = setInterval(() => { const p = push.permission(); if (p !== 'default' || Date.now() - t0 > 15e3) { clearInterval(iv); res(p === 'granted' ? { ok: true, local: true } : p === 'denied' ? { ok: false, reason: 'denied' } : { ok: false, reason: 'error' }); } }, 300); });
+      const r = await Promise.race([push.enable().catch(() => ({ ok: false, reason: 'error' })), liberou]);
+      if (r.ok) push.register().catch(() => {});
       if (r.ok) {
-        if (r.local) {
+        if (r.local && push.permission() !== 'granted') {
           msg('Ativado neste celular. Para os avisos chegarem com o app fechado e no celular do parceiro, falta ligar o servidor de notificações (Ajustes → Notificações).', 'ok');
         } else {
-          msg('Pronto! Você vai receber uma notificação de teste em instantes.', 'ok');
+          msg('Pronto! Notificações ligadas.', 'ok');
           import('../comeco.js').then((m) => m.checkup());
         }
         en.outerHTML = `<button class="btn btn--primary btn--block" data-next>Continuar</button>`;
@@ -158,13 +163,12 @@ function show(steps) {
         en.outerHTML = `<button class="btn btn--primary btn--block" data-next>Continuar</button>`;
         bind();
       } else if (r.reason === 'denied') {
-        msg(`As notificações foram bloqueadas. Para ligar depois: <b>Ajustes do iPhone → Notificações → ${esc(CONFIG.appName)}</b>.`, 'warn');
+        msg(push.isIOS() ? `As notificações foram bloqueadas. Para ligar depois: <b>Ajustes do iPhone → Notificações → ${esc(CONFIG.appName)}</b>.` : 'O navegador não ligou as notificações. Dá para ligar depois pelo cadeado ao lado do endereço.', 'warn');
         en.outerHTML = `<button class="btn btn--primary btn--block" data-next>Continuar</button>`;
         bind();
       } else {
-        msg('Este aparelho não aceita notificações deste app.', 'warn');
-        en.disabled = false;
-        en.innerHTML = 'Tentar de novo';
+        msg('Não consegui ligar agora. Você pode continuar e ligar depois em Ajustes.', 'warn');
+        en.outerHTML = `<button class="btn btn--primary btn--block" data-next>Continuar</button>`; bind(); return;
       }
     };
   };
