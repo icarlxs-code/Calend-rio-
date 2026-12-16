@@ -1,9 +1,15 @@
 {
-  "version": "4.7.0",
+  "version": "4.8.0",
   "date": "2026-12-16",
   "min": "2.58.5",
-  "title": "Pronto para a Google Play",
+  "title": "Visual mais claro e organizado",
   "notes": [
+    "Títulos de tela maiores e seções com nome em negrito, fácil de achar cada parte",
+    "A aba em que você está fica destacada na barra de baixo",
+    "Filtros, busca e botões do topo com o mesmo jeito em todo o app",
+    "Números do perfil aparecem primeiro, com a legenda embaixo",
+    "Telas vazias sem caixas tracejadas",
+    "Seletor Clientes e Empresas arrumado",
     "O app não pede mais acesso a todas as suas fotos: você escolhe uma por uma",
     "Planos anuais mostram o valor cobrado por ano em destaque, com renovação e como cancelar",
     "Explicar com IA em Minha saúde agora pede uma permissão própria antes de enviar qualquer dado",
