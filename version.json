@@ -1,18 +1,13 @@
 {
-  "version": "4.22.1",
-  "build": "lno662cj",
-  "date": "2026-12-16",
+  "version": "4.17.8",
+  "build": "vgbnzxdt",
+  "date": "2026-12-17",
   "min": "2.58.5",
-  "title": "\"Já paguei\" marca a conta certa",
+  "title": "Assistente entende quando você conta tudo de uma vez",
   "notes": [
-    "\"Mas eu já paguei\" marca como paga a conta que o assistente acabou de mostrar (se forem várias, ele pergunta qual). Diga \"desfaz\" para voltar.",
-    "\"Já paguei a parcela da moto\" e \"recebi o salário\" também funcionam.",
-    "Conversa como \"ok\", \"obrigado\" ou \"tá errado\" nunca mais vira \"Onde eu guardo isso?\".",
-    "Perguntas nunca mais viram lembrete: o assistente procura em tudo que está anotado (agenda, Financeiro, remédios, notas, listas e trabalho) e responde.",
-    "Com um lembrete esperando \"Confirmar\", as perguntas continuam sendo respondidas e a prévia fica como está.",
-    "Explica de onde veio cada valor (\"de onde você tirou…?\"), diz se uma conta já foi paga e entende \"confirmar\" escrito.",
-    "O botão do assistente no topo virou uma esfera laranja acesa, com luz girando devagar por dentro e um brilho que respira.",
-    "O assistente abre e fecha qualquer tela: Ajustes, Agenda, Notas, Listas, Financeiro, Meu ciclo, Remédios, Suporte, Lixeira, Perfil, Trabalho e mais."
+    "Quando você fala ou escreve um texto longo contando um compromisso, o assistente cria UM lembrete só, com dia, hora, lugar e o que levar.",
+    "O assistente não troca mais palavras como “moto”, “minha” e “boletim” por outras.",
+    "Correções faladas como “do carro, não, da moto” são entendidas."
   ],
-  "builtAt": "2026-12-16T21:40:46.701Z"
+  "builtAt": "2026-12-18T02:56:14.774Z"
 }

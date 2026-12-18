@@ -449,3 +449,4 @@ body.has-unica { overflow: hidden; }
 .stvw__row + .stvw__row { border-top: 1px solid var(--fx-line); }
 .stvw__row .stface { --s: 44px !important; width: 44px; height: 44px; }
 .stvw__row b { font-size: 15.5px !important; font-weight: 600; } .stvw__row small { font-size: 13px !important; }
+.sheet--assist .acard__row small.is-levar { color: var(--text-2); font-weight: 600; }

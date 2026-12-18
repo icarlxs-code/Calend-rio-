@@ -36,7 +36,8 @@ uma duas três quatro cinco seis sete oito nove onze doze
 dentista médico médica consulta exame exames cinema filme academia treino reunião aniversário shopping parque
 cabelo manicure unha unhas barbeiro barbearia salão faculdade escola trabalho almoço jantar igreja culto missa mercado supermercado
 farmácia remédio remédios chuteira consultório hospital clínica psicólogo psicóloga terapia fisioterapia nutricionista
-churrasco festa casamento viagem aeroporto pagar boleto aluguel`.split(/\s+/).filter(Boolean);
+churrasco festa casamento viagem aeroporto pagar boleto aluguel
+moto carro boletim ocorrência documento documentos comprovante residência seguro identidade certidão passaporte`.split(/\s+/).filter(Boolean);
 const VK = new Map(); for (const w of VOCAB) if (!VK.has(sa(w))) VK.set(sa(w), w);
 /* abreviações e jeitos de escrever no celular */
 const ABREV = {
@@ -59,6 +60,7 @@ noivo noiva namorado namorada esposa marido filhos filhas primo prima amiga amig
 deve devo devia vamos vai vou foi fui ser ter estar tiver tenho temos tem tinha manda mande mandar recebo receber receba tomar tomei tomo
 ver vendo assistir comprar compra levar trazer buscar busca pegar passar passa pass ficar fica fico sair saio voltar volto chegar chego
 copa casa cena cine seis sete oito nove onze doze tres três dois duas uma um
+moto motos minha minhas meu meus carro carros boletim seguro negocio negócio furtado furtada assaltado assaltada roubado roubada cnh crlv apolice laudo receita multa detran
 `.split(/\s+/).filter(Boolean).map(sa));
 /** distância de edição com troca de letras vizinhas (Damerau, versão OSA) */
 export function dist(a, b, max = 3) {
@@ -279,6 +281,8 @@ export function planeja(q, ctx = {}) {
   const hoje = ctx.hoje, agora = ctx.agora ?? 12 * 60, amigos = ctx.amigos || [];
   if (!hoje || !String(q || '').trim() || String(q).length > 1200) return null;
   const texto = prenormaliza(corrige(q, { nomes: amigos.map((a) => a.name) }));
+  const rel = relato(texto, { hoje, agora, amigos });
+  if (rel) return rel;
   const pedacos = divide(texto);
   const itens = []; // { tipo, ... }
   let verboAj = '';
@@ -371,4 +375,66 @@ export function vale(r) {
   if (!r) return false;
   const n = r.acoes.length + r.ajustes.length;
   return n >= 2 || r.acoes.some((a) => a.convidar || a.descricao || a.local || a.cinema) || (r.acoes.length === 1 && !!r.acoes[0].hora && r.avisos.length === 0);
+}
+
+/* ---------- relato: a pessoa conta a história inteira de UM compromisso (falando no microfone) ----------
+   "Dia 22 eu vou ter que ir lá em Madureira pra resolver o seguro da minha moto … vou ter que levar CNH,
+   documento da moto, boletim de ocorrência … tenho que estar lá às 14h" = UM lembrete com dia, hora, lugar e
+   o que levar — nunca três lembretes cortados no meio. Vale quando o texto é longo e só fala de UM dia e UMA hora. */
+const todos = (re, s) => { const g = new RegExp(re.source, 'g'); const out = []; let m; while ((m = g.exec(s))) { out.push(m); if (!m[0].length) g.lastIndex++; } return out; };
+const DOCS = /\b(cnh|carteira de motorista|carteira de habilitacao|habilitacao|rg|identidade|cpf|crlv|crv|dut|documento d[oa] \w+|documentos? pessoais|boletim de ocorrencia|b\.?\s?o\.?(?=\s|$)|comprovante de \w+(?: e \w+)?|certidao de \w+|carteira de trabalho|titulo de eleitor|passaporte|exames?(?: de \w+)?|receitas?(?: medica| d[oa] \w+)?|laudos?|nota fiscal|contrato|apolice|chave reserva|cartao do sus|carteirinha(?: do plano)?|foto 3x4|fotos? 3 ?x ?4)\b/;
+const SIGLA = { cnh: 'CNH', rg: 'RG', cpf: 'CPF', crlv: 'CRLV', crv: 'CRV', dut: 'DUT', bo: 'B.O.', 'b.o.': 'B.O.', 'b.o': 'B.O.', sus: 'SUS' };
+/* "documento do carro do carro não dá moto" (ditado: "do carro, não, da moto") → "documento da moto" */
+function corrigeFala(t) {
+  return t
+    .replace(/\b(\w+)(\s+\1\b)+/gi, '$1') // palavra repetida
+    .replace(/\b(d[oa]s?|o|a)\s+([\wÀ-ÿ]+)(?:\s+\1\s+\2)*\s+(?:não|nao)\s*,?\s+(?:(d[oa]s?|dá|o|a)\s+)?([\wÀ-ÿ]+)/gi, (m, p1, x, p2, y) => `${p2 ? (/^dá$/i.test(p2) ? 'da' : p2) : p1} ${y}`);
+}
+function relato(texto, ctx) {
+  const s = low(texto), palavras = s.split(/\s+/).filter(Boolean).length;
+  if (palavras < 18) return null;
+  // vários pedidos de marcar ("marca X … e marca Y") ou mais de um dia/hora: é lista, não relato
+  if (todos(/\b(?:marca|marque|agenda|agende|cria|crie|coloca|coloque)\b/, s).length > 1) return null;
+  const nDatas = DATAS.reduce((n, [re]) => n + todos(re, s).filter((m) => !/^\s*(?:de|do)\s/.test(m[0])).length, 0);
+  const nHoras = todos(/\b(?:as|às|pelas|das)\s+\d{1,2}(?:[:h]\d{2})?\b|\b\d{1,2}(?::\d{2}|h\d{0,2})(?!\/)\b/, s).length;
+  if (nDatas > 1 || nHoras > 1) return null;
+  const x = extrai(texto, s, ctx);
+  if (!x.temData && !x.hora) return null;
+  // título: o objetivo ("pra poder resolver o negócio do seguro da minha moto")
+  let titulo = '';
+  const FIM = String.raw`(?=\s+(?:que|porque|pois|mas|onde|quando|e eu|e ai|ai|entao|e|no|na|em|la|o voo|as|às)\b|[,.;]|$)`;
+  const obj = new RegExp(String.raw`\b(?:pra|para)\s+(?:poder\s+|eu\s+)?(resolver|fazer|tratar|pegar|buscar|entregar|assinar|renovar|tirar|pagar|consertar|cuidar d[oa])\s+(.{3,90}?)` + FIM).exec(s)
+    || new RegExp(String.raw`\b(?:vou|tenho que|preciso|vou ter que|devo)\s+(?:ir\s+(?:la\s+)?)?(resolver|buscar|pegar|entregar|assinar|renovar|tirar|pagar|consertar|levar)\s+(?!(?:alguns|algumas|os documentos|documentos)\b)(.{3,90}?)` + FIM).exec(s);
+  if (obj) {
+    let alvo = texto.slice(obj.index + obj[0].length - obj[2].length, obj.index + obj[0].length);
+    alvo = corrigeFala(alvo).replace(/^(?:o|a|os|as)\s+/i, '').replace(/^(?:neg[oó]cio|quest[aã]o|parada|coisa|assunto|problema|caso|lance)\s+d[oa]s?\s+/i, '').replace(/\b(?:minha|meu|minhas|meus)\s+/gi, '');
+    titulo = cap(`${obj[1]} ${alvo}`.trim());
+  }
+  if (!titulo) { const a = ATIVIDADE.exec(sa(texto)); if (a) titulo = cap(VK.get(a[1]) || a[1]); }
+  if (!titulo) titulo = tituloDe(texto, s, x.spans).split(' ').slice(0, 7).join(' ');
+  if (!titulo) return null;
+  // lugar: o que extrai() achou, ou um nome próprio depois de "em/no/na" ("lá em Madureira")
+  let local = x.local;
+  if (!local) {
+    const MES = new Set(MESES); const ls = todos(/\b(?:em|no|na|pro|pra)\s+((?:[A-ZÀ-Ý][\wÀ-ÿ'-]+)(?:\s+(?:de|do|da|dos|das)?\s*[A-ZÀ-Ý][\wÀ-ÿ'-]+)*)/, texto);
+    const l = ls.find((m) => m.index > 0 && !MES.has(sa(m[1])) && !SEM[sa(m[1])]); if (l) local = l[1];
+  }
+  // o lugar acaba na primeira palavra que não é nome ("Centro porque eu tô" → "Centro")
+  if (local) { const PARA = /^(o|a|os|as|que|porque|pois|eu|to|tô|pra|para|e|com|onde|quando|dela|dele|ai|aí|la|lá|mas|ele|ela|chega|vai|vou|tem|as|às)$/i; const w = local.split(/\s+/); const k = w.findIndex((x, i) => i > 0 && PARA.test(sa(x))); local = (k > 0 ? w.slice(0, k) : w).join(' ').replace(/\s+(?:de|do|da|dos|das)$/i, ''); }
+  // o que levar
+  const notas = [];
+  const lev = /\b(?:levar|trazer|leva|levo|separar|preciso de)\b(?:\s+(?:alguns|algumas|os|as|uns|umas|uns|meus|minhas))?(?:\s+(?:documentos?|coisas|papeis|papeis))?(?:\s+(?:tipo|como|que sao|:))?\s*(.+?)(?=\s+(?:e\s+)?(?:eu\s+)?(?:tenho|preciso|vou|devo)\s+(?:que|de)\b|[.;!?]|$)/.exec(s);
+  if (lev) {
+    const cru = corrigeFala(texto.slice(lev.index + lev[0].length - lev[1].length, lev.index + lev[0].length));
+    const cs = low(cru); const achados = todos(DOCS, cs).map((m) => cru.slice(m.index, m.index + m[0].length));
+    const lista = (achados.length ? achados : cru.split(/\s*,\s*|\s+e\s+/)).map((t) => t.trim()).filter((t) => t.length > 1)
+      .map((t) => { const k = sa(t).replace(/\s/g, ''); return SIGLA[k] || t.replace(/\b(cnh|rg|cpf|crlv|sus)\b/gi, (w) => w.toUpperCase()); })
+      .map((t, i) => (i ? t : cap(t)));
+    if (lista.length) notas.push(`Levar: ${[...new Set(lista)].join(', ')}`);
+  }
+  if (/\breuniao\b/.test(s) && !/reuni/i.test(titulo)) notas.push('Tem reunião lá.');
+  notas.push(`O que você disse: “${texto.trim()}”`);
+  let data = x.data; const avisos = [];
+  if (!x.temData) data = x.hora && +x.hora.slice(0, 2) * 60 + +x.hora.slice(3) <= ctx.agora ? soma(ctx.hoje, 1) : ctx.hoje;
+  return { acoes: [{ acao: 'pessoal', titulo: titulo.slice(0, 80), data, ...(x.hora ? { hora: x.hora } : {}), ...(local ? { local } : {}), descricao: notas.join('\n'), ...(x.ambigua ? { horaAmbigua: true } : {}) }], ajustes: [], avisos, texto };
 }
