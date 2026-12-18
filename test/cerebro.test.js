@@ -20,3 +20,19 @@ test('corrige devolve texto', () => { assert.equal(typeof corrige('amanha', {}),
 for (const [q, k, liga] of [['desliga os sons', 'sound', false], ['tira o som', 'sound', false], ['desliga as animações', 'motion', false], ['liga as animações de novo', 'motion', true], ['tira as piadas', 'humor', false], ['volta as piadas', 'humor', true]])
   test('ajuste: ' + q, () => assert.deepEqual(entendeAjuste(q), { k: 'local', chave: k, liga }));
 test('lembrete com "ligar" não vira ajuste', () => assert.equal(entendeAjuste('me lembra de ligar pro pai'), null));
+
+test('relato falado vira UM lembrete com dia, hora, lugar e o que levar', () => {
+  const ctx = { hoje: '2026-12-18', agora: 23 * 60 };
+  const r = planeja('Dia 22 agora de dezembro eu vou ter que ir lá em Madureira pra poder resolver o negócio do seguro da minha moto que eu fui furtado foi furtado não foi assaltado e eu preciso lá numa reunião aí eu vou ter que levar alguns documentos tipo cnh documento do carro do carro não dá moto boletim de ocorrência e comprovante de residência eu tenho que estar lá às 14h00', ctx);
+  assert.equal(r.acoes.length, 1);
+  const a = r.acoes[0];
+  assert.equal(a.titulo, 'Resolver seguro da moto');
+  assert.equal(a.data, '2026-12-22'); assert.equal(a.hora, '14:00'); assert.equal(a.local, 'Madureira');
+  assert.match(a.descricao, /Levar: CNH, documento da moto, boletim de ocorrência, comprovante de residência/);
+  const m = planeja('amanhã eu tenho que ir no médico lá no centro porque eu tô com uma dor nas costas faz uma semana e ele pediu pra eu levar os exames de sangue e a receita do remédio, a consulta é às 9 da manhã', ctx);
+  assert.equal(m.acoes.length, 1); assert.equal(m.acoes[0].titulo, 'Médico'); assert.equal(m.acoes[0].hora, '09:00'); assert.equal(m.acoes[0].local, 'Centro');
+  const g = planeja('dia 30 vou buscar minha irmã no aeroporto do Galeão o voo dela chega às 18h30 e depois a gente vai jantar com a família toda lá em casa', ctx);
+  assert.equal(g.acoes.length, 1); assert.equal(g.acoes[0].titulo, 'Buscar irmã'); assert.equal(g.acoes[0].local, 'Aeroporto do Galeão');
+  // lista de pedidos continua virando vários
+  assert.equal(planeja('marca dentista terça às 4 e futebol sexta às 2 da tarde, coloca nas observações que tenho que levar a chuteira', ctx).acoes.length, 2);
+});

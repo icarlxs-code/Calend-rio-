@@ -95,7 +95,7 @@ function actionsCard(m, i) {
   }
   return `<div class="acard">
     <div class="acard__head"><b>${apaga && !novos ? 'Apagar estes?' : plans.some((p) => /^(Mover|Alterar)/.test(p.text)) ? 'Posso mudar?' : 'Quer que eu crie?'}</b><small>${okCount} ${okCount === 1 ? 'item' : 'itens'}</small></div>
-    ${plans.map((p) => `<div class="acard__row${p.ok ? '' : ' is-bad'}">${p.ok ? `<span class="acard__ic">${icon(p.apaga ? 'trash' : 'calendar', 17)}</span>` : icon('alert', 16)}<span><b>${esc(p.titulo || p.text)}</b>${p.quando ? `<small class="is-q">${esc(p.quando)}</small>` : ''}${p.warn ? `<small>${esc(p.warn)}</small>` : ''}</span>${p.apaga ? '<em class="apaga">APAGA</em>' : p.novo ? '<em class="novo">Novo</em>' : ''}</div>${p.apaga ? listaHtml(p.apaga) : ''}`).join('')}
+    ${plans.map((p) => `<div class="acard__row${p.ok ? '' : ' is-bad'}">${p.ok ? `<span class="acard__ic">${icon(p.apaga ? 'trash' : 'calendar', 17)}</span>` : icon('alert', 16)}<span><b>${esc(p.titulo || p.text)}</b>${p.quando ? `<small class="is-q">${esc(p.quando)}</small>` : ''}${p.novo && /^Levar:/.test(p.a?.descricao || '') ? `<small class="is-levar">${esc(p.a.descricao.split('\n')[0])}</small>` : ''}${p.warn ? `<small>${esc(p.warn)}</small>` : ''}</span>${p.apaga ? '<em class="apaga">APAGA</em>' : p.novo ? '<em class="novo">Novo</em>' : ''}</div>${p.apaga ? listaHtml(p.apaga) : ''}`).join('')}
     ${okCount ? `<div class="acard__btns"><button class="btn btn--primary" data-act-ok="${i}">Confirmar</button><button class="btn btn--soft" data-act-no="${i}">Agora não</button></div>` : ''}
   </div>`;
 }
