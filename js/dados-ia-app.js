@@ -27,7 +27,7 @@ export async function respondeComDados(q, { lancar = true } = {}) {
   // 3) ciclo
   const C = await import('./ciclo.js');
   const R = C.registrosCiclo();
-  const cic = respondeCiclo(q, { hoje: t, ligado: C.cicloLigado(), inicios: C.iniciosCiclo(), dias: R.map((x) => ({ date: x.date, menstru: !!x.menstru, sintomas: x.sintomas || [], bem: !!x.bem })), prev: C.previsao(t), nomes: C.SINTOMAS });
+  const cic = respondeCiclo(q, { hoje: t, ligado: C.cicloLigado(), inicios: C.iniciosCiclo(), dias: R.map((x) => ({ date: x.date, menstru: !!x.menstru, sintomas: x.sintomas || [], bem: !!x.bem })), prev: C.previsao(t), nomes: C.SINTOMAS, chance: () => C.textoChance(t) });
   if (cic) return { texto: cic };
   // 4) remédios
   const rem = await respondeRemedios(q, t);

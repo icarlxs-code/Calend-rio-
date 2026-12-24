@@ -54,9 +54,9 @@ async function dados(mod) {
     const sem = p.semDados;
     return {
       cor: '#D6336C', ic: 'lbCiclo', nome: 'Meu ciclo', cta: null,
-      tit: sem ? 'Comece a acompanhar seu ciclo' : p.menstruando ? 'Você está menstruada' : `Fase: ${p.fase || 'acompanhando'}`,
+      tit: sem ? 'Comece a acompanhar seu ciclo' : p.menstruando ? 'Você está menstruada' : p.gravida ? 'Teste positivo' : `Fase: ${{ folicular: 'antes do período fértil', 'lútea': 'depois do período fértil' }[p.fase] || p.fase || 'acompanhando'}`,
       sub: sem ? 'Marque o 1º dia da última menstruação e eu começo a prever.' : p.atraso ? `Atraso de ${p.atraso} ${p.atraso === 1 ? 'dia' : 'dias'}.` : 'Previsão feita com os seus registros. Só você vê.',
-      n: [[p.diaCiclo ? `Dia ${p.diaCiclo}` : '—', 'Dia do ciclo'], [p.prox ? dataCurta(p.prox) : '—', 'Próxima menstruação'], [p.media ? `${Math.round(p.media)} dias` : '—', 'Ciclo médio']],
+      n: [[p.diaCiclo ? `Dia ${p.diaCiclo}` : '—', 'Dia do ciclo'], [p.pilula ? `${dataCurta(p.proxDe)} a ${dataCurta(p.proxAte)}` : p.prox ? dataCurta(p.prox) : '—', 'Próxima menstruação'], [p.media ? `${Math.round(p.media)} dias` : '—', 'Ciclo médio']],
     };
   }
   if (mod === 'financas') {
