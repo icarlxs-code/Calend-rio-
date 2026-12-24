@@ -1,0 +1,1 @@
+import{a,b,c,d,e,f,g,h,i,j,k}from"./c-XCYDTNLH.js";import"./c-YNTHKBTS.js";export{a as EFEITOS,b as METODOS_ANO,d as NIVEL,c as cortaEfeito,j as entendePilula,i as falaDaPilula,f as linhaPilula,h as nomeEfeito,k as respondePilula,e as resumoPilulas,g as textoPadrao};
