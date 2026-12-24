@@ -1,7 +1,7 @@
 /* As contas do ciclo (puras, sem tela): quanto dura o ciclo, quanto dura a menstruação, quando vem a próxima,
    quando para e qual é o período fértil — e o quanto dá para confiar na previsão.
    - Ciclo: média ponderada dos últimos ciclos (os mais recentes pesam mais), sem os fora da curva.
-   - Duração: só conta menstruação que terminou de verdade (ela tocou em "Parou" ou já passou e não voltou).
+   - Duração: a do meio, com os meses recentes pesando mais (corrigiu a última, a conta acompanha). Só conta menstruação que terminou de verdade (ela tocou em "Parou" ou já passou e não voltou).
    - Fértil: com 3 ciclos ou mais, usa o ciclo mais curto e o mais longo (menor − 18 até maior − 11), que cobre a
      variação dela; com menos, a ovulação ~14 dias antes da próxima.
    É estimativa pelo calendário: não serve para evitar gravidez. */
@@ -9,6 +9,14 @@
 const soma = (k, n) => { const d = new Date(`${k}T12:00`); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const dias = (a, b) => Math.round((new Date(`${b}T12:00`) - new Date(`${a}T12:00`)) / 86400000);
 export const mediana = (xs) => { if (!xs.length) return null; const o = [...xs].sort((a, b) => a - b), m = o.length >> 1; return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2; };
+
+/** a do meio, mas os últimos pesam um pouco mais (5 e depois 4 → 4) */
+export function medianaRecente(xs) {
+  if (!xs.length) return null;
+  const o = xs.map((v, i) => [v, 1 + i / 2]).sort((a, b) => a[0] - b[0]), meio = o.reduce((t, x) => t + x[1], 0) / 2;
+  let t = 0; for (const [v, w] of o) { t += w; if (t >= meio) return v; }
+  return o[o.length - 1][0];
+}
 
 /** dias de menstruação (ordenados) → períodos [{ ini, fim, n, fechado }] */
 export function periodos(diasMen, fins = new Set(), hoje) {
@@ -49,11 +57,12 @@ export function estatCiclo({ diasMen = [], fins = new Set(), hoje, ignorar = new
   // duração: só períodos terminados com pelo menos 2 dias (ou 1 dia se ela disse que parou)
   const ab = aberto(per, hoje);
   const durs = per.filter((p) => p !== ab && p.fechado && (p.n >= 2 || p.disse) && p.n <= 15).slice(-6).map((p) => p.n);
-  const dur = durs.length ? Math.round(mediana(durs)) : 5;
+  const dur = durs.length ? medianaRecente(durs) : 5;
+  const ult = per.filter((p) => p !== ab).slice(-1)[0] || null; // a última que terminou
   const confianca = bons.length < 2 ? 'estimativa' : dp <= 2 && bons.length >= 3 ? 'alta' : dp <= 4 ? 'media' : 'baixa';
   const folga = dp == null ? 2 : Math.max(1, Math.min(7, Math.round(dp)));
   const ultimo = inis[inis.length - 1] || null;
-  const out = { periodos: per, aberto: ab, ciclos: bons.map((c) => c.n), media, dp: dp == null ? null : Math.round(dp * 10) / 10, dur, durMin: durs.length ? Math.min(...durs) : null, durMax: durs.length ? Math.max(...durs) : null, confianca, ultimo, curto, longo };
+  const out = { periodos: per, aberto: ab, ciclos: bons.map((c) => c.n), media, dp: dp == null ? null : Math.round(dp * 10) / 10, dur, durUlt: ult && ult.n <= 15 ? ult.n : null, durMin: durs.length ? Math.min(...durs) : null, durMax: durs.length ? Math.max(...durs) : null, confianca, ultimo, curto, longo };
   if (!ultimo) return out;
   out.prox = soma(ultimo, media);
   out.proxDe = soma(out.prox, -folga); out.proxAte = soma(out.prox, folga);
@@ -74,6 +83,23 @@ export function estatCiclo({ diasMen = [], fins = new Set(), hoje, ignorar = new
     out.ovul = null; out.fertilDe = null; out.fertilAte = null;
   }
   return out;
+}
+
+/**
+ * Mudou os dias da menstruação: em quais dias o "parou aqui" (fim) tem que ficar?
+ *  marcados: dias de menstruação já com a mudança · fins: os que tinham fim · tirados: dias que ela desmarcou
+ *  escolhidos: dias que ela tocou como o último · → { por: [dias], tirar: [dias] }
+ * Sem isto, tirar o dia 5 levava junto o "parou" e a menstruação voltava a contar como aberta.
+ */
+export function acertaFins({ marcados, fins = new Set(), tirados = [], escolhidos = new Set(), hoje }) {
+  const T = new Set(tirados), por = [], tirar = [];
+  for (const p of periodos(marcados, new Set(), hoje)) {
+    let tinha = false;
+    for (let k = p.ini; k <= p.fim; k = soma(k, 1)) if (fins.has(k)) { tinha = true; if (k !== p.fim) tirar.push(k); }
+    if (fins.has(p.fim)) continue;
+    if (escolhidos.has(p.fim) || T.has(soma(p.fim, 1)) || (tinha && p.fim < hoje)) por.push(p.fim);
+  }
+  return { por, tirar };
 }
 
 /** frase curta sobre o quanto dá para confiar */

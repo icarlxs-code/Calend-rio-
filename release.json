@@ -1,11 +1,15 @@
 {
-  "version": "4.17.8",
-  "date": "2026-12-18",
+  "version": "4.23.0",
+  "date": "2026-12-24",
   "min": "2.58.5",
-  "title": "Assistente entende quando você conta tudo de uma vez",
+  "title": "Meu ciclo novo: chance de gravidez em porcentagem",
   "notes": [
-    "Quando você fala ou escreve um texto longo contando um compromisso, o assistente cria UM lembrete só, com dia, hora, lugar e o que levar.",
-    "O assistente não troca mais palavras como “moto”, “minha” e “boletim” por outras.",
-    "Correções faladas como “do carro, não, da moto” são entendidas."
+    "Meu ciclo mostra a chance de gravidez em porcentagem, contando o dia, a ovulação, se ejaculou dentro ou fora, camisinha, método, pílula do dia seguinte, teste e atraso.",
+    "Corrigiu os dias da menstruação? Agora tudo é refeito na hora e aparece um resumo do que mudou.",
+    "Ficou fácil corrigir: toque na menstruação marcada e ajuste quando começou e quando parou.",
+    "Tomou a pílula do dia seguinte? O app mostra a nova faixa da menstruação, o que esperar e quando fazer o teste.",
+    "Gráficos novos: a chance de cada dia do ciclo e os dias em que a menstruação deve descer.",
+    "“E se…?”: escolha um dia e veja a chance antes de acontecer.",
+    "O assistente responde “qual a chance de eu engravidar?”."
   ]
 }

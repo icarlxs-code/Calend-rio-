@@ -233,7 +233,7 @@ function respondeGastar(s, ctx) {
 }
 
 /* ---------- perguntas do ciclo ---------- */
-const QCIC = /\b(menstru\w*|regra|desceu|desce|ciclo|fertil|ovul\w*|(?:estou|to|tô|ta|esta) atrasad\w*|sintoma\w*|colica\w*|tpm|escape\w*|sangr\w*|fluxo)\b/;
+const QCIC = /\b(engravid\w*|gravid\w*|menstru\w*|regra|desceu|desce|ciclo|fertil|ovul\w*|(?:estou|to|tô|ta|esta) atrasad\w*|sintoma\w*|colica\w*|tpm|escape\w*|sangr\w*|fluxo)\b/;
 /**
  * respondeCiclo(q, { hoje, ligado, inicios: ['YYYY-MM-DD'], dias: [{date, menstru, sintomas, bem}], prev, nomes: { colica: 'Cólica', … } })
  */
@@ -243,6 +243,8 @@ export function respondeCiclo(q, ctx) {
   if (!ctx.ligado) return 'O Meu ciclo está desligado na sua conta. Se quiser acompanhar, ligue em Ajustes → Meu ciclo.';
   const { hoje, inicios: I, prev: p } = ctx;
   const nada = 'Ainda não tem menstruação anotada. Em Meu ciclo, toque em "Menstruação" e marque os dias: daí eu já consigo responder.';
+  // "qual a chance de eu engravidar?", "posso estar grávida?"
+  if (/engravid|gravid/.test(s)) return ctx.chance && /chance|risco|probabilidade|porcent|posso|sera|estou|to |engravid/.test(s) ? ctx.chance() : null;
   // sintomas: "quantas vezes tive cólica?", "quais sintomas mais tive?"
   if (/sintoma|colica|dor|tpm|enjoo|corrimento|humor|ansios|trist|incha|acne|cansac|coceira|escape/.test(s) && !/fertil|ovul|proxima|quando (vem|desce)/.test(s)) {
     const P = periodo(q, hoje, 'mes'), D2 = ctx.dias.filter((x) => x.date >= P.de && x.date <= P.ate);
@@ -276,6 +278,7 @@ export function respondeCiclo(q, ctx) {
       return `${max > 1 ? `O período fértil (estimado) caiu mais vezes em ${lista(melhores)}: ${max} vezes.` : `Em ${diasOv.length} ciclos medidos, o período fértil (estimado) caiu uma vez em cada mês.`} A ovulação costuma ficar perto do dia ${med} do mês, então o fértil vai mais ou menos do dia ${Math.max(1, med - 5)} ao ${Math.min(31, med + 1)}. É estimativa pelo calendário, não serve para evitar gravidez.`;
     }
     if (p.semDados) return nada;
+    if (p.pilula) return `Você tomou a pílula do dia seguinte em ${dm(p.pilula)}, e ela pode ter adiado a ovulação. Neste ciclo não dá para prever o período fértil: use proteção até a menstruação descer.`;
     if (!p.fertilDe) return 'Seus ciclos estão curtos (menos de 21 dias), então não dá para prever o período fértil pelo calendário com segurança.';
     if (hoje >= p.fertilDe && hoje <= p.fertilAte) return `Você está no período fértil agora (até ${dm(p.fertilAte)}). Ovulação provável: ${dm(p.ovul)}.`;
     return `${hoje > p.fertilAte ? 'O último período fértil foi' : 'Seu próximo período fértil deve ser'} de ${dm(p.fertilDe)} a ${dm(p.fertilAte)}, com ovulação provável em ${dm(p.ovul)}. É estimativa pelo calendário.`;
@@ -304,6 +307,7 @@ export function respondeCiclo(q, ctx) {
   if (/proxima|quando (vem|vou|desce|ela vem)|vai descer|vai vir/.test(s)) {
     if (p.semDados) return nada;
     if (p.pausa) return `Com a sua cartela, a menstruação vem na pausa: ${dm(p.prox)}.`;
+    if (p.pilula) return `Por causa da pílula do dia seguinte de ${dm(p.pilula)}, a próxima menstruação pode vir entre ${dm(p.proxDe)} e ${dm(p.proxAte)}. Se não descer até lá, faça um teste.`;
     const n = Math.round((D(p.prox) - D(hoje)) / 864e5);
     return `A próxima menstruação está prevista para ${dm(p.prox)} (${n > 1 ? `daqui a ${n} dias` : n === 1 ? 'amanhã' : n === 0 ? 'hoje' : `${-n} dias atrás`}).${p.proxDe && p.confianca && p.confianca !== 'alta' && p.confianca !== 'estimativa' ? ` Como seus ciclos variam, pode vir entre ${dm(p.proxDe)} e ${dm(p.proxAte)}.` : p.confianca === 'alta' ? ' Seus ciclos são regulares: a previsão costuma acertar.' : ''}`;
   }
