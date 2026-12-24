@@ -1,15 +1,15 @@
 {
-  "version": "4.23.0",
+  "version": "4.24.0",
   "date": "2026-12-24",
   "min": "2.58.5",
-  "title": "Meu ciclo novo: chance de gravidez em porcentagem",
+  "title": "Pílula do dia seguinte e remédios no Meu ciclo",
   "notes": [
-    "Meu ciclo mostra a chance de gravidez em porcentagem, contando o dia, a ovulação, se ejaculou dentro ou fora, camisinha, método, pílula do dia seguinte, teste e atraso.",
-    "Corrigiu os dias da menstruação? Agora tudo é refeito na hora e aparece um resumo do que mudou.",
-    "Ficou fácil corrigir: toque na menstruação marcada e ajuste quando começou e quando parou.",
-    "Tomou a pílula do dia seguinte? O app mostra a nova faixa da menstruação, o que esperar e quando fazer o teste.",
-    "Gráficos novos: a chance de cada dia do ciclo e os dias em que a menstruação deve descer.",
-    "“E se…?”: escolha um dia e veja a chance antes de acontecer.",
-    "O assistente responde “qual a chance de eu engravidar?”."
+    "Área nova da pílula do dia seguinte: quantas você tomou no ano, mês a mês, e a verdade sobre “quantas ainda posso”.",
+    "Uma linha do tempo mostra o que acontece no corpo depois da pílula, com as datas do seu ciclo.",
+    "Animação de como ela age: antes de ovular e quando o óvulo já saiu.",
+    "Efeitos mais comuns em números, junto com o que você mesma já sentiu.",
+    "O app cruza os dados: relação depois da pílula, remédio que enfraquece, dois tipos misturados e menstruação que não desceu.",
+    "No calendário, toque no dia e anote pílula, remédio, relação, teste e sintomas. Tudo entra nas contas.",
+    "O assistente entende “tomei a pílula do dia seguinte ontem”, anota e responde sobre quantas, efeitos e atraso."
   ]
 }

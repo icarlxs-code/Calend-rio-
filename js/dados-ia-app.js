@@ -7,6 +7,27 @@ import { lancamentoDe, respondeFin, respondeCiclo, periodo, brl } from './dados-
 const ehEmprestimo = (q) => /empr[eé]stim|parcela|financiament|consignad/i.test(q);
 const meses = (de, ate) => { const out = []; let k = de.slice(0, 7); while (k <= ate.slice(0, 7) && out.length < 30) { out.push(k); const [y, m] = k.split('-').map(Number); k = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`; } return out; };
 
+let falouPilula = 0, avisouPilula = 0; // acabou de falar da pílula do dia seguinte: "e faz mal?" continua o assunto
+/** pílula do dia seguinte: anota ("tomei a diad ontem") ou responde cruzando com o que ela já anotou. Vem antes de tudo,
+    para "tomei a pílula do dia seguinte" nunca virar a dose da pílula diária */
+export async function respondeEmergencia(q) {
+  const { entendePilula, respondePilula, falaDaPilula } = await import('./pilula-calc.js');
+  if (!falaDaPilula(q) && !/pilula|pílula/i.test(q) && Date.now() - falouPilula > 5 * 60e3) return null;
+  const t = todayKey(), C = await import('./ciclo.js');
+  const a = entendePilula(q, t, { recente: Date.now() - falouPilula <= 5 * 60e3, diaria: !!C.pilulaComLembrete() });
+  if (!a) return null;
+  falouPilula = Date.now();
+  const curto = Date.now() - avisouPilula < 10 * 60e3 && a.k !== 'anotar'; if (!curto) avisouPilula = Date.now();
+  const lig = C.cicloLigado();
+  if (a.k === 'anotar') {
+    if (!lig) return { texto: `Para eu anotar e refazer as contas, ligue o Meu ciclo em Ajustes.\n\n${respondePilula({ k: 'geral' }, C.pilulasDela(t))}` };
+    const id = C.anotaPilula(a.date, a.tipo), R = C.pilulasDela(t);
+    if (!id) return { texto: `Essa já estava anotada ✓\n\n${respondePilula({ k: 'conta' }, R, { curto })}` };
+    return { texto: `${respondePilula({ k: 'anotado', date: a.date }, R)}\n\nErrei? É só dizer "desfaz".`, desfaz: { pessoal: id }, anotou: true };
+  }
+  return { texto: respondePilula(a, C.pilulasDela(t), { chance: lig ? () => C.textoChance(t) : null, curto }) };
+}
+
 /** devolve { texto, desfaz? } quando é com os dados da pessoa; null quando não é */
 export async function respondeComDados(q, { lancar = true } = {}) {
   const t = todayKey();

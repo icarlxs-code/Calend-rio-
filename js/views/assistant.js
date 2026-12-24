@@ -343,6 +343,10 @@ export function openAssistant(pergunta = '', { agenda = false, nota = '' } = {})
       const send = async (q) => {
         q = (q || '').trim();
         if (!q || thinking) return;
+        try { // pílula do dia seguinte: anota ou responde na hora, com os dados dela (fica no aparelho: não vai para a IA do servidor)
+          const d = await (await import('../dados-ia-app.js')).respondeEmergencia(q);
+          if (d) { chat.push({ role: 'user', text: q, local: true }, { role: 'assistant', text: d.texto, local: true, ...(d.desfaz ? { desfaz: d.desfaz, escStatus: 'feito' } : {}) }); saveChat(); redrawChat(a); if (d.anotou) okFx({ title: 'Anotado!' }); return; }
+        } catch (e) { console.warn('pilula', e); }
         if (localOn() && (await enviaLocal(q, a))) return;
         // "desfaz" / "volta como estava": o último que o assistente fez nesta conversa
         const x0 = entende(q, ui.space === 'personal' ? 'personal' : 'work');
